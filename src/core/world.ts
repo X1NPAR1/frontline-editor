@@ -1,4 +1,5 @@
 /** Project -> solid geometry. Shared by the 3D view (triangles) and the compiler (.map text). */
+import { PLANTS } from './plants.ts'
 import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfile.ts'
 import type { Prim, PVert, V3 } from './mapfile.ts'
 import { LINES } from './schema.ts'
@@ -120,6 +121,18 @@ export function rowModels(o: Obj, g: Ground): Placed[] {
     for (let j = 0; j < k; j++) { const t = (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: r.models[Math.floor(R() * r.models.length)], p: [x, y, g.at(x, y) - (r.jit ? 3 : 0)], ang: [0, r.turn ? R() * r.turn : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true }) }
   }
   return out
+}
+/** sows an area; keeps clear of buildings, roads, walls and water */
+export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): Placed[] {
+  const P = PLANTS[o.d.mix] ?? PLANTS.meadow, R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = P.gap * 100 / Math.max(10, o.d.dens ?? 100), reach = Math.hypot(W2, D) + 900, sum = P.m.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
+  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 })).filter(q => q.P.length > 1)
+  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) {
+    let r = R() * sum, m = P.m[0]; for (const q of P.m) { r -= q[1]; if (r <= 0) { m = q; break } } const jx = (R() - .5) * step * .95, jy = (R() - .5) * step * .95, turn = R() * 360, sc = .82 + R() * .4, u = x + jx, v = y + jy; if (out.length >= 900) return out
+    if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const [px, py] = X.pt([u, v, 0]), pad = m[2] ? Math.max(24, m[2] * .55) : 10
+    if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) continue
+    if (lines.some(l => distToLine(px, py, l.P)[0] < l.w + pad)) continue; if (m[2]) { if (big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + m[2]) * .8)) continue; big.push([px, py, m[2]]) }
+    out.push({ model: m[0], p: [px, py, g.at(px, py) - (m[2] > 60 ? 5 : 2)], ang: [0, turn, 0], scale: sc, solid: m[2] > 60 })
+  } return out
 }
 export function wallBrushes(o: Obj, g: Ground): Brush[] {
   const L = LINES[o.d.line]; if (!L || L.group !== 'wall') return []

@@ -3,9 +3,9 @@ import { Brush, Patch, Xf, box, mapText, planeOf, uvVectors, dot } from './mapfi
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import type { Block } from './blocks.ts'
-import { KINDS, LINES, VEH } from './schema.ts'
+import { tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
-import { Ground, borderBrushes, linePts, roadPatches, rowModels, solidTest, terrainPatches, wallBrushes, worldPos } from './world.ts'
+import { Ground, borderBrushes, linePts, roadPatches, rowModels, solidTest, terrainPatches, plantModels, wallBrushes, worldPos } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, units } from './house.ts'
 import { CLIMBS, blockPrims, expand, ladderPrims, waterPrims } from './extra.ts'
@@ -125,6 +125,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     switch (o.t) {
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
       case 'prop': model({ model: o.d.model, p: at, ang: [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break
+      case 'plants': plantModels(o, g, live, foot).forEach(m => model(m)); break
       case 'wall': { const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); if (o.d.line === 'sandbag' || o.d.line === 'wire') wallCovers(o, 38, 15) } else { world.push(...w); blocks.push(...w); wallCovers(o, o.d.h, L.w / 2) } break }
       case 'road': world.push(...roadPatches(o, g)); break
       case 'border': world.push(...borderBrushes(o, g)); break
@@ -180,8 +181,9 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const gen: string[] = doorCode, pre: string[] = [], mods = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => E('actor_' + t, [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) })
   const team = (t: string) => t.startsWith('ally') ? 'allies' : 'axis'
   const unitCode = (id: string, tn: string, d: any, t: string) => {
-    gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`,
-      `\tu.task = "${d.task ?? 'hold'}";`, `\tu.wp = "${d.wp ?? ''}";`, `\tu.post = "${d.post ?? ''}";`, `\tu.group = "${plain(d.group ?? '')}";`, `\tu.start = "${d.start ?? 'begin'}";`, `\tu.delay = ${d.delay ?? 0};`, `\tu.waves = ${d.waves ?? 0};`, `\tu.minalive = ${d.alive ?? 1};`, `\tu.gap = ${d.gap ?? 3};`)
+    gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`, ...(d.sight ? [`\tu.sight = ${d.sight};`] : []), ...(d.still ? ['\tu.still = 1;'] : []), ...(d.first ? ['\tu.first = 1;'] : []), ...(d.unseen ? ['\tu.unseen = 1;'] : []), ...(d.tough ? ['\tu.tough = 1;'] : []), ...(d.gun === false ? ['\tu.keepgun = 1;'] : []),
+      `\tu.task = "${d.task ?? 'hold'}";`, `\tu.wp = "${d.wp ?? ''}";`, `\tu.post = "${d.post ?? ''}";`, ...tagsOf(d).map(q => `\tu.tags["${plain(q)}"] = 1;`), `\tu.start = "${d.start ?? 'begin'}";`, `\tu.delay = ${d.delay ?? 0};`, `\tu.waves = ${d.waves ?? 0};`, `\tu.minalive = ${d.alive ?? 1};`, `\tu.gap = ${d.gap ?? 3};`)
+    if (d.hero) { gen.push(`\tu.look = character\\${d.hero}::main;`); pre.push(`\tcharacter\\${d.hero}::precache();`) }
   }
   const actsFn = (o: Obj, w: string) => { if (o.d.acts?.some((a: Act) => !a.off)) { const f = G.fn(o.d.acts, 'at_' + o.id); gen.push(`\t${w}.acts = ::${f};`); if (o.d.acts.some((a: Act) => !a.off && !a.bg && BLOCKING.has(a.t))) gen.push(`\t${w}.halt = 1;`) } }
   const org = (o: Obj, z = 0) => { const a = worldPos(g, o); gen.push(`\tlevel.fe_org["${o.id}"] = (${N(a[0])}, ${N(a[1])}, ${N(a[2] + z)});`) }
@@ -197,7 +199,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       const v = VEH[o.d.veh]; mods.add(v.mod === 'halftrack' ? 'truck' : v.mod); collmaps.add(o.d.veh); pre.push(`\tprecachevehicle ("${v.type}");`, `\tprecachemodel ("xmodel/${v.model}");`); if (v.dead) pre.push(`\tprecachemodel ("xmodel/${v.dead}");`); if (v.gun) pre.push('\tprecachemodel ("xmodel/vehicle_tank_panzeriv_machinegun");', `\tprecacheturret ("${v.mod === 'tiger' ? 'mg42_tiger_tank' : 'mg42_panzerIV_tank'}");`)
       const crewN = v.seats ? (o.d.driver ? 1 : 0) + o.d.crew : 0, st = o.d.route && by.get(o.d.route) ? worldPos(g, by.get(o.d.route)!) : at
       if (crewN) { unitCode(o.id + '_c', `fe_${o.id}_c`, { start: 'event', hp: 100, radius: 400, dropmed: team(o.d.crewai) === 'axis' }, o.d.crewai); for (let i = 0; i < crewN; i++) { g.from(st[2]); const x = st[0] + ((i % 4) - 1.5) * 56, y = st[1] + (i < 4 ? 150 : 206); aiEnt(o.d.crewai, `fe_${o.id}_c`, [x, y, g.at(x, y)], o.yaw) } }
-      gen.push(`\tv = maps\\_fe::veh ("${o.id}");`, `\tv.model = "xmodel/${v.model}";`, `\tv.type = "${v.type}";`, `\tv.mod = "${v.mod}";`, `\tv.dead = "${v.dead ? 'xmodel/' + v.dead : ''}";`, `\tv.org = (${N(at[0])}, ${N(at[1])}, ${N(at[2] + 2)});`, `\tv.yaw = ${N(o.yaw)};`, `\tv.route = "${o.d.route ?? ''}";`, `\tv.speed = ${o.d.speed};`, `\tv.hp = ${o.d.hp};`, `\tv.god = ${o.d.god ? 1 : 0};`, `\tv.team = "${v.ally ? 'allies' : 'axis'}";`, `\tv.air = ${v.air ? 1 : 0};`, `\tv.gun = ${v.gun ? 1 : 0};`, `\tv.driver = ${v.seats && o.d.driver ? 1 : 0};`, `\tv.crewwp = "${o.d.crewwp ?? ''}";`, `\tv.start = "${o.d.start}";`, `\tv.delay = ${o.d.delay};`, `\tv.hidden = ${o.d.start === 'begin' ? 0 : 1};`, `\tv.group = "${plain(o.d.group ?? '')}";`, `\tv.sound = ${G.sound(ENGINE[o.d.veh] ?? '')};`,
+      gen.push(`\tv = maps\\_fe::veh ("${o.id}");`, `\tv.model = "xmodel/${v.model}";`, `\tv.type = "${v.type}";`, `\tv.mod = "${v.mod}";`, `\tv.dead = "${v.dead ? 'xmodel/' + v.dead : ''}";`, `\tv.org = (${N(at[0])}, ${N(at[1])}, ${N(at[2] + 2)});`, `\tv.yaw = ${N(o.yaw)};`, `\tv.route = "${o.d.route ?? ''}";`, `\tv.speed = ${o.d.speed};`, `\tv.hp = ${o.d.hp};`, `\tv.god = ${o.d.god ? 1 : 0};`, `\tv.team = "${v.ally ? 'allies' : 'axis'}";`, `\tv.air = ${v.air ? 1 : 0};`, `\tv.gun = ${v.gun ? 1 : 0};`, `\tv.driver = ${v.seats && o.d.driver ? 1 : 0};`, `\tv.crewwp = "${o.d.crewwp ?? ''}";`, `\tv.start = "${o.d.start}";`, `\tv.delay = ${o.d.delay};`, `\tv.hidden = ${o.d.start === 'begin' ? 0 : 1};`, ...tagsOf(o.d).map(q => `\tv.tags["${plain(q)}"] = 1;`), `\tv.sound = ${G.sound(ENGINE[o.d.veh] ?? '')};`,
         `\tv.fire = "${v.gun ? o.d.fire : 'never'}";`, `\tv.mgfire = "${v.mg ? o.d.mgfire : 'never'}";`, `\tv.firewp = "${o.d.firewp ?? ''}";`, `\tv.firezone = "${o.d.firezone ?? ''}";`, `\tv.target = "${String(o.d.target ?? '@player').replace(/^#/, '')}";`, `\tv.rate = ${o.d.rate};`, `\tv.miss = ${o.d.miss};`); org(o)
     } else if (o.t === 'wp' || o.t === 'vwp') {
       gen.push(`\tw = maps\\_fe::way ("${o.id}", (${S(at).replaceAll(' ', ', ')}), ${o.d.r ?? 48}, "${o.d.pick}", "${o.d.pace ?? 'run'}");`); if (o.t === 'vwp') gen.push(`\tw.speed = ${o.d.speed || 0};`); if (o.d.nofight) gen.push('\tw.nofight = 1;'); if (o.d.only) gen.push(`\tw.only = "${o.d.only}";`)

@@ -2,14 +2,14 @@
 import type { Assets, Built } from './compile.ts'
 import { needsPlain } from './compile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
-import { KINDS, VEH, defaults } from './schema.ts'
+import { tagsOf, KINDS, VEH, defaults } from './schema.ts'
 import type { Act, Field, L, Obj, Project } from './schema.ts'
 import { Ground, linePts, solidTest, wallBrushes, worldPos } from './world.ts'
 import { buildHouse } from './house.ts'
 import { Xf } from './mapfile.ts'
 export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string }
 export function check(p: Project, A: Assets, b?: Built): Issue[] {
-  const o: Issue[] = [], ids = new Map(p.objs.map(q => [q.id, q])), groups = new Set(p.objs.map(q => q.d.group).filter(Boolean)), live = p.objs.filter(q => !q.hidden), nm = (q: Obj) => q.name || KINDS[q.t].l[0] + ' ' + q.id, nme = (q: Obj) => q.name || KINDS[q.t].l[1] + ' ' + q.id
+  const o: Issue[] = [], ids = new Map(p.objs.map(q => [q.id, q])), groups = new Set(p.objs.flatMap(q => tagsOf(q.d))), live = p.objs.filter(q => !q.hidden), nm = (q: Obj) => q.name || KINDS[q.t].l[0] + ' ' + q.id, nme = (q: Obj) => q.name || KINDS[q.t].l[1] + ' ' + q.id
   const add = (lv: Issue['lv'], tr: string, en: string, x: Partial<Issue> = {}) => o.push({ lv, m: [tr, en], ...x })
   const refOk = (v: string) => !v || v.startsWith('@') || ids.has(v.split(':')[0]) || (v.startsWith('#') && groups.has(v.slice(1))) || p.events.some(e => e.id === v) || p.talks.some(t => t.id === v)
   const fields = (fs: Field[], d: any, where: [string, string], x: Partial<Issue>) => { const full = { ...defaults(fs), ...d }; for (const f of fs) { if (f.show && !f.show(full)) continue; const v = full[f.k]

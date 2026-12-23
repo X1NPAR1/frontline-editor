@@ -21,3 +21,4 @@
 - [ ] Tags on men and vehicles, every AI behaviour can be switched on/off
 - [ ] Soldier pictures in the left list look crooked: fix
 - [ ] LATER, only after the user says this editor is finished: a second edition for Call of Duty 2 (keep game specific parts apart: formats, catalogue, _fe.gsc, compile pipeline)
+- [ ] (kullanıcı 02:40) Çimen, ağaç, ot, çalı: tek tek + alana serpiştirme

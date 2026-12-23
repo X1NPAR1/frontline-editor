@@ -49,7 +49,7 @@ unit (id)
 	u.hits = 0;
 	u.waves = 0;
 	u.wavesoff = 0;
-	u.group = "";
+	u.tags = [];
 	level.fe_u[id] = u;
 	level.fe_unitids[level.fe_unitids.size] = id;
 	return u;
@@ -62,7 +62,7 @@ veh (id)
 	v.hits = 0;
 	v.lost = 0;
 	v.born = 0;
-	v.group = "";
+	v.tags = [];
 	level.fe_v[id] = v;
 	level.fe_vehids[level.fe_vehids.size] = id;
 	return v;
@@ -203,13 +203,13 @@ ents (ref)
 	for (i = 0; i < level.fe_unitids.size; i++)
 	{
 		u = level.fe_u[level.fe_unitids[i]];
-		if (u.group == ref)
+		if (isdefined (u.tags[ref]))
 			out = living (u, out);
 	}
 	for (i = 0; i < level.fe_vehids.size; i++)
 	{
 		v = level.fe_v[level.fe_vehids[i]];
-		if (v.group == ref)
+		if (isdefined (v.tags[ref]))
 			out = living_v (v, out);
 	}
 	return out;
@@ -317,10 +317,10 @@ total_born (ref)
 		return level.fe_v[ref].born;
 	n = 0;
 	for (i = 0; i < level.fe_unitids.size; i++)
-		if (level.fe_u[level.fe_unitids[i]].group == ref)
+		if (isdefined (level.fe_u[level.fe_unitids[i]].tags[ref]))
 			n += level.fe_u[level.fe_unitids[i]].born;
 	for (i = 0; i < level.fe_vehids.size; i++)
-		if (level.fe_v[level.fe_vehids[i]].group == ref)
+		if (isdefined (level.fe_v[level.fe_vehids[i]].tags[ref]))
 			n += level.fe_v[level.fe_vehids[i]].born;
 	if (ref == "@axis" || ref == "@allies")
 	{
@@ -338,7 +338,7 @@ to_come (ref)
 	for (i = 0; i < level.fe_unitids.size; i++)
 	{
 		u = level.fe_u[level.fe_unitids[i]];
-		if (u.id == ref || u.group == ref || "@" + u.team == ref)
+		if (u.id == ref || isdefined (u.tags[ref]) || "@" + u.team == ref)
 		{
 			if (!u.wavesoff)
 				n += u.waves;
@@ -408,6 +408,23 @@ dress (u)
 	self.grenadeammo = u.nades;
 	self.goalradius = u.radius;
 	self.team_fe = u.team;
+	if (isdefined (u.look))
+	{
+		self character\_utility::new();
+		self [[u.look]]();
+	}
+	if (isdefined (u.sight))
+		self.maxsightdistsqrd = u.sight * u.sight;
+	if (isdefined (u.still))
+		self.goalradius = 8;
+	if (isdefined (u.first))
+		self.favoriteenemy = level.player;
+	if (isdefined (u.unseen))
+		self.ignoreme = true;
+	if (isdefined (u.tough))
+		self.suppressionwait = 0;
+	if (isdefined (u.keepgun))
+		self.dropweapon = 0;
 	if (u.uname != "")
 		self.name = u.uname;
 	if (u.calm)
@@ -959,6 +976,57 @@ a_calm (u, on)
 		list[i].pacifist = !on;
 		if (isdefined (list[i].fe_unit))
 			list[i].fe_unit.calm = !on;
+	}
+}
+
+// one behaviour of a unit on or off, also for men who come later
+a_trait (u, what, on)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		g = list[i];
+		if (!issentient (g) || g == level.player)
+			continue;
+		if (what == "move")
+		{
+			if (on)
+				g.goalradius = 200;
+			else
+			{
+				g.goalradius = 8;
+				g setgoalpos (g.origin);
+			}
+		}
+		else if (what == "seen")
+			g.ignoreme = !on;
+		else if (what == "first")
+		{
+			if (on)
+				g.favoriteenemy = level.player;
+			else
+				g.favoriteenemy = undefined;
+		}
+		else if (what == "pinned")
+		{
+			g.suppressionwait = 0;
+			if (on)
+				g.suppressionwait = 0.75;
+		}
+		else if (what == "gun")
+			g.dropweapon = on;
+		else if (what == "nades")
+		{
+			g.grenadeammo = 0;
+			if (on)
+				g.grenadeammo = 3;
+		}
+		else if (what == "blind")
+		{
+			g.maxsightdistsqrd = 67108864;
+			if (on)
+				g.maxsightdistsqrd = 9;
+		}
 	}
 }
 
@@ -2383,7 +2451,7 @@ e_hurt (ev, u)
 	for (i = 0; i < level.fe_unitids.size; i++)
 	{
 		q = level.fe_u[level.fe_unitids[i]];
-		if ((q.group == u || "@" + q.team == u) && fresh (ev, "hurt" + q.id))
+		if ((isdefined (q.tags[u]) || "@" + q.team == u) && fresh (ev, "hurt" + q.id))
 			return true;
 	}
 	return false;
@@ -2412,7 +2480,7 @@ e_arrive (ev, u, w)
 	for (i = 0; i < level.fe_unitids.size; i++)
 	{
 		q = level.fe_u[level.fe_unitids[i]];
-		if (q.group == u && fresh (ev, "at" + q.id + ">" + w))
+		if (isdefined (q.tags[u]) && fresh (ev, "at" + q.id + ">" + w))
 			return true;
 	}
 	return false;

@@ -1,4 +1,5 @@
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
+import { HEROES } from './schema.ts'
 import { Vfs } from './vfs.ts'
 import { loadModel, parseXModel } from './xmodel.ts'
 import type { XModel } from './xmodel.ts'
@@ -13,8 +14,8 @@ import type { Floor } from './base.ts'
 
 export interface BuildingDef { id: string; map: string; box: Box6; ground: number; name: [string, string]; tags: string[]; enter: boolean; yaw?: number; fix?: [number, number][] }
 export interface SoundRow { name: string; file: string; type: string; kind: 'voice' | 'music' | 'ambient' | 'sfx'; char: string; sub: string }
-export interface AiType { id: string; team: 'axis' | 'allies'; name: [string, string]; weapon: string; models: string[] }
-export interface Index { models: { n: string; cat: string }[]; sounds: SoundRow[]; anims: string[]; fx: string[]; ai: AiType[]; skies: string[]; tex: string[]; buildings: BuildingDef[] }
+export interface AiType { id: string; team: 'axis' | 'allies'; name: [string, string]; weapon: string; models: string[]; gun: string }
+export interface Index { models: { n: string; cat: string }[]; sounds: SoundRow[]; anims: string[]; fx: string[]; ai: AiType[]; heroes: { id: string; models: string[] }[]; skies: string[]; tex: string[]; buildings: BuildingDef[] }
 interface Shader { img: string; alpha: boolean; blend: boolean; add: boolean; two: boolean; env?: string }
 
 const MCAT: [RegExp, string][] = [[/^shadow_|_animrig|^viewmodel|^fx|^tag_|^playerbody|^playerhead|^head_|^helmet|^hat|^ammo_|^dummy/, 'hidden'], [/^vehicle|^c47|_plane|truck|tank_|jeep|^boat|horsa|condor|tram|train|barge|^car_|wagon|cart/, 'vehicle'], [/tree|bush|shrub|grass|foliage|hedge$|flower|plant|weed|vine|ivy|pine|log|stump|brush_/, 'nature'], [/sandbag|hedgehog|barbwire|obstacle|crate|barrel|ammo|explosive|bomb|mine|artillery|flak|mg42|cannon|turret|weapon|panzerfaust|mortar|radio|tent|trench|bunker|camo|parachute/, 'military'], [/chair|table|bed|desk|lamp|chandelier|book|cabinet|sofa|couch|stove|sink|piano|clock|bottle|plate|cup|pot|pan|candle|painting|picture|rug|dresser|shelf|shelves|bath|toilet|mirror|vase|phone|typewriter|globe|fireplace|curtain|pillow|crib|wine|food|bread|basket|bucket|broom|jug|kitchen/, 'indoor'], [/lightpost|streetlight|light_|sign|fence|gate|fountain|statue|bench|well|post|pole|wall|railing|grave|tomb|cross|hay|wheel|pipe|ladder|rubble|brick|debris|rock|stone/, 'outdoor'], [/^character|^airborne|^american|^british|^german|^russian|^soviet|body|soldier|wehrmact|waffen|falsch|kriegs|commando|civilian|^xmodel|corpse|dead/, 'people']]
@@ -44,13 +45,13 @@ export class Game implements Assets {
   /** picture file for a map shader or a model skin */
   image(sh: string): { file: string; alpha: number; two: boolean } | null {
     const n = sh.toLowerCase().replaceAll('\\', '/'), c = [n, 'textures/' + n, 'skins/' + n], s = c.map(q => this.shaders.get(q)).find(Boolean), base = s?.img ? [s.img.toLowerCase(), ...c] : c
-    for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_clamp|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
+    for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_clamp|foliage_detail|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
     return null
   }
   /** the six pictures of a sky: rt bk lf ft up dn */
   sky(sh: string) { const e = this.shaders.get('textures/' + sh)?.env; if (!e) return null; return ['rt', 'bk', 'lf', 'ft', 'up', 'dn'].map(s => { const f = ['.tga', '.dds', '.jpg'].map(x => `${e}_${s}${x}`).find(x => this.fs.has(x)); if (!f || f.endsWith('.jpg')) return null; const p = f.endsWith('.dds') ? decodeDDS(this.fs.read(f)!) : decodeTGA(this.fs.read(f)!); return p }) }
   size(sh: string): [number, number] { let s = this.sizes.get(sh); if (!s) { s = [256, 256]; const f = this.image(sh)?.file, b = f && this.fs.read(f); if (b) { if (f!.endsWith('.dds')) s = [b.readUInt32LE(16), b.readUInt32LE(12)]; else if (f!.endsWith('.tga')) s = [b.readUInt16LE(12), b.readUInt16LE(14)] } this.sizes.set(sh, s) } return s }
-  pixels(sh: string) { const i = this.image(sh); if (!i) return null; const b = this.fs.read(i.file)!; if (i.file.endsWith('.jpg')) return { jpg: b, ...i }; const p = i.file.endsWith('.dds') ? decodeDDS(b) : decodeTGA(b); return { ...p, ...i } }
+  pixels(sh: string) { const i = this.image(sh); if (!i) return null; const b = this.fs.read(i.file)!; if (i.file.endsWith('.jpg')) return { jpg: b, ...i }; const p = i.file.endsWith('.dds') ? decodeDDS(b) : decodeTGA(b); if (i.alpha === 1 && i.file.startsWith('skins/')) { const d = p.data = new Uint8ClampedArray(p.data); for (let k = 3; k < d.length; k += 4) d[k] = 255 - d[k] } return { ...p, ...i } }
   bsp(m: string) { let b = this.bsps.get(m); if (!b) { b = new Bsp(this.fs.read(`maps/${m}.bsp`)!); if (this.bsps.size > 3) this.bsps.delete(this.bsps.keys().next().value!); this.bsps.set(m, b) } return b }
   private floors = new Map<string, Floor>()
   base(m: string) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b) } }
@@ -58,11 +59,14 @@ export class Game implements Assets {
   piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
   building(id: string) { const p = this.piece(id), d = this.defs.find(q => q.id === id); if (!p || !d) return null; const x = (d.box[3] - d.box[0]) / 2, y = (d.box[4] - d.box[1]) / 2; return { prims: p.prims, ents: p.ents, nodes: p.nodes, box: [-x, -y, x, y] } }
   character(id: string) { return [...(this.fs.text(`aitype/${id}.gsc`) ?? '').matchAll(/character\\(\w+)::main/g)][0]?.[1] ?? null }
-  aiModels(id: string): string[] {
-    const t = this.fs.text(`aitype/${id}.gsc`); if (!t) return []; const c = [...t.matchAll(/character\\(\w+)::main/g)][0]?.[1], ch = c && this.fs.text(`character/${c}.gsc`); if (!ch) return []
-    const o = [...ch.matchAll(/(?:setModel|attach)\s*\(\s*"xmodel\/([^"]+)"/gi)].map(m => m[1]); const body = ch.match(/codescripts\\character::setModelFromArray\(\s*xmodelalias\\(\w+)::main/i)?.[1]; if (body) { const a = this.fs.text(`xmodelalias/${body}.gsc`)?.match(/"xmodel\/([^"]+)"/)?.[1]; if (a) o.unshift(a) }
+  /** the weapon in the hands of a soldier type */
+  gunOf(id: string) { const w = this.fs.text(`aitype/${id}.gsc`)?.match(/self\.weapon\s*=\s*"([^"]+)"/)?.[1]; if (!w) return ''; const f = this.fs.text(`weapons/sp/${w.toLowerCase()}`) ?? this.fs.text(`weapons/sp/${w}`); return f?.match(/worldModel\\xmodel\/([^\\]+)/i)?.[1] ?? '' }
+  aiModels(id: string): string[] { const c = this.character(id); return c ? this.charModels(c) : [] }
+  charModels(c: string): string[] {
+    const ch = this.fs.text(`character/${c}.gsc`); if (!ch) return []
+    const o = [...ch.matchAll(/(?:setModel\s*\(|attach\s*\(|hatModel\s*=)\s*"xmodel\/([^"]+)"/gi)].map(m => m[1]); const body = ch.match(/codescripts\\character::setModelFromArray\(\s*xmodelalias\\(\w+)::main/i)?.[1]; if (body) { const a = this.fs.text(`xmodelalias/${body}.gsc`)?.match(/"xmodel\/([^"]+)"/)?.[1]; if (a) o.unshift(a) }
     for (const m of ch.matchAll(/xmodelalias\\(\w+)::main/g)) { if (m[1] === body) continue; const a = this.fs.text(`xmodelalias/${m[1]}.gsc`)?.match(/"xmodel\/([^"]+)"/)?.[1]; if (a) o.push(a) }
-    const seen = new Set<string>(); return o.filter(m => { const k = /^character_|^airborne|body/i.test(m) ? 'body' : /head/i.test(m) ? 'head' : /helmet|hat|cap/i.test(m) ? 'hat' : m; if (seen.has(k)) return false; seen.add(k); return true })
+    const seen = new Set<string>(); return o.filter(m => { const k = /^character_|^airborne|body/i.test(m) ? 'body' : /head/i.test(m) ? 'head' : /helmet|hat|cap|beret/i.test(m) ? 'hat' : m; if (seen.has(k)) return false; seen.add(k); return true })
   }
   /** only clips in the soldiers' animation tree can be played by a script */
   soldierAnims() { const b = this.fs.read('animtrees/generic_human.atr'); if (!b) return []; const w = new Set(Buffer.from(b).toString('latin1').replace(/\/\/.*/g, '').toLowerCase().match(/[a-z_][a-z0-9_]*/g)); return this.fs.list('xanim/').map(n => n.slice(6)).filter(n => n && w.has(n.toLowerCase())) }
@@ -73,9 +77,9 @@ export class Game implements Assets {
     const ai: AiType[] = this.fs.list('aitype/', '.gsc').map(f => this.fs.files.get(f)!.name.slice(7, -4)).filter(n => /^(ally|axis)_/.test(n)).map(id => {
       const r = id.slice(5), W = r.match(/_(30cal|bar|carbine|garand|thompson|springfield|bren|enfield|mp40|panzerfaust|sniper|sten|mosin|ppsh|fg42|stg44|kar98k|mg42|pistol)/i)?.[1] ?? '', k = Object.keys(T).filter(q => { const s = q.split('_'); return s.every(w => r.replace('soldiergrey', 'grey').includes(w)) }).sort((a, b) => b.length - a.length)[0], role = Object.keys(R).find(q => r.includes('_' + q)), w: Record<string, string> = { garand: 'M1 Garand', kar98k: 'Kar98k', stg44: 'StG44', mosin: 'Mosin', carbine: 'M1 Carbine', thompson: 'Thompson', ppsh: 'PPSh', sten: 'Sten', bren: 'Bren', enfield: 'Enfield', springfield: 'Springfield', sniper: 'dürbünlü', panzerfaust: 'Panzerfaust', pistol: 'Luger', '30cal': '.30 cal' }, W2 = w[W.toLowerCase()] ?? W.toUpperCase()
       const nm = (i: 0 | 1) => `${T[k]?.[i] ?? r}${role ? ', ' + R[role][i] : ''}${W2 ? ' · ' + (i && W2 === 'dürbünlü' ? 'sniper' : W2) : ''}`
-      return { id, team: id.startsWith('axis') ? 'axis' : 'allies', name: [nm(0), nm(1)], weapon: W2, models: this.aiModels(id) } })
+      return { id, team: id.startsWith('axis') ? 'axis' : 'allies', name: [nm(0), nm(1)], weapon: W2, models: this.aiModels(id), gun: this.gunOf(id) } }), RK = (a: AiType) => (/wehrmacht_soldier|airborne_garand$|commando_|russianarmy_/.test(a.id) ? 0 : 2) + (/snow|82nd|grey/.test(a.id) ? 1 : 0) + (/officer|nco|medic|crew/.test(a.id) ? 4 : 0); ai.sort((a, b) => RK(a) - RK(b) || a.id.localeCompare(b.id))
     const sounds: SoundRow[] = [...this.al].map(([name, r]) => { const c = r[0].split(','), file = (c[2] ?? '').toLowerCase(), ty = c[10] ?? '', kind = /^music\//.test(file) || /music|_mus_|main$/.test(name) && /stream/i.test(ty) ? 'music' : /ambient|amb_/.test(name + file) ? 'ambient' : /voice|dialog|scripted|battlechatter/.test(file) || /(foley|moody|price|evans|waters|elder|parker|markham|martin|german_|private|sgt|russian\d|commissar|ender|makarov|ingram)/.test(name) ? 'voice' : 'sfx'; return { name, file, type: ty, kind, char: name.match(/(foley|moody|price|evans|waters|elder|parker|commissar|ender|makarov|ingram|german|russian|private|medic|pilot|boris|sasha|antonov|pavlov)/)?.[1] ?? '', sub: c[15] ?? '' } as SoundRow })
-    return this.idx = { models: this.fs.list('xmodel/').map(n => n.slice(7)).filter(Boolean).map(n => ({ n, cat: modelCat(n) })), sounds, anims: this.soldierAnims(), fx: this.fs.list('fx/', '.efx').map(n => n.slice(3, -4)), ai, tex: [...new Set([...[...this.shaders.keys()].filter(k => k.startsWith('textures/')).map(k => k.slice(9)), ...this.fs.list('textures/').map(k => k.slice(9).replace(/\.\w+$/, ''))])].filter(k => /@/.test(k) && !/^(common|sky|sfx)\//.test(k) && !/@.*(_n|_dam)$/.test(k)).sort(), skies: [...this.shaders].filter(q => q[1].env && /^textures\/sky\/(?!mp_|credits)/.test(q[0])).map(q => q[0].slice(9)), buildings: this.defs }
+    return this.idx = { models: this.fs.list('xmodel/').map(n => n.slice(7)).filter(Boolean).map(n => ({ n, cat: modelCat(n) })), sounds, anims: this.soldierAnims(), fx: this.fs.list('fx/', '.efx').map(n => n.slice(3, -4)), ai, heroes: HEROES.map(h => ({ id: h.id, models: this.charModels(h.id) })), tex: [...new Set([...[...this.shaders.keys()].filter(k => k.startsWith('textures/')).map(k => k.slice(9)), ...this.fs.list('textures/').map(k => k.slice(9).replace(/\.\w+$/, ''))])].filter(k => /@/.test(k) && !/^(common|sky|sfx)\//.test(k) && !/@.*(_n|_dam)$/.test(k)).sort(), skies: [...this.shaders].filter(q => q[1].env && /^textures\/sky\/(?!mp_|credits)/.test(q[0])).map(q => q[0].slice(9)), buildings: this.defs }
   }
 }
 

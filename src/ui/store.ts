@@ -5,7 +5,7 @@ import type { Index } from '../core/assets.ts'
 import type { Issue } from '../core/check.ts'
 declare global { interface Window { fe: { call: (c: string, ...a: any[]) => Promise<any>; on: (c: string, f: (d: any) => void) => () => void; closeOk: () => void } } }
 export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
-export type Tab = 'ground' | 'build' | 'prop' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
+export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
 export type View = 'map' | 'story' | 'talk' | 'mission'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | { k: 'pick'; to: string[]; done: (id: string) => void }

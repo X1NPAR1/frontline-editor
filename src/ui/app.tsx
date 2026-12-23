@@ -1,3 +1,4 @@
+import { tagsOf } from '../core/schema.ts'
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@xyflow/react/dist/style.css'
@@ -95,7 +96,7 @@ function App() {
   useEffect(() => { if (!to) return; const h = setTimeout(() => set({ toast: null }), to.bad ? 5000 : 2200); return () => clearTimeout(h) }, [to]); if (!s) return null; if (!s.done) return <Wizard />; if (!ix) return <div className="boot"><Logo s={64} /><p>{t(['Oyun dosyaları okunuyor…', 'Reading game files…'])}</p></div>
   const uniq = (l: any[]) => [...new Set(l.filter(Boolean))]
   return <div className="app"><Top /><div className="main"><div className={'mapwrap' + (view === 'map' ? '' : ' gone')}><Palette /><MapView /><Inspector /></div>{view === 'story' && <Story />}{view === 'talk' && <Talks />}{view === 'mission' && <Mission />}</div>
-    <datalist id="groups">{uniq(ev.objs.map(o => o.d.group)).map(x => <option key={x} value={x} />)}</datalist><datalist id="signals">{uniq(ev.events.flatMap(e => [e.on.a.name, ...e.acts.map(a => a.a.name)])).map(x => <option key={x} value={x} />)}</datalist><datalist id="vars">{uniq(ev.events.flatMap(e => [e.on.a.var, ...e.acts.map(a => a.a.var)])).map(x => <option key={x} value={x} />)}</datalist>
+    <datalist id="groups">{uniq(ev.objs.flatMap(o => tagsOf(o.d))).map(x => <option key={x} value={x} />)}</datalist><datalist id="signals">{uniq(ev.events.flatMap(e => [e.on.a.name, ...e.acts.map(a => a.a.name)])).map(x => <option key={x} value={x} />)}</datalist><datalist id="vars">{uniq(ev.events.flatMap(e => [e.on.a.var, ...e.acts.map(a => a.a.var)])).map(x => <option key={x} value={x} />)}</datalist>
     {modal === 'start' && <Start />}{modal === 'build' && <BuildBox />}{modal === 'settings' && <Settings />}{modal === 'help' && <Help />}{modal === 'unsaved' && <Unsaved />}{modal === 'check' && <Modal title={t(['Denetim', 'Check'])} onClose={() => set({ modal: '' })}>{iss ? <Issues list={iss} /> : <p className="dim">{t(['Denetleniyor…', 'Checking…'])}</p>}</Modal>}
     {to && <div className={'toast' + (to.bad ? ' bad' : '')} role="status">{t(to.m)}</div>}</div>
 }
