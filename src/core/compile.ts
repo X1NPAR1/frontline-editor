@@ -1,0 +1,259 @@
+/** Project -> .map, .gsc, string table, sound table. */
+import { Brush, Patch, Xf, box, mapText, planeOf, uvVectors, dot } from './mapfile.ts'
+import type { Ent, Prim, V3 } from './mapfile.ts'
+import { ACTS, CONDS, EVENTS } from './blocks.ts'
+import type { Block } from './blocks.ts'
+import { KINDS, LINES, VEH } from './schema.ts'
+import type { Act, Ev, Field, Obj, Project } from './schema.ts'
+import { Ground, HOUSE, borderBrushes, buildHouse, linePts, roadPatches, rowModels, solidTest, terrainPatches, wallBrushes, worldPos } from './world.ts'
+import type { Placed } from './world.ts'
+
+export interface ModelInfo { mins: V3; maxs: V3; coll: boolean }
+export interface Assets {
+  model(name: string): ModelInfo | null
+  alias(name: string): string[] | null          // stock rows with this name
+  building(id: string): { prims: Prim[]; ents: Ent[]; nodes: { cls: string; o: V3; yaw: number; fl?: string }[]; box: number[] } | null
+  size(shader: string): [number, number]
+  hasAnim(name: string): boolean
+}
+export interface Built { map: string; gsc: string; str: string; csv: string; ents: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; aliases: string[]; missing: string[]; wavs: string[] }
+
+export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
+  ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'],
+  ['enfield', ['Lee-Enfield', 'Lee-Enfield'], 'weapon_enfield', 'weapon_enfield'], ['sten', ['Sten', 'Sten'], 'weapon_sten', 'weapon_sten'], ['bren', ['Bren', 'Bren'], 'weapon_bren', 'weapon_bren'],
+  ['mosin_nagant', ['Mosin-Nagant', 'Mosin-Nagant'], 'weapon_mosinnagant', 'weapon_mosinnagant'], ['mosin_nagant_sniper', ['Mosin (dürbünlü)', 'Mosin (scoped)'], 'weapon_mosinnagantsniper', 'weapon_mosinnagantscoped'], ['ppsh', ['PPSh-41', 'PPSh-41'], 'weapon_ppsh', 'weapon_ppsh'],
+  ['kar98k', ['Kar98k', 'Kar98k'], 'weapon_kar98k', 'weapon_kAr98'], ['kar98k_sniper', ['Kar98k (dürbünlü)', 'Kar98k (scoped)'], 'weapon_kar98k_scoped', 'weapon_kar98scoped'], ['mp40', ['MP40', 'MP40'], 'weapon_mp40', 'weapon_MP40'], ['mp44', ['StG44', 'StG44'], 'weapon_mp44', 'weapon_mp44'], ['fg42', ['FG42', 'FG42'], 'weapon_fg42', 'weapon_FG42'], ['luger', ['Luger', 'Luger'], 'weapon_luger', 'weapon_luger'], ['panzerfaust', ['Panzerfaust', 'Panzerfaust'], 'weapon_panzerfaust', 'weapon_panzerfaust'], ['stielhandgranate', ['El bombası (Alman)', 'Stick grenade'], 'weapon_stielhandgranate', 'weapon_nebelhandgrenate'],
+]
+export const ITEMS: [string, [string, string], string][] = [['item_health_small', ['Küçük sağlık', 'Small health'], 'health_small'], ['item_health', ['Orta sağlık', 'Medium health'], 'health_medium'], ['item_health_large', ['Büyük sağlık', 'Large health'], 'health_large']]
+const TR: Record<string, string> = { ğ: 'g', Ğ: 'G', ş: 's', Ş: 'S', ı: 'i', İ: 'I', '“': "'", '”': "'", '’': "'", '‘': "'", '…': '...', '–': '-', '—': '-', '"': "'" }
+/** the game's fonts only know Latin-1 */
+export const plain = (s: string) => s.replace(/[^\n\x20-\x7e\xa1-\xff]|"/g, c => TR[c] ?? '?')
+export const needsPlain = (s: string) => /[ğĞşŞıİ]/.test(s)
+export function wrap(s: string, w = 72) { const o: string[] = []; for (const par of plain(s).split('\n')) { let l = ''; for (const q of par.split(/\s+/)) { if (l && (l + ' ' + q).length > w) { o.push(l); l = q } else l = l ? l + ' ' + q : q } if (l) o.push(l) } return o.slice(0, 5) }
+export const mapName = (s: string) => { const n = plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^[^a-z]+/, '').slice(0, 24).replace(/_+$/, ''); return n || 'gorev' }
+const N = (v: number) => String(Math.round(v * 100) / 100), S = (v: V3) => v.map(N).join(' ')
+const hex = (c: string) => [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) / 255 * 1000) / 1000)
+const LINESTOCK: Record<string, string> = { fe_snd_boom: 'explo_metal_rand', fe_snd_door: 'truck_door_open', fe_snd_tick: 'bomb_tick', fe_snd_mine: 'minefield_click', fe_snd_note: 'weap_pickup' }
+const ENGINE: Record<string, string> = { truck: 'truck_engine_high', halftrack: 'halftrack_engine_high', kubel: 'kubel_engine_high', bmw: 'bmwbike_engine_high', tiger: 'tiger_engine_low', tigercamo: 'tiger_engine_low', panzer: 'tiger_engine_low', panzercamo: 'tiger_engine_low', t34: 'tiger_engine_low', stuka: 'condor_highengine', c47: 'condor_highengine' }
+
+class Gsc {
+  p: Project; A: Assets; g: Ground; trace: boolean
+  str: [string, string][] = []; texts = new Map<string, string>(); aliases = new Set<string>(); anims = new Set<string>(); fx = new Set<string>(); weapons = new Set<string>(); models = new Set<string>(); fns: string[] = []; fnN = 0; word: string; missing = new Set<string>(); wavs = new Set<string>()
+  constructor(p: Project, A: Assets, g: Ground, trace: boolean) { this.p = p; this.A = A; this.g = g; this.trace = trace; this.word = p.map.replace(/[^a-z0-9]/g, '').toUpperCase().slice(0, 20) }
+  text(s: string) { if (!s?.trim()) return '""'; const k = this.texts.get(s); if (k) return `"${k}"`; const id = 't' + (this.texts.size + 1); this.texts.set(s, id); return `"${id}"` }
+  sound(a: string) { if (!a) return '""'; if (a.startsWith('wav:')) { this.wavs.add(a.slice(4)); return `"fe_${a.slice(4).replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')}"` } if (!this.A.alias(a)) this.missing.add('ses: ' + a); this.aliases.add(a); return `"fe_${a}"` }
+  val(f: Field, v: any): string {
+    switch (f.f) {
+      case 'num': case 'range': return N(Number(v) || 0).replace(/^-(.*)$/, '(0 - $1)')
+      case 'bool': return v ? '1' : '0'
+      case 'long': return this.text(String(v ?? ''))
+      case 'sound': case 'music': return this.sound(v ?? '')
+      case 'model': if (v) this.models.add(v); return `"${v ? 'xmodel/' + v : ''}"`
+      case 'anim': if (v) { if (!this.A.hasAnim(v)) this.missing.add('animasyon: ' + v); this.anims.add(v) } return `"${v ?? ''}"`
+      case 'fx': if (v) this.fx.add(v); return `"${v ?? ''}"`
+      case 'weapon': if (v) this.weapons.add(v); return `"${v ?? ''}"`
+      case 'ref': return `"${String(v ?? '').replace(/^#/, '')}"`
+      case 'sel': return f.k === 'n' ? String(v) : `"${v ?? ''}"`
+      default: return `"${plain(String(v ?? '')).replace(/\\/g, '')}"`
+    }
+  }
+  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const args = b.f.map(f => this.val(f, a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
+  tr(s: string, ind: string) { return this.trace ? `${ind}println ("FE RUN ${s}");\n` : '' }
+  acts(list: Act[], ind = '\t'): string {
+    let o = ''
+    for (const a of list ?? []) {
+      if (a.off) continue
+      if (a.t === 'loop') { const f = this.fn(a.a.acts); o += this.tr('a_loop', ind) + `${ind}for (i = 0; i < ${Math.max(1, Math.round(a.a.n))}; i++)\n${ind}{\n${ind}\tself ${f} ();\n${ind}\twait (0.05);\n${ind}}\n`; continue }
+      if (a.t === 'pick') { const l = (a.a.acts ?? []).filter((q: Act) => !q.off); if (!l.length) continue; o += this.tr('a_pick', ind) + `${ind}r = randomint (${l.length});\n`; l.forEach((q: Act, i: number) => { o += `${ind}if (r == ${i})\n${ind}\tself ${this.fn([q])} ();\n` }); continue }
+      if (a.t === 'code') { const code = plain(a.a.code ?? '').replaceAll("'", '"'); o += this.tr('a_code', ind) + code.split('\n').map(l => ind + l).join('\n') + '\n'; continue }
+      o += this.tr('a_' + a.t, ind) + `${ind}self ${a.bg ? 'thread ' : ''}${this.call('a', ACTS, a.t, a.a)};\n`
+    }
+    return o
+  }
+  fn(list: Act[], name?: string) { const n = name ?? 'part_' + ++this.fnN; const body = this.acts(list); this.fns.push(`${n} ()\n{\n${body}}\n`); return n }
+}
+const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title'])
+const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
+
+export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string } = {}): Built {
+  const foot = (o: Obj) => (A.building(o.d.b)?.box ?? null) as any
+  const g = new Ground(p, foot), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = p.objs.filter(o => !o.hidden), by = new Map(p.objs.map(o => [o.id, o]))
+  const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
+  // ---- ground and shell
+  world.push(...terrainPatches(p, g))
+  const H = g.half; let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) }
+  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(hi / 16) * 16 + 2600, step = Math.min(1024, H)
+  const shell = (b: Brush) => { b.detail = false; world.push(b) }
+  for (let a = -H; a < H; a += step) for (let b = -H; b < H; b += step) { const c = Math.min(H, a + step), d = Math.min(H, b + step); shell(box(a, b, zb - 16, c, d, zb, 'common/caulk')); shell(box(a, b, zt, c, d, zt + 16, { side: 'common/caulk', bottom: sky })) }
+  for (let a = -H; a < H; a += step) { const c = Math.min(H, a + step); for (let z = zb; z < zt; z += 1024) { const e = Math.min(zt, z + 1024)
+    shell(box(-H - 16, a, z, -H, c, e, { side: 'common/caulk', ends: ['common/caulk', sky, 'common/caulk', 'common/caulk'] })); shell(box(H, a, z, H + 16, c, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', 'common/caulk', sky] }))
+    shell(box(a, -H - 16, z, c, -H, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', sky, 'common/caulk'] })); shell(box(a, H, z, c, H + 16, e, { side: 'common/caulk', ends: [sky, 'common/caulk', 'common/caulk', 'common/caulk'] })) } }
+  // ---- things
+  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
+  const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills) }
+  const model = (m: Placed, ent?: Obj) => {
+    const i = A.model(m.model); if (!i) { G.missing.add('model: ' + m.model); return }
+    const x = new Xf(m.ang[1], m.p), c = i.mins.map((v, k) => v * m.scale + (k < 2 ? 1 : 0)) as V3, d = i.maxs.map((v, k) => v * m.scale - (k < 2 ? 1 : 0)) as V3, tree = /tree|spruce|pine|fir(high)?|poster|decal|shadow_|grass|foliage|ivy|vine/.test(m.model), sol = m.solid && d[2] > 14 && d[0] - c[0] > 6 && d[1] - c[1] > 6
+    const clip = tree ? box(-9, -9, 0, 9, 9, Math.min(160, d[2]), 'common/clip') : box(c[0], c[1], c[2], d[0], d[1], Math.max(d[2], c[2] + 4), 'common/clip_nosight')
+    if (ent) {
+      const k: Record<string, string | number> = { targetname: 'fe_' + ent.id }; if (ent.d.hide) k.script_noteworthy = 'fe_hide'; if (m.scale !== 1) k.modelscale = m.scale
+      E('script_model', m.p, m.ang, { ...k, model: 'xmodel/' + m.model }); G.models.add(m.model)
+      if (sol) { const org = m.p.map(Math.round) as V3; E('script_brushmodel', null, 0, { ...k, modelscale: '', spawnflags: 1 }, [clip.moved(x), box(org[0] - 4, org[1] - 4, org[2] - 4, org[0] + 4, org[1] + 4, org[2] + 4, 'common/origin')]); blocks.push(clip.moved(x)) }
+      return
+    }
+    E('misc_model', m.p, m.ang, { model: 'xmodel/' + m.model, ...(m.scale !== 1 ? { modelscale: m.scale } : {}) })
+    if (sol) { const b = clip.moved(x); blocks.push(b); if (!i.coll) world.push(b) }
+  }
+  for (const o of live) {
+    const at = worldPos(g, o)
+    switch (o.t) {
+      case 'prop': model({ model: o.d.model, p: at, ang: [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break
+      case 'wall': { const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); if (o.d.line === 'sandbag' || o.d.line === 'wire') wallCovers(o, 38, 15) } else { world.push(...w); blocks.push(...w); wallCovers(o, o.d.h, L.w / 2) } break }
+      case 'road': world.push(...roadPatches(o, g)); break
+      case 'border': world.push(...borderBrushes(o, g)); break
+      case 'house': {
+        const h = buildHouse(o), x = new Xf(o.yaw, [at[0], at[1], at[2] + 6]), pr = h.prims.map(b => b.moved(x)); world.push(...pr); blocks.push(...pr)
+        h.doors.forEach(d => { const c = x.pt(d.hinge).map(Math.round) as V3; for (const b of d.prims) stretch(b, (b as any).fit, A.size(b.faces[0].sh)); E('script_brushmodel', null, 0, { targetname: 'fe_door_' + o.id, script_noteworthy: 'fe_door', spawnflags: 1 }, [...d.prims.map(b => b.moved(x)), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')]) })
+        for (const n of h.nodes) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0 })
+        const W = o.d.w / 2, L = o.d.l / 2; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) corner(x, sx, sy, W, L)
+        break
+      }
+      case 'building': {
+        const b = A.building(o.d.b); if (!b) { G.missing.add('bina: ' + o.d.b); break }
+        const x = new Xf(o.yaw, [at[0], at[1], at[2] + (o.d.dz ?? 1)]), pr = b.prims.map(q => q.moved(x)); world.push(...pr); blocks.push(...pr.filter((q): q is Brush => q instanceof Brush))
+        if (o.d.ents !== false) for (const e of b.ents) { const k = { ...e.k }; if (k.origin) k.origin = S(x.pt(k.origin.split(' ').map(Number) as V3)); const a = (k.angles ?? '0 0 0').split(' ').map(Number); k.angles = S([a[0], a[1] + o.yaw, a[2]]); ents.push({ k, prims: e.prims.map(q => q.moved(x)) }) }
+        for (const n of b.nodes) (n.cls === 'node_pathnode' ? nodes : covers).push({ cls: n.cls, o: x.pt(n.o), yaw: n.yaw + o.yaw, fl: n.fl })
+        break
+      }
+      case 'light': { const c = hex(o.d.color); E('light', at, 0, { light: o.d.power, _color: c.join(' '), overbrightShift: 1 }); break }
+      case 'item': { const w = WEAPONS.find(q => q[0] === o.d.item), it = ITEMS.find(q => q[0] === o.d.item); if (w) { E(w[2], [at[0], at[1], at[2] + 6], [0, o.yaw, -90], { model: 'xmodel/' + w[3], spawnflags: 1 }); G.weapons.add(w[0]) } else if (it) E(it[0], [at[0], at[1], at[2] + 4], o.yaw, { model: 'xmodel/' + it[2] }); break }
+      case 'mg': E('misc_mg42', [at[0], at[1], at[2]], o.yaw, { targetname: 'fe_' + o.id, weaponinfo: 'mg42_bipod_' + o.d.h, model: 'xmodel/mg42_bipod', convergencetime: 2, leftarc: o.d.arc, rightarc: o.d.arc, toparc: 25, bottomarc: 25, accuracy: .3, aiSpread: 2, playerSpread: 1 }); break
+      case 'wp': nodes.push({ cls: 'node_pathnode', o: at, yaw: o.yaw, name: 'fe_' + o.id }); break
+      case 'cover': covers.push({ cls: o.d.cov === 'conceal' ? 'node_concealment_crouch' : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw }); break
+    }
+  }
+  function wallCovers(o: Obj, h: number, half: number) {
+    let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
+    for (let i = 0; i + 1 < P.length; i++) {
+      const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue
+      const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, put = (cls: string, s: number, side: number, off = 19) => { const x = a[0] + dx * s - dy * side * (half + off), y = a[1] + dy * s + dx * side * (half + off); covers.push({ cls, o: [x, y, g.at(x, y)], yaw: yaw - side * 90 }) }
+      if (h >= 26 && h <= 62) { const k = Math.max(1, Math.round((l - 30) / 84)); for (let j = 0; j < k; j++) for (const s of [1, -1]) put(h <= 40 ? 'node_cover_crouch' : 'node_cover_stand', l * (j + .5) / k, s) }
+      else if (h > 62) for (const s of [1, -1]) { if (!o.d.closed && i === 0) put(s === 1 ? 'node_cover_left' : 'node_cover_right', 15, s, 17); if (!o.d.closed && i === P.length - 2) put(s === 1 ? 'node_cover_right' : 'node_cover_left', l - 15, s, 17) }
+    }
+  }
+  function corner(x: Xf, sx: number, sy: number, W: number, L: number) {
+    // stand beside each face of the corner, looking along the other face
+    const a: [V3, number, number][] = [[[sx * (W - 15), sy * (L + 17), 0], sy > 0 ? 270 : 90, 0], [[sx * (W + 17), sy * (L - 15), 0], sx > 0 ? 180 : 0, 0]]
+    a.forEach(([q, yaw], i) => { const w = x.pt(q), f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0], left = -Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0; covers.push({ cls: left ? 'node_cover_left' : 'node_cover_right', o: [w[0], w[1], g.at(w[0], w[1])], yaw: yaw + x.yaw }) })
+  }
+  // ---- soldiers, vehicles
+  const gen: string[] = [], pre: string[] = [], mods = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => E('actor_' + t, [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) })
+  const team = (t: string) => t.startsWith('ally') ? 'allies' : 'axis'
+  const unitCode = (id: string, tn: string, d: any, t: string) => {
+    gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`,
+      `\tu.task = "${d.task ?? 'hold'}";`, `\tu.wp = "${d.wp ?? ''}";`, `\tu.post = "${d.post ?? ''}";`, `\tu.group = "${plain(d.group ?? '')}";`, `\tu.start = "${d.start ?? 'begin'}";`, `\tu.delay = ${d.delay ?? 0};`, `\tu.waves = ${d.waves ?? 0};`, `\tu.minalive = ${d.alive ?? 1};`, `\tu.gap = ${d.gap ?? 3};`)
+  }
+  const actsFn = (o: Obj, w: string) => { if (o.d.acts?.some((a: Act) => !a.off)) { const f = G.fn(o.d.acts, 'at_' + o.id); gen.push(`\t${w}.acts = ::${f};`); if (o.d.acts.some((a: Act) => !a.off && !a.bg && BLOCKING.has(a.t))) gen.push(`\t${w}.halt = 1;`) } }
+  const org = (o: Obj, z = 0) => { const a = worldPos(g, o); gen.push(`\tlevel.fe_org["${o.id}"] = (${N(a[0])}, ${N(a[1])}, ${N(a[2] + z)});`) }
+  const collmaps = new Set<string>(), starts = new Set<string>(), linked = new Set<string>(), mgs: string[] = [], uses: string[] = [], fxs: string[] = [], noises: string[] = [], hurts: string[] = []
+  for (const o of live) if (o.t === 'vehicle' && o.d.route) starts.add(o.d.route)
+  for (const o of live) {
+    const at = worldPos(g, o)
+    if (o.t === 'soldier') {
+      const f = o.yaw * Math.PI / 180, k = o.d.count, cols = Math.ceil(Math.sqrt(k)); unitCode(o.id, `fe_${o.id}_s`, o.d, o.d.ai); org(o)
+      for (let i = 0; i < k; i++) { const u = -Math.floor(i / cols) * 52, v = ((i % cols) - (Math.min(cols, k) - 1) / 2) * 52, x = at[0] + Math.cos(f) * u - Math.sin(f) * v, y = at[1] + Math.sin(f) * u + Math.cos(f) * v; aiEnt(o.d.ai, `fe_${o.id}_s`, [x, y, g.at(x, y) + o.p[2]], o.yaw) }
+    } else if (o.t === 'vehicle') {
+      const v = VEH[o.d.veh]; mods.add(v.mod === 'halftrack' ? 'truck' : v.mod); collmaps.add(o.d.veh); pre.push(`\tprecachevehicle ("${v.type}");`, `\tprecachemodel ("xmodel/${v.model}");`); if (v.dead) pre.push(`\tprecachemodel ("xmodel/${v.dead}");`)
+      const crewN = v.seats ? (o.d.driver ? 1 : 0) + o.d.crew : 0, st = o.d.route && by.get(o.d.route) ? worldPos(g, by.get(o.d.route)!) : at
+      if (crewN) { unitCode(o.id + '_c', `fe_${o.id}_c`, { start: 'event', hp: 100, radius: 400, dropmed: team(o.d.crewai) === 'axis' }, o.d.crewai); for (let i = 0; i < crewN; i++) { const x = st[0] + ((i % 4) - 1.5) * 56, y = st[1] + (i < 4 ? 150 : 206); aiEnt(o.d.crewai, `fe_${o.id}_c`, [x, y, g.at(x, y)], o.yaw) } }
+      gen.push(`\tv = maps\\_fe::veh ("${o.id}");`, `\tv.model = "xmodel/${v.model}";`, `\tv.type = "${v.type}";`, `\tv.mod = "${v.mod}";`, `\tv.dead = "${v.dead ? 'xmodel/' + v.dead : ''}";`, `\tv.org = (${N(at[0])}, ${N(at[1])}, ${N(at[2] + 2)});`, `\tv.yaw = ${N(o.yaw)};`, `\tv.route = "${o.d.route ?? ''}";`, `\tv.speed = ${o.d.speed};`, `\tv.hp = ${o.d.hp};`, `\tv.god = ${o.d.god ? 1 : 0};`, `\tv.team = "${v.ally ? 'allies' : 'axis'}";`, `\tv.air = ${v.air ? 1 : 0};`, `\tv.gun = ${v.gun ? 1 : 0};`, `\tv.driver = ${v.seats && o.d.driver ? 1 : 0};`, `\tv.crewwp = "${o.d.crewwp ?? ''}";`, `\tv.start = "${o.d.start}";`, `\tv.delay = ${o.d.delay};`, `\tv.hidden = ${o.d.start === 'begin' ? 0 : 1};`, `\tv.group = "${plain(o.d.group ?? '')}";`, `\tv.sound = ${G.sound(ENGINE[o.d.veh] ?? '')};`,
+        `\tv.fire = "${v.gun ? o.d.fire : 'never'}";`, `\tv.mgfire = "${v.mg ? o.d.mgfire : 'never'}";`, `\tv.firewp = "${o.d.firewp ?? ''}";`, `\tv.firezone = "${o.d.firezone ?? ''}";`, `\tv.target = "${String(o.d.target ?? '@player').replace(/^#/, '')}";`, `\tv.rate = ${o.d.rate};`, `\tv.miss = ${o.d.miss};`); org(o)
+    } else if (o.t === 'wp' || o.t === 'vwp') {
+      gen.push(`\tw = maps\\_fe::way ("${o.id}", (${S(at).replaceAll(' ', ', ')}), ${o.d.r ?? 48}, "${o.d.pick}", "${o.d.pace ?? 'run'}");`); if (o.t === 'vwp') gen.push(`\tw.speed = ${o.d.speed || 0};`); if (o.d.nofight) gen.push('\tw.nofight = 1;'); if (o.d.only) gen.push(`\tw.only = "${o.d.only}";`)
+      for (const l of o.d.links ?? []) if (by.has(l.to)) gen.push(`\tw maps\\_fe::link ("${l.to}", ${l.w ?? 1});`)
+      actsFn(o, 'w')
+      if (o.t === 'vwp') (o.d.links ?? []).forEach((l: any, i: number) => { if (i) starts.add(l.to); else linked.add(l.to) })
+    } else if (o.t === 'zone') {
+      const f = o.yaw * Math.PI / 180; org(o); gen.push('\tz = spawnstruct();', `\tz.org = level.fe_org["${o.id}"];`, `\tz.c = ${Math.round(Math.cos(f) * 1e4) / 1e4};`, `\tz.s = ${Math.round(Math.sin(f) * 1e4) / 1e4};`, `\tz.w = ${o.d.w / 2};`, `\tz.l = ${o.d.l / 2};`, `\tz.h = ${o.d.h};`, `\tz.fx = "${o.d.fx}";`, `\tlevel.fe_zone["${o.id}"] = z;`); if (o.d.fx !== 'none') hurts.push(o.id)
+    } else if (o.t === 'mg') {
+      org(o); if (!o.d.manned) continue
+      const f = o.yaw * Math.PI / 180, b: V3 = [at[0] - Math.cos(f) * 48, at[1] - Math.sin(f) * 48, at[2]]; b[2] = Math.max(g.at(b[0], b[1]), at[2] - 60); unitCode(o.id, `fe_${o.id}_s`, { start: 'event', hp: 100, radius: 32 }, o.d.ai); aiEnt(o.d.ai, `fe_${o.id}_s`, b, o.yaw); gen.push('\tm = spawnstruct();', `\tm.refill = ${o.d.refill};`, `\tlevel.fe_mg["${o.id}"] = m;`); mgs.push(o.id)
+    } else if (o.t === 'use') {
+      org(o, 10); const m = o.d.mode === 'bomb' ? 'bomb_objective' : o.d.mode === 'take' ? o.d.model : ''; if (m) G.models.add(m); if (o.d.mode === 'bomb') G.models.add('bomb')
+      gen.push('\ts = spawnstruct();', `\ts.org = level.fe_org["${o.id}"];`, `\ts.yaw = ${N(o.yaw)};`, `\ts.mode = "${o.d.mode}";`, `\ts.model = "${m ? 'xmodel/' + m : ''}";`, `\ts.fuse = ${o.d.fuse};`, `\ts.dmg = ${o.d.dmg};`, `\ts.kills = "${o.d.kills ?? ''}";`, `\ts.on = ${o.d.off ? 0 : 1};`, `\tlevel.fe_use["${o.id}"] = s;`); uses.push(o.id)
+    } else if (o.t === 'fx') { org(o); G.fx.add(o.d.fx); gen.push('\tf = spawnstruct();', `\tf.org = level.fe_org["${o.id}"];`, `\tf.fx = "${o.d.fx}";`, `\tf.every = ${Math.max(.1, o.d.every)};`, `\tf.on = ${o.d.off ? 0 : 1};`, `\tlevel.fe_fx["${o.id}"] = f;`); fxs.push(o.id) }
+    else if (o.t === 'noise') { if (!o.d.sound) continue; org(o, 40); gen.push('\tn = spawnstruct();', `\tn.org = level.fe_org["${o.id}"];`, `\tn.snd = ${G.sound(o.d.sound)};`, `\tn.on = ${o.d.off ? 0 : 1};`, `\tlevel.fe_noise["${o.id}"] = n;`); noises.push(o.id) }
+    else if (o.t === 'prop') { if (o.d.live || usedBy.has(o.id)) { org(o); if (o.d.dead) { G.models.add(o.d.dead); gen.push(`\tlevel.fe_dead["${o.id}"] = "xmodel/${o.d.dead}";`) } } }
+    else if (o.t === 'point' || o.t === 'player') { org(o); gen.push(`\tlevel.fe_yaw["${o.id}"] = ${N(o.yaw)};`) }
+  }
+  // vehicle path nodes: the first link is the path itself, further links are reached with setSwitchNode
+  for (const o of live) if (o.t === 'vwp') { const L = (o.d.links ?? []).filter((l: any) => by.get(l.to)?.t === 'vwp'), at = worldPos(g, o), n = L[0] && by.get(L[0].to)!, yaw = n ? Math.atan2(n.p[1] - o.p[1], n.p[0] - o.p[0]) * 180 / Math.PI : o.yaw
+    E('info_vehicle_node', [at[0], at[1], at[2] + 4], yaw, { targetname: 'fe_' + o.id, speed: 20, lookahead: 1, ...(starts.has(o.id) || !linked.has(o.id) ? { spawnflags: 1 } : {}), ...(n ? { target: 'fe_' + n.id } : {}) }) }
+  for (const k of collmaps) { const v = VEH[k], b = v.box, c = 'common/clip_nosight_metal'; if (v.air) continue; E('script_vehicle_collmap', null, 0, { targetname: 'xmodel/' + v.model }, k === 'truck' ? [box(-145, -44, 24, 4, 45, 47, c), box(-145, 40, 45, 4, 45, 90, c), box(-145, -44, 45, 4, -39, 90, c), box(4, -42, 20, 121, 43, 72, c), box(4, -40, 72, 50, 41, 104, c)] : v.gun ? [box(b[0], b[1], 18, b[3], b[4], b[5] * .72, c), box(b[0] * .5, b[1] * .62, b[5] * .72, b[3] * .55, b[4] * .62, b[5], c)] : [box(b[0], b[1], 16, b[3], b[4], b[5] * .8, c)]) }
+  // ---- player
+  const pl = live.find(o => o.t === 'player'), from = opt.from ? by.get(opt.from) : undefined, start = from ?? pl
+  if (start) { const a = worldPos(g, start); E('info_player_start', [a[0], a[1], a[2] + 8], start.yaw) } else E('info_player_start', [0, 0, g.at(0, 0) + 8], 0)
+  // ---- path nodes
+  const hit = solidTest([...blocks]), taken = new Map<string, V3[]>(), key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
+  const close = (o: V3, r: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of taken.get(key(o[0] + a * 128, o[1] + b * 128)) ?? []) if (Math.abs(q[2] - o[2]) < 60 && Math.hypot(q[0] - o[0], q[1] - o[1]) < r) return true; return false }
+  const add = (n: typeof nodes[0]) => { if (Math.abs(n.o[0]) > H - 40 || Math.abs(n.o[1]) > H - 40) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
+  for (const n of nodes) if (n.name) add(n)
+  let nc = 0; for (const n of covers) if (nc < 600 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++ }
+  for (const n of nodes) if (!n.name && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
+  // where people walk, fight or live
+  const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'use', 'vehicle', 'cover'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))
+  // along the links between waypoints
+  for (const o of live) if (o.t === 'wp') for (const l of o.d.links ?? []) { const b = by.get(l.to); if (!b) continue; const d = Math.hypot(b.p[0] - o.p[0], b.p[1] - o.p[1]), k = Math.floor(d / 88); for (let i = 1; i < k; i++) { const x = o.p[0] + (b.p[0] - o.p[0]) * i / k, y = o.p[1] + (b.p[1] - o.p[1]) * i / k, z = g.at(x, y); if (!close([x, y, z], 56) && !hit(x, y, z, 17)) add({ cls: 'node_pathnode', o: [x, y, z], yaw: 0 }) } }
+  const heat = (x: number, y: number) => { let b = 1e9; for (const q of hot) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) b = d } return Math.sqrt(b) }
+  const steep = (x: number, y: number) => Math.max(Math.abs(g.at(x + 40, y) - g.at(x - 40, y)), Math.abs(g.at(x, y + 40) - g.at(x, y - 40))) > 80
+  const cand: [number, V3, number][] = []; const lim = Math.min(H - 96, 12000); for (let x = -lim, i = 0; x < lim; x += 104, i++) for (let y = -lim, j = 0; y < lim; y += 104, j++) { const d = heat(x, y); if (d > 2600) continue; const far = d > 800 ? 208 : 104; if (far === 208 && (i % 2 || j % 2)) continue; cand.push([d, [x, y, g.at(x, y)], far === 208 ? 150 : 66]) }
+  cand.sort((a, b) => a[0] - b[0]); for (const [, o, r] of cand) { if (out.length >= 1900) break; if (!close(o, r) && !steep(o[0], o[1]) && !hit(o[0], o[1], o[2], 18)) add({ cls: 'node_pathnode', o, yaw: 0 }) }
+  for (const n of out) E(n.cls, [n.o[0], n.o[1], n.o[2] + 24], n.yaw, { ...(n.name ? { targetname: n.name } : {}), ...(n.fl ? { spawnflags: n.fl } : {}) })
+  // ---- light and sky
+  const e = p.env, sun = hex(e.suncolor), amb = hex(e.ambcolor)
+  ents.unshift({ k: { classname: 'worldspawn', ambient: N(e.amb), _color: amb.join(' '), sunlight: N(e.sun), suncolor: sun.join(' '), sundirection: `-${N(e.sunpitch)} ${N(e.sunyaw)} 0`, sundiffusecolor: amb.map(v => N(v * .75)).join(' '), diffusefraction: '.5', northyaw: '90' }, prims: world })
+  // ---- scenario
+  p.events.forEach(v => gen.push(`\tlevel.fe_ev["${v.id}"] = ::do_${v.id};`)); p.talks.forEach(t => gen.push(`\tlevel.fe_talk["${t.id}"] = ::talk_${t.id};`))
+  for (const t of p.talks) G.fns.push(`talk_${t.id} ()\n{\n${t.lines.map(l => {
+    const w = `"${String(l.who || '@self').replace(/^#/, '')}"`; let o = ''
+    if (l.look) o += `\tself thread maps\\_fe::a_look (${w}, "${l.look}", ${Math.max(2, l.secs || 3)});\n`
+    if (l.anim) { G.anims.add(l.anim); if (!A.hasAnim(l.anim)) G.missing.add('animasyon: ' + l.anim); o += `\tself thread maps\\_fe::a_anim (${w}, "${l.anim}", 0);\n` }
+    return o + `\tself maps\\_fe::a_say (${w}, ${G.sound(l.sound)}, ${G.text(l.text)}, ${N(l.secs || 0)});\n` + (l.pause ? `\twait (${N(l.pause)});\n` : '')
+  }).join('')}}\n`)
+  const evs = p.events.map(v => evCode(v))
+  function evCode(v: Ev) {
+    const c = v.conds.map(q => `${q.not ? '!' : ''}(who ${G.call('c', CONDS, q.t, q.a)})`).join(v.any ? ' || ' : ' && '), ex = G.call('e', EVENTS, v.on.t, v.on.a, `"${v.id}"`), who = usesSelf(v.acts) ? 'who' : 'level'
+    G.fn(v.acts, 'do_' + v.id)
+    const I = v.conds.length ? '\t\t\t' : '\t\t', body = (v.delay > 0 ? `${I}wait (${N(v.delay)});\n` : '') + `${I}maps\\_fe::ev_ran ("${v.id}");\n` + (opt.trace ? `${I}println ("FE RUN e_${v.on.t}${v.conds.map(q => ' c_' + q.t).join('')}");\n` : '') + `${I}${who} do_${v.id} ();\n` + (v.repeat ? `${I}while (${ex})\n${I}\twait (0.2);\n` : `${I}return;\n`)
+    return `// ${plain(v.name)}\nwhen_${v.id} ()\n{\n\twhile (1)\n\t{\n\t\twhile (!maps\\_fe::ev_on ("${v.id}") || !${ex})\n\t\t\twait (0.1);\n\t\twho = maps\\_fe::who();\n` + (c ? `\t\tif (${c})\n\t\t{\n${body}\t\t}\n` : body) + '\t\twait (0.1);\n\t}\n}\n'
+  }
+  // ---- script file
+  const st = p.start, give: string[] = st.weapons ?? ['m1garand', 'colt', 'fraggrenade']; give.forEach(w => G.weapons.add(w))
+  G.fx.add('explosions/explosion1'); const fog = hex(e.fogcolor), amba = e.ambient ? G.sound(e.ambient) : '', mus = e.music ? G.sound(e.music) : ''
+  for (const s of Object.values(LINESTOCK)) if (!A.alias(s)) G.missing.add('ses: ' + s)
+  const L: string[] = [], arr = (n: string, a: string[]) => { gen.push(`\tlevel.${n} = [];`); a.forEach((v, i) => gen.push(`\tlevel.${n}[${i}] = "${v}";`)) }
+  arr('fe_mgids', mgs); arr('fe_useids', uses); arr('fe_fxids', fxs); arr('fe_noiseids', noises); arr('fe_hurtids', hurts); arr('fe_weapons', [...G.weapons].filter(w => !w.startsWith('item_')))
+  for (const a of G.anims) gen.push(`\tlevel.fe_anim["${a}"] = %${a};`)
+  gen.push(`\tlevel.fe_fogc = (${fog.join(', ')});`); p.events.forEach((v, i) => gen.push(`\tlevel.fe_events[${i}] = ::when_${v.id};`)); for (const v of p.vars) gen.push(`\tlevel.fe_var["${plain(v.name)}"] = ${v.v};`); for (const v of p.events) if (!v.enabled) gen.push(`\tlevel.fe_off["${v.id}"] = 1;`)
+  const W = G.word, strs: [string, string][] = [['SAVE', plain(p.title).replace(/\n/g, ' ')], ['BOMB', st.bombtext ?? 'F tusunu basili tut: bomba kur'], ['PRESS', st.presstext ?? 'F: kullan'], ['TAKE', st.taketext ?? 'F: al']]
+  const txt: string[] = []; for (const [s, id] of G.texts) { const R = id.toUpperCase(), l = wrap(s); strs.push([R, plain(s).replace(/\s*\n\s*/g, ' ')]); txt.push(`\tlevel.fe_full["${id}"] = &"${W}_${R}";`); l.forEach((q, i) => { const r = l.length === 1 ? R : R + 'L' + i; if (l.length > 1) strs.push([r, q]); txt.push(`\tlevel.fe_line["${id}"][${i}] = &"${W}_${r}";`) }) }
+  const main: Record<string, string> = { tiger: [...collmaps].includes('tigercamo') ? 'main_camo' : 'main', panzeriv: [...collmaps].includes('panzercamo') ? 'main_camo' : 'main', truck: 'main', t34: 'mainnoncamo' }
+  L.push(`// ${plain(p.title)}`, '// Written by Frontline Editor. Edit the project in the editor, not this file: it is replaced on every build.', '#using_animtree ("generic_human");', 'main()', '{', `\tsetcullfog (0, ${e.fog > 0 ? e.fog : 60000}, ${fog.join(', ')}, 0);`,
+    ...new Set(pre), ...[...G.models].map(m => `\tprecachemodel ("xmodel/${m}");`), ...[...G.weapons].filter(w => !w.startsWith('item_')).map(w => `\tprecacheitem ("${w}");`), '\tprecacheitem ("item_health");', '\tprecacheshader ("black");', ...strs.map(s => `\tprecachestring (&"${W}_${s[0]}");`),
+    ...(mods.size ? ['\tmaps\\_treadfx::main();'] : []), ...[...mods].filter(m => main[m]).map(m => `\tmaps\\_${m}::${main[m]}();`), '\tmaps\\_load::main();', ...[...G.fx].map(f => `\tlevel._effect["${f}"] = loadfx ("fx/${f}.efx");`), '\tlevel._effect["fe_boom"] = loadfx ("fx/explosions/explosion1.efx");', '\tlevel._effect["fe_smoke"] = loadfx ("fx/smoke/oneshotblacksmokelinger.efx");', '\tmaps\\_mg42::main();', '\tmaps\\_fe::tables();', `\tlevel.fe_savetext = &"${W}_SAVE";`, `\tlevel.fe_usetext["bomb"] = &"${W}_BOMB";`, `\tlevel.fe_usetext["press"] = &"${W}_PRESS";`, `\tlevel.fe_usetext["take"] = &"${W}_TAKE";`, '\ttexts ();')
+  const parts: string[][] = [[]]; for (const l of gen) { const c = parts[parts.length - 1]; if (c.length > 380 && /^\t[a-z] = |^\tlevel/.test(l) && !/^\tlevel\.fe_(org|zone|mg|use|fx|noise)\["/.test(l)) parts.push([l]); else c.push(l) }
+  parts.forEach((_, i) => L.push(`\tsetup_${i} ();`)); L.push('\tthread weapons ();'); if (amba) L.push(`\tambientplay (${amba}, 2);`); if (mus) L.push(`\tmusicplay (${mus});`); L.push('\tmaps\\_fe::start();', '\tlevel thread maps\\_fe::doors();', '}', '')
+  L.push('weapons ()', '{', '\tlevel.player takeallweapons();', ...give.map(w => `\tlevel.player giveweapon ("${w}");`), ...(give[0] ? [`\tlevel.player switchtoweapon ("${give[0]}");`] : []), '\twait (0.1);', '\tmaps\\_fe::a_heal();', '\twait (1);', '\tmaps\\_fe::a_heal();', '}', '', 'texts ()', '{', ...txt, '}', '')
+  parts.forEach((q, i) => L.push(`setup_${i} ()`, '{', ...q, '}', ''))
+  const gsc = L.join('\n') + '\n' + evs.join('\n') + '\n' + G.fns.join('\n')
+  // ---- sounds: own names, no level restriction
+  const cols = 'name,sequence,file,vol_min,vol_max,pitch_min,pitch_max,dist_min,dist_max,channel,type,probability,loop,masterslave,loadspec,subtitle', rows = [cols], copy = (nm: string, a: string) => { for (const r of A.alias(a) ?? []) { const c = r.split(','); while (c.length < 16) c.push(''); c[0] = nm; c[14] = ''; c[15] = ''; rows.push(c.slice(0, 16).join(',')) } }
+  for (const [n, a] of Object.entries(LINESTOCK)) copy(n, a); for (const a of G.aliases) copy('fe_' + a, a); for (const w of G.wavs) rows.push(`fe_${w.replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')},,fe/${w.toLowerCase()},1,,1,,200,3000,voice,,,,,,`)
+  const str = ['VERSION             "1"', 'CONFIG              "fe.cfg"', `FILENOTES           "${p.map}"`, '', ...strs.flatMap(([a, b]) => [`REFERENCE           ${a}`, `LANG_ENGLISH        "${b}"`, '']), 'ENDMARKER', ''].join('\r\n')
+  return { map: mapText(ents), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+}
+/** put one whole picture on the two big faces */
+function stretch(b: Brush, fit: [number, number], px: [number, number]) {
+  for (const f of b.faces) { const [n] = planeOf(f.p); if (Math.abs(n[2]) > .5) continue; const v = b.verts(), sx = fit[0] / px[0], sy = fit[1] / px[1], t = [0, 0, 0, sx, sy, 0, 0, 0, 0], [U, V] = uvVectors(n, t), us = v.map(q => dot(q, U)), vs = v.map(q => dot(q, V)); t[0] = -Math.min(...us); t[1] = -Math.min(...vs); f.t = t }
+}
+export { KINDS, HOUSE }

@@ -1,0 +1,108 @@
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
+import fs from 'node:fs'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { Game } from '../core/assets.ts'
+import { check } from '../core/check.ts'
+import { build, mapName } from '../core/compile.ts'
+import type { Built } from '../core/compile.ts'
+import { toBatches } from '../core/tris.ts'
+import { parseXAnim } from '../core/xanim.ts'
+import { BuildError, compileMap, exportPk3, writeSources } from '../core/pipeline.ts'
+import type { Project } from '../core/schema.ts'
+import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
+import { createHash } from 'node:crypto'
+
+const packed = app.isPackaged, res = packed ? process.resourcesPath : path.join(__dirname, '..')
+const data = process.env.FE_DATA ?? (packed ? path.join(path.dirname(process.execPath), 'data') : path.join(__dirname, '../../_gecici/fe/data'))
+let home = data; try { fs.mkdirSync(home, { recursive: true }); fs.accessSync(home, fs.constants.W_OK) } catch { home = path.join(app.getPath('documents'), 'Frontline Editor'); fs.mkdirSync(home, { recursive: true }) }
+app.setPath('userData', path.join(home, 'profile')); app.setPath('sessionData', path.join(home, 'profile')); app.setPath('crashDumps', path.join(home, 'profile', 'dumps'))
+const P = (...a: string[]) => { const f = path.join(home, ...a); fs.mkdirSync(path.dirname(f), { recursive: true }); return f }
+const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
+const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
+interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean }
+let S: Settings = { lang: 'tr', game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }
+const saveS = () => saveSafe(P('settings.json'), JSON.stringify(S, null, 1))
+let game: Game | null = null, win: BrowserWindow, cur: AbortController | null = null, play: ChildProcess | null = null
+const defs = () => readJ<any[]>(path.join(res, 'catalog/buildings.json'), []).filter(b => !b.tags.includes('broken'))
+const G = () => { if (!game || game.dir !== S.game) { game?.fs.close(); game = new Game(S.game, defs()) } return game }
+const dirs = () => ({ game: S.game, tools: path.join(S.game, 'Tools', 'bin'), runtime: path.join(res, 'game/_fe.gsc'), wavs: P('sounds', 'x').slice(0, -2) })
+const send = (ch: string, d: any) => { if (!win.isDestroyed()) win.webContents.send(ch, d) }
+
+/** The build tools look for a folder called "Call of Duty" in the path. */
+function toolGame() { if (/[\\/]call of duty([\\/]|$)/i.test(S.game)) return S.game; const j = P('link', 'Call of Duty'); try { fs.rmdirSync(j) } catch { /* not there */ } fs.symlinkSync(S.game, j, 'junction'); return j }
+const running = () => new Promise<string[]>(r => { const c = spawn('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true }); let o = ''; c.stdout.on('data', d => o += d); c.on('close', () => r(['CoDSP.exe', 'q3map.exe', 'flare.exe', 'CoDMP.exe'].filter(n => o.toLowerCase().includes(`"${n.toLowerCase()}"`)))); c.on('error', () => r([])) })
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
+/** starts the game, returns when it ends, when the pattern was seen in its log, or after the time limit */
+async function startGame(map: string, extra: string[], until?: RegExp, limit = 120, sig?: AbortSignal) {
+  const log = path.join(S.game, 'Main', 'console.log'); for (const f of [log, path.join(S.game, '__CoDSP')]) fs.rmSync(f, { force: true })
+  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'logfile', '2', ...extra, '+devmap', map]
+  play = spawn(path.join(S.game, 'CoDSP.exe'), args, { cwd: S.game }); const me = play; let out = false; me.on('exit', () => out = true); me.on('error', () => out = true); const t0 = Date.now()
+  const text = () => { try { return fs.readFileSync(log, 'latin1') } catch { return '' } }
+  if (!until) { return text }
+  while (!out && Date.now() - t0 < limit * 1000 && !sig?.aborted) { await wait(500); if (until.test(text())) { await wait(1500); break } }
+  if (!out) me.kill(); await wait(600); fs.rmSync(path.join(S.game, '__CoDSP'), { force: true }); return text
+}
+/** script errors in the game log, with the place in the generated script */
+const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n/); L.forEach((l, i) => { if (/script (compile|runtime) error|unknown function|bad syntax|could not find|unknown sound alias|exceeded maximum|Hunk_Alloc failed/i.test(l)) o.push(L.slice(i, i + 4).join(' ').trim().slice(0, 300)) }); return [...new Set(o)].slice(0, 8) }
+
+async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
+  if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
+  try {
+    p = { ...p, map: mapName(p.map || p.title) }; step('write', .02); const b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
+    const tg = toolGame(), key = createHash('sha1').update(b.map + o.quality).digest('hex'), kf = P('build', p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(S.game, 'Main/maps', p.map + '.bsp'); let r: any = old.r
+    const same = old.key === key && fs.existsSync(bsp)
+    if (!same) { fs.rmSync(kf, { force: true }); r = await compileMap(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, o.quality, (s, l, f) => step(s, f, l), ac.signal); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
+    if (!same || !old.paths) {
+      step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
+      const tx = (await startGame(p.map, ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|ERROR:/i, 150, ac.signal))(), ok = /Saving paths done/.test(tx); if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
+      r = { ...r, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true }))
+    }
+    step('done', 1); if (o.play) { const text = await startGame(p.map, []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
+    return { ok: true, r, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
+  } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e) } } finally { cur = null }
+}
+const H: Record<string, (...a: any[]) => any> = {
+  settings: (n?: Partial<Settings>) => { if (n) { S = { ...S, ...n }; saveS() } return S },
+  checkGame: (d: string) => checkGame(d), findGames: () => findGames(),
+  pickFolder: async () => (await dialog.showOpenDialog(win, { properties: ['openDirectory'] })).filePaths[0] ?? '',
+  installTools: (src: string, g: string) => installTools(src, g),
+  pickTools: async (g: string) => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'CoD Tools', extensions: ['zip', 'exe'] }] })).filePaths[0]; return f ? installTools(f, g) : null },
+  /** the page is shown to the user; the download it starts is caught here */
+  download: (g: string) => new Promise(done => {
+    const w = new BrowserWindow({ width: 1100, height: 800, parent: win, autoHideMenuBar: true, title: 'ModDB', webPreferences: { partition: 'moddb', sandbox: true } }); let got = false
+    w.webContents.setWindowOpenHandler(({ url }) => { if (/moddb\.com/.test(url)) w.loadURL(url); return { action: 'deny' } })
+    w.webContents.session.on('will-download', (_e, it) => { const f = P('downloads', 'cod-tools.zip'); fs.rmSync(f, { force: true }); it.setSavePath(f); it.on('updated', () => send('download', { got: it.getReceivedBytes(), all: it.getTotalBytes() })); it.once('done', (_x, st) => { got = true; let r: any = { ok: false, state: st }; if (st === 'completed') try { r = { ...installTools(f, g), md5: createHash('md5').update(fs.readFileSync(f)).digest('hex') === MODDB_MD5 } } catch (x) { r = { ok: false, state: String(x) } } done(r); if (!w.isDestroyed()) w.close() }) })
+    w.on('closed', () => { if (!got) done({ ok: false, state: 'closed' }) }); w.loadURL(MODDB)
+  }),
+  index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },
+  tex: (n: string) => { const s = G(), p = s.pixels(n); if (!p) return null; const [w, h] = s.size(n); return 'jpg' in p ? { jpg: p.jpg, w, h, alpha: p.alpha, two: p.two } : { ...shrink(p as any), w, h, alpha: p.alpha, two: p.two } },
+  anim: (n: string) => { const b = G().fs.read('xanim/' + n); try { return b && parseXAnim(b) } catch { return null } },
+  building: (id: string) => { const p = G().piece(id), b = G().building(id); return p && b ? { batches: toBatches(p.prims.concat(p.ents.flatMap(e => e.prims))), box: b.box, models: p.ents.filter(e => e.k.classname === 'misc_model').map(e => ({ m: e.k.model.replace(/^xmodel\//, ''), o: e.k.origin.split(' ').map(Number), a: e.k.angles.split(' ').map(Number), s: +(e.k.modelscale ?? 1) })) } : null },
+  sound: (n: string) => { if (n.startsWith('wav:')) { const f = P('sounds', path.basename(n.slice(4))); return fs.existsSync(f) ? fs.readFileSync(f) : null } const r = G().alias(n)?.[0]?.split(',')[2]; return r ? G().fs.read('sound/' + r) : null },
+  addWav: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'WAV', extensions: ['wav'] }] })).filePaths[0]; if (!f) return ''; const n = path.basename(f).toLowerCase().replace(/[^a-z0-9.]+/g, '_'); fs.copyFileSync(f, P('sounds', n)); return 'wav:' + n },
+  thumb: (k: string, png?: string) => { const f = P('thumbs', k.replace(/[^\w.-]+/g, '_') + '.webp'); if (png) { fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); return png } return fs.existsSync(f) ? 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64') : '' },
+  save: async (p: Project, f?: string) => { if (!f) f = (await dialog.showSaveDialog(win, { defaultPath: P('projects', mapName(p.title) + '.femap'), filters: [{ name: 'Frontline', extensions: ['femap'] }] })).filePath; if (!f) return ''; saveSafe(f, JSON.stringify(p)); S.recent = [f, ...S.recent.filter(q => q !== f)].slice(0, 8); saveS(); return f },
+  auto: (p: Project, f: string) => { saveSafe(P('autosave.json'), JSON.stringify({ f, t: Date.now(), p })); return true }, autoLoad: () => readJ(P('autosave.json'), null), autoClear: () => fs.rmSync(P('autosave.json'), { force: true }),
+  open: async (f?: string) => { if (!f) f = (await dialog.showOpenDialog(win, { defaultPath: P('projects', 'x').slice(0, -1), properties: ['openFile'], filters: [{ name: 'Frontline', extensions: ['femap'] }] })).filePaths[0]; if (!f) return null; const p = readJ<any>(f, null); if (!p || p.format !== 1) return { error: true }; S.recent = [f, ...S.recent.filter(q => q !== f)].slice(0, 8); saveS(); return { f, p } },
+  samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), p: readJ<any>(path.join(res, 'samples', f), {}).title })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
+  check: (p: Project) => { try { return check(p, G(), build(p, G())) } catch (e) { return [{ lv: 'error', m: [String(e), String(e)] }] } },
+  build: doBuild, cancel: () => { cur?.abort(); return true }, running,
+  export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(S.game, 'Main/maps', p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
+  openExternal: (u: string) => { if (/^https:\/\//.test(u)) shell.openExternal(u) }, showFile: (f: string) => shell.showItemInFolder(f), title: (t: string) => win.setTitle(t), full: () => win.setFullScreen(!win.isFullScreen()),
+}
+/** half size until 512, box filter */
+function shrink(p: { w: number; h: number; data: Uint8Array }) { let { w, h, data } = p; while (w > 512 || h > 512) { const W = Math.max(1, w >> 1), Q = Math.max(1, h >> 1), d = new Uint8Array(W * Q * 4); for (let y = 0; y < Q; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) { const a = (y * 2 * w + x * 2) * 4 + c; d[(y * W + x) * 4 + c] = (data[a] + data[a + 4] + data[a + w * 4] + data[a + w * 4 + 4]) >> 2 } w = W; h = Q; data = d } return { pw: w, ph: h, data } }
+if (!process.env.FE_DATA && !app.requestSingleInstanceLock()) app.quit()
+/** test runs must not take the focus from whatever is on the screen */
+const quiet = !!process.env.FE_QUIET
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null); for (const [k, f] of Object.entries(H)) ipcMain.handle(k, async (_e, ...a) => f(...a))
+  win = new BrowserWindow({ width: 1600, height: 940, minWidth: 1180, minHeight: 700, show: false, backgroundColor: '#14171a', title: 'Frontline Editor', icon: path.join(res, 'build/icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: !quiet }, ...(quiet ? { x: -3000, y: 0, skipTaskbar: true, focusable: false } : {}) })
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault())
+  win.once('ready-to-show', () => { if (quiet) win.showInactive(); else { win.maximize(); win.show() } }); win.loadFile(path.join(__dirname, 'index.html'))
+  let sure = false; win.on('close', e => { if (sure) return; e.preventDefault(); send('closing', 0) }); ipcMain.on('close-ok', () => { sure = true; win.close() })
+  if (!packed) win.webContents.on('before-input-event', (_e, i) => { if (i.key === 'F12' && i.type === 'keyDown') win.webContents.toggleDevTools() })
+})
+app.on('window-all-closed', () => app.quit())

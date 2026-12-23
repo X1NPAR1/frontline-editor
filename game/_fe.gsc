@@ -1,0 +1,2466 @@
+// Frontline Editor runtime. Copyright (C) 2026 Frontline Editor contributors, GPL-3.0-or-later.
+// The editor writes maps/<map>.gsc, which fills the level.fe_* tables and then calls this file.
+#using_animtree ("generic_human");
+
+// ---------------------------------------------------------------------------- start
+tables()
+{
+	level.fe_u = [];
+	level.fe_v = [];
+	level.fe_wp = [];
+	level.fe_org = [];
+	level.fe_yaw = [];
+	level.fe_zone = [];
+	level.fe_use = [];
+	level.fe_mg = [];
+	level.fe_fx = [];
+	level.fe_noise = [];
+	level.fe_line = [];
+	level.fe_full = [];
+	level.fe_anim = [];
+	level.fe_var = [];
+	level.fe_sig = [];
+	level.fe_pulse = [];
+	level.fe_seen = [];
+	level.fe_done = [];
+	level.fe_off = [];
+	level.fe_at = [];
+	level.fe_ev = [];
+	level.fe_talk = [];
+	level.fe_events = [];
+	level.fe_dead = [];
+	level.fe_usetext = [];
+	level.fe_unitids = [];
+	level.fe_vehids = [];
+	level.fe_cap = 40;
+	level.fe_last = level;
+}
+
+unit (id)
+{
+	u = spawnstruct();
+	u.id = id;
+	u.guys = [];
+	u.born = 0;
+	u.lost = 0;
+	u.hits = 0;
+	u.waves = 0;
+	u.wavesoff = 0;
+	u.group = "";
+	level.fe_u[id] = u;
+	level.fe_unitids[level.fe_unitids.size] = id;
+	return u;
+}
+
+veh (id)
+{
+	v = spawnstruct();
+	v.id = id;
+	v.hits = 0;
+	v.lost = 0;
+	v.born = 0;
+	v.group = "";
+	level.fe_v[id] = v;
+	level.fe_vehids[level.fe_vehids.size] = id;
+	return v;
+}
+
+way (id, org, r, pick, pace)
+{
+	w = spawnstruct();
+	w.id = id;
+	w.org = org;
+	w.r = r;
+	w.pick = pick;
+	w.pace = pace;
+	w.next = [];
+	w.weight = [];
+	w.turn = 0;
+	w.nofight = 0;
+	w.halt = 0;
+	w.speed = 0;
+	level.fe_wp[id] = w;
+	level.fe_org[id] = org;
+	return w;
+}
+
+link (id, weight)
+{
+	self.next[self.next.size] = id;
+	self.weight[self.weight.size] = weight;
+}
+
+// called after maps\_load::main(), before anything is spawned
+start()
+{
+	level.playertank = spawn ("script_origin", (0, 0, -400));
+	level.tanks = [];
+	level.fe_t0 = gettime();
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		u = level.fe_u[level.fe_unitids[i]];
+		u.sp = getentarray (u.tn, "targetname");
+	}
+	for (i = 0; i < level.fe_vehids.size; i++)
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		v.sp = getentarray ("fe_" + v.id + "_c", "targetname");
+	}
+	things = getentarray ("fe_hide", "script_noteworthy");
+	for (i = 0; i < things.size; i++)
+	{
+		things[i] hide();
+		things[i] notsolid();
+	}
+	level.player setnormalhealth (1);
+	level.fe_health = level.player.health;
+	thread player_watch();
+	thread zone_effects();
+	thread run_all();
+}
+
+run_all()
+{
+	wait (0.05);
+	keys = level.fe_mgids;
+	for (i = 0; i < keys.size; i++)
+		thread mg_nest (keys[i]);
+	for (i = 0; i < level.fe_useids.size; i++)
+		thread use_point (level.fe_useids[i]);
+	for (i = 0; i < level.fe_fxids.size; i++)
+		thread fx_loop (level.fe_fxids[i]);
+	for (i = 0; i < level.fe_noiseids.size; i++)
+		noise_set (level.fe_noiseids[i], level.fe_noise[level.fe_noiseids[i]].on);
+	for (i = 0; i < level.fe_unitids.size; i++)
+		thread unit_start (level.fe_u[level.fe_unitids[i]]);
+	for (i = 0; i < level.fe_vehids.size; i++)
+		thread unit_start (level.fe_v[level.fe_vehids[i]]);
+	for (i = 0; i < level.fe_events.size; i++)
+		thread [[level.fe_events[i]]]();
+	println ("FE READY units ", level.fe_unitids.size, " vehicles ", level.fe_vehids.size, " events ", level.fe_events.size);
+}
+
+unit_start (u)
+{
+	if (u.start == "event")
+		return;
+	if (u.start == "timer")
+		wait (u.delay);
+	bring (u.id);
+}
+
+bring (id)
+{
+	if (isdefined (level.fe_v[id]))
+		veh_spawn (level.fe_v[id]);
+	else if (isdefined (level.fe_u[id]))
+		unit_spawn (level.fe_u[id]);
+}
+
+player_watch()
+{
+	while (1)
+	{
+		level.player waittill ("damage");
+		pulse ("hurt@player");
+		wait (0.05);
+	}
+}
+
+// ---------------------------------------------------------------------------- references
+// "s3" one unit or vehicle, "#name" a group, "@player" "@self" "@axis" "@allies"
+ents (ref)
+{
+	out = [];
+	if (!isdefined (ref) || ref == "")
+		return out;
+	if (ref == "@player")
+	{
+		out[0] = level.player;
+		return out;
+	}
+	if (ref == "@self")
+	{
+		if (self != level && isdefined (self))
+			out[0] = self;
+		return out;
+	}
+	if (ref == "@axis" || ref == "@allies")
+	{
+		if (ref == "@axis")
+			return getaiarray ("axis");
+		return getaiarray ("allies");
+	}
+	if (isdefined (level.fe_u[ref]))
+		return living (level.fe_u[ref], out);
+	if (isdefined (level.fe_v[ref]))
+		return living_v (level.fe_v[ref], out);
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		u = level.fe_u[level.fe_unitids[i]];
+		if (u.group == ref)
+			out = living (u, out);
+	}
+	for (i = 0; i < level.fe_vehids.size; i++)
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		if (v.group == ref)
+			out = living_v (v, out);
+	}
+	return out;
+}
+
+living (u, out)
+{
+	for (i = 0; i < u.guys.size; i++)
+		if (isalive (u.guys[i]))
+			out[out.size] = u.guys[i];
+	return out;
+}
+
+living_v (v, out)
+{
+	if (isdefined (v.ent) && !v.lost)
+		out[out.size] = v.ent;
+	return out;
+}
+
+place (ref)
+{
+	if (isdefined (ref) && isdefined (level.fe_org[ref]) && !isdefined (level.fe_u[ref]) && !isdefined (level.fe_v[ref]))
+		return level.fe_org[ref];
+	list = self ents (ref);
+	if (list.size)
+		return list[0].origin;
+	if (isdefined (ref) && isdefined (level.fe_org[ref]))
+		return level.fe_org[ref];
+	if (self != level && isdefined (self.origin))
+		return self.origin;
+	return level.player.origin;
+}
+
+pulse (key)
+{
+	if (!isdefined (level.fe_pulse[key]))
+		level.fe_pulse[key] = 0;
+	level.fe_pulse[key]++;
+}
+
+// true once for every new pulse, separately for each event
+fresh (ev, key)
+{
+	if (!isdefined (level.fe_pulse[key]))
+		return false;
+	k = ev + key;
+	if (!isdefined (level.fe_seen[k]))
+		level.fe_seen[k] = 0;
+	if (level.fe_seen[k] >= level.fe_pulse[key])
+		return false;
+	level.fe_seen[k]++;
+	return true;
+}
+
+cmp (a, op, b)
+{
+	if (op == ">=")
+		return a >= b;
+	if (op == "<=")
+		return a <= b;
+	return a == b;
+}
+
+getvar (name)
+{
+	if (!isdefined (level.fe_var[name]))
+		level.fe_var[name] = 0;
+	return level.fe_var[name];
+}
+
+inside (org, z)
+{
+	d = org - z.org;
+	if (d[2] < -40 || d[2] > z.h)
+		return false;
+	x = d[0] * z.c + d[1] * z.s;
+	y = d[1] * z.c - d[0] * z.s;
+	return (x > (0 - z.w) && x < z.w && y > (0 - z.l) && y < z.l);
+}
+
+count_in (ref, zone)
+{
+	z = level.fe_zone[zone];
+	n = 0;
+	if (!isdefined (z))
+		return 0;
+	list = self ents (ref);
+	for (i = 0; i < list.size; i++)
+	{
+		if (inside (list[i].origin, z))
+		{
+			n++;
+			level.fe_hit = list[i];
+		}
+	}
+	return n;
+}
+
+total_born (ref)
+{
+	if (isdefined (level.fe_u[ref]))
+		return level.fe_u[ref].born;
+	if (isdefined (level.fe_v[ref]))
+		return level.fe_v[ref].born;
+	n = 0;
+	for (i = 0; i < level.fe_unitids.size; i++)
+		if (level.fe_u[level.fe_unitids[i]].group == ref)
+			n += level.fe_u[level.fe_unitids[i]].born;
+	for (i = 0; i < level.fe_vehids.size; i++)
+		if (level.fe_v[level.fe_vehids[i]].group == ref)
+			n += level.fe_v[level.fe_vehids[i]].born;
+	if (ref == "@axis" || ref == "@allies")
+	{
+		for (i = 0; i < level.fe_unitids.size; i++)
+			if ("@" + level.fe_u[level.fe_unitids[i]].team == ref)
+				n += level.fe_u[level.fe_unitids[i]].born;
+	}
+	return n;
+}
+
+// men still to come: a unit is only wiped out when no reinforcement is left either
+to_come (ref)
+{
+	n = 0;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		u = level.fe_u[level.fe_unitids[i]];
+		if (u.id == ref || u.group == ref || "@" + u.team == ref)
+		{
+			if (!u.wavesoff)
+				n += u.waves;
+			if (isdefined (u.coming))
+				n += u.coming;
+		}
+	}
+	return n;
+}
+
+// ---------------------------------------------------------------------------- soldiers
+unit_spawn (u)
+{
+	if (isdefined (u.came))
+		return;
+	u.came = 1;
+	u.coming = u.sp.size;
+	for (i = 0; i < u.sp.size; i++)
+	{
+		u.sp[i].count = 1;
+		u spawn_one (u.sp[i]);
+		u.coming--;
+		wait (0.05);
+	}
+	if (u.waves > 0)
+		u thread reinforce();
+}
+
+spawn_one (sp)
+{
+	for (i = 0; i < 100; i++)
+	{
+		ai = getaiarray ("axis", "allies");
+		if (ai.size < level.fe_cap)
+			break;
+		wait (0.5);
+	}
+	guy = undefined;
+	for (i = 0; i < 6; i++)
+	{
+		sp.count = 1;
+		guy = sp stalingradspawn();
+		if (isdefined (guy) && !maps\_utility::spawn_failed (guy))
+			break;
+		guy = undefined;
+		wait (0.25);
+	}
+	if (!isdefined (guy))
+	{
+		println ("FE WARN no spawn ", self.id);
+		return undefined;
+	}
+	self.guys[self.guys.size] = guy;
+	self.born++;
+	guy dress (self);
+	return guy;
+}
+
+dress (u)
+{
+	self.fe = u.id;
+	self.fe_unit = u;
+	self.fe_alive = 1;
+	self.health = u.hp;
+	self.maxhealth = u.hp;
+	self.accuracy = u.acc;
+	self.grenadeammo = u.nades;
+	self.goalradius = u.radius;
+	self.team_fe = u.team;
+	if (u.uname != "")
+		self.name = u.uname;
+	if (u.calm)
+		self.pacifist = true;
+	if (u.god)
+		self thread maps\_utility::magic_bullet_shield();
+	self thread guy_death (u);
+	self thread guy_hurt (u);
+	if (isdefined (u.crew))
+		return;
+	self thread task (u);
+}
+
+guy_death (u)
+{
+	self waittill ("death");
+	u.lost++;
+	pulse ("dead" + u.id);
+	if (!isdefined (self) || !u.dropmed || u.team != "axis")
+		return;
+	r = randomint (100);
+	if (r >= 25)
+		return;
+	org = self.origin;
+	spawn ("item_health", org + (0, 0, 12));
+	if (r < 5)
+		spawn ("item_health", org + (18, 10, 12));
+}
+
+guy_hurt (u)
+{
+	self endon ("death");
+	while (1)
+	{
+		self waittill ("damage");
+		u.hits++;
+		level.fe_hit = self;
+		pulse ("hurt" + u.id);
+	}
+}
+
+task (u)
+{
+	self endon ("death");
+	self setgoalpos (self.origin);
+	if (u.task == "route" && isdefined (level.fe_wp[u.wp]))
+		self thread walk (u.wp, "", 0);
+	else if (u.task == "patrol" && isdefined (level.fe_wp[u.wp]))
+		self thread walk (u.wp, "walk", 0);
+	else if (u.task == "attack")
+		self thread hunt ("@player");
+	else if (u.task == "squad")
+		self thread follow_player();
+	else if (u.task == "guard")
+		self setgoalpos (self place (u.post));
+}
+
+newtask()
+{
+	self notify ("fe_newtask");
+	self.fe_busy = undefined;
+	self.walkdist = 512;
+	if (!self.fe_unit.calm && !isdefined (self.fe_hold))
+	{
+		self.pacifist = false;
+		self.ignoreme = false;
+	}
+}
+
+reinforce()
+{
+	while (self.waves > 0)
+	{
+		wait (self.gap);
+		if (self.wavesoff)
+			continue;
+		if (living (self, []).size >= self.minalive)
+			continue;
+		sp = self hidden_spawn();
+		if (!isdefined (sp))
+			continue;
+		self.waves--;
+		self.coming = 1;
+		self spawn_one (sp);
+		self.coming = 0;
+	}
+}
+
+// a spawner the player cannot see and that is not right next to him
+hidden_spawn()
+{
+	s = randomint (self.sp.size);
+	for (i = 0; i < self.sp.size; i++)
+	{
+		sp = self.sp[(s + i) % self.sp.size];
+		if (distance (sp.origin, level.player.origin) < 350)
+			continue;
+		if (!player_sees (sp.origin + (0, 0, 50), 6000))
+			return sp;
+	}
+	return undefined;
+}
+
+player_sees (org, range)
+{
+	eye = level.player.origin + (0, 0, 60);
+	d = distance (eye, org);
+	if (d > range)
+		return false;
+	f = anglestoforward (level.player.angles);
+	v = vectornormalize (org - eye);
+	if (f[0] * v[0] + f[1] * v[1] < 0.6)
+		return false;
+	t = bullettrace (eye, org, false, level.player);
+	return t["fraction"] > 0.97;
+}
+
+follow_player()
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self.followmin = 0;
+	last = (0, 0, -9999);
+	while (1)
+	{
+		if (distance (last, level.player.origin) > 260)
+		{
+			last = level.player.origin;
+			self.goalradius = 280 + randomint (160);
+			self setgoalpos (last);
+		}
+		wait (1 + randomfloat (1));
+	}
+}
+
+hunt (ref)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	while (1)
+	{
+		self.goalradius = 420;
+		self setgoalpos (self place (ref));
+		wait (4 + randomfloat (3));
+	}
+}
+
+next_way (w, who)
+{
+	if (!w.next.size)
+		return undefined;
+	if (w.next.size == 1)
+		return w.next[0];
+	if (w.pick == "order")
+	{
+		n = w.next[w.turn % w.next.size];
+		w.turn++;
+		return n;
+	}
+	if (w.pick == "weight")
+	{
+		sum = 0;
+		for (i = 0; i < w.next.size; i++)
+			sum += w.weight[i];
+		if (sum > 0)
+		{
+			r = randomfloat (sum);
+			for (i = 0; i < w.next.size; i++)
+			{
+				r -= w.weight[i];
+				if (r <= 0)
+					return w.next[i];
+			}
+		}
+	}
+	if (w.pick == "near" || w.pick == "empty")
+	{
+		best = 0;
+		bestn = 999999;
+		for (i = 0; i < w.next.size; i++)
+		{
+			o = level.fe_wp[w.next[i]].org;
+			if (w.pick == "near")
+				n = distance (who.origin, o);
+			else
+				n = crowd (w.next[i]);
+			if (n < bestn)
+			{
+				bestn = n;
+				best = i;
+			}
+		}
+		return w.next[best];
+	}
+	return w.next[randomint (w.next.size)];
+}
+
+crowd (id)
+{
+	n = 0;
+	ai = getaiarray ("axis", "allies");
+	for (i = 0; i < ai.size; i++)
+		if (isdefined (ai[i].fe_to) && ai[i].fe_to == id)
+			n++;
+	return n + randomfloat (0.5);
+}
+
+walk (id, pace, quiet)
+{
+	self newtask();
+	self endon ("death");
+	self endon ("fe_newtask");
+	old = self.goalradius;
+	while (isdefined (id) && isdefined (level.fe_wp[id]))
+	{
+		w = level.fe_wp[id];
+		self.fe_to = id;
+		p = pace;
+		if (p == "")
+			p = w.pace;
+		self.walkdist = 512;
+		if (p == "walk")
+			self.walkdist = 9999;
+		if (p == "crouch")
+			self allowedstances ("crouch");
+		else if (p == "prone")
+			self allowedstances ("prone");
+		else
+			self allowedstances ("stand", "crouch", "prone");
+		if (w.nofight || quiet)
+			self.pacifist = true;
+		self.goalradius = w.r;
+		self go_there (w);
+		if (w.nofight || quiet)
+			self.pacifist = self.fe_unit.calm;
+		pulse ("at" + self.fe + ">" + id);
+		pulse ("at>" + id);
+		println ("FE AT ", self.fe, " ", id);
+		self.fe_in = id;
+		if (isdefined (w.acts) && (!isdefined (w.only) || w.only == self.fe))
+			self [[w.acts]]();
+		id = next_way (w, self);
+	}
+	self.fe_to = undefined;
+	if (self.goalradius < 128)
+		self.goalradius = old;
+	self allowedstances ("stand", "crouch", "prone");
+}
+
+go_there (w)
+{
+	n = getnode ("fe_" + w.id, "targetname");
+	if (isdefined (n))
+		self setgoalnode (n);
+	else
+		self setgoalpos (w.org);
+	still = 0;
+	last = self.origin;
+	while (distance (self.origin, w.org) > w.r + 40)
+	{
+		wait (0.25);
+		if (distance (last, self.origin) < 6)
+			still++;
+		else
+			still = 0;
+		last = self.origin;
+		if (still == 24 || still == 60)
+			self setgoalpos (w.org);
+		if (still > 120)
+		{
+			println ("FE WARN stuck ", self.fe, " ", w.id, " ", distance (self.origin, w.org));
+			break;
+		}
+	}
+}
+
+a_spawn (u) { self thread bring (u); }
+
+a_go (u, w, pace)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		list[i] thread walk (w, pace, 0);
+}
+
+a_attack (u, t)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] newtask();
+		list[i] thread hunt (t);
+		foe = list[i] ents (t);
+		if (foe.size == 1 && foe[0] != level.player)
+			list[i].favoriteenemy = foe[0];
+	}
+}
+
+a_defend (u, p, r)
+{
+	org = self place (p);
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] newtask();
+		list[i].goalradius = r;
+		list[i] setgoalpos (org);
+	}
+}
+
+a_retreat (u, p)
+{
+	org = self place (p);
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		list[i] thread fall_back (org);
+}
+
+fall_back (org)
+{
+	self newtask();
+	self endon ("death");
+	self endon ("fe_newtask");
+	self.pacifist = true;
+	self.goalradius = 96;
+	self setgoalpos (org);
+	for (i = 0; i < 120 && distance (self.origin, org) > 160; i++)
+		wait (0.25);
+	self.pacifist = self.fe_unit.calm;
+	self.goalradius = 256;
+}
+
+a_follow (u)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] newtask();
+		list[i] thread follow_player();
+	}
+}
+
+a_stay (u)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i] != self)
+			list[i] newtask();
+		list[i].goalradius = 32;
+		list[i] setgoalpos (list[i].origin);
+	}
+}
+
+a_stance (u, m)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (m == "any")
+			list[i] allowedstances ("stand", "crouch", "prone");
+		else
+			list[i] allowedstances (m);
+	}
+}
+
+a_look (u, p, sec)
+{
+	o = spawn ("script_origin", self place (p) + (0, 0, 50));
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] maps\_utility::lookat (o, sec + 0.5);
+		list[i] orientmode ("face direction", o.origin - list[i].origin);
+	}
+	wait (sec + 0.1);
+	for (i = 0; i < list.size; i++)
+		if (isalive (list[i]))
+			list[i] orientmode ("face default");
+	o delete();
+}
+
+a_fire (u, p, sec)
+{
+	foe = self ents (p);
+	org = self place (p);
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		list[i] thread fire_at (foe, org, sec);
+	wait (sec);
+}
+
+fire_at (foe, org, sec)
+{
+	self endon ("death");
+	if (foe.size && foe[0] != self)
+	{
+		self.pacifist = false;
+		self.favoriteenemy = foe[randomint (foe.size)];
+		wait (sec);
+		self.favoriteenemy = undefined;
+		self.pacifist = self.fe_unit.calm;
+		return;
+	}
+	self orientmode ("face direction", org - self.origin);
+	self animscripted ("fe_fire", self.origin, vectortoangles ((org[0], org[1], 0) - (self.origin[0], self.origin[1], 0)), %stand_aim_straight_loop1);
+	wait (0.4);
+	end = gettime() + sec * 1000;
+	while (gettime() < end)
+	{
+		n = 2 + randomint (4);
+		for (i = 0; i < n; i++)
+		{
+			self shoot();
+			wait (0.12);
+		}
+		wait (0.5 + randomfloat (0.7));
+	}
+	self stopanimscripted();
+	self orientmode ("face default");
+}
+
+a_nade (u, p)
+{
+	org = self place (p);
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		list[i] thread nade_at (org);
+	wait (2);
+}
+
+nade_at (org)
+{
+	self endon ("death");
+	yaw = vectortoangles ((org[0], org[1], 0) - (self.origin[0], self.origin[1], 0));
+	self animscripted ("fe_nade", self.origin, yaw, %stand_grenade_throw);
+	wait (1.1);
+	from = self.origin + (0, 0, 62);
+	t = distance (from, org) / 700;
+	if (t < 0.7)
+		t = 0.7;
+	if (t > 2.2)
+		t = 2.2;
+	d = org - from;
+	self magicgrenademanual (from, (d[0] / t, d[1] / t, d[2] / t + 400 * t), t + 0.8);
+}
+
+a_mg (u, m)
+{
+	list = self ents (u);
+	if (!list.size)
+		return;
+	list[0] newtask_soft (self);
+	list[0] man_gun (m);
+}
+
+newtask_soft (who)
+{
+	if (self != who)
+		self newtask();
+}
+
+man_gun (m)
+{
+	self endon ("death");
+	g = getent ("fe_" + m, "targetname");
+	if (!isdefined (g))
+		return;
+	f = anglestoforward (g.angles);
+	back = g.origin - (f[0] * 40, f[1] * 40, 0);
+	self.goalradius = 16;
+	self setgoalpos (back);
+	for (i = 0; i < 60 && distance ((self.origin[0], self.origin[1], 0), (back[0], back[1], 0)) > 60; i++)
+		wait (0.25);
+	g setmode ("auto_ai");
+	self useturret (g);
+	println ("FE MG ", self.fe, " ", m);
+}
+
+mg_nest (id)
+{
+	m = level.fe_mg[id];
+	g = getent ("fe_" + id, "targetname");
+	if (!isdefined (g) || !isdefined (level.fe_u[id]))
+		return;
+	u = level.fe_u[id];
+	u.came = 1;
+	left = m.refill + 1;
+	while (left > 0)
+	{
+		if (left <= m.refill)
+		{
+			wait (8 + randomfloat (6));
+			while (player_sees (u.sp[0].origin + (0, 0, 40), 6000) || distance (level.player.origin, u.sp[0].origin) < 300)
+				wait (1);
+		}
+		left--;
+		u.waves = left;
+		guy = u spawn_one (u.sp[0]);
+		if (!isdefined (guy))
+			continue;
+		guy thread man_gun (id);
+		guy waittill ("death");
+	}
+}
+
+a_anim (u, an, sec)
+{
+	a = level.fe_anim[an];
+	list = self ents (u);
+	if (!isdefined (a) || !list.size)
+		return;
+	for (i = 0; i < list.size; i++)
+		list[i] thread play_anim (a, sec);
+	who = list[0];
+	who thread anim_guard (sec);
+	who waittill ("fe_animend");
+}
+
+anim_guard (sec)
+{
+	self waittill ("death");
+	if (isdefined (self))
+		self notify ("fe_animend");
+}
+
+play_anim (a, sec)
+{
+	self endon ("death");
+	end = gettime() + sec * 1000;
+	self.fe_hold = 1;
+	while (1)
+	{
+		self animscripted ("fe_anim", self.origin, self.angles, a);
+		self waittillmatch ("fe_anim", "end");
+		if (gettime() >= end)
+			break;
+	}
+	self.fe_hold = undefined;
+	self stopanimscripted();
+	self notify ("fe_animend");
+}
+
+a_calm (u, on)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i].pacifist = !on;
+		if (isdefined (list[i].fe_unit))
+			list[i].fe_unit.calm = !on;
+	}
+}
+
+a_god (u, on)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (isdefined (list[i].fe_v))
+			list[i].fe_v.god = on;
+		else if (list[i] == level.player)
+		{
+			level.fe_godp = on;
+			if (on)
+				level thread keep_player();
+		}
+		else if (on)
+			list[i] thread maps\_utility::magic_bullet_shield();
+		else
+		{
+			list[i] notify ("stop magic bullet shield");
+			list[i].health = 100;
+		}
+	}
+}
+
+a_sethp (u, n)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		list[i].health = n;
+}
+
+a_acc (u, n)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		list[i].accuracy = n * 0.01;
+}
+
+a_teleport (u, p)
+{
+	org = self place (p);
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		o = org + ((i % 4) * 44, (int) (i / 4) * 44, 4);
+		if (list[i] == level.player)
+		{
+			list[i] setorigin (o);
+			if (isdefined (level.fe_yaw[p]))
+				list[i] setplayerangles ((0, level.fe_yaw[p], 0));
+		}
+		else if (isdefined (list[i].fe_v))
+			continue;
+		else
+		{
+			list[i] teleport (o);
+			list[i] setgoalpos (o);
+		}
+	}
+}
+
+a_kill (u)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (isdefined (list[i].fe_v))
+		{
+			list[i].fe_v.god = 0;
+			list[i].health = 1;
+			radiusdamage (list[i].origin + (0, 0, 40), 60, 5000, 5000);
+			list[i] thread force_dead();
+		}
+		else
+		{
+			list[i] notify ("stop magic bullet shield");
+			list[i].allowdeath = 1;
+			list[i] dodamage (list[i].health + 50, list[i].origin);
+		}
+	}
+}
+
+force_dead()
+{
+	wait (0.3);
+	if (isdefined (self) && isdefined (self.fe_v) && !self.fe_v.lost)
+		self notify ("death", level.player);
+}
+
+a_remove (u)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i] == level.player)
+			continue;
+		if (isdefined (list[i].fe_v))
+		{
+			list[i].fe_v.gone = 1;
+			list[i].fe_v.lost = 1;
+			if (isdefined (list[i].mgturret))
+				list[i].mgturret delete();
+			if (isdefined (list[i].fe_snd))
+				list[i].fe_snd delete();
+			for (k = 0; k < list[i].fe_crew.size; k++)
+				if (isalive (list[i].fe_crew[k]) && !isdefined (list[i].fe_crew[k].fe_out))
+					list[i].fe_crew[k] delete();
+		}
+		list[i] delete();
+	}
+}
+
+a_waves (u, on) { level.fe_u[u].wavesoff = !on; }
+
+keep_player()
+{
+	while (level.fe_godp)
+	{
+		level.player setnormalhealth (1);
+		wait (0.05);
+	}
+}
+
+// ---------------------------------------------------------------------------- vehicles
+veh_spawn (v)
+{
+	if (isdefined (v.came))
+		return;
+	v.came = 1;
+	org = v.org;
+	ang = (0, v.yaw, 0);
+	n = undefined;
+	if (v.route != "")
+	{
+		n = getvehiclenode ("fe_" + v.route, "targetname");
+		org = n.origin;
+		ang = n.angles;
+	}
+	if (v.hidden)
+	{
+		for (i = 0; i < 40 && player_sees (org + (0, 0, 60), 5000); i++)
+			wait (0.25);
+	}
+	t = spawnvehicle (v.model, "fe_" + v.id, v.type, org, ang);
+	v.ent = t;
+	v.born = 1;
+	t.fe_v = v;
+	t.fe = v.id;
+	t.fe_crew = [];
+	t.fe_hold = 0;
+	t.script_team = v.team;
+	t.nospawning = true;
+	t.fe_gun = 0;
+	if (isdefined (n))
+		t attachpath (n);
+	if (v.mod == "truck" || v.mod == "halftrack")
+		t maps\_truck::init();
+	else if (v.mod == "tiger")
+		setup_tiger (t);
+	else if (v.mod == "panzeriv")
+		setup_panzeriv (t);
+	else if (v.mod == "t34")
+		setup_t34 (t);
+	wait (0.05);
+	t.health = v.hp + 100000;
+	t thread veh_life (v);
+	if (v.sp.size)
+		t load_crew (v);
+	if (v.sound != "")
+	{
+		s = spawn ("script_origin", t.origin + (0, 0, 40));
+		s linkto (t);
+		t.fe_snd = s;
+	}
+	if (v.gun)
+	{
+		t.fe_target = v.target;
+		t thread gun_loop (v);
+		t thread permission (v);
+	}
+	println ("FE VEH ", v.id, " ", v.type, " crew ", t.fe_crew.size);
+	if (isdefined (n))
+		t thread drive (v, v.route);
+	else
+	{
+		wait (0.2);
+		t disconnectpaths();
+	}
+}
+
+load_crew (v)
+{
+	u = level.fe_u[v.id + "_c"];
+	u.crew = 1;
+	u.came = 1;
+	for (i = 0; i < v.sp.size; i++)
+	{
+		g = u spawn_one (v.sp[i]);
+		if (!isdefined (g))
+			continue;
+		g.pacifist = true;
+		g.ignoreme = true;
+		self.fe_crew[self.fe_crew.size] = g;
+	}
+	if (!self.fe_crew.size)
+		return;
+	if (!v.driver)
+		return;
+	self thread maps\_truck::handle_attached_guys (self.fe_crew);
+	wait (0.5);
+	for (i = 0; i < self.fe_crew.size; i++)
+	{
+		g = self.fe_crew[i];
+		if (!isalive (g) || !isdefined (g.exittag))
+			continue;
+		g unlink();
+		g linkto (self, g.exittag, (0, 0, 0), (0, 0, 0));
+	}
+	self.fe_loaded = 1;
+}
+
+setup_tiger (t)
+{
+	t.treaddist = 16;
+	t thread maps\_tiger::init_noattack();
+	t thread maps\_treads::main();
+	t maps\_tankgun::mginit ("mg42_tiger_tank");
+	t maps\_tankgun::mgoff();
+}
+
+setup_panzeriv (t)
+{
+	t.treaddist = 16;
+	t thread maps\_panzeriv::init_noattack();
+	t thread maps\_treads::main();
+	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
+	t maps\_tankgun::mgoff();
+}
+
+setup_t34 (t)
+{
+	t.treaddist = 16;
+	t thread maps\_t34::init_noattack();
+	t thread maps\_treads::main();
+}
+
+// own damage count: the stock health threads are different for every vehicle
+veh_life (v)
+{
+	left = v.hp;
+	self thread veh_death (v);
+	while (left > 0 && !v.lost && !isdefined (v.gone))
+	{
+		self waittill ("damage", amount, attacker);
+		if (!isdefined (self) || v.lost)
+			return;
+		v.hits++;
+		level.fe_hit = self;
+		pulse ("hurt" + v.id);
+		self.health = v.hp + 100000;
+		if (isdefined (attacker) && isdefined (attacker.fe_v) && attacker == self)
+			continue;
+		if (v.gun && amount < 90)
+			continue;
+		if (!v.god)
+			left -= amount;
+	}
+	if (isdefined (v.gone))
+		return;
+	self.health = 1;
+	self notify ("death", level.player);
+}
+
+veh_death (v)
+{
+	self waittill ("death");
+	if (isdefined (v.gone) || v.lost)
+		return;
+	v.lost = 1;
+	pulse ("dead" + v.id);
+	println ("FE DEAD ", v.id);
+	if (isdefined (self.fe_snd))
+		self.fe_snd delete();
+	playfx (level._effect["fe_boom"], self.origin + (0, 0, 40));
+	self playsound ("fe_snd_boom");
+	earthquake (0.3, 1.5, self.origin, 1500);
+	if (v.dead != "")
+		self setmodel (v.dead);
+	radiusdamage (self.origin + (0, 0, 30), 260, 220, 40);
+	self setspeed (0, 40);
+	if (isdefined (self.mgturret))
+		self.mgturret maps_off();
+	self thread smoke_on();
+}
+
+maps_off() { self setmode ("manual"); }
+
+smoke_on()
+{
+	for (i = 0; i < 90; i++)
+	{
+		if (!isdefined (self))
+			return;
+		playfx (level._effect["fe_smoke"], self.origin + (0, 0, 60));
+		wait (1.2);
+	}
+}
+
+engine (on)
+{
+	if (!isdefined (self.fe_snd))
+		return;
+	if (on)
+		self.fe_snd playloopsound (self.fe_v.sound);
+	else
+		self.fe_snd stoploopsound();
+}
+
+go_speed (mph)
+{
+	if (isdefined (self.fe_mph) && mph == 0)
+		mph = self.fe_mph;
+	if (mph == 0)
+		mph = self.fe_v.speed;
+	self setspeed (mph, 8);
+}
+
+drive (v, id)
+{
+	self endon ("death");
+	self engine (1);
+	self connectpaths();
+	self startpath();
+	self go_speed (level.fe_wp[id].speed);
+	first = 1;
+	while (1)
+	{
+		w = level.fe_wp[id];
+		if (!first)
+		{
+			pulse ("at" + v.id + ">" + id);
+			pulse ("at>" + id);
+			println ("FE AT ", v.id, " ", id);
+		}
+		self notify ("fe_at_" + id);
+		self.fe_in = id;
+		self go_speed (w.speed);
+		if (isdefined (w.acts))
+		{
+			if (w.halt)
+				self setspeed (0, 15);
+			self [[w.acts]]();
+			if (w.halt && !self.fe_hold)
+				self go_speed (w.speed);
+		}
+		while (self.fe_hold)
+			wait (0.1);
+		n = next_way (w, self);
+		if (!isdefined (n))
+			break;
+		here = getvehiclenode ("fe_" + id, "targetname");
+		there = getvehiclenode ("fe_" + n, "targetname");
+		if (n != w.next[0])
+			self setswitchnode (here, there);
+		self go_speed (w.speed);
+		self setwaitnode (there);
+		self waittill ("reached_wait_node");
+		id = n;
+		first = 0;
+	}
+	if (v.air)
+	{
+		wait (0.5);
+		self a_remove ("@self");
+		return;
+	}
+	self setspeed (0, 15);
+	self wait_stop();
+	self engine (0);
+	self disconnectpaths();
+	if (isdefined (self.fe_loaded))
+		self thread get_out();
+}
+
+wait_stop()
+{
+	for (i = 0; i < 40 && self getspeedmph() > 0.3; i++)
+		wait (0.1);
+}
+
+a_vgo (v)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i].fe_hold = 0;
+		list[i] engine (1);
+		list[i] go_speed (0);
+	}
+}
+
+a_vstop (v)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i].fe_hold = 1;
+		list[i] setspeed (0, 12);
+		list[i] engine (0);
+	}
+}
+
+a_vspeed (v, n)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i].fe_mph = n;
+		list[i] go_speed (n);
+	}
+}
+
+a_unload (v)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].fe_loaded))
+			continue;
+		list[i] setspeed (0, 15);
+		list[i] get_out();
+	}
+}
+
+get_out()
+{
+	self.fe_loaded = undefined;
+	self wait_stop();
+	self notify ("unload");
+	self.fe_left = 0;
+	for (i = 0; i < self.fe_crew.size; i++)
+		if (isalive (self.fe_crew[i]))
+			self.fe_crew[i] thread crew_out (self);
+	for (i = 0; i < 100; i++)
+	{
+		wait (0.1);
+		n = 0;
+		for (k = 0; k < self.fe_crew.size; k++)
+			if (isalive (self.fe_crew[k]) && !isdefined (self.fe_crew[k].fe_out))
+				n++;
+		if (!n)
+			break;
+	}
+	println ("FE UNLOADED ", self.fe);
+}
+
+crew_out (t)
+{
+	self endon ("death");
+	self thread out_guard();
+	self waittill ("jumpedout");
+	self.fe_out = 1;
+	self unlink();
+	self.pacifist = false;
+	self.ignoreme = false;
+	self.allowdeath = 1;
+	self allowedstances ("stand", "crouch", "prone");
+	self.goalradius = 600;
+	if (t.fe_v.crewwp != "")
+		self thread walk (t.fe_v.crewwp, "", 0);
+	else if (self.fe_unit.team == "axis")
+		self thread hunt ("@player");
+	else
+		self thread follow_player();
+}
+
+out_guard()
+{
+	self endon ("death");
+	self endon ("jumpedout");
+	wait (8);
+	self stopanimscripted();
+	self unlink();
+	self notify ("jumpedout");
+}
+
+// ---- tank guns
+permission (v)
+{
+	self endon ("death");
+	if (v.fire == "begin")
+		self.fe_gun = 1;
+	if (v.mgfire == "begin" && isdefined (self.mgturret))
+		self maps\_tankgun::mgon();
+	if (v.fire == "wp" || v.mgfire == "wp")
+	{
+		self waittill ("fe_at_" + v.firewp);
+		if (v.fire == "wp")
+			self.fe_gun = 1;
+		if (v.mgfire == "wp" && isdefined (self.mgturret))
+			self maps\_tankgun::mgon();
+		println ("FE FIRE ALLOWED ", v.id);
+	}
+	if (v.fire != "zone" && v.mgfire != "zone")
+		return;
+	was = 0;
+	while (1)
+	{
+		now = (level count_in (self.fe_target, v.firezone) > 0);
+		if (now != was)
+		{
+			was = now;
+			println ("FE ZONE FIRE ", v.id, " ", now);
+			if (v.fire == "zone")
+				self.fe_gun = now;
+			if (v.mgfire == "zone" && isdefined (self.mgturret))
+			{
+				if (now)
+					self maps\_tankgun::mgon();
+				else
+					self maps\_tankgun::mgoff();
+			}
+		}
+		wait (0.25);
+	}
+}
+
+gun_loop (v)
+{
+	self endon ("death");
+	while (1)
+	{
+		wait (0.25);
+		if (!self.fe_gun)
+			continue;
+		list = self ents (self.fe_target);
+		org = undefined;
+		best = 7000;
+		foe = undefined;
+		for (i = 0; i < list.size; i++)
+		{
+			d = distance (list[i].origin, self.origin);
+			if (d < best && d > 150)
+			{
+				best = d;
+				foe = list[i];
+			}
+		}
+		if (!isdefined (foe))
+		{
+			if (!isdefined (level.fe_org[self.fe_target]) || list.size)
+				continue;
+			foe = spawn ("script_origin", level.fe_org[self.fe_target]);
+			self shot (foe, v.miss, 1);
+			foe delete();
+		}
+		else
+			self shot (foe, v.miss, 0);
+		wait (v.rate * 0.75 + randomfloat (v.rate * 0.5));
+	}
+}
+
+shot (foe, miss, force)
+{
+	self endon ("death");
+	off = (0, 0, 40);
+	if (miss > 0)
+		off = (randomfloat (miss * 2) - miss, randomfloat (miss * 2) - miss, 20 + randomfloat (40));
+	self setturrettargetent (foe, off);
+	self.fe_aimed = undefined;
+	self thread aim_wait();
+	for (i = 0; i < 50 && !isdefined (self.fe_aimed); i++)
+		wait (0.1);
+	self notify ("fe_aimstop");
+	if (!isdefined (foe) || (!self.fe_gun && !force))
+	{
+		self clearturrettarget();
+		return;
+	}
+	self notify ("turret_fire");
+	pulse ("shot" + self.fe);
+	println ("FE SHOT ", self.fe, " ", distance (self.origin, foe.origin));
+	wait (0.6);
+	self clearturrettarget();
+}
+
+aim_wait()
+{
+	self endon ("death");
+	self endon ("fe_aimstop");
+	self waittill ("turret_on_vistarget");
+	self.fe_aimed = 1;
+}
+
+a_vfire (v, on)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+		list[i].fe_gun = on;
+}
+
+a_vmg (v, on)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].mgturret))
+			continue;
+		if (on)
+			list[i] maps\_tankgun::mgon();
+		else
+			list[i] maps\_tankgun::mgoff();
+	}
+}
+
+a_vtarget (v, p)
+{
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+		list[i].fe_target = p;
+}
+
+a_vshot (v, p)
+{
+	o = spawn ("script_origin", self place (p));
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+		if (list[i].fe_v.gun)
+			list[i] shot (o, 0, 1);
+	wait (0.5);
+	o delete();
+}
+
+a_board (u, v)
+{
+	t = level.fe_v[v].ent;
+	if (!isdefined (t))
+		return;
+	list = self ents (u);
+	for (i = 0; i < list.size && i < 8; i++)
+	{
+		list[i] newtask_soft (self);
+		list[i].goalradius = 140;
+		list[i] setgoalpos (t.origin);
+	}
+	for (k = 0; k < 80; k++)
+	{
+		far = 0;
+		for (i = 0; i < list.size; i++)
+			if (isalive (list[i]) && distance (list[i].origin, t.origin) > 260)
+				far++;
+		if (!far)
+			break;
+		wait (0.25);
+	}
+	ok = [];
+	for (i = 0; i < list.size && i < 8; i++)
+	{
+		if (!isalive (list[i]))
+			continue;
+		list[i].pacifist = true;
+		list[i].ignoreme = true;
+		list[i].fe_out = undefined;
+		ok[ok.size] = list[i];
+	}
+	if (!ok.size)
+		return;
+	t.fe_crew = ok;
+	t thread maps\_truck::handle_attached_guys (ok);
+	wait (0.5);
+	for (i = 0; i < ok.size; i++)
+	{
+		if (!isalive (ok[i]) || !isdefined (ok[i].exittag))
+			continue;
+		ok[i] unlink();
+		ok[i] linkto (t, ok[i].exittag, (0, 0, 0), (0, 0, 0));
+	}
+	t.fe_loaded = 1;
+}
+
+a_ride (v, on)
+{
+	t = level.fe_v[v].ent;
+	if (!isdefined (t))
+		return;
+	if (on)
+	{
+		level.player setorigin (t gettagorigin ("tag_player"));
+		level.player playerlinkto (t, "tag_player", (0.1, 0.6, 0.9));
+	}
+	else
+	{
+		level.player unlink();
+		r = maps\_utility::vectormultiply (anglestoright (t.angles), 90);
+		level.player setorigin (t.origin + r + (0, 0, 20));
+	}
+}
+
+// ---------------------------------------------------------------------------- speech, sound, text
+subtitle (key, sec)
+{
+	level notify ("fe_newsub");
+	level endon ("fe_newsub");
+	clear_sub();
+	lines = level.fe_line[key];
+	if (!isdefined (lines))
+		return;
+	for (i = 0; i < lines.size; i++)
+	{
+		h = newhudelem();
+		h.x = 320;
+		h.y = 412 - (lines.size - 1 - i) * 17;
+		h.alignx = "center";
+		h.aligny = "middle";
+		h.fontscale = 1.2;
+		h.color = (1, 1, 0.86);
+		h settext (lines[i]);
+		level.fe_sub[i] = h;
+	}
+	wait (sec);
+	clear_sub();
+}
+
+clear_sub()
+{
+	if (isdefined (level.fe_sub))
+		for (i = 0; i < level.fe_sub.size; i++)
+			if (isdefined (level.fe_sub[i]))
+				level.fe_sub[i] destroy();
+	level.fe_sub = [];
+}
+
+sub_time (key, sec)
+{
+	if (sec > 0)
+		return sec;
+	n = 1;
+	if (isdefined (level.fe_line[key]))
+		n = level.fe_line[key].size;
+	return 1.5 + n * 1.8;
+}
+
+a_say (u, snd, key, sec)
+{
+	list = self ents (u);
+	who = undefined;
+	if (list.size)
+		who = list[0];
+	level.fe_saying = undefined;
+	if (key != "")
+		level thread subtitle (key, sub_time (key, sec) + 8 * (snd != "" && sec <= 0));
+	if (snd != "")
+	{
+		if (isdefined (who) && who != level.player && issentient (who))
+		{
+			who thread animscripts\face::sayspecificdialogue (undefined, snd, 1.0, "fe_said");
+			who thread said_wait();
+		}
+		else
+			level.player thread plain_sound (snd);
+		limit = 12;
+		if (sec > 0)
+			limit = sec;
+		for (i = 0; i < limit * 10 && !isdefined (level.fe_saying); i++)
+			wait (0.1);
+	}
+	else
+		wait (sub_time (key, sec));
+	if (key != "" && snd != "")
+	{
+		level notify ("fe_newsub");
+		clear_sub();
+	}
+	println ("FE SAID ", snd, " ", key);
+}
+
+said_wait()
+{
+	self endon ("death");
+	self waittill ("fe_said");
+	level.fe_saying = 1;
+}
+
+plain_sound (snd)
+{
+	o = spawn ("script_origin", self.origin + (0, 0, 60));
+	o playsound (snd, "fe_done");
+	o waittill ("fe_done");
+	level.fe_saying = 1;
+	o delete();
+}
+
+a_sub (key, sec) { level thread subtitle (key, sec); }
+
+a_talk (id)
+{
+	self [[level.fe_talk[id]]]();
+	pulse ("talk" + id);
+	println ("FE TALKED ", id);
+}
+
+a_sound (snd, p)
+{
+	o = spawn ("script_origin", self place (p) + (0, 0, 40));
+	o thread sound_gone (snd);
+}
+
+sound_gone (snd)
+{
+	self playsound (snd, "fe_done");
+	self thread late_delete (60);
+	self waittill ("fe_done");
+	self delete();
+}
+
+late_delete (sec)
+{
+	self endon ("fe_done");
+	wait (sec);
+	if (isdefined (self))
+		self notify ("fe_done");
+}
+
+a_music (m)
+{
+	if (m == "")
+		musicstop (2);
+	else
+		musicplay (m);
+}
+
+a_ambient (m) { ambientplay (m, 2); }
+
+// ---------------------------------------------------------------------------- mission
+a_obj (n, key, p)
+{
+	if (p != "")
+		objective_add (n, "active", level.fe_full[key], self place (p));
+	else
+		objective_add (n, "active", level.fe_full[key]);
+	objective_current (n);
+	level.player playsound ("fe_snd_note");
+}
+
+a_objdone (n) { objective_state (n, "done"); }
+a_hint (key) { iprintlnbold (level.fe_full[key]); }
+
+a_title (key, sec)
+{
+	level thread title (key, sec);
+	wait (sec);
+}
+
+title (key, sec)
+{
+	lines = level.fe_line[key];
+	for (i = 0; i < lines.size; i++)
+	{
+		h = newhudelem();
+		h.x = 320;
+		h.y = 180 + i * 28;
+		h.alignx = "center";
+		h.aligny = "middle";
+		h.fontscale = 2;
+		h.alpha = 0;
+		h settext (lines[i]);
+		h fadeovertime (0.7);
+		h.alpha = 1;
+		h thread title_out (sec);
+		wait (0.4);
+	}
+}
+
+title_out (sec)
+{
+	wait (sec);
+	self fadeovertime (1);
+	self.alpha = 0;
+	wait (1.1);
+	self destroy();
+}
+
+a_timer (sec, key)
+{
+	a_timerstop();
+	h = newhudelem();
+	h.x = 615;
+	h.y = 60;
+	h.alignx = "right";
+	h.fontscale = 1.8;
+	h settimer (sec);
+	level.fe_clock = h;
+	if (key != "")
+	{
+		t = newhudelem();
+		t.x = 615;
+		t.y = 42;
+		t.alignx = "right";
+		t.fontscale = 1.1;
+		t settext (level.fe_full[key]);
+		level.fe_clocktext = t;
+	}
+	level thread clock (sec);
+}
+
+clock (sec)
+{
+	level endon ("fe_clockstop");
+	wait (sec);
+	pulse ("timeup");
+	println ("FE TIMEUP");
+	a_timerstop();
+}
+
+a_timerstop()
+{
+	if (isdefined (level.fe_clock))
+		level.fe_clock destroy();
+	if (isdefined (level.fe_clocktext))
+		level.fe_clocktext destroy();
+	level notify ("fe_clockstop");
+}
+
+a_save()
+{
+	if (!isdefined (level.fe_saves))
+		level.fe_saves = 1;
+	level.fe_saves++;
+	thread maps\_autosave::healthchecksave (level.fe_saves, level.fe_savetext, "levelshots/" + level.script);
+}
+
+a_win (map)
+{
+	println ("FE WIN ", map);
+	if (map == "")
+		map = "credits";
+	missionsuccess (map, false);
+}
+
+a_lose (key)
+{
+	println ("FE LOSE");
+	if (key != "")
+		iprintlnbold (level.fe_full[key]);
+	missionfailed();
+}
+
+a_give (w)
+{
+	level.player giveweapon (w);
+	level.player givemaxammo (w);
+	level.player switchtoweapon (w);
+}
+
+a_strip() { level.player takeallweapons(); }
+
+a_heal()
+{
+	level.player setnormalhealth (1);
+	full_ammo();
+}
+
+full_ammo()
+{
+	for (i = 0; i < level.fe_weapons.size; i++)
+		if (level.player hasweapon (level.fe_weapons[i]))
+			level.player givemaxammo (level.fe_weapons[i]);
+}
+
+a_freeze (on)
+{
+	if (on)
+		level.player freezecontrols (true);
+	else
+		level.player freezecontrols (false);
+}
+
+a_black (on, sec)
+{
+	if (!isdefined (level.fe_black))
+	{
+		h = newhudelem();
+		h.x = 0;
+		h.y = 0;
+		h setshader ("black", 640, 480);
+		h.alpha = !on;
+		level.fe_black = h;
+	}
+	if (sec > 0)
+	{
+		level.fe_black fadeovertime (sec);
+		level.fe_black.alpha = on;
+		wait (sec);
+	}
+	level.fe_black.alpha = on;
+	if (!on)
+	{
+		level.fe_black destroy();
+		level.fe_black = undefined;
+	}
+}
+
+// ---------------------------------------------------------------------------- world
+a_boom (p, r, dmg) { boom (self place (p), r, dmg); }
+
+boom (org, r, dmg)
+{
+	playfx (level._effect["fe_boom"], org);
+	o = spawn ("script_origin", org);
+	o playsound ("fe_snd_boom");
+	if (dmg > 0 && r > 0)
+		radiusdamage (org + (0, 0, 20), r, dmg, dmg * 0.1);
+	earthquake (0.35, 1.5, org, 1500);
+	o thread late_remove();
+}
+
+late_remove()
+{
+	wait (6);
+	self delete();
+}
+
+a_fx (p, fx) { playfx (level._effect[fx], self place (p)); }
+a_quake (n, sec) { earthquake (n * 0.08, sec, level.player.origin, 4000); }
+
+a_toggle (o, on)
+{
+	if (isdefined (level.fe_fx[o]))
+	{
+		level.fe_fx[o].on = on;
+		return;
+	}
+	if (isdefined (level.fe_noise[o]))
+	{
+		noise_set (o, on);
+		return;
+	}
+	if (isdefined (level.fe_use[o]))
+	{
+		level.fe_use[o].on = on;
+		use_look (level.fe_use[o]);
+		return;
+	}
+	list = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+	{
+		if (on)
+		{
+			list[i] show();
+			list[i] solid();
+		}
+		else
+		{
+			list[i] hide();
+			list[i] notsolid();
+		}
+	}
+}
+
+a_move (o, p, sec)
+{
+	org = self place (p);
+	list = getentarray ("fe_" + o, "targetname");
+	if (!list.size)
+		return;
+	d = org - level.fe_org[o];
+	level.fe_org[o] = org;
+	for (i = 0; i < list.size; i++)
+		list[i] moveto (list[i].origin + d, sec, 0, 0);
+	wait (sec);
+}
+
+a_turn (o, deg, sec)
+{
+	list = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+		list[i] rotateyaw (deg, sec, 0, 0);
+	wait (sec);
+}
+
+a_wreck (o)
+{
+	boom (level.fe_org[o] + (0, 0, 20), 200, 150);
+	list = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+	{
+		if (isdefined (level.fe_dead[o]) && list[i].classname == "script_model")
+			list[i] setmodel (level.fe_dead[o]);
+		else
+		{
+			list[i] hide();
+			list[i] notsolid();
+			if (list[i].classname == "script_brushmodel")
+				list[i] connectpaths();
+		}
+	}
+}
+
+a_door (o, on)
+{
+	list = getentarray ("fe_door_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+		list[i] thread door_set (on);
+}
+
+door_set (on)
+{
+	if (isdefined (self.fe_moving))
+		return;
+	if (!isdefined (self.fe_open))
+		self.fe_open = 0;
+	if (self.fe_open == on)
+		return;
+	self.fe_moving = 1;
+	self.fe_open = on;
+	self playsound ("fe_snd_door");
+	if (on)
+		self rotateyaw (95, 0.6, 0.1, 0.3);
+	else
+		self rotateyaw (-95, 0.6, 0.1, 0.3);
+	wait (0.65);
+	if (on)
+		self connectpaths();
+	else
+		self disconnectpaths();
+	self.fe_moving = undefined;
+}
+
+doors()
+{
+	list = getentarray ("fe_door", "script_noteworthy");
+	if (!list.size)
+		return;
+	while (1)
+	{
+		near = undefined;
+		for (i = 0; i < list.size; i++)
+		{
+			d = list[i] getorigin();
+			if (distance (level.player.origin, d) < 84 && looks_at (d + (0, 0, 40)) > 0.5)
+				near = list[i];
+		}
+		if (isdefined (near) && level.player usebuttonpressed())
+		{
+			if (!isdefined (near.fe_open))
+				near.fe_open = 0;
+			near thread door_set (!near.fe_open);
+			while (level.player usebuttonpressed())
+				wait (0.05);
+		}
+		wait (0.05);
+	}
+}
+
+looks_at (org)
+{
+	f = anglestoforward (level.player.angles);
+	v = vectornormalize ((org[0], org[1], 0) - (level.player.origin[0], level.player.origin[1], 0));
+	return f[0] * v[0] + f[1] * v[1];
+}
+
+a_fog (n, sec) { setcullfog (0, n, level.fe_fogc[0], level.fe_fogc[1], level.fe_fogc[2], sec); }
+
+fx_loop (id)
+{
+	f = level.fe_fx[id];
+	while (1)
+	{
+		if (f.on && distance (level.player.origin, f.org) < 7000)
+			playfx (level._effect[f.fx], f.org);
+		wait (f.every);
+	}
+}
+
+noise_set (id, on)
+{
+	n = level.fe_noise[id];
+	if (!isdefined (n.ent))
+		n.ent = spawn ("script_origin", n.org);
+	if (on)
+		n.ent playloopsound (n.snd);
+	else
+		n.ent stoploopsound();
+	n.on = on;
+}
+
+zone_effects()
+{
+	while (1)
+	{
+		wait (0.5);
+		for (i = 0; i < level.fe_hurtids.size; i++)
+		{
+			z = level.fe_zone[level.fe_hurtids[i]];
+			ai = getaiarray ("axis", "allies");
+			ai[ai.size] = level.player;
+			for (k = 0; k < ai.size; k++)
+			{
+				if (!isalive (ai[k]) || !inside (ai[k].origin, z))
+					continue;
+				if (z.fx == "hurt")
+					ai[k] dodamage (12, ai[k].origin);
+				else if (ai[k] == level.player || randomint (100) < 4)
+				{
+					ai[k] playsound ("fe_snd_mine");
+					wait (0.35);
+					boom (ai[k].origin, 220, 400);
+				}
+			}
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------- F key points and bombs
+use_look (u)
+{
+	if (!isdefined (u.ent))
+		return;
+	if (u.on)
+		u.ent show();
+	else
+		u.ent hide();
+}
+
+use_point (id)
+{
+	u = level.fe_use[id];
+	if (u.model != "")
+	{
+		u.ent = spawn ("script_model", u.org);
+		u.ent.angles = (0, u.yaw, 0);
+		u.ent setmodel (u.model);
+		use_look (u);
+	}
+	while (1)
+	{
+		wait (0.05);
+		if (!u.on || distance (level.player.origin, u.org) > 90)
+			continue;
+		if (looks_at (u.org) < 0.4 && distance (level.player.origin, u.org) > 40)
+			continue;
+		use_hint (u, 1);
+		if (level.player usebuttonpressed() && u use_hold())
+		{
+			use_hint (u, 0);
+			println ("FE USED ", id);
+			pulse ("used" + id);
+			if (u.mode == "take")
+			{
+				u.ent delete();
+				u.on = 0;
+				return;
+			}
+			if (u.mode == "bomb")
+			{
+				u.on = 0;
+				bomb (u, id);
+				return;
+			}
+			while (level.player usebuttonpressed())
+				wait (0.05);
+		}
+		if (!u.on || distance (level.player.origin, u.org) > 90)
+			use_hint (u, 0);
+		else
+			u thread hint_out();
+	}
+}
+
+hint_out()
+{
+	self notify ("fe_hintkeep");
+	self endon ("fe_hintkeep");
+	wait (0.2);
+	use_hint (self, 0);
+}
+
+use_hold()
+{
+	if (self.mode != "bomb")
+		return true;
+	for (i = 0; i < 40; i++)
+	{
+		if (!level.player usebuttonpressed() || distance (level.player.origin, self.org) > 100)
+			return false;
+		wait (0.05);
+	}
+	return true;
+}
+
+use_hint (u, on)
+{
+	if (!on)
+	{
+		if (isdefined (u.hud))
+			u.hud destroy();
+		u.hud = undefined;
+		return;
+	}
+	if (isdefined (u.hud))
+		return;
+	h = newhudelem();
+	h.x = 320;
+	h.y = 300;
+	h.alignx = "center";
+	h.fontscale = 1.2;
+	h settext (level.fe_usetext[u.mode]);
+	u.hud = h;
+}
+
+bomb (u, id)
+{
+	if (isdefined (u.ent))
+		u.ent setmodel ("xmodel/bomb");
+	o = spawn ("script_origin", u.org);
+	o playloopsound ("fe_snd_tick");
+	wait (u.fuse);
+	o stoploopsound();
+	o delete();
+	if (isdefined (u.ent))
+		u.ent delete();
+	boom (u.org + (0, 0, 10), 420, u.dmg);
+	if (u.kills != "")
+	{
+		if (isdefined (level.fe_v[u.kills]))
+			level a_kill (u.kills);
+		else
+			level a_wreck (u.kills);
+	}
+	pulse ("blown" + id);
+	println ("FE BLOWN ", id);
+}
+
+// ---------------------------------------------------------------------------- events: true when the moment has come
+e_start (ev) { return true; }
+e_time (ev, sec) { return gettime() - level.fe_t0 >= sec * 1000; }
+e_enter (ev, u, z, n) { return count_in (u, z) >= n; }
+
+e_leave (ev, u, z)
+{
+	k = ev + "in";
+	n = count_in (u, z);
+	if (n > 0)
+		level.fe_seen[k] = 1;
+	return (n == 0 && isdefined (level.fe_seen[k]) && level.fe_seen[k] == 1);
+}
+
+e_near (ev, u, p, d)
+{
+	org = level place (p);
+	list = level ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (distance (list[i].origin, org) < d)
+		{
+			level.fe_hit = list[i];
+			return true;
+		}
+	}
+	return false;
+}
+
+e_look (ev, p, d)
+{
+	org = level place (p) + (0, 0, 40);
+	eye = level.player.origin + (0, 0, 60);
+	if (distance (org, eye) > d || looks_at (org) < 0.97)
+		return false;
+	t = bullettrace (eye, org, false, level.player);
+	return (t["fraction"] > 0.9);
+}
+
+e_dead (ev, u)
+{
+	if (u == "@player")
+		return false;
+	return (total_born (u) > 0 && !level to_come (u) && !level count_alive (u));
+}
+
+e_left (ev, u, n) { return (total_born (u) > n && level count_alive (u) + to_come (u) <= n); }
+
+count_alive (u)
+{
+	list = level ents (u);
+	return list.size;
+}
+
+e_hurt (ev, u)
+{
+	if (fresh (ev, "hurt" + u))
+		return true;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if ((q.group == u || "@" + q.team == u) && fresh (ev, "hurt" + q.id))
+			return true;
+	}
+	return false;
+}
+
+e_spot (ev, u)
+{
+	list = level ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (issentient (list[i]) && isdefined (list[i].enemy) && list[i] cansee (list[i].enemy))
+		{
+			level.fe_hit = list[i];
+			return true;
+		}
+	}
+	return false;
+}
+
+e_arrive (ev, u, w)
+{
+	if (u == "@axis" || u == "@allies")
+		return fresh (ev, "at>" + w);
+	if (fresh (ev, "at" + u + ">" + w))
+		return true;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if (q.group == u && fresh (ev, "at" + q.id + ">" + w))
+			return true;
+	}
+	return false;
+}
+
+e_used (ev, o) { return fresh (ev, "used" + o); }
+e_blown (ev, o) { return fresh (ev, "blown" + o); }
+e_signal (ev, name) { return fresh (ev, "sig" + name); }
+e_count (ev, v, op, n) { return cmp (getvar (v), op, n); }
+e_talked (ev, t) { return fresh (ev, "talk" + t); }
+e_timeup (ev) { return fresh (ev, "timeup"); }
+e_health (ev, n) { return (level.player.health * 100 <= n * level.fe_health); }
+
+// ---------------------------------------------------------------------------- conditions
+c_alive (u, op, n) { return cmp (level count_alive (u), op, n); }
+c_inzone (u, z, n) { return count_in (u, z) >= n; }
+c_close (u, p, d) { return e_near ("", u, p, d); }
+
+c_sees (u, t)
+{
+	a = self ents (u);
+	b = self ents (t);
+	for (i = 0; i < a.size; i++)
+		for (k = 0; k < b.size; k++)
+			if (a[i] cansee (b[k]))
+				return true;
+	return false;
+}
+
+c_countis (v, op, n) { return cmp (getvar (v), op, n); }
+c_done (e) { return isdefined (level.fe_done[e]); }
+c_chance (n) { return randomint (100) < n; }
+c_skill (op, n) { return cmp (getcvarint ("g_gameskill"), op, n); }
+c_holding (w) { return level.player getcurrentweapon() == w; }
+c_hp (op, n) { return cmp (level.player.health * 100 / level.fe_health, op, n); }
+
+// ---------------------------------------------------------------------------- flow
+a_wait (sec, rnd)
+{
+	if (rnd > 0)
+		sec += randomfloat (rnd);
+	if (sec > 0)
+		wait (sec);
+}
+
+a_signal (name) { pulse ("sig" + name); }
+
+a_waitsig (name)
+{
+	k = "sig" + name;
+	n = 0;
+	if (isdefined (level.fe_pulse[k]))
+		n = level.fe_pulse[k];
+	while (!isdefined (level.fe_pulse[k]) || level.fe_pulse[k] <= n)
+		wait (0.1);
+}
+
+a_setvar (v, m, n)
+{
+	if (m == "set")
+		level.fe_var[v] = n;
+	else
+		level.fe_var[v] = getvar (v) + n;
+}
+
+a_runev (e) { self thread [[level.fe_ev[e]]](); }
+a_setev (e, on) { level.fe_off[e] = !on; }
+
+ev_on (e) { return (!isdefined (level.fe_off[e]) || !level.fe_off[e]); }
+
+ev_ran (e)
+{
+	level.fe_done[e] = 1;
+	level.fe_seen[e + "in"] = 0;
+	println ("FE EVENT ", e);
+}
+
+// who caused the event; actions use it as "@self"
+who()
+{
+	if (isdefined (level.fe_hit))
+		return level.fe_hit;
+	return level;
+}

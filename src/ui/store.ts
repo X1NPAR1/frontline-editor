@@ -1,0 +1,51 @@
+import { create } from 'zustand'
+import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
+import { newProject } from '../core/defaults.ts'
+import type { Index } from '../core/assets.ts'
+import type { Issue } from '../core/check.ts'
+declare global { interface Window { fe: { call: (c: string, ...a: any[]) => Promise<any>; on: (c: string, f: (d: any) => void) => () => void; closeOk: () => void } } }
+export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
+export type Tab = 'ground' | 'build' | 'prop' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
+export type View = 'map' | 'story' | 'talk' | 'mission'
+/** what the mouse does on the map */
+export type Tool = { k: 'select' } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | { k: 'pick'; to: string[]; done: (id: string) => void }
+export interface State {
+  p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean }; hidden: Set<string>; modal: string; toast: { m: L; bad?: boolean; n: number } | null; clip: Obj[]
+}
+export const useS = create<State>(() => ({ p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true }, hidden: new Set(), modal: '', toast: null, clip: [] }))
+export const get = useS.getState, set = useS.setState
+export const T = (l: L | undefined) => l ? l[get().settings?.lang === 'en' ? 1 : 0] : ''
+export const useT = () => { const e = useS(s => s.settings?.lang === 'en'); return (l: L | undefined) => l ? l[e ? 1 : 0] : '' }
+export const t2 = (tr: string, en: string) => get().settings?.lang === 'en' ? en : tr
+export const toast = (tr: string, en: string, bad = false) => set({ toast: { m: [tr, en], bad, n: Date.now() } })
+let last = '', lastT = 0
+/** every change goes through here; the same key within a second is one undo step */
+export function edit(f: (p: Project) => Project, key = '') {
+  const s = get(), p = f(s.p); if (p === s.p) return
+  const join = key && key === last && Date.now() - lastT < 1200; last = key; lastT = Date.now()
+  set({ p, dirty: true, redo: [], undo: join ? s.undo : [...s.undo.slice(-120), s.p] })
+}
+export const undo = () => { const s = get(), p = s.undo.at(-1); last = ''; if (p) set({ p, undo: s.undo.slice(0, -1), redo: [...s.redo, s.p], sel: s.sel.filter(i => p.objs.some(o => o.id === i)), dirty: true }) }
+export const redo = () => { const s = get(), p = s.redo.at(-1); last = ''; if (p) set({ p, redo: s.redo.slice(0, -1), undo: [...s.undo, s.p], sel: s.sel.filter(i => p.objs.some(o => o.id === i)), dirty: true }) }
+export const obj = (id: string) => get().p.objs.find(o => o.id === id)
+export const setObj = (id: string, c: Partial<Obj>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => o.id === id ? { ...o, ...c } : o) }), key && key + id)
+export const setD = (ids: string[], d: Record<string, any>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => ids.includes(o.id) ? { ...o, d: { ...o.d, ...d } } : o) }), key && key + ids.join())
+export const addObj = (o: Obj, next: number) => edit(p => ({ ...p, next: Math.max(p.next, next), objs: [...(o.t === 'player' ? p.objs.filter(q => q.t !== 'player') : p.objs), o] }))
+/** forget every reference to deleted things */
+function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') return gone.has(v) ? '' : v; if (Array.isArray(v)) return v.map(x => cleanse(x, gone)); if (v && typeof v === 'object') { let ch = false; const o: any = {}; for (const [k, x] of Object.entries(v)) { o[k] = k === 'pts' || k === 'id' || k === 'text' ? x : cleanse(x, gone); if (o[k] !== x) ch = true } return ch ? o : v } return v }
+export function remove(ids: string[]) {
+  const g = new Set(ids.filter(i => !obj(i)?.locked)); if (!g.size) return
+  edit(p => ({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) })); set({ sel: [] })
+}
+export function paste(list: Obj[], dx: number, dy: number) {
+  const m = new Map<string, string>(); let n = get().p.next; for (const o of list) if (o.t !== 'player') m.set(o.id, o.id.replace(/\d+$/, '') + n++)
+  const fix = (v: any): any => typeof v === 'string' ? m.get(v) ?? v : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v
+  const out = list.filter(o => m.has(o.id)).map(o => ({ ...structuredClone(o), id: m.get(o.id)!, p: [o.p[0] + dx, o.p[1] + dy, o.p[2]] as Obj['p'], d: fix(structuredClone(o.d)) }))
+  edit(p => ({ ...p, next: n, objs: [...p.objs, ...out] })); set({ sel: out.map(o => o.id) })
+}
+export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p => ({ ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
+export const setTalk = (id: string, c: Partial<Talk>, key = '') => edit(p => ({ ...p, talks: p.talks.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
+export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
+export type { Act }
+export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
+export function load(p: Project, file = '') { last = ''; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map' }) }
