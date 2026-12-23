@@ -61,7 +61,7 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
   return fl === 0 && side === 3 && bay === 0 && o.d.stairs && o.d.fl > 1 ? 2 : bay % 2 ? 1 : 0
 }
 export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3] }
-export interface House { prims: Brush[]; doors: Door[]; nodes: V3[]; props: Placed[]; lights: { p: V3; power: number; color: string }[] }
+export interface House { prims: Brush[]; doors: Door[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[] }
 /** furniture: back, front, half width, height */
 const F: Record<string, [number, number, number, number]> = { armoir: [-8, 10, 24, 73], bed_bunk: [-40, 40, 18, 73], bookshelveshort: [-7, 7, 18, 76], bookshelvetall: [-8, 8, 18, 84], bookshelvewide: [-8, 8, 42, 85], chair_office: [-16, 16, 16, 52], chair_utility: [-12, 12, 11, 37], chinacabinet: [-10, 10, 14, 86], clockgrandfathertall: [-9, 3, 7, 88], couch: [-19, 16, 46, 46], desk_rolltop: [-12, 12, 29, 39], dresser: [-19, 11, 32, 46], fullbed: [-52, 52, 42, 52], highbackarmchair: [-23, 23, 23, 52], longdiningtable: [-25, 25, 58, 35], plainchair: [-16, 16, 13, 46], plainrefrigerator: [0, 26, 20, 74], preparingtable: [-9, 25, 41, 38], sink: [-14, 14, 18, 47], sink_industrial: [-20, 20, 64, 47], smallcoffeetable: [-21, 21, 21, 24], smallfoldingtable: [-28, 28, 37, 31], stove: [-13, 13, 31, 72], toilet: [-25, 13, 13, 42], tub: [-39, 39, 21, 32], walltable1: [-8, 15, 29, 36], walltable2: [-8, 15, 29, 36], crate_misc1: [-14, 14, 24, 27], crate_misc2: [-13, 13, 13, 26], crate_champagne1: [-7, 7, 13, 15], barrel_black1: [-14, 14, 14, 44], barrel_tan: [-14, 14, 14, 44], barrel_grey: [-14, 14, 14, 44], ship_locker1: [0, 31, 22, 31], couch_victorian: [-25, 14, 40, 48], femalebuststatue: [-6, 6, 5, 23], armorsuit: [-9, 10, 15, 75], stretcher: [-40, 40, 14, 12], crate_rus_misc1: [-6, 6, 11, 9], crate_russianrifle: [-8, 8, 23, 11] }
 interface Theme { wall: string[]; mid?: 'dining' | 'folding' | 'coffee' | 'rows' | 'beds' | 'crates' | 'cafe' | 'desks'; top: string[]; art: string[]; fill: number }
@@ -92,7 +92,7 @@ const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s
 
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
 export function buildHouse(o: Obj): House {
-  const H: House = { prims: [], doors: [], nodes: [], props: [], lights: [] }
+  const H: House = { prims: [], doors: [], nodes: [], covers: [], props: [], lights: [] }
   for (const u of units(o)) unit(o, u, H)
   return H
 }
@@ -134,6 +134,11 @@ function unit(o: Obj, u: Unit, H: House) {
         const door = k === 2, gate = k === 6, hw = gate ? Math.min(48, bw / 2 - 6) : door ? 26 : k === 4 ? Math.min(46, bw / 2 - 6) : bunker ? 34 : 22, lo = door || gate ? 0 : k === 4 ? 24 : bunker ? 44 : 38, hi = gate ? 118 : door ? 100 : k === 4 ? 104 : bunker ? 68 : 102
         wb(u0, c - hw, 0, FLOOR_H); wb(c + hw, u1, 0, FLOOR_H); wb(c - hw, c + hw, hi, FLOOR_H); if (lo) wb(c - hw, c + hw, 0, lo, true)
         if (!bunker && !shared) surround(c, hw, lo, hi)
+        { // men stand beside a door on both sides of the wall, and behind windows
+          const face = [270, 0, 90, 180][s], ey = s % 2 ? [0, 1] : [1, 0], side = (yaw: number, e: number) => { const r = yaw * Math.PI / 180; return -Math.sin(r) * ey[0] * -e + Math.cos(r) * ey[1] * -e > 0 ? 'left' : 'right' }
+          if (door || gate) for (const e of [-1, 1]) { const a = c + e * (hw + 17); if (a < -len / 2 + 14 || a > len / 2 - 14) continue; H.covers.push({ o: at(s, a, -t - 18, z), yaw: face, cls: side(face, e) }); if (f === 0 && !shared) H.covers.push({ o: at(s, a, 19, z), yaw: (face + 180) % 360, cls: side((face + 180) % 360, e), out: true }) }
+          else if (k !== 7) H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
+        }
         if (!door && !gate && !bunker) { // sash: bars only above eye level so soldiers can shoot out
           const v0 = -7, v1 = -5; sb(s, c - hw, c + hw, v0, v1, z + hi - 3, z + hi, M.trim); sb(s, c - hw, c - hw + 2, v0, v1, z + lo, z + hi, M.trim); sb(s, c + hw - 2, c + hw, v0, v1, z + lo, z + hi, M.trim); sb(s, c - hw, c + hw, v0, v1, z + hi - 24, z + hi - 22, M.trim); for (const e of k === 4 ? [-15, 15] : [0]) sb(s, c + e - 1, c + e + 1, v0, v1, z + hi - 22, z + hi - 3, M.trim)
           if (k === 4) sb(s, c - hw - 4, c + hw + 4, 0, 3.5, z + hi + 6, z + hi + 24, M.trim)
@@ -173,6 +178,7 @@ function unit(o: Obj, u: Unit, H: House) {
         B(I[0], I[1], zz, I[2], sy0, z + FLOOR_H, m); B(I[0], sy0, zz, sx0 - 2, I[3], z + FLOOR_H, m); if (sx1 < I[2]) B(sx1, sy0, zz, I[2], I[3], z + FLOOR_H, m)
         for (let i = 0; i < steps; i++) B(sx0 + i * run, sy0 + 2, z + Math.max(0, i * rise - 16), sx0 + (i + 1) * run, sy1, z + (i + 1) * rise, { side: M.trim, top: M.floor, bottom: M.ceil })
         put(prism([[X + sx0 - 11, Y + sy0 + 2], [X + sx1, Y + sy0 + 2], [X + sx1, Y + sy1], [X + sx0 - 11, Y + sy1]], z, [z, z + FLOOR_H, z + FLOOR_H, z], 'common/clip'))
+        put(prism([[X + sx0, Y + sy0], [X + sx1, Y + sy0], [X + sx1, Y + sy0 + 2], [X + sx0, Y + sy0 + 2]], z, [z + rise, z + FLOOR_H, z + FLOOR_H, z + rise], { side: M.ceil, top: M.trim, bottom: M.ceil }))
         for (let i = 1; i < steps; i += 3) B(sx0 + i * run + 4, sy0 + 3, z + (i + 1) * rise, sx0 + i * run + 6, sy0 + 5, z + (i + 1) * rise + 32, M.trim)
         put(slab([[X + sx0, Y + sy0 + 2], [X + sx1, Y + sy0 + 2], [X + sx1, Y + sy0 + 6], [X + sx0, Y + sy0 + 6]], [z + 38, z + FLOOR_H + 34, z + FLOOR_H + 34, z + 38], 3, M.trim))
         B(sx0, sy0 - 3, z + FLOOR_H + 34, sx1 - 40, sy0, z + FLOOR_H + 37, M.trim); for (let x = sx0; x <= sx1 - 42; x += 18) B(x, sy0 - 2.5, z + FLOOR_H, x + 2, sy0 - .5, z + FLOOR_H + 34, M.trim)
@@ -232,7 +238,7 @@ function unit(o: Obj, u: Unit, H: House) {
     const use = USES[o.d.use ?? 'home'] ?? USES.home, row = use.f[Math.min(f, use.f.length - 1)], xs = [-W + t, ...cuts, W - t], q = R()
     for (let r = 0; r + 1 < xs.length; r++) {
       const x0 = xs[r] + (r ? 4 : 0), x1 = xs[r + 1] - (r + 2 < xs.length ? 4 : 0), y0 = -L + t, y1 = yb, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, th = THEME[row[(u.pre ? row.length - 1 : r) % Math.max(1, row.length)]]
-      if (o.d.lamps !== false && (th || !bunker)) { const lz = z + FLOOR_H - 26 - (M.beams && f < N - 1 ? 7 : 0); if (!(dmg > 1 && f === N - 1) && u.roof !== 'none' && !(o.d.open && f === N - 1)) { H.props.push({ model: 'light_hangingbulb_on', p: [X + cx, Y + cy, lz], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + cx, Y + cy, z + 92], power: Math.min(420, 150 + (x1 - x0 + y1 - y0) * .35), color: '#ffdcae' }) } }
+      if (o.d.lamps !== false && (th || !bunker)) { const lz = z + FLOOR_H - 26 - (M.beams && f < N - 1 ? 7 : 0); if (!(dmg > 1 && f === N - 1) && u.roof !== 'none' && !(o.d.open && f === N - 1)) { H.props.push({ model: 'light_hangingbulb_on', p: [X + cx, Y + cy, lz], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + cx, Y + cy, z + 92], power: Math.min(420, 150 + (x1 - x0 + y1 - y0) * .35), color: '#ffdcae' }) } else for (const e of x1 - x0 > 260 ? [-.25, .25] : [0]) H.lights.push({ p: [X + cx + (x1 - x0) * e, Y + cy, z + 104], power: 190, color: '#d8dce6' }) }
       if (!th || o.d.furn === false) continue
       const used: number[][] = busy.filter(b => b[0] === f).map(b => b.slice(1)), free = (a: number[], g = 3) => a[0] >= X + x0 - 1 && a[1] >= Y + y0 - 1 && a[2] <= X + x1 + 1 && a[3] <= Y + y1 + 1 && !used.some(b => a[0] < b[2] + g && a[2] > b[0] - g && a[1] < b[3] + g && a[3] > b[1] - g)
       interface Slot { a0: number; a1: number; h: number; s: number }
@@ -249,7 +255,7 @@ function unit(o: Obj, u: Unit, H: House) {
         const S = slots.filter(s => s.h >= Math.min(g[3], 120) - 1 && s.a1 - s.a0 >= g[2] * 2 + 4).map((s, j) => [((i * 7 + j * 3 + Math.floor(q * 9)) % 11), s] as const).sort((a, b) => a[0] - b[0]).map(v => v[1])
         for (const s of S) { const room = s.a1 - s.a0 - 2 * g[2] - 4; let ok = false; for (const w of [0, 1, .5, .25, .75]) { const a = s.a0 + 2 + g[2] + room * w, v = put1(m, s.s, a), b = v.slice(2).map((q, k) => q + (k % 2 ? Y : X)); if (!free(b)) continue; used.push(b); H.props.push({ model: m, p: [X + v[0], Y + v[1], z], ang: [0, yaw[s.s], 0], scale: 1, solid: true }); if (/walltable|preparing|dresser|desk_roll/.test(m) && th.top.length) H.props.push({ model: th.top[(done + i) % th.top.length], p: [X + v[0], Y + v[1], z + g[3] - (m === 'desk_rolltop' ? 0 : .5)], ang: [0, yaw[s.s], 0], scale: 1, solid: false }); if (g[3] < 50) decor.push({ ...s, a0: a, a1: a }); done++; ok = true; break } if (ok) break }
       })
-      decor.filter(s => s.h > 100).slice(0, 2).forEach((s, i) => { if (!th.art.length) return; const c = s.s % 2 ? [s.s === 1 ? x1 : x0, s.a0] : [s.a0, s.s === 0 ? y0 : y1]; H.props.push({ model: th.art[i % th.art.length], p: [X + c[0], Y + c[1], z + 76], ang: [0, yaw[s.s], 0], scale: 1, solid: false }) })
+      decor.filter(s => s.h > 100).slice(0, 2).forEach((s, i) => { if (!th.art.length) return; const c = s.s % 2 ? [s.s === 1 ? x1 : x0, s.a0] : [s.a0, s.s === 0 ? y0 : y1]; const am = th.art[i % th.art.length], ao = /oval/.test(am) ? 3.2 : .2; c[s.s % 2 ? 0 : 1] += s.s === 0 || s.s === 3 ? ao : -ao; H.props.push({ model: am, p: [X + c[0], Y + c[1], z + 76], ang: [0, yaw[s.s], 0], scale: 1, solid: false }) })
       const add = (m: string, x: number, y: number, yw: number, zz = 0) => { const g = F[m], sw = yw % 180 !== 0, a = g ? (sw ? g[2] : Math.max(-g[0], g[1])) : 8, b = g ? (sw ? Math.max(-g[0], g[1]) : g[2]) : 8, k = [X + x - a, Y + y - b, X + x + a, Y + y + b]; if (!zz && !free(k, 1)) return false; if (!zz) used.push(k); H.props.push({ model: m, p: [X + x, Y + y, z + zz], ang: [0, yw, 0], scale: 1, solid: !zz }); return true }
       const wx = x1 - x0, wy = y1 - y0
       if (th.mid === 'dining' && wx > 210 && wy > 180) { if (add('longdiningtable', cx, cy, 90)) { add('lamp_ornate_on', cx, cy, 0, 35); for (const e of [-38, 0, 38]) { add('plainchair', cx + e, cy - 46, 90); add('plainchair', cx + e, cy + 46, 270) } } }

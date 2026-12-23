@@ -1,0 +1,44 @@
+/** Cover points that belong to an object: beside doors, behind windows, at corners, behind low walls, sandbags and crates.
+ *  The same list is drawn in the editor and written to the map. */
+import { CELL, linePts, worldPos } from './world.ts'
+import type { Ground } from './world.ts'
+import { LINES } from './schema.ts'
+import type { L, Obj } from './schema.ts'
+import { Xf } from './mapfile.ts'
+import type { V3 } from './mapfile.ts'
+import { buildHouse, units } from './house.ts'
+void CELL
+export type Side = 'both' | 'allies' | 'axis'
+export interface Cov { cls: string; o: V3; yaw: number; side: Side }
+export const SIDES: [string, L][] = [['both', ['Herkes', 'Everyone']], ['axis', ['Yalnız Almanlar', 'Germans only']], ['allies', ['Yalnız dostlar', 'Allies only']]]
+export interface Deps { model(n: string): { mins: ArrayLike<number>; maxs: ArrayLike<number> } | null; building(id: string): { cls: string; o: V3; yaw: number }[] | null }
+export const COVKINDS = ['wall', 'block', 'house', 'building', 'prop']
+/** editor names of the engine's classes */
+export const covName = (cls: string) => cls.includes('conceal') ? 'conceal' : cls.replace('node_cover_', '').replace('wide_', '').replace(/crouch_window/, 'crouch')
+export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
+  const S = o.d.cv ?? {}, side: Side = S.side ?? 'both', out: Cov[] = [], at = worldPos(g, o), x = new Xf(o.yaw, at), put = (cls: string, q: V3, yaw: number, keep = false) => { const w = x.pt(q); out.push({ cls: 'node_cover_' + cls, o: [w[0], w[1], keep ? w[2] : g.at(w[0], w[1])], yaw: (yaw + o.yaw + 720) % 360, side }) }; if (S.off) return out
+  g.from(o.p[2])
+  /** all round a low box, or at the corners of a high one */
+  const round = (x0: number, y0: number, x1: number, y1: number, h: number) => {
+    if (h >= 26 && h <= 62) for (let s = 0; s < 4; s++) { const a = s % 2 ? y0 : x0, b = s % 2 ? y1 : x1, len = b - a; if (len < 34) continue; const k = Math.max(1, Math.round((len - 30) / 84)); for (let j = 0; j < k; j++) { const u = a + len * (j + .5) / k; put(h <= 40 ? 'crouch' : 'stand', s === 0 ? [u, y0 - 19, 0] : s === 1 ? [x1 + 19, u, 0] : s === 2 ? [u, y1 + 19, 0] : [x0 - 19, u, 0], [90, 180, 270, 0][s]) } }
+    else if (h > 62) for (const sx of [-1, 1]) for (const sy of [-1, 1]) corner(sx, sy, (x1 - x0) / 2, (y1 - y0) / 2, (x0 + x1) / 2, (y0 + y1) / 2)
+  }
+  // stand beside each face of the corner, looking along the other face
+  const corner = (sx: number, sy: number, W: number, D2: number, X = 0, Y = 0) => { if (W < 17 || D2 < 17) return; const a: [V3, number][] = [[[sx * (W - 15) + X, sy * (D2 + 17) + Y, 0], sy > 0 ? 270 : 90], [[sx * (W + 17) + X, sy * (D2 - 15) + Y, 0], sx > 0 ? 180 : 0]]; a.forEach(([q, yaw], i) => { const f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0]; put(-Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0 ? 'left' : 'right', q, yaw) }) }
+  if (o.t === 'wall') {
+    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
+    for (let i = 0; h && i + 1 < P.length; i++) {
+      const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue
+      const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, pw = (cls: string, s: number, sd: number, off = 19) => { const px = a[0] + dx * s - dy * sd * (half + off), py = a[1] + dy * s + dx * sd * (half + off); out.push({ cls: 'node_cover_' + cls, o: [px, py, g.at(px, py)], yaw: (yaw - sd * 90 + 720) % 360, side }) }
+      if (h >= 26 && h <= 62) { const k = Math.max(1, Math.round((l - 30) / 84)); for (let j = 0; j < k; j++) for (const s of [1, -1]) pw(h <= 40 ? 'crouch' : 'stand', l * (j + .5) / k, s) }
+      else if (h > 62) for (const s of [1, -1]) { if (!o.d.closed && i === 0) pw(s === 1 ? 'left' : 'right', 15, s, 17); if (!o.d.closed && i === P.length - 2) pw(s === 1 ? 'right' : 'left', l - 15, s, 17) }
+    }
+  } else if (o.t === 'block') { if (o.d.shape === 'box' || o.d.shape === 'round') round(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h) }
+  else if (o.t === 'prop') { const m = o.d.solid === false || o.d.pitch || o.d.roll || /tree|shrub|grass|brush_|hedgrow|pine|spruce|poster|lamp|light|shadow|decal/.test(o.d.model) ? null : D.model(o.d.model); if (m) { const s = o.d.scale ?? 1, h = m.maxs[2] * s; if (m.mins[2] * s < 10) round(m.mins[0] * s, m.mins[1] * s, m.maxs[0] * s, m.maxs[1] * s, h > 150 ? 0 : h) } }
+  else if (o.t === 'house') {
+    at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of buildHouse(o).covers) { const w = x2.pt(c.o); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
+    for (const u of units(o)) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (u.skip !== (sx < 0 ? 3 : 1) && u.skip !== (sy < 0 ? 0 : 2)) corner(sx, sy, u.w / 2, u.l / 2, u.x, u.y)
+  } else if (o.t === 'building') { at[2] += o.d.dz ?? 1; const x2 = new Xf(o.yaw, at); for (const n of D.building(o.d.b) ?? []) if (/cover|conceal/.test(n.cls)) out.push({ cls: n.cls, o: x2.pt(n.o), yaw: n.yaw + o.yaw, side }) }
+  // two points on the same spot help nobody
+  return out.filter((c, i) => !out.slice(0, i).some(q => Math.abs(q.o[2] - c.o[2]) < 60 && Math.hypot(q.o[0] - c.o[0], q.o[1] - c.o[1]) < 30))
+}

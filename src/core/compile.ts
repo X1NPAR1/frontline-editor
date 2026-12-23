@@ -1,4 +1,5 @@
 /** Project -> .map, .gsc, string table, sound table. */
+import { COVKINDS, coversOf } from './covers.ts'
 import { Brush, Patch, Xf, box, mapText, planeOf, uvVectors, dot } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
@@ -102,7 +103,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     shell(box(a, -H - 16, z, c, -H, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', sky, 'common/caulk'] })); shell(box(a, H, z, c, H + 16, e, { side: 'common/caulk', ends: [sky, 'common/caulk', 'common/caulk', 'common/caulk'] })) } }
   }
   // ---- things
-  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
+  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
   const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills) }
   const model = (m: Placed, ent?: Obj) => {
     const i = A.model(m.model); if (!i) { G.missing.add('model: ' + m.model); return }
@@ -126,10 +127,10 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
       case 'prop': model({ model: o.d.model, p: at, ang: [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break
       case 'plants': plantModels(o, g, live, foot).forEach(m => model(m)); break
-      case 'wall': { const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); if (o.d.line === 'sandbag' || o.d.line === 'wire') wallCovers(o, 38, 15) } else { world.push(...w); blocks.push(...w); wallCovers(o, o.d.h, L.w / 2) } break }
+      case 'wall': { const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { world.push(...w); blocks.push(...w) } break }
       case 'road': world.push(...roadPatches(o, g)); break
       case 'border': world.push(...borderBrushes(o, g)); break
-      case 'block': { const x = new Xf(o.yaw, at), pr = blockPrims(o).map(b => b.moved(x)); if (o.d.live || usedBy.has(o.id)) { const c = at.map(Math.round) as V3; E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) }, [...pr, box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')]) } else world.push(...pr); blocks.push(...pr); if (o.d.shape === 'box' && o.d.h >= 26 && o.d.h <= 62) for (let s = 0; s < 4; s++) { const len = s % 2 ? o.d.l : o.d.w, half = (s % 2 ? o.d.w : o.d.l) / 2; if (len < 40) continue; const k = Math.max(1, Math.round((len - 30) / 84)); for (let j = 0; j < k; j++) { const u = -len / 2 + len * (j + .5) / k, v = half + 19, q: V3 = s === 0 ? [u, -v, 0] : s === 1 ? [v, u, 0] : s === 2 ? [u, v, 0] : [-v, u, 0], w = x.pt(q); covers.push({ cls: o.d.h <= 40 ? 'node_cover_crouch' : 'node_cover_stand', o: [w[0], w[1], g.at(w[0], w[1])], yaw: [90, 180, 270, 0][s] + o.yaw }) } } break }
+      case 'block': { const x = new Xf(o.yaw, at), pr = blockPrims(o).map(b => b.moved(x)); if (o.d.live || usedBy.has(o.id)) { const c = at.map(Math.round) as V3; E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) }, [...pr, box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')]) } else world.push(...pr); blocks.push(...pr); break }
       case 'water': { const x = new Xf(o.yaw, at); world.push(...waterPrims(o).map(b => b.moved(x))); break }
       case 'ladder': { const x = new Xf(o.yaw, at), [c, ...r] = ladderPrims(o).map(b => b.moved(x)); c.detail = true; world.push(c, ...r); blocks.push(c); break }
       case 'climb': { const c = CLIMBS[o.d.how]; let yw = o.yaw; const sn = !c.dz ? climbSnap(o, live, c.fwd) : null; if (sn) { at[0] = sn[0]; at[1] = sn[1]; yw = sn[2] } const f = yw * Math.PI / 180, sx = -Math.sin(f) * 34, sy = Math.cos(f) * 34, b: V3 = [at[0] + Math.cos(f) * c.fwd, at[1] + Math.sin(f) * c.fwd, at[2] + c.dz], z = Math.abs(c.dz) < 60 && !p.base ? g.at(b[0], b[1]) : b[2]; b[2] = c.dz ? b[2] : Math.abs(z - at[2]) < 60 ? z : at[2]; const pair = (a: V3, e: V3, yaw: number, n: string) => { E('node_negotiation_begin', [a[0], a[1], a[2] + 24], yaw, { animscript: o.d.how, target: n }); E('node_negotiation_end', [e[0], e[1], e[2] + 24], yaw, { targetname: n }) }; pair(at, b, yw, `fe_${o.id}_e`); if (o.d.both && !c.dz) pair([b[0] + sx, b[1] + sy, b[2]], [at[0] + sx, at[1] + sy, at[2]], (yw + 180) % 360, `fe_${o.id}_f`); break }
@@ -144,7 +145,6 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         for (const m of h.props) model({ ...m, p: x.pt(m.p), ang: [0, m.ang[1] + o.yaw, 0] })
         for (const l of h.lights) E('light', x.pt(l.p), 0, { light: l.power, _color: hex(l.color).join(' '), overbrightShift: 1 })
         for (const n of h.nodes) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0 })
-        for (const u of units(o)) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { if (u.skip === (sx < 0 ? 3 : 1) || u.skip === (sy < 0 ? 0 : 2)) continue; corner(x, sx, sy, u.w / 2, u.l / 2, u.x, u.y) }
         break
       }
       case 'building': {
@@ -153,29 +153,16 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         if (o.d.ents !== false) for (const e of b.ents) { const k = { ...e.k }; if (k.origin) k.origin = S(x.pt(k.origin.split(' ').map(Number) as V3)); const a = (k.angles ?? '0 0 0').split(' ').map(Number); k.angles = S([a[0], a[1] + o.yaw, a[2]]); const pm = e.prims.map(q => q.moved(x))
           if (k.targetname === 'fe_stockdoor') { const i = nd++, set = o.d.dset?.[i] ?? {}, kind = set.kind ?? o.d.dkind ?? 'open', tg = `fe_d_${o.id}:${i}`, V = pm.flatMap(q => q instanceof Brush && !q.faces.some(f => f.sh === 'common/origin') ? q.verts() : []), O = pm.flatMap(q => q instanceof Brush && q.faces.some(f => f.sh === 'common/origin') ? q.verts() : []), mid = (l: V3[]) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0) / Math.max(1, l.length)) as V3, c = mid(V), h = O.length ? mid(O) : c; if (kind === 'none') continue; k.targetname = 'fe_door_' + o.id; k.target = tg; k.script_noteworthy = 'fe_door'; k.spawnflags = '1'; if (V.length) { const lo = [0, 1, 2].map(i => Math.min(...V.map(v => v[i]))), hi = [0, 1, 2].map(i => Math.max(...V.map(v => v[i]))); door(tg, kind, [c[0], c[1], lo[2]], Math.atan2(c[1] - h[1], c[0] - h[0]) * 180 / Math.PI); if (kind === 'break') hitBox(tg, box(lo[0] - 14, lo[1] - 14, lo[2], hi[0] + 14, hi[1] + 14, hi[2], 'common/trigger')) } }
           ents.push({ k, prims: pm }) }
-        for (const n of b.nodes) (n.cls === 'node_pathnode' ? nodes : covers).push({ cls: n.cls, o: x.pt(n.o), yaw: n.yaw + o.yaw, fl: n.fl })
+        for (const n of b.nodes) if (n.cls === 'node_pathnode' || !/cover|conceal/.test(n.cls)) (n.cls === 'node_pathnode' ? nodes : covers).push({ cls: n.cls, o: x.pt(n.o), yaw: n.yaw + o.yaw, fl: n.fl })
         break
       }
       case 'light': { const c = hex(o.d.color); E('light', at, 0, { light: o.d.power, _color: c.join(' '), overbrightShift: 1 }); if (o.d.corona) E('corona', at, 0, { scale: .3, zcutoff: -.15, zfadeout: -.25, color: c.join(' ') }); break }
       case 'item': { const w = WEAPONS.find(q => q[0] === o.d.item), it = ITEMS.find(q => q[0] === o.d.item); if (w) { E(w[2], [at[0], at[1], at[2] + 6], [0, o.yaw, -90], { model: 'xmodel/' + w[3], spawnflags: 1 }); G.weapons.add(w[0]) } else if (it) E(it[0], [at[0], at[1], at[2] + 4], o.yaw, { model: 'xmodel/' + it[2] }); break }
       case 'mg': E('misc_mg42', [at[0], at[1], at[2]], o.yaw, { targetname: 'fe_' + o.id, weaponinfo: 'mg42_bipod_' + o.d.h, model: 'xmodel/mg42_bipod', convergencetime: 2, leftarc: o.d.arc, rightarc: o.d.arc, toparc: 25, bottomarc: 25, accuracy: .3, aiSpread: 2, playerSpread: 1 }); break
       case 'wp': nodes.push({ cls: 'node_pathnode', o: at, yaw: o.yaw, name: 'fe_' + o.id }); break
-      case 'cover': covers.push({ cls: o.d.cov === 'conceal' ? 'node_concealment_crouch' : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw }); break
+      case 'cover': covers.push({ cls: o.d.cov === 'conceal' ? 'node_concealment_crouch' : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw, side: o.d.side }); break
     }
-  }
-  function wallCovers(o: Obj, h: number, half: number) {
-    let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
-    for (let i = 0; i + 1 < P.length; i++) {
-      const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue
-      const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, put = (cls: string, s: number, side: number, off = 19) => { const x = a[0] + dx * s - dy * side * (half + off), y = a[1] + dy * s + dx * side * (half + off); covers.push({ cls, o: [x, y, g.at(x, y)], yaw: yaw - side * 90 }) }
-      if (h >= 26 && h <= 62) { const k = Math.max(1, Math.round((l - 30) / 84)); for (let j = 0; j < k; j++) for (const s of [1, -1]) put(h <= 40 ? 'node_cover_crouch' : 'node_cover_stand', l * (j + .5) / k, s) }
-      else if (h > 62) for (const s of [1, -1]) { if (!o.d.closed && i === 0) put(s === 1 ? 'node_cover_left' : 'node_cover_right', 15, s, 17); if (!o.d.closed && i === P.length - 2) put(s === 1 ? 'node_cover_right' : 'node_cover_left', l - 15, s, 17) }
-    }
-  }
-  function corner(x: Xf, sx: number, sy: number, W: number, L: number, X = 0, Y = 0) {
-    // stand beside each face of the corner, looking along the other face
-    const a: [V3, number, number][] = [[[sx * (W - 15), sy * (L + 17), 0], sy > 0 ? 270 : 90, 0], [[sx * (W + 17), sy * (L - 15), 0], sx > 0 ? 180 : 0, 0]]
-    a.forEach(([q, yaw], i) => { const w = x.pt([q[0] + X, q[1] + Y, q[2]]), f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0], left = -Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0; covers.push({ cls: left ? 'node_cover_left' : 'node_cover_right', o: [w[0], w[1], g.at(w[0], w[1])], yaw: yaw + x.yaw }) })
+    if (COVKINDS.includes(o.t)) for (const q of coversOf(o, g, { model: n => A.model(n), building: id => A.building(id)?.nodes ?? null })) covers.push(q)
   }
   // ---- soldiers, vehicles
   const gen: string[] = doorCode, pre: string[] = [], mods = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => E('actor_' + t, [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) })
@@ -241,7 +228,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
-  let nc = 0; for (const n of covers) if (nc < 600 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++ }
+  let nc = 0; for (const n of covers) if (nc < 600 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; if (n.side === 'allies' || n.side === 'axis') gen.push(`\tmaps\\_fe::cover_side ((${n.o.map(N).join(', ')}), "${n.side === 'axis' ? 'allies' : 'axis'}");`) }
   for (const n of nodes) if (!n.name && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   // where people walk, fight or live
   const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))

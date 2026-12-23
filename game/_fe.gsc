@@ -3036,3 +3036,42 @@ a_relief (o, on)
 	if (isdefined (level.fe_relief[o]))
 		level.fe_relief[o].on = on;
 }
+
+// ---- cover points only one side may use: the other side sees a bad place there
+cover_side (org, not)
+{
+	if (!isdefined (level.fe_covs))
+	{
+		level.fe_covs = [];
+		level thread cover_watch();
+	}
+	c = spawnstruct();
+	c.origin = org;
+	c.not = not;
+	level.fe_covs[level.fe_covs.size] = c;
+}
+
+// the game keeps few bad places, so only the ones close to the fight are switched on
+cover_watch()
+{
+	wait (0.5);
+	max = 16;
+	while (1)
+	{
+		n = 0;
+		for (r = 900; r < 4000 && n < max; r = r + 1500)
+		{
+			for (i = 0; i < level.fe_covs.size && n < max; i++)
+			{
+				c = level.fe_covs[i];
+				d = distance (c.origin, level.player.origin);
+				if (d > r || (r > 900 && d <= r - 1500))
+					continue;
+				n++;
+				badplace_cylinder ("fe_cov" + n, 3.2, c.origin + (0, 0, -10), 18, 90, c.not);
+			}
+			wait (0.05);
+		}
+		wait (3);
+	}
+}

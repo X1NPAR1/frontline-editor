@@ -10,7 +10,7 @@ import { buildHouse } from '../core/house.ts'
 import { PRESET_HOUSES } from '../core/presets.ts'
 import { call } from './store.ts'
 const memo = <T,>(f: (k: string) => Promise<T>) => { const m = new Map<string, Promise<T>>(); return (k: string) => { let p = m.get(k); if (!p) m.set(k, p = f(k)); return p } }
-export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = memo<XAnim | null>(n => call('anim', n)), getBuilding = memo<{ batches: Batch[]; box: number[]; models: { m: string; o: number[]; a: number[]; s: number }[]; nodes: number[][]; doors: number } | null>(n => call('building', n))
+export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = memo<XAnim | null>(n => call('anim', n)), getBuilding = memo<{ batches: Batch[]; box: number[]; models: { m: string; o: number[]; a: number[]; s: number }[]; nodes: number[][]; doors: number; covers: any[] } | null>(n => call('building', n))
 let changed = () => { }; export const onAsset = (f: () => void) => { changed = f }
 interface Tex { t: THREE.Texture; w: number; h: number; alpha: number; two: boolean }
 export const getTex = memo<Tex | null>(async n => {
