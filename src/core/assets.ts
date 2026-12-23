@@ -6,13 +6,16 @@ import { Bsp, cutBuilding } from './bsp.ts'
 import type { Box6, Piece } from './bsp.ts'
 import { decodeDDS, decodeTGA } from './image.ts'
 import { Brush } from './mapfile.ts'
+import { WEAPONS } from './compile.ts'
 import type { Assets, ModelInfo } from './compile.ts'
+import { floorOf, keepRaw, solidsOf } from './base.ts'
+import type { Floor } from './base.ts'
 
 export interface BuildingDef { id: string; map: string; box: Box6; ground: number; name: [string, string]; tags: string[]; enter: boolean; yaw?: number; fix?: [number, number][] }
 export interface SoundRow { name: string; file: string; type: string; kind: 'voice' | 'music' | 'ambient' | 'sfx'; char: string; sub: string }
 export interface AiType { id: string; team: 'axis' | 'allies'; name: [string, string]; weapon: string; models: string[] }
-export interface Index { models: { n: string; cat: string }[]; sounds: SoundRow[]; anims: string[]; fx: string[]; ai: AiType[]; skies: string[]; buildings: BuildingDef[] }
-interface Shader { img: string; alpha: boolean; blend: boolean; add: boolean; two: boolean }
+export interface Index { models: { n: string; cat: string }[]; sounds: SoundRow[]; anims: string[]; fx: string[]; ai: AiType[]; skies: string[]; tex: string[]; buildings: BuildingDef[] }
+interface Shader { img: string; alpha: boolean; blend: boolean; add: boolean; two: boolean; env?: string }
 
 const MCAT: [RegExp, string][] = [[/^shadow_|_animrig|^viewmodel|^fx|^tag_|^playerbody|^playerhead|^head_|^helmet|^hat|^ammo_|^dummy/, 'hidden'], [/^vehicle|^c47|_plane|truck|tank_|jeep|^boat|horsa|condor|tram|train|barge|^car_|wagon|cart/, 'vehicle'], [/tree|bush|shrub|grass|foliage|hedge$|flower|plant|weed|vine|ivy|pine|log|stump|brush_/, 'nature'], [/sandbag|hedgehog|barbwire|obstacle|crate|barrel|ammo|explosive|bomb|mine|artillery|flak|mg42|cannon|turret|weapon|panzerfaust|mortar|radio|tent|trench|bunker|camo|parachute/, 'military'], [/chair|table|bed|desk|lamp|chandelier|book|cabinet|sofa|couch|stove|sink|piano|clock|bottle|plate|cup|pot|pan|candle|painting|picture|rug|dresser|shelf|shelves|bath|toilet|mirror|vase|phone|typewriter|globe|fireplace|curtain|pillow|crib|wine|food|bread|basket|bucket|broom|jug|kitchen/, 'indoor'], [/lightpost|streetlight|light_|sign|fence|gate|fountain|statue|bench|well|post|pole|wall|railing|grave|tomb|cross|hay|wheel|pipe|ladder|rubble|brick|debris|rock|stone/, 'outdoor'], [/^character|^airborne|^american|^british|^german|^russian|^soviet|body|soldier|wehrmact|waffen|falsch|kriegs|commando|civilian|^xmodel|corpse|dead/, 'people']]
 export const modelCat = (n: string) => MCAT.find(c => c[0].test(n))?.[1] ?? 'other'
@@ -25,7 +28,7 @@ export class Game implements Assets {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0
       while (true) { const a = t.indexOf('{', i); if (a < 0) break; const name = t.slice(i, a).trim().split(/\s+/).pop()!; let d = 1, e = a + 1; while (d && e < t.length) { if (t[e] === '{') d++; else if (t[e] === '}') d--; e++ } const b = t.slice(a, e); i = e
         const img = [...b.matchAll(/(?:clampmap[xy]?|map|animmap\s+[\d.]+)\s+([\w@/.\-]+)/gi)].map(m => m[1]).find(m => !m.startsWith('$') && m !== 'clamp') ?? b.match(/qer_editorimage\s+(\S+)/i)?.[1]
-        if (name) this.shaders.set(name.toLowerCase().replaceAll('\\', '/'), { img: img ?? '', alpha: /alphafunc/i.test(b), blend: /blendfunc\s+(blend|gl_src_alpha)/i.test(b), add: /blendfunc\s+(add|gl_one\s+gl_one)/i.test(b), two: /cull\s+(none|disable|twosided)/i.test(b) }) }
+        if (name) this.shaders.set(name.toLowerCase().replaceAll('\\', '/'), { img: img ?? '', alpha: /alphafunc/i.test(b), blend: /blendfunc\s+(blend|gl_src_alpha)/i.test(b), add: /blendfunc\s+(add|gl_one\s+gl_one)/i.test(b), two: /cull\s+(none|disable|twosided)/i.test(b), env: b.match(/skyparms\s+(env\/\S+)/i)?.[1].toLowerCase() }) }
     }
   }
   /** every table names its own columns, so rows are put into one order first */
@@ -35,19 +38,26 @@ export class Game implements Assets {
   }
   alias(n: string) { return this.al.get(n.toLowerCase()) ?? null }
   hasAnim(n: string) { return this.fs.has('xanim/' + n) }
-  model(n: string) { let m = this.models.get(n); if (m === undefined) { const b = this.fs.read('xmodel/' + n); try { const q = b && parseXModel(b); m = q ? { mins: q.mins, maxs: q.maxs, coll: q.collTris > 0 } : null; if (m && m.maxs[0] - m.mins[0] < 1) { const g = loadModel(n, x => this.fs.read(x)); const lo: any = [1e9, 1e9, 1e9], hi: any = [-1e9, -1e9, -1e9]; for (const s of g.surfs) for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]) } if (hi[0] > lo[0]) { m.mins = lo; m.maxs = hi } } } catch { m = null } this.models.set(n, m!) } return m! }
+  model(n: string) { let m = this.models.get(n); if (m === undefined) { const b = this.fs.read('xmodel/' + n); try { const q = b && parseXModel(b); m = q ? { mins: q.mins, maxs: q.maxs, coll: q.collTris > 0 } : null; if (m && (m.maxs[0] - m.mins[0] < 1 || [0, 1, 2].every(k => Math.abs(m!.maxs[k] + m!.mins[k]) < .1 && Math.abs(m!.maxs[k] - m!.maxs[0]) < .1))) { // many models only store a sphere: measure the mesh
+      const g = loadModel(n, x => this.fs.read(x)); const lo: any = [1e9, 1e9, 1e9], hi: any = [-1e9, -1e9, -1e9]; for (const s of g.surfs) for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]) } if (hi[0] > lo[0]) { m.mins = lo; m.maxs = hi } } } catch { m = null } this.models.set(n, m!) } return m! }
   load(n: string, lod = 0): XModel { return loadModel(n, x => this.fs.read(x), lod) }
   /** picture file for a map shader or a model skin */
   image(sh: string): { file: string; alpha: number; two: boolean } | null {
     const n = sh.toLowerCase().replaceAll('\\', '/'), c = [n, 'textures/' + n, 'skins/' + n], s = c.map(q => this.shaders.get(q)).find(Boolean), base = s?.img ? [s.img.toLowerCase(), ...c] : c
-    for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend ? 2 : s?.alpha || /masked/.test(n) ? 1 : 0, two: !!s?.two } }
+    for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_clamp|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
     return null
   }
+  /** the six pictures of a sky: rt bk lf ft up dn */
+  sky(sh: string) { const e = this.shaders.get('textures/' + sh)?.env; if (!e) return null; return ['rt', 'bk', 'lf', 'ft', 'up', 'dn'].map(s => { const f = ['.tga', '.dds', '.jpg'].map(x => `${e}_${s}${x}`).find(x => this.fs.has(x)); if (!f || f.endsWith('.jpg')) return null; const p = f.endsWith('.dds') ? decodeDDS(this.fs.read(f)!) : decodeTGA(this.fs.read(f)!); return p }) }
   size(sh: string): [number, number] { let s = this.sizes.get(sh); if (!s) { s = [256, 256]; const f = this.image(sh)?.file, b = f && this.fs.read(f); if (b) { if (f!.endsWith('.dds')) s = [b.readUInt32LE(16), b.readUInt32LE(12)]; else if (f!.endsWith('.tga')) s = [b.readUInt16LE(12), b.readUInt16LE(14)] } this.sizes.set(sh, s) } return s }
   pixels(sh: string) { const i = this.image(sh); if (!i) return null; const b = this.fs.read(i.file)!; if (i.file.endsWith('.jpg')) return { jpg: b, ...i }; const p = i.file.endsWith('.dds') ? decodeDDS(b) : decodeTGA(b); return { ...p, ...i } }
   bsp(m: string) { let b = this.bsps.get(m); if (!b) { b = new Bsp(this.fs.read(`maps/${m}.bsp`)!); if (this.bsps.size > 3) this.bsps.delete(this.bsps.keys().next().value!); this.bsps.set(m, b) } return b }
+  private floors = new Map<string, Floor>()
+  base(m: string) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b) } }
+  text(n: string) { return this.fs.text(n) } hasAlias(n: string) { return !!this.alias(n) } hasAi(id: string) { return this.fs.has(`aitype/${id}.gsc`) } weapon(c: string) { return WEAPONS.find(w => w[2] === c)?.[0] ?? null }
   piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
   building(id: string) { const p = this.piece(id), d = this.defs.find(q => q.id === id); if (!p || !d) return null; const x = (d.box[3] - d.box[0]) / 2, y = (d.box[4] - d.box[1]) / 2; return { prims: p.prims, ents: p.ents, nodes: p.nodes, box: [-x, -y, x, y] } }
+  character(id: string) { return [...(this.fs.text(`aitype/${id}.gsc`) ?? '').matchAll(/character\\(\w+)::main/g)][0]?.[1] ?? null }
   aiModels(id: string): string[] {
     const t = this.fs.text(`aitype/${id}.gsc`); if (!t) return []; const c = [...t.matchAll(/character\\(\w+)::main/g)][0]?.[1], ch = c && this.fs.text(`character/${c}.gsc`); if (!ch) return []
     const o = [...ch.matchAll(/(?:setModel|attach)\s*\(\s*"xmodel\/([^"]+)"/gi)].map(m => m[1]); const body = ch.match(/codescripts\\character::setModelFromArray\(\s*xmodelalias\\(\w+)::main/i)?.[1]; if (body) { const a = this.fs.text(`xmodelalias/${body}.gsc`)?.match(/"xmodel\/([^"]+)"/)?.[1]; if (a) o.unshift(a) }
@@ -65,7 +75,7 @@ export class Game implements Assets {
       const nm = (i: 0 | 1) => `${T[k]?.[i] ?? r}${role ? ', ' + R[role][i] : ''}${W2 ? ' · ' + (i && W2 === 'dürbünlü' ? 'sniper' : W2) : ''}`
       return { id, team: id.startsWith('axis') ? 'axis' : 'allies', name: [nm(0), nm(1)], weapon: W2, models: this.aiModels(id) } })
     const sounds: SoundRow[] = [...this.al].map(([name, r]) => { const c = r[0].split(','), file = (c[2] ?? '').toLowerCase(), ty = c[10] ?? '', kind = /^music\//.test(file) || /music|_mus_|main$/.test(name) && /stream/i.test(ty) ? 'music' : /ambient|amb_/.test(name + file) ? 'ambient' : /voice|dialog|scripted|battlechatter/.test(file) || /(foley|moody|price|evans|waters|elder|parker|markham|martin|german_|private|sgt|russian\d|commissar|ender|makarov|ingram)/.test(name) ? 'voice' : 'sfx'; return { name, file, type: ty, kind, char: name.match(/(foley|moody|price|evans|waters|elder|parker|commissar|ender|makarov|ingram|german|russian|private|medic|pilot|boris|sasha|antonov|pavlov)/)?.[1] ?? '', sub: c[15] ?? '' } as SoundRow })
-    return this.idx = { models: this.fs.list('xmodel/').map(n => n.slice(7)).filter(Boolean).map(n => ({ n, cat: modelCat(n) })), sounds, anims: this.soldierAnims(), fx: this.fs.list('fx/', '.efx').map(n => n.slice(3, -4)), ai, skies: [...this.shaders].filter(q => /^textures\/sky\/(?!mp_|credits)/.test(q[0])).map(q => q[0].slice(9)), buildings: this.defs }
+    return this.idx = { models: this.fs.list('xmodel/').map(n => n.slice(7)).filter(Boolean).map(n => ({ n, cat: modelCat(n) })), sounds, anims: this.soldierAnims(), fx: this.fs.list('fx/', '.efx').map(n => n.slice(3, -4)), ai, tex: [...new Set([...[...this.shaders.keys()].filter(k => k.startsWith('textures/')).map(k => k.slice(9)), ...this.fs.list('textures/').map(k => k.slice(9).replace(/\.\w+$/, ''))])].filter(k => /@/.test(k) && !/^(common|sky|sfx)\//.test(k) && !/@.*(_n|_dam)$/.test(k)).sort(), skies: [...this.shaders].filter(q => q[1].env && /^textures\/sky\/(?!mp_|credits)/.test(q[0])).map(q => q[0].slice(9)), buildings: this.defs }
   }
 }
 

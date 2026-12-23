@@ -12,3 +12,12 @@
 - [ ] 60 furnished buildings: 20 in the style of the American missions, 20 British, 20 Russian; outside and inside
 - [ ] Every door on its own: opens with F, locked, breakable; action "kick the door in" for soldiers
 - [ ] All buildings of all original maps in the catalogue, each one compiled and looked at
+- [ ] Walk mode: drag the little person onto the map like in Google Maps, then walk in first person
+- [ ] Everything the GSC files of all original maps do must be possible in the editor (scan, list, add)
+- [ ] Pick the sky from pictures and see it in 3D; ambient sounds placed on the map like in Men of War, heard from that side, with a visible range
+- [ ] Roof switch: open/close all roofs (and upper floors) to see the men inside; always closed in walk mode
+- [ ] Battle zone: one object/scene that says who triggers it (e.g. US), where Germans appear, where they take cover and go, what happens when only N are left (next wave, Panzer, halftrack, objective done), loops
+- [ ] Allied replacements: when fewer than N allies live, new men come from chosen spawn points, run to us, take cover and fight; special characters who never die
+- [ ] Tags on men and vehicles, every AI behaviour can be switched on/off
+- [ ] Soldier pictures in the left list look crooked: fix
+- [ ] LATER, only after the user says this editor is finished: a second edition for Call of Duty 2 (keep game specific parts apart: formats, catalogue, _fe.gsc, compile pipeline)

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -8,8 +8,9 @@ import { check } from '../core/check.ts'
 import { build, mapName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
+import { importBase, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
-import { BuildError, compileMap, exportPk3, writeSources } from '../core/pipeline.ts'
+import { BuildError, compileBase, compileMap, exportPk3, writeSources } from '../core/pipeline.ts'
 import type { Project } from '../core/schema.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
@@ -51,9 +52,9 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
     p = { ...p, map: mapName(p.map || p.title) }; step('write', .02); const b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
-    const tg = toolGame(), key = createHash('sha1').update(b.map + o.quality).digest('hex'), kf = P('build', p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(S.game, 'Main/maps', p.map + '.bsp'); let r: any = old.r
+    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(S.game, 'Main/maps', p.map + '.bsp'); let r: any = old.r
     const same = old.key === key && fs.existsSync(bsp)
-    if (!same) { fs.rmSync(kf, { force: true }); r = await compileMap(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, o.quality, (s, l, f) => step(s, f, l), ac.signal); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
+    if (!same) { fs.rmSync(kf, { force: true }); r = await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, o.quality, (s, l, f) => step(s, f, l), ac.signal); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
     if (!same || !old.paths) {
       step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
       const tx = (await startGame(p.map, ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|ERROR:/i, 150, ac.signal))(), ok = /Saving paths done/.test(tx); if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
@@ -76,10 +77,12 @@ const H: Record<string, (...a: any[]) => any> = {
     w.webContents.session.on('will-download', (_e, it) => { const f = P('downloads', 'cod-tools.zip'); fs.rmSync(f, { force: true }); it.setSavePath(f); it.on('updated', () => send('download', { got: it.getReceivedBytes(), all: it.getTotalBytes() })); it.once('done', (_x, st) => { got = true; let r: any = { ok: false, state: st }; if (st === 'completed') try { r = { ...installTools(f, g), md5: createHash('md5').update(fs.readFileSync(f)).digest('hex') === MODDB_MD5 } } catch (x) { r = { ok: false, state: String(x) } } done(r); if (!w.isDestroyed()) w.close() }) })
     w.on('closed', () => { if (!got) done({ ok: false, state: 'closed' }) }); w.loadURL(MODDB)
   }),
+  importBase: (m: string, men: boolean) => importBase(G(), m, { men }), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
+  levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },
   tex: (n: string) => { const s = G(), p = s.pixels(n); if (!p) return null; const [w, h] = s.size(n); return 'jpg' in p ? { jpg: p.jpg, w, h, alpha: p.alpha, two: p.two } : { ...shrink(p as any), w, h, alpha: p.alpha, two: p.two } },
   anim: (n: string) => { const b = G().fs.read('xanim/' + n); try { return b && parseXAnim(b) } catch { return null } },
-  building: (id: string) => { const p = G().piece(id), b = G().building(id); return p && b ? { batches: toBatches(p.prims.concat(p.ents.flatMap(e => e.prims))), box: b.box, models: p.ents.filter(e => e.k.classname === 'misc_model').map(e => ({ m: e.k.model.replace(/^xmodel\//, ''), o: e.k.origin.split(' ').map(Number), a: e.k.angles.split(' ').map(Number), s: +(e.k.modelscale ?? 1) })) } : null },
+  building: (id: string) => { const p = G().piece(id), b = G().building(id); return p && b ? { batches: toBatches(p.prims.concat(p.ents.flatMap(e => e.prims))), box: b.box, models: p.ents.filter(e => e.k.classname === 'misc_model').map(e => ({ m: e.k.model.replace(/^xmodel\//, ''), o: e.k.origin.split(' ').map(Number), a: e.k.angles.split(' ').map(Number), s: +(e.k.modelscale ?? 1) })), nodes: p.nodes.map(n => n.o), doors: p.ents.filter(e => e.k.targetname === 'fe_stockdoor').length } : null },
   sound: (n: string) => { if (n.startsWith('wav:')) { const f = P('sounds', path.basename(n.slice(4))); return fs.existsSync(f) ? fs.readFileSync(f) : null } const r = G().alias(n)?.[0]?.split(',')[2]; return r ? G().fs.read('sound/' + r) : null },
   addWav: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'WAV', extensions: ['wav'] }] })).filePaths[0]; if (!f) return ''; const n = path.basename(f).toLowerCase().replace(/[^a-z0-9.]+/g, '_'); fs.copyFileSync(f, P('sounds', n)); return 'wav:' + n },
   thumb: (k: string, png?: string) => { const f = P('thumbs', k.replace(/[^\w.-]+/g, '_') + '.webp'); if (png) { fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); return png } return fs.existsSync(f) ? 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64') : '' },
@@ -92,6 +95,8 @@ const H: Record<string, (...a: any[]) => any> = {
   export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(S.game, 'Main/maps', p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
   openExternal: (u: string) => { if (/^https:\/\//.test(u)) shell.openExternal(u) }, showFile: (f: string) => shell.showItemInFolder(f), title: (t: string) => win.setTitle(t), full: () => win.setFullScreen(!win.isFullScreen()),
 }
+/** RGBA to the BGRA order of the system, without holes */
+const swap = (d: Uint8Array) => { const o = new Uint8Array(d.length); for (let i = 0; i < d.length; i += 4) { o[i] = d[i + 2]; o[i + 1] = d[i + 1]; o[i + 2] = d[i]; o[i + 3] = 255 } return o }
 /** half size until 512, box filter */
 function shrink(p: { w: number; h: number; data: Uint8Array }) { let { w, h, data } = p; while (w > 512 || h > 512) { const W = Math.max(1, w >> 1), Q = Math.max(1, h >> 1), d = new Uint8Array(W * Q * 4); for (let y = 0; y < Q; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) { const a = (y * 2 * w + x * 2) * 4 + c; d[(y * W + x) * 4 + c] = (data[a] + data[a + 4] + data[a + w * 4] + data[a + w * 4 + 4]) >> 2 } w = W; h = Q; data = d } return { pw: w, ph: h, data } }
 if (!process.env.FE_DATA && !app.requestSingleInstanceLock()) app.quit()

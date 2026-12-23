@@ -3,10 +3,14 @@ import * as THREE from 'three'
 import type { XModel } from '../core/xmodel.ts'
 import type { XAnim } from '../core/xanim.ts'
 import type { Batch } from '../core/tris.ts'
+import type { Mesh } from '../core/base.ts'
 import { pose, skin } from '../core/pose.ts'
+import { toBatches } from '../core/tris.ts'
+import { buildHouse } from '../core/house.ts'
+import { PRESET_HOUSES } from '../core/presets.ts'
 import { call } from './store.ts'
 const memo = <T,>(f: (k: string) => Promise<T>) => { const m = new Map<string, Promise<T>>(); return (k: string) => { let p = m.get(k); if (!p) m.set(k, p = f(k)); return p } }
-export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = memo<XAnim | null>(n => call('anim', n)), getBuilding = memo<{ batches: Batch[]; box: number[]; models: { m: string; o: number[]; a: number[]; s: number }[] } | null>(n => call('building', n))
+export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = memo<XAnim | null>(n => call('anim', n)), getBuilding = memo<{ batches: Batch[]; box: number[]; models: { m: string; o: number[]; a: number[]; s: number }[]; nodes: number[][]; doors: number } | null>(n => call('building', n))
 let changed = () => { }; export const onAsset = (f: () => void) => { changed = f }
 interface Tex { t: THREE.Texture; w: number; h: number; alpha: number; two: boolean }
 export const getTex = memo<Tex | null>(async n => {
@@ -22,6 +26,20 @@ export function mat(sh: string, texel = false, fade = false, over = 0) {
   mats.set(k, m = new THREE.MeshLambertMaterial({ color: 0x8a8578, side: THREE.DoubleSide })); if (fade) { m.transparent = true; m.vertexColors = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -over; m.polygonOffsetUnits = -over * 2 }
   getTex(sh).then(x => { if (!x || !m) return; let t = x.t; if (texel) { t = t.clone(); t.repeat.set(1 / x.w, 1 / x.h); t.needsUpdate = true } m.color.set(0xffffff); m.map = t; if (x.alpha === 1) m.alphaTest = .5; if (x.alpha === 2 && !fade) { m.transparent = true; m.alphaTest = .05 } m.needsUpdate = true; changed() }); return m
 }
+/** picture times the light the original map was built with */
+const lmats = new Map<string, THREE.ShaderMaterial>(), white = new THREE.DataTexture(new Uint8Array([150, 146, 138, 255]), 1, 1); white.needsUpdate = true
+export function clearLight() { for (const m of lmats.values()) { m.uniforms.lm.value?.dispose?.(); m.dispose() } lmats.clear() }
+export function lightMat(sh: string, lm: number, pages: THREE.Texture[]) {
+  const k = sh + '|' + lm; let m = lmats.get(k); if (m) return m
+  lmats.set(k, m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, clipping: true, uniforms: { map: { value: white }, lm: { value: pages[lm] ?? null }, has: { value: lm >= 0 && pages[lm] ? 1 : 0 }, at: { value: 0 } },
+    vertexShader: '#include <clipping_planes_pars_vertex>\nattribute vec2 uv1; attribute vec4 tint; varying vec2 a; varying vec2 b; varying vec4 c; void main() { a = uv; b = uv1; c = tint; vec4 mvPosition = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}',
+    fragmentShader: '#include <clipping_planes_pars_fragment>\nuniform sampler2D map; uniform sampler2D lm; uniform float has; uniform float at; varying vec2 a; varying vec2 b; varying vec4 c; void main() {\n#include <clipping_planes_fragment>\n vec4 t = texture2D(map, a); t.rgb = pow(t.rgb, vec3(1. / 2.2)); if (t.a < at) discard; vec3 l = has > .5 ? texture2D(lm, b).rgb * 2. : max(c.rgb, vec3(.25)) * 1.4; gl_FragColor = vec4(t.rgb * l, t.a * c.a); }' }))
+  getTex(sh).then(x => { if (!x || !m) return; m.uniforms.map.value = x.t; if (x.alpha === 1) m.uniforms.at.value = .5; if (x.alpha === 2) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2 } m.needsUpdate = true; changed() }); return m
+}
+export function lightGroup(l: Mesh[], pages: THREE.Texture[]) {
+  const g = new THREE.Group(); for (const q of l) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); b.setAttribute('uv', new THREE.BufferAttribute(q.uv, 2)); b.setAttribute('uv1', new THREE.BufferAttribute(q.uv1, 2)); b.setAttribute('tint', new THREE.BufferAttribute(q.col, 4, true)); b.setIndex(new THREE.BufferAttribute(q.idx, 1)); let fade = false; for (let i = 3; i < q.col.length; i += 4) if (q.col[i] < 250) { fade = true; break } let m = lightMat(q.sh, q.lm, pages); if (fade && !m.transparent) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2 } const o = new THREE.Mesh(b, m); o.renderOrder = fade ? 1 : /decal/.test(q.sh) ? 2 : 0; g.add(o) } return g
+}
+export const lightTex = (d: Uint8Array) => { const t = new THREE.DataTexture(d, 512, 512); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t }
 export function batchGeo(b: Batch) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); if (b.col) { const n = b.col.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; c[i * 4 + 3] = b.col[i] } g.setAttribute('color', new THREE.BufferAttribute(c, 4)) } return g }
 export function batchGroup(l: Batch[], fade = false, over = 1) { const g = new THREE.Group(); for (const b of l) { const f = fade && !!b.col && b.col.some(c => c < .99), m = new THREE.Mesh(batchGeo(b), mat(b.sh, b.texel, f, f || over > 1 ? over : 0)); if (over) m.renderOrder = over; g.add(m) } return g }
 export const freeGroup = (g: THREE.Object3D) => g.traverse(o => { const m = o as THREE.Mesh; if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose() })
@@ -47,10 +65,10 @@ export const thumb = memo<string>(async key => {
   const old = await call('thumb', key); if (old) return old
   const job = chain.then(async () => {
     const i = key.indexOf(':'), k = key.slice(0, i), n = key.slice(i + 1); let g: THREE.Object3D | null = null
-    if (k === 'm') g = await modelGroup(n); else if (k === 'a') g = await actorGroup(n.split(',')); else if (k === 'b') { const b = await getBuilding(n); if (b) { g = batchGroup(b.batches); await Promise.all(b.batches.map(q => getTex(q.sh))) } }
+    if (k === 'm') g = await modelGroup(n); else if (k === 'a') g = await actorGroup(n.split(',')); else if (k === 'h') { const h = buildHouse({ id: 't', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: PRESET_HOUSES.find(q => q.id === n)!.d }), b = toBatches([...h.prims, ...h.doors.flatMap(d => d.prims)]); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'b') { const b = await getBuilding(n); if (b) { g = batchGroup(b.batches); await Promise.all(b.batches.map(q => getTex(q.sh))) } }
     if (!g) return ''
-    const names = new Set<string>(); if (k !== 'b') for (const m of k === 'm' ? [n] : n.split(',')) for (const s of (await getModel(m))?.lods[0].skins ?? []) names.add('skins/' + s); await Promise.all([...names].map(getTex)); await new Promise(r => setTimeout(r, 0))
+    const names = new Set<string>(); if (k !== 'b' && k !== 'h') for (const m of k === 'm' ? [n] : n.split(',')) for (const s of (await getModel(m))?.lods[0].skins ?? []) names.add('skins/' + s); await Promise.all([...names].map(getTex)); await new Promise(r => setTimeout(r, 0))
     if (!tr) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(); r.setSize(192, 144); s.add(new THREE.HemisphereLight(0xdfe8f0, 0x6a6255, 2.2)); const d = new THREE.DirectionalLight(0xfff2dc, 2.4); d.position.set(-2, -3, 4); s.add(d); const c = new THREE.PerspectiveCamera(28, 4 / 3, 1, 50000); c.up.set(0, 0, 1); tr = { r, s, c } }
-    const b = new THREE.Box3().setFromObject(g), sp = b.getBoundingSphere(new THREE.Sphere()), d = Math.max(4, sp.radius) / Math.sin(14 * Math.PI / 180) * (k === 'b' ? .86 : .95), v = k === 'a' ? new THREE.Vector3(1, -.35, .12) : new THREE.Vector3(.75, -1, .55); tr.c.position.copy(sp.center).add(v.normalize().multiplyScalar(d)); tr.c.lookAt(sp.center); tr.s.add(g); tr.r.render(tr.s, tr.c); tr.s.remove(g); const u = tr.r.domElement.toDataURL('image/webp', .85); call('thumb', key, u); return u
+    const b = new THREE.Box3().setFromObject(g), sp = b.getBoundingSphere(new THREE.Sphere()), d = Math.max(4, sp.radius) / Math.sin(14 * Math.PI / 180) * (k === 'b' || k === 'h' ? .8 : .95), v = k === 'a' ? new THREE.Vector3(1, -.35, .12) : new THREE.Vector3(.75, -1, .55); tr.c.position.copy(sp.center).add(v.normalize().multiplyScalar(d)); tr.c.lookAt(sp.center); tr.s.add(g); tr.r.render(tr.s, tr.c); tr.s.remove(g); const u = tr.r.domElement.toDataURL('image/webp', .85); call('thumb', key, u); return u
   }).catch(() => ''); chain = job; return job
 })

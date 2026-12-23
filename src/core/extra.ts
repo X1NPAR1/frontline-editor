@@ -1,0 +1,54 @@
+/** Blocks, water, ladders, climb-over points, invisible walls and the battle zones that turn into ordinary units and events. */
+import { Brush, Patch, box, prism, CAULK } from './mapfile.ts'
+import type { Prim, V3 } from './mapfile.ts'
+import { defaults, KINDS } from './schema.ts'
+import type { Act, Ev, L, Obj, Project } from './schema.ts'
+
+export const BLOCKTEX: [string, L][] = [
+  ['normandy/walls/rock@normandy_wtorn1', ['Taş', 'Stone']], ['normandy/walls/brick@redbrick1', ['Tuğla', 'Brick']], ['normandy/walls/brick@wtornwall_lg1b', ['Eski tuğla', 'Old brick']], ['belgium/walls/concrete@bunkerext', ['Beton', 'Concrete']], ['normandy/floors/concrete@grayconc1', ['Düz beton', 'Smooth concrete']], ['russia/walls/concrete@stalin1', ['Sovyet betonu', 'Soviet concrete']], ['normandy/floors/wood@barnboard1', ['Tahta', 'Planks']], ['austria/walls/wood@siding_camp', ['Ahşap kaplama', 'Wood siding']], ['normandy/trim/wood@trim_beam1', ['Kiriş', 'Beam']], ['normandy/walls/concrete@dirtywhite_wallwthrd', ['Beyaz sıva', 'White plaster']], ['normandy/walls/plaster@basewall_common2', ['İç sıva', 'Inner plaster']], ['germany/walls/rock@dam_cutstonewall1', ['Kesme taş', 'Cut stone']], ['austria/floors/brick@manor_cobblestone', ['Kaldırım', 'Cobbles']], ['normandy/roof/wood@shingles1', ['Kiremit', 'Shingles']], ['normandy/roof/metal@tinroof_desat', ['Oluklu sac', 'Corrugated iron']], ['austria/floors/rock@marblefloor_chateau', ['Mermer', 'Marble']]]
+export const WATERS: [string, L][] = [['sfx/pondwater', ['Gölet', 'Pond']], ['sfx/pegasuswater', ['Kanal', 'Canal']], ['sfx/fastwater', ['Akan su', 'Running water']], ['sfx/damwater', ['Koyu derin su', 'Dark deep water']], ['sfx/sewerwater', ['Kirli su', 'Dirty water']], ['sfx/stalingradwater', ['Nehir', 'River']], ['sfx/ship_ocean', ['Deniz', 'Sea']]]
+export const CLIMBS: Record<string, { l: L; fwd: number; dz: number }> = {
+  fence_climb: { l: ['Çit / alçak duvardan atla', 'Over a fence or low wall'], fwd: 54, dz: 0 }, wall_dive: { l: ['Duvardan dalarak geç', 'Dive over a wall'], fwd: 56, dz: 0 }, window_climb: { l: ['Pencereden geç', 'Through a window'], fwd: 60, dz: 0 }, jump_over_high_wall: { l: ['Yüksek duvardan atla', 'Over a high wall'], fwd: 56, dz: 0 },
+  jump_down_56: { l: ['Aşağı atla (alçak)', 'Jump down (low)'], fwd: 50, dz: -56 }, jump_down_96: { l: ['Aşağı atla (yüksek)', 'Jump down (high)'], fwd: 56, dz: -96 }, step_up: { l: ['Yukarı çık', 'Step up'], fwd: 38, dz: 40 }, jump_across_72: { l: ['Çukurun üstünden atla', 'Jump across a gap'], fwd: 72, dz: 0 }, ladder_up: { l: ['El merdiveninden çık', 'Climb a ladder'], fwd: 35, dz: 161 }, ladder_down: { l: ['El merdiveninden in', 'Climb down a ladder'], fwd: 34, dz: -169 } }
+
+/** local coordinates, bottom at z = 0 */
+export function blockPrims(o: Obj): Brush[] {
+  const { w, l, h, shape } = o.d, W = w / 2, D = l / 2, sh = o.d.look === 'hidden' ? 'common/clip' : o.d.tex, top = o.d.look === 'hidden' ? sh : o.d.top || sh, m = { side: sh, top, bottom: sh }, T = o.d.texs ?? .25
+  if (shape === 'ramp') return [prism([[-W, -D], [W, -D], [W, D], [-W, D]], -8, [0.01, 0.01, h, h], m, T)]
+  if (shape === 'round') return [prism(Array.from({ length: 16 }, (_, i) => [Math.cos(i / 8 * Math.PI) * W, Math.sin(i / 8 * Math.PI) * D] as [number, number]), 0, h, m, T)]
+  if (shape === 'stairs') { const n = Math.max(1, Math.round(h / 8)), o2: Brush[] = []; for (let i = 0; i < n; i++) o2.push(box(-W, -D + l * i / n, 0, W, D, h * (i + 1) / n, m, T)); if (o.d.look !== 'hidden') o2.push(prism([[-W, -D - 11], [W, -D - 11], [W, D], [-W, D]], 0, [.01, .01, h, h], 'common/clip')); return o2.map((b, i) => i && i < n ? box(-W, -D + l * i / n, h * i / n - .01, W, D, h * (i + 1) / n, m, T) : b) }
+  if (shape === 'frame') { const t = Math.min(16, w / 4), z = Math.min(h - 12, 100); return [box(-W, -D, 0, -W + t, D, h, m, T), box(W - t, -D, 0, W, D, h, m, T), box(-W + t, -D, z, W - t, D, h, m, T)] }
+  return [box(-W, -D, 0, W, D, h, m, T)]
+}
+export function waterPrims(o: Obj): Prim[] {
+  const W = o.d.w / 2, D = o.d.l / 2, k = 512, out: Prim[] = [box(-W, -D, -o.d.deep, W, D, 0, 'common/water')], nx = Math.max(1, Math.ceil(o.d.w / k)), ny = Math.max(1, Math.ceil(o.d.l / k))
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x0 = -W + o.d.w * i / nx, x1 = -W + o.d.w * (i + 1) / nx, y0 = -D + o.d.l * j / ny, y1 = -D + o.d.l * (j + 1) / ny, q = (x: number, y: number) => [x, y, 1, x / 256, y / 256, 255, 255, 255, 255] as any; out.push(new Patch(o.d.tex, [0, .5, 1].map(a => [0, .5, 1].map(b => q(x0 + (x1 - x0) * b, y0 + (y1 - y0) * a))), 8).up()) }
+  return out
+}
+export function ladderPrims(o: Obj, shown = false): Brush[] {
+  const h = o.d.h, m = 'normandy/trim/wood@trim_beam1', out: Brush[] = [box(-1, -10, 0, 1, 10, h, shown ? CAULK : 'common/ladder')]
+  for (const s of [-1, 1]) out.push(box(-1.5, s * 10 - 1.5, 0, 1.5, s * 10 + 1.5, h + 6, m)); for (let z = 10; z < h; z += 14) out.push(box(-1, -9, z, 1, 9, z + 2, m)); return out
+}
+
+// ---------------------------------------------------------------------------- battle zones
+const A = (t: string, a: Record<string, any>, bg = false): Act => ({ t, a, bg })
+/** A battle zone and a reinforcement point are only descriptions: they become units and events that the rest of the program already knows. */
+export function expand(p: Project): Project {
+  const objs: Obj[] = [], events: Ev[] = [], by = new Map(p.objs.map(o => [o.id, o])), ev = (id: string, name: string, on: Ev['on'], acts: Act[], x: Partial<Ev> = {}) => events.push({ id, name, on, repeat: false, enabled: true, delay: 0, any: false, conds: [], acts, x: 0, y: 0, ...x })
+  for (const o of p.objs) {
+    if (o.t !== 'battle' || o.hidden) continue
+    const d = { ...defaults(KINDS.battle.fields), ...o.d }, refs = (l: string[]) => (l ?? []).map(i => by.get(i)).filter(Boolean) as Obj[], at = refs(d.from), n = Math.max(1, d.loops), nm = o.name || o.id, go = refs(d.to)
+    objs.push({ ...o, t: 'zone', d: { ...defaults(KINDS.zone.fields), w: d.w, l: d.l, h: d.h } })
+    const from = at.length ? at : [o], grp = (r: number) => `${o.id}_${r}`
+    for (let r = 0; r < n; r++) from.forEach((s, i) => { const cnt = Math.floor(d.count / from.length) + (i < d.count % from.length ? 1 : 0); if (!cnt) return; const g = go[i % Math.max(1, go.length)]; objs.push({ id: `${o.id}_s${r}_${i}`, t: 'soldier', name: '', p: s.p, yaw: s.yaw, d: { ...defaults(KINDS.soldier.fields), ai: i % 3 === 2 && d.ai2 ? d.ai2 : d.ai, count: Math.min(12, cnt), start: 'event', task: d.how === 'rush' ? 'attack' : 'guard', post: g ? g.id : o.id, group: grp(r), radius: g ? 220 : Math.min(1400, Math.max(d.w, d.l) / 2), acc: d.acc, nades: d.nades } }) })
+    const bring = (r: number) => [A('spawn', { u: '#' + grp(r) }), ...(d.sayon && r === 0 ? [A('signal', { name: d.sayon })] : [])]
+    const who = d.who, vehs = refs(d.help)
+    ev(o.id + '_go', nm, { t: 'enter', a: { u: who, z: o.id, n: d.need } }, bring(0))
+    for (let r = 0; r + 1 < n; r++) ev(`${o.id}_n${r}`, `${nm} ${r + 2}`, { t: 'left', a: { u: '#' + grp(r), n: d.few } }, [...(d.pause ? [A('wait', { sec: d.pause, rnd: 0 })] : []), ...bring(r + 1)])
+    if (vehs.length) ev(o.id + '_h', nm + ' +', { t: 'left', a: { u: '#' + grp(Math.max(0, Math.min(n, d.helpat) - 1)), n: d.few } }, vehs.map(v => A('spawn', { u: v.id })))
+    ev(o.id + '_end', nm + ' .', { t: 'dead', a: { u: '#' + grp(n - 1) } }, [...(d.sayoff ? [A('signal', { name: d.sayoff })] : []), ...(d.obj ? [A('objdone', { n: d.obj })] : []), ...(d.save ? [A('save', {})] : []), A('signal', { name: o.id + '_bitti' })])
+  }
+  if (!objs.length) return p
+  const m = new Map(objs.filter(o => by.has(o.id)).map(o => [o.id, o])); return { ...p, objs: [...p.objs.map(o => m.get(o.id) ?? o), ...objs.filter(o => !by.has(o.id))], events: [...p.events, ...events] }
+}
+export type { V3 }

@@ -43,6 +43,10 @@ export class Xf {
 
 export class Brush {
   faces: Face[]; detail = true
+  /** width and height on which one whole picture is stretched */
+  fit?: [number, number]
+  /** storey it belongs to, 99 is the roof */
+  lvl?: number
   constructor(faces: Face[]) { this.faces = faces }
   planes() { return this.faces.map(f => planeOf(f.p)) }
   moved(x: Xf): Brush {
@@ -51,7 +55,7 @@ export class Brush {
       if (/^(common|sky)\//.test(f.sh)) return { p: q, sh: f.sh, t: [...f.t] }
       const [n] = planeOf(f.p), [U, V, ou, ov] = uvVectors(n, f.t), U2 = x.vec(U), V2 = x.vec(V), [n2, d2] = planeOf(q)
       return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)] }
-    })); b.detail = this.detail; return b
+    })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; return b
   }
   verts(): V3[] { return cornersOf(this.planes()) }
   text(i: number) {

@@ -10,7 +10,8 @@ export function toBatches(prims: Prim[]): Batch[] {
       q.faces.forEach((f, i) => {
         if (/^(common|sky)\//.test(f.sh)) return
         const [n, d] = pl[i], c = v.filter(p => Math.abs(dot(n, p) - d) < .15); if (c.length < 3) return
-        const m = [0, 1, 2].map(k => c.reduce((s, p) => s + p[k], 0) / c.length) as V3, a = sub(c[0], m), w = cross(n, a), ang = (p: V3) => { const e = sub(p, m); return Math.atan2(dot(e, w), dot(e, a)) }, s = c.map(p => [ang(p), p] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]), [U, V, ou, ov] = uvVectors(n, f.t), b = get(f.sh, true)
+        const m = [0, 1, 2].map(k => c.reduce((s, p) => s + p[k], 0) / c.length) as V3, a = sub(c[0], m), w = cross(n, a), ang = (p: V3) => { const e = sub(p, m); return Math.atan2(dot(e, w), dot(e, a)) }, s = c.map(p => [ang(p), p] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]), [U, V, ou, ov] = uvVectors(n, f.t), whole = !!q.fit && Math.abs(n[2]) < .5, b = get(f.sh, !whole)
+        if (whole) { const h: V3 = [-n[1], n[0], 0], us = c.map(p => dot(p, h)), a0 = Math.min(...us), wd = Math.max(...us) - a0 || 1, z1 = Math.max(...c.map(p => p[2])), hd = z1 - Math.min(...c.map(p => p[2])) || 1; for (let k = 1; k + 1 < s.length; k++) for (const p of [s[0], s[k], s[k + 1]]) { b.pos.push(...p); b.nrm.push(...n); b.uv.push((dot(p, h) - a0) / wd, (z1 - p[2]) / hd); b.col!.push(1) } return }
         for (let k = 1; k + 1 < s.length; k++) for (const p of [s[0], s[k], s[k + 1]]) { b.pos.push(...p); b.nrm.push(...n); b.uv.push(dot(p, U) + ou, dot(p, V) + ov) }
       })
     } else {

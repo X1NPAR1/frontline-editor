@@ -18,6 +18,9 @@ tables()
 	level.fe_line = [];
 	level.fe_full = [];
 	level.fe_anim = [];
+	level.fe_door = [];
+	level.fe_relief = [];
+	level.fe_char = [];
 	level.fe_var = [];
 	level.fe_sig = [];
 	level.fe_pulse = [];
@@ -135,6 +138,8 @@ run_all()
 		thread unit_start (level.fe_u[level.fe_unitids[i]]);
 	for (i = 0; i < level.fe_vehids.size; i++)
 		thread unit_start (level.fe_v[level.fe_vehids[i]]);
+	for (i = 0; i < level.fe_reliefids.size; i++)
+		thread relief (level.fe_reliefids[i]);
 	for (i = 0; i < level.fe_events.size; i++)
 		thread [[level.fe_events[i]]]();
 	println ("FE READY units ", level.fe_unitids.size, " vehicles ", level.fe_vehids.size, " events ", level.fe_events.size);
@@ -2056,7 +2061,7 @@ a_wreck (o)
 
 a_door (o, on)
 {
-	list = getentarray ("fe_door_" + o, "targetname");
+	list = door_list (o);
 	for (i = 0; i < list.size; i++)
 		list[i] thread door_set (on);
 }
@@ -2072,6 +2077,15 @@ door_set (on)
 	self.fe_moving = 1;
 	self.fe_open = on;
 	self playsound ("fe_snd_door");
+	if (!on && isdefined (self.fe_turned))
+	{
+		self rotateyaw (0 - self.fe_turned, 0.6, 0.1, 0.3);
+		self.fe_turned = undefined;
+		wait (0.65);
+		self disconnectpaths();
+		self.fe_moving = undefined;
+		return;
+	}
 	if (on)
 		self rotateyaw (95, 0.6, 0.1, 0.3);
 	else
@@ -2089,6 +2103,7 @@ doors()
 	list = getentarray ("fe_door", "script_noteworthy");
 	if (!list.size)
 		return;
+	door_damage();
 	while (1)
 	{
 		near = undefined;
@@ -2102,7 +2117,18 @@ doors()
 		{
 			if (!isdefined (near.fe_open))
 				near.fe_open = 0;
-			near thread door_set (!near.fe_open);
+			k = "open";
+			if (isdefined (near.target) && isdefined (level.fe_door[near.target]))
+				k = level.fe_door[near.target].kind;
+			if (k == "locked" || (k == "break" && !near.fe_open))
+				near playsound ("fe_snd_locked");
+			else if (k == "kick" && !near.fe_open)
+			{
+				level.player viewkick (12, near.origin);
+				near thread door_kicked (level.player.origin);
+			}
+			else if (!isdefined (near.fe_gone))
+				near thread door_set (!near.fe_open);
 			while (level.player usebuttonpressed())
 				wait (0.05);
 		}
@@ -2133,6 +2159,13 @@ fx_loop (id)
 noise_set (id, on)
 {
 	n = level.fe_noise[id];
+	if (n.gap > 0)
+	{
+		n.on = on;
+		if (!isdefined (n.ent))
+			level thread noise_random (id);
+		return;
+	}
 	if (!isdefined (n.ent))
 		n.ent = spawn ("script_origin", n.org);
 	if (on)
@@ -2463,4 +2496,465 @@ who()
 	if (isdefined (level.fe_hit))
 		return level.fe_hit;
 	return level;
+}
+
+// ---------------------------------------------------------------------------- taken from the original missions
+ground_at (org)
+{
+	t = bullettrace (org + (0, 0, 300), org - (0, 0, 3000), false, undefined);
+	return t["position"];
+}
+
+// shells that fall around a place, never on the player
+a_mortar (p, r, n, gap, dmg) { level thread mortars (self place (p), r, n, gap, dmg); }
+
+mortars (org, r, n, gap, dmg)
+{
+	for (i = 0; i < n; i++)
+	{
+		for (k = 0; k < 12; k++)
+		{
+			a = randomfloat (360);
+			d = randomfloat (r + 1);
+			q = org + (cos (a) * d, sin (a) * d, 0);
+			if (distance (q, level.player.origin) > 260)
+				break;
+		}
+		if (k < 12)
+			level thread shell (ground_at (q), dmg);
+		wait (gap * (0.6 + randomfloat (0.8)));
+	}
+}
+
+shell (org, dmg)
+{
+	o = spawn ("script_origin", org);
+	o playsound ("fe_snd_incoming");
+	wait (0.8);
+	playfx (level._effect["fe_mortar"], org);
+	o playsound ("fe_snd_mortar");
+	earthquake (0.3, 1.2, org, 1600);
+	if (dmg > 0)
+		radiusdamage (org + (0, 0, 16), 260, dmg, dmg * 0.1);
+	wait (5);
+	o delete();
+}
+
+a_shock (sec)
+{
+	earthquake (0.6, 1.5, level.player.origin, 2000);
+	level.player viewkick (100, level.player.origin);
+	level.player shellshock ("default", sec);
+}
+
+// trees, poles, statues: fall away from the player
+a_topple (o)
+{
+	list = getentarray ("fe_" + o, "targetname");
+	if (!list.size)
+		return;
+	org = level.fe_org[o];
+	h = spawn ("script_origin", org);
+	v = vectortoangles ((level.player.origin[0], level.player.origin[1], 0) - (org[0], org[1], 0));
+	h.angles = (0, v[1], 0);
+	h playsound ("fe_snd_fall");
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i].classname == "script_brushmodel")
+		{
+			list[i] notsolid();
+			list[i] connectpaths();
+		}
+		list[i] linkto (h);
+	}
+	h rotatepitch (-88, 1.3, 0.9, 0.1);
+	wait (1.35);
+	h rotatepitch (4, 0.2, 0.05, 0.15);
+	wait (0.25);
+	h rotatepitch (-4, 0.25, 0.15, 0.1);
+	wait (0.3);
+	for (i = 0; i < list.size; i++)
+		list[i] unlink();
+	h delete();
+}
+
+door_kicked (from)
+{
+	if (isdefined (self.fe_open) && self.fe_open)
+		return;
+	self.fe_open = 1;
+	self.fe_moving = 1;
+	turn = 100;
+	d = undefined;
+	if (isdefined (self.target))
+		d = level.fe_door[self.target];
+	if (isdefined (d) && isdefined (from))
+	{
+		v = from - self.origin;
+		if (cos (d.leaf) * v[1] - sin (d.leaf) * v[0] > 0)
+			turn = -100;
+	}
+	self playsound ("fe_snd_kick");
+	self rotateyaw (turn, 0.3, 0.05, 0.05);
+	wait (0.32);
+	self rotateyaw (turn * -0.08, 0.25, 0.05, 0.1);
+	wait (0.27);
+	self connectpaths();
+	self.fe_turned = turn * 0.92;
+	self.fe_moving = undefined;
+}
+
+door_smash (from)
+{
+	if (isdefined (self.fe_gone))
+		return;
+	self.fe_gone = 1;
+	self playsound ("fe_snd_break");
+	self door_kicked (from);
+	self notsolid();
+}
+
+a_kick (u, o)
+{
+	list = self ents (u);
+	doors = door_list (o);
+	if (!doors.size)
+		return;
+	best = doors[0];
+	guy = undefined;
+	for (i = 0; i < list.size; i++)
+		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && !isdefined (guy))
+			guy = list[i];
+	if (!isdefined (guy))
+	{
+		best door_kicked (level.player.origin);
+		return;
+	}
+	d = level.fe_door[best.target];
+	mid = d.org;
+	n = (cos (d.leaf + 90), sin (d.leaf + 90), 0);
+	v = guy.origin - mid;
+	if (v[0] * n[0] + v[1] * n[1] < 0)
+		n = (0 - n[0], 0 - n[1], 0);
+	spot = mid + (n[0] * 46, n[1] * 46, 0);
+	guy.goalradius = 24;
+	guy setgoalpos (spot);
+	for (t = 0; t < 100 && isalive (guy) && distance (guy.origin, spot) > 42; t++)
+		wait (0.1);
+	if (!isalive (guy))
+		return;
+	ang = vectortoangles ((mid[0], mid[1], 0) - (guy.origin[0], guy.origin[1], 0));
+	guy animscripted ("fe_kick", guy.origin, (0, ang[1], 0), level.fe_anim["chateau_kickdoor1"]);
+	wait (0.65);
+	best door_kicked (guy.origin);
+}
+
+door_list (o)
+{
+	list = getentarray ("fe_door_" + o, "targetname");
+	if (!list.size)
+		list = getentarray ("fe_d_" + o, "target");
+	return list;
+}
+
+// doors that break when they are shot or blown up
+door_damage()
+{
+	trig = getentarray ("fe_doorhit", "targetname");
+	for (i = 0; i < trig.size; i++)
+		trig[i] thread door_hit();
+}
+
+door_hit()
+{
+	list = getentarray (self.target, "target");
+	n = 0;
+	while (n < 3)
+	{
+		self waittill ("trigger", who);
+		n++;
+	}
+	for (i = 0; i < list.size; i++)
+		if (list[i].classname == "script_brushmodel" && list[i] != self)
+			list[i] thread door_smash (level.player.origin);
+	wait (0.1);
+	self delete();
+}
+
+a_drive (v, on)
+{
+	list = self ents (v);
+	if (!list.size)
+		return;
+	e = list[0];
+	if (on)
+	{
+		e makevehicleusable();
+		e useby (level.player);
+	}
+	else
+	{
+		if (isdefined (e getvehicleowner()))
+			e useby (level.player);
+		e makevehicleunusable();
+	}
+}
+
+a_limit (m)
+{
+	level.player allowstand (m == "all" || m == "noprone" || m == "stand");
+	level.player allowcrouch (m == "all" || m == "noprone" || m == "crouch");
+	level.player allowprone (m == "all" || m == "prone");
+}
+
+a_note (key) { iprintln (level.fe_full[key]); }
+
+a_picture (img, sec)
+{
+	h = newhudelem();
+	h.x = 0;
+	h.y = 0;
+	h.sort = 5;
+	h setshader (img, 640, 480);
+	h.alpha = 0;
+	h fadeovertime (0.5);
+	h.alpha = 1;
+	wait (sec);
+	h fadeovertime (0.5);
+	h.alpha = 0;
+	wait (0.5);
+	h destroy();
+}
+
+// film shot: the view glides from one place to another while it looks at a third
+a_cam (p, q, look, sec)
+{
+	from = self place (p);
+	to = self place (q);
+	if (!isdefined (level.fe_cam))
+	{
+		level.fe_camback = level.player.origin;
+		level.fe_cam = spawn ("script_origin", from - (0, 0, 60));
+		level.player freezecontrols (true);
+		level.player.ignoreme = true;
+		level.player setorigin (from - (0, 0, 60));
+		level.player linkto (level.fe_cam);
+	}
+	cam = level.fe_cam;
+	cam.origin = from - (0, 0, 60);
+	wait (0.05);
+	cam moveto (to - (0, 0, 60), sec, 0, 0);
+	end = gettime() + sec * 1000;
+	while (gettime() < end)
+	{
+		a = vectortoangles (self place (look) - (cam.origin + (0, 0, 60)));
+		level.player setplayerangles (a);
+		wait (0.05);
+	}
+}
+
+a_camend()
+{
+	if (!isdefined (level.fe_cam))
+		return;
+	level.player unlink();
+	level.fe_cam delete();
+	level.fe_cam = undefined;
+	level.player setorigin (level.fe_camback);
+	level.player freezecontrols (false);
+	level.player.ignoreme = false;
+}
+
+// bursts from a hidden gun
+a_tracer (p, q, n, gap, real) { level thread tracers (self place (p), self place (q), n, gap, real); }
+
+tracers (a, b, n, gap, real)
+{
+	o = spawn ("script_origin", a);
+	for (i = 0; i < n; i++)
+	{
+		e = b + (randomint (120) - 60, randomint (120) - 60, randomint (90));
+		if (real)
+			magicbullet ("mp40", a, e);
+		else
+			bullettracer (a, e);
+		o playsound ("fe_snd_shot");
+		wait (gap);
+	}
+	wait (2);
+	o delete();
+}
+
+a_avoid (p, r, on)
+{
+	if (on)
+		badplace_cylinder ("fe_" + p, -1, self place (p), r, 300, "neutral");
+	else
+		badplace_delete ("fe_" + p);
+}
+
+a_dropgun (u)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		if (issentient (list[i]) && list[i] != level.player)
+		{
+			list[i] animscripts\shared::putguninhand ("none");
+			list[i].dropweapon = false;
+		}
+}
+
+a_carry (u, m)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		if (issentient (list[i]) && list[i] != level.player)
+			list[i] attach (m, "tag_weapon_left");
+}
+
+a_smoke (o, fx, sec) { level thread fx_follow (self ents (o), o, fx, sec); }
+
+fx_follow (list, o, fx, sec)
+{
+	things = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < things.size; i++)
+		list[list.size] = things[i];
+	end = gettime() + sec * 1000;
+	while (gettime() < end)
+	{
+		for (i = 0; i < list.size; i++)
+			if (isdefined (list[i]))
+				playfx (level._effect[fx], list[i].origin + (0, 0, 40));
+		wait (0.5);
+	}
+}
+
+a_ring (n) { objective_ring (n); }
+
+// ---- crowds: many cheap runners like on Red Square; they do not think and do not fight
+#using_animtree ("generic_human");
+a_crowd (p, q, ai, n, dead) { level thread crowd (self place (p), self place (q), ai, n, dead); }
+
+crowd (a, b, ai, n, dead)
+{
+	v = vectornormalize (b - a);
+	side = (0 - v[1], v[0], 0);
+	for (i = 0; i < n; i++)
+	{
+		w = randomint (400) - 200;
+		org = ground_at (a + (side[0] * w, side[1] * w, 0));
+		level thread runner (org, b + (side[0] * w, side[1] * w, 0), ai, randomint (100) < dead);
+		wait (0.15 + randomfloat (0.35));
+	}
+}
+
+runner (org, to, ai, dies)
+{
+	d = spawn ("script_model", org);
+	d [[level.fe_char[ai]]]();
+	d useanimtree (#animtree);
+	ang = vectortoangles ((to[0], to[1], 0) - (org[0], org[1], 0));
+	d.angles = (0, ang[1], 0);
+	r = randomint (3);
+	if (r == 0)
+		an = %pistol_crouchrun_loop_forward_1;
+	else if (r == 1)
+		an = %pistol_crouchrun_loop_forward_2;
+	else
+		an = %pistol_crouchrun_loop_forward_3;
+	d setflaggedanimknobrestart ("run", an);
+	len = distance ((org[0], org[1], 0), (to[0], to[1], 0));
+	stop = len;
+	if (dies)
+		stop = len * (0.3 + randomfloat (0.6));
+	v = vectornormalize ((to[0] - org[0], to[1] - org[1], 0));
+	at = org;
+	for (s = 0; s < stop; s = s + 70)
+	{
+		g = ground_at (at + (v[0] * 70, v[1] * 70, -230));
+		if (g[2] - at[2] > 60 || at[2] - g[2] > 200)
+			g = (g[0], g[1], at[2]);
+		d moveto (g, 0.4, 0, 0);
+		at = g;
+		wait (0.4);
+	}
+	if (dies)
+	{
+		playfx (level._effect["fe_flesh"], d.origin + (0, 0, 44));
+		r = randomint (3);
+		if (r == 0)
+			an = %death_run_forward_crumple;
+		else if (r == 1)
+			an = %death_run_onfront;
+		else
+			an = %death_run_onleft;
+		d setflaggedanimknobrestart ("die", an);
+		wait (12);
+	}
+	d delete();
+}
+
+// a sound of the surroundings that is heard now and then from its place
+noise_random (id)
+{
+	n = level.fe_noise[id];
+	n.ent = spawn ("script_origin", n.org);
+	while (1)
+	{
+		wait (n.gap * (0.5 + randomfloat (1)));
+		if (n.on)
+			n.ent playsound (n.snd);
+	}
+}
+
+// ---- allied reinforcements: counts every living ally, whoever he belongs to
+relief (id)
+{
+	r = level.fe_relief[id];
+	u = level.fe_u[id];
+	u.came = 1;
+	u.coming = 0;
+	wait (3);
+	while (r.left > 0)
+	{
+		wait (r.gap);
+		if (!r.on || u.wavesoff)
+			continue;
+		men = getaiarray ("allies");
+		n = 0;
+		for (i = 0; i < men.size; i++)
+			if (isalive (men[i]))
+				n++;
+		if (n >= r.min)
+			continue;
+		sp = u near_hidden();
+		if (!isdefined (sp))
+			continue;
+		r.left--;
+		u spawn_one (sp);
+	}
+}
+
+// the closest spawner out of the player's sight
+near_hidden()
+{
+	best = undefined;
+	bd = 1000000;
+	for (i = 0; i < self.sp.size; i++)
+	{
+		d = distance (self.sp[i].origin, level.player.origin);
+		if (d < 350 || d > bd)
+			continue;
+		if (player_sees (self.sp[i].origin + (0, 0, 50), 6000))
+			continue;
+		best = self.sp[i];
+		bd = d;
+	}
+	return best;
+}
+
+a_relief (o, on)
+{
+	if (isdefined (level.fe_relief[o]))
+		level.fe_relief[o].on = on;
 }

@@ -10,9 +10,9 @@ export type View = 'map' | 'story' | 'talk' | 'mission'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | { k: 'pick'; to: string[]; done: (id: string) => void }
 export interface State {
-  p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean }; hidden: Set<string>; modal: string; toast: { m: L; bad?: boolean; n: number } | null; clip: Obj[]
+  p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean; roof: 0 | 1 | 2 }; hidden: Set<string>; modal: string; toast: { m: L; bad?: boolean; n: number } | null; clip: Obj[]
 }
-export const useS = create<State>(() => ({ p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true }, hidden: new Set(), modal: '', toast: null, clip: [] }))
+export const useS = create<State>(() => ({ p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0 }, hidden: new Set(), modal: '', toast: null, clip: [] }))
 export const get = useS.getState, set = useS.setState
 export const T = (l: L | undefined) => l ? l[get().settings?.lang === 'en' ? 1 : 0] : ''
 export const useT = () => { const e = useS(s => s.settings?.lang === 'en'); return (l: L | undefined) => l ? l[e ? 1 : 0] : '' }

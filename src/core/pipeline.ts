@@ -9,6 +9,7 @@ import type { Game } from './assets.ts'
 import type { Project } from './schema.ts'
 import { zip } from './vfs.ts'
 import { Bsp } from './bsp.ts'
+import { writeBsp } from './base.ts'
 import { Brush, dot, mapText, planeOf } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 
@@ -44,6 +45,12 @@ export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | n
     } else if (q.rows.length === 2 && !best && q.rows.flat().some(x => [0, 1, 2].every(i => Math.abs(x[i] - at[i]) < 1.3))) { e.prims.splice(e.prims.indexOf(q), 1); return { q, f: -1 } }
   }
   const r = best as { q: Brush; f: number } | null; if (!r) return null; r.q.faces[r.f].sh = 'common/caulk'; return r
+}
+/** original map: the stock file with our entity list; q3map only runs for things that were added */
+export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
+  const f = path.join(d.game, 'Main', 'maps', p.map + '.bsp'); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
+  if (built.helper) { r = await compileMap(p, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(f)) }
+  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); fs.writeFileSync(f, writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add)); return r
 }
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const base = path.join(d.game, 'Main', 'maps', p.map), bin = d.tools, tail = (s: string) => s.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)
