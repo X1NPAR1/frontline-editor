@@ -160,6 +160,15 @@ bring (id)
 		veh_spawn (level.fe_v[id]);
 	else if (isdefined (level.fe_u[id]))
 		unit_spawn (level.fe_u[id]);
+	else
+	{
+		for (i = 0; i < level.fe_unitids.size; i++)
+			if (isdefined (level.fe_u[level.fe_unitids[i]].tags[id]))
+				level thread unit_spawn (level.fe_u[level.fe_unitids[i]]);
+		for (i = 0; i < level.fe_vehids.size; i++)
+			if (isdefined (level.fe_v[level.fe_vehids[i]].tags[id]))
+				level thread veh_spawn (level.fe_v[level.fe_vehids[i]]);
+	}
 }
 
 player_watch()
@@ -1004,8 +1013,8 @@ a_trait (u, what, on)
 		{
 			if (on)
 				g.favoriteenemy = level.player;
-			else
-				g.favoriteenemy = undefined;
+			else if (isdefined (g.enemy))
+				g.favoriteenemy = g.enemy;
 		}
 		else if (what == "pinned")
 		{
@@ -2637,9 +2646,9 @@ a_topple (o)
 	}
 	h rotatepitch (-88, 1.3, 0.9, 0.1);
 	wait (1.35);
-	h rotatepitch (4, 0.2, 0.05, 0.15);
+	h rotatepitch (4, 0.2, 0.05, 0.1);
 	wait (0.25);
-	h rotatepitch (-4, 0.25, 0.15, 0.1);
+	h rotatepitch (-4, 0.25, 0.1, 0.1);
 	wait (0.3);
 	for (i = 0; i < list.size; i++)
 		list[i] unlink();
@@ -2900,10 +2909,10 @@ fx_follow (list, o, fx, sec)
 a_ring (n) { objective_ring (n); }
 
 // ---- crowds: many cheap runners like on Red Square; they do not think and do not fight
-#using_animtree ("generic_human");
-a_crowd (p, q, ai, n, dead) { level thread crowd (self place (p), self place (q), ai, n, dead); }
+#using_animtree ("stalingrad_drones");
+a_crowd (p, q, ai, n, dead) { level thread runners (self place (p), self place (q), ai, n, dead); }
 
-crowd (a, b, ai, n, dead)
+runners (a, b, ai, n, dead)
 {
 	v = vectornormalize (b - a);
 	side = (0 - v[1], v[0], 0);
@@ -2962,6 +2971,7 @@ runner (org, to, ai, dies)
 	d delete();
 }
 
+#using_animtree ("generic_human");
 // a sound of the surroundings that is heard now and then from its place
 noise_random (id)
 {

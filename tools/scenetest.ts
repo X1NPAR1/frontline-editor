@@ -1,0 +1,33 @@
+/** Builds a test mission with the newer parts: doors that are kicked in, battle zone, reinforcements, characters, plants, water, camera ... node tools/scenetest.ts "<game>" [out] */
+import fs from 'node:fs'
+import path from 'node:path'
+import { Game } from '../src/core/assets.ts'
+import { ACTS, EVENTS } from '../src/core/blocks.ts'
+import { check } from '../src/core/check.ts'
+import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
+import { compileMap, writeSources } from '../src/core/pipeline.ts'
+import { defaults } from '../src/core/schema.ts'
+import type { Act, Obj } from '../src/core/schema.ts'
+import { doorsOf } from '../src/core/house.ts'
+const R = path.join(import.meta.dirname, '..'), game = process.argv[2], A = new Game(game, JSON.parse(fs.readFileSync(path.join(R, 'catalog/buildings.json'), 'utf8'))), p = newProject('Sahne denemesi', 65); p.map = 'fe_sahne'
+const O = (t: string, x: number, y: number, yaw = 0, d: any = {}, name = ''): Obj => { const o = newObj(p, t, [x, y, 0], yaw, d, name); p.objs.push(o); return o }
+const a = (t: string, x: any = {}, bg = false): Act => ({ t, a: { ...defaults(ACTS[t].f), ...x }, bg }), w = (sec: number) => a('wait', { sec, rnd: 0 }), code = (c: string) => a('code', { code: c })
+const E = (on: string, x: any, acts: Act[], more: any = {}) => { const e = newEvent(p, on, { ...defaults(EVENTS[on].f), ...x }, on); e.acts = acts; Object.assign(e, more); p.events.push(e); return e }
+O('player', 0, 0, 0)
+const foley = O('soldier', 100, 200, 0, { ai: 'ally_airborne_officer_thompson', hero: 'foley', god: true, task: 'squad', group: 'dost, kahraman', uname: 'Yuzbasi Foley' }, 'Foley'), al = O('soldier', 100, -200, 0, { ai: 'ally_airborne_garand_82nd', count: 3, task: 'squad', group: 'dost' }), kicker = O('soldier', 700, -900, 0, { ai: 'ally_airborne_garand_82nd', calm: true, god: true, sight: 3000, tough: true, gun: false })
+const h1 = O('house', 1000, -900, 0, { w: 416, l: 320, fl: 2, style: 'stone', dkind: 'kick' }, 'Ev'), h2 = O('house', 1000, 900, 180, { w: 416, l: 320, fl: 1, style: 'village', dkind: 'break' }, 'Ev 2'), h3 = O('house', -900, 900, 0, { dkind: 'locked', fl: 1 }, 'Ev 3'), ref = (h: Obj, i = 0) => h.id + ':' + doorsOf(h)[i].key
+const s1 = O('spawnpt', 2600, 300, 180), s2 = O('spawnpt', 2600, -300, 180), g1 = O('point', 1600, 250), g2 = O('point', 1600, -250), v1 = O('vwp', 2700, 0, 180), v2 = O('vwp', 1900, 0, 180); v1.d.links = [{ to: v2.id }]
+const pz = O('vehicle', 2700, 0, 180, { veh: 'panzer', route: v1.id, start: 'event', fire: 'spawn', group: 'destek, zirhli' }, 'Panzer'), bz = O('battle', 1000, 0, 0, { w: 700, l: 700, from: [s1.id, s2.id], to: [g1.id, g2.id], count: 4, loops: 2, few: 1, help: [pz.id], helpat: 1, sayoff: 'bolgebitti' }, 'Savas')
+const r1 = O('spawnpt', -1800, 300, 0), r2 = O('spawnpt', -1800, -300, 0), rl = O('relief', -400, 0, 0, { from: [r1.id, r2.id], min: 4, gap: 2 })
+O('plants', -900, -900, 0, { mix: 'leafy', w: 1200, l: 1200 }); O('plants', 500, 400, 0, { mix: 'meadow', w: 500, l: 500 }); O('water', 300, 1500, 0, { w: 700, l: 500 }).p[2] = -8; O('ladder', 780, 700, 0, { h: 160 }); O('wall', 0, 0).d = { ...p.objs.at(-1)!.d, line: 'fence', pts: [[300, -1500], [900, -1500]] }; O('climb', 600, -1540, 90, { how: 'fence_climb' })
+O('light', 200, 300, 0, { corona: true, power: 300 }); O('noise', 300, 300, 0, { sound: 'generator', range: 900 }); O('noise', -2000, 0, 0, { sound: 'mortar_explosion1', mode: 'random', gap: 3, range: 9000 }); for (const [i, s] of ['box', 'ramp', 'stairs', 'round', 'frame'].entries()) O('block', -300 - i * 180, 500, 0, { shape: s, w: 96, l: 128, h: 72 }); O('block', -300, -500, 0, { look: 'hidden', w: 96, l: 96, h: 96 })
+const c1 = O('point', -300, -700), c2 = O('point', 300, -700), tree = O('prop', 400, -300, 0, { model: 'tree_towntree1', live: true }), far = O('point', 1800, 700), van = O('vehicle', -1200, 200, 0, { veh: 'panzer', fire: 'never', mgfire: 'never' }, 'Tankim'); c1.p[2] = 150; c2.p[2] = 150
+const say = (x: string) => code(`println ("FE CHK ${x}");`)
+E('start', {}, [w(1), a('god', { u: '@player', on: true }), a('obj', { n: 1, text: 'Deneme', p: g1.id }), a('ring', { n: 1 }), a('note', { text: 'Kose yazisi' }), a('kick', { u: kicker.id, o: ref(h1) }), w(1), code(`l = maps\\_fe::ents ("kahraman");\nprintln ("FE CHK hero ", l.size, " ", l[0].name);\nl = maps\\_fe::ents ("dost");\nprintln ("FE CHK tag dost ", l.size);`),
+  ...['move', 'seen', 'first', 'pinned', 'nades', 'blind', 'gun'].flatMap(q => [a('trait', { u: kicker.id, what: q, on: false }), a('trait', { u: kicker.id, what: q, on: true })]), a('carry', { u: kicker.id }), a('dropgun', { u: kicker.id }), a('mortar', { p: far.id, r: 300, n: 3, gap: .5 }), a('tracer', { p: g1.id, q: c1.id, n: 10, on: false }), a('topple', { o: tree.id }), a('smoke', { o: van.id, sec: 4 }), a('avoid', { p: c1.id, r: 200, on: true }), a('avoid', { p: c1.id, r: 200, on: false }), a('limit', { m: 'crouch' }), w(.5), a('limit', { m: 'all' }), a('shock', { sec: 2 }), w(2), a('picture', { sec: 1.5 }), a('cam', { p: c1.id, q: c2.id, look: foley.id, sec: 3 }), a('camend'), a('crowd', { p: far.id, q: g1.id, n: 6, dead: 50 }), say('sahne 1 bitti'), w(1),
+  code(`d = getentarray ("fe_doorhit", "targetname");\nprintln ("FE CHK break boxes ", d.size);\nif (d.size) d[0] dodamage (500, d[0].origin);`), a('drive', { v: van.id, on: true }), w(2), a('drive', { v: van.id, on: false }), say('surus bitti'), a('teleport', { u: '@player', p: bz.id })])
+const G = (r: number) => `#${bz.id}_${r}`
+E('enter', { u: '@player', z: bz.id }, [say('bolgeye girildi'), w(7), code(`l = maps\\_fe::ents ("${bz.id}_0");\nprintln ("FE CHK dalga1 ", l.size);`), a('kill', { u: bz.id }), w(7), code(`l = maps\\_fe::ents ("${bz.id}_1");\nprintln ("FE CHK dalga2 ", l.size);\nl = maps\\_fe::ents ("zirhli");\nprintln ("FE CHK destek ", l.size);`), a('kill', { u: al.id }), w(9), code('l = getaiarray ("allies");\nprintln ("FE CHK dost takviye sonrasi ", l.size);'), a('relief', { o: rl.id, on: false }), a('kill', { u: bz.id })]); void G
+E('signal', { name: 'bolgebitti' }, [say('bolge bitti'), w(1), a('win', {})])
+const iss = check(p, A); console.log(iss.filter(i => i.lv === 'error').map(i => i.m[0])); const dirs = { game, tools: game + '/Tools/bin', runtime: path.join(R, 'game/_fe.gsc') }, b = writeSources(p, A, dirs, { trace: true }); console.log(b.stats, b.missing)
+if (process.argv[3]) fs.writeFileSync(path.join(process.argv[3], 'sahne.femap'), JSON.stringify(p)); if (process.env.DRY) process.exit(); const r: any = await compileMap(p, b, dirs, 'fast', () => { }); console.log(r.errors ?? '', r.warn, r.step ?? '')

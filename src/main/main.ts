@@ -1,3 +1,4 @@
+import { badNodes, dropNodes } from '../core/repair.ts'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -57,8 +58,9 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
     if (!same) { fs.rmSync(kf, { force: true }); r = await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, o.quality, (s, l, f) => step(s, f, l), ac.signal); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
     if (!same || !old.paths) {
       step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
-      const tx = (await startGame(p.map, ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|ERROR:/i, 150, ac.signal))(), ok = /Saving paths done/.test(tx); if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
-      r = { ...r, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true }))
+      let tx = '', ok = false, out = 0; for (let i = 0; i < 4; i++) { tx = (await startGame(p.map, ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|^ERROR:/im, 150, ac.signal))(); ok = /Saving paths done/.test(tx); if (ac.signal.aborted) return { ok: false, step: 'cancel' }; const n = i < 3 ? dropNodes(bsp, badNodes(tx, !p.base)) : 0; out += n; if (!n) break; step('paths', .86 + i * .04) }
+      if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
+      r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true }))
     }
     step('done', 1); if (o.play) { const text = await startGame(p.map, []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
     return { ok: true, r, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }

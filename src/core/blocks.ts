@@ -2,7 +2,7 @@
  *  Labels use {field} so the interface can show a sentence like "Reis: say Move up!". */
 import type { Field, L } from './schema.ts'
 export interface Block { l: L; s: L; f: Field[]; cat: string; gen?: 'list' | 'code' | 'none'; self?: 'soldier' | 'vehicle' }
-const U = (l: L = ['Birlik', 'Unit'], veh = true): Field => ({ k: 'u', l, f: 'ref', to: veh ? ['self', 'soldier', 'vehicle', 'team', 'player'] : ['self', 'soldier', 'team'], def: '' })
+const U = (l: L = ['Birlik', 'Unit'], veh = true): Field => ({ k: 'u', l, f: 'ref', to: veh ? ['self', 'soldier', 'vehicle', 'battle', 'team', 'player'] : ['self', 'soldier', 'battle', 'team'], def: '' })
 const V = (): Field => ({ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['self', 'vehicle'], def: '' })
 const WHO = (): Field => ({ k: 'u', l: ['Kim', 'Who'], f: 'ref', to: ['player', 'soldier', 'vehicle', 'team'], def: '@player' })
 const Z = (): Field => ({ k: 'z', l: ['Bölge', 'Zone'], f: 'ref', to: ['zone'], def: '' })

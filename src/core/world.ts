@@ -122,6 +122,12 @@ export function rowModels(o: Obj, g: Ground): Placed[] {
   }
   return out
 }
+/** a climb-over point near a fence or wall lines itself up with it: start x, y and direction */
+export function climbSnap(o: Obj, objs: Obj[], fwd: number): [number, number, number] | null {
+  const f = o.yaw * Math.PI / 180, mx = o.p[0] + Math.cos(f) * fwd / 2, my = o.p[1] + Math.sin(f) * fwd / 2; let best = 90, r: [number, number, number] | null = null
+  for (const w of objs) { if (w.t !== 'wall') continue; const P = linePts(w); if (w.d.closed && P.length > 2) P.push(P[0]); if (P.length < 2) continue; const [d, s, t] = distToLine(mx, my, P); if (d >= best) continue; const a = P[s], b = P[s + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (nx * Math.cos(f) + ny * Math.sin(f) < 0) { nx = -nx; ny = -ny } if (nx * Math.cos(f) + ny * Math.sin(f) < .5) continue; best = d; const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; r = [x - nx * fwd / 2, y - ny * fwd / 2, (Math.atan2(ny, nx) * 180 / Math.PI + 360) % 360] }
+  return r
+}
 /** sows an area; keeps clear of buildings, roads, walls and water */
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): Placed[] {
   const P = PLANTS[o.d.mix] ?? PLANTS.meadow, R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = P.gap * 100 / Math.max(10, o.d.dens ?? 100), reach = Math.hypot(W2, D) + 900, sum = P.m.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
