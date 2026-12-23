@@ -28,7 +28,11 @@ export class Game implements Assets {
         if (name) this.shaders.set(name.toLowerCase().replaceAll('\\', '/'), { img: img ?? '', alpha: /alphafunc/i.test(b), blend: /blendfunc\s+(blend|gl_src_alpha)/i.test(b), add: /blendfunc\s+(add|gl_one\s+gl_one)/i.test(b), two: /cull\s+(none|disable|twosided)/i.test(b) }) }
     }
   }
-  private readSounds() { for (const f of this.fs.list('soundaliases/', '.csv')) for (const r of this.fs.text(f)!.split(/\r?\n/)) { const n = r.split(',')[0].trim().toLowerCase(); if (!n || n.startsWith('#') || n === 'name' || r.split(',').length < 5) continue; (this.al.get(n) ?? this.al.set(n, []).get(n)!).push(r) } }
+  /** every table names its own columns, so rows are put into one order first */
+  private readSounds() {
+    const C = ['name', 'sequence', 'file', 'vol_min', 'vol_max', 'pitch_min', 'pitch_max', 'dist_min', 'dist_max', 'channel', 'type', 'probability', 'loop', 'masterslave', 'loadspec', 'subtitle'], split = (r: string) => (r.match(/("[^"]*"|[^,]*)(,|$)/g) ?? []).map(q => q.replace(/,$/, '').replace(/"/g, '').trim())
+    for (const f of this.fs.list('soundaliases/', '.csv')) { let H: number[] | null = null; for (const r of this.fs.text(f)!.split(/\r?\n/)) { const c = split(r), n = c[0].toLowerCase(); if (n === 'name') { const h = c.map(q => q.toLowerCase()); H = C.map(q => h.indexOf(q)); continue } if (!H || !/^[a-z0-9_][\w.\- ]*$/.test(n)) continue; const v = H.map(k => k < 0 ? '' : (c[k] ?? '').replaceAll(',', ' ')); v[0] = n; if (!v[2]) continue; (this.al.get(n) ?? this.al.set(n, []).get(n)!).push(v.join(',')) } }
+  }
   alias(n: string) { return this.al.get(n.toLowerCase()) ?? null }
   hasAnim(n: string) { return this.fs.has('xanim/' + n) }
   model(n: string) { let m = this.models.get(n); if (m === undefined) { const b = this.fs.read('xmodel/' + n); try { const q = b && parseXModel(b); m = q ? { mins: q.mins, maxs: q.maxs, coll: q.collTris > 0 } : null; if (m && m.maxs[0] - m.mins[0] < 1) { const g = loadModel(n, x => this.fs.read(x)); const lo: any = [1e9, 1e9, 1e9], hi: any = [-1e9, -1e9, -1e9]; for (const s of g.surfs) for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]) } if (hi[0] > lo[0]) { m.mins = lo; m.maxs = hi } } } catch { m = null } this.models.set(n, m!) } return m! }

@@ -69,7 +69,7 @@ export class Scene {
     else if (o.t === 'zone') { const c = o.d.fx === 'none' ? K.color : '#ff5252', b = new THREE.BoxGeometry(o.d.w, o.d.l, o.d.h), m = new THREE.Mesh(b, glow(c, .12)), e = new THREE.LineSegments(new THREE.EdgesGeometry(b), lineMat(c)); m.position.z = e.position.z = o.d.h / 2; g.add(m, e); tag(o.d.h + 14) }
     else if (o.t === 'mg') { add(modelGroup('mg42_bipod')); arrow(70); dot() ; if (o.d.manned) add(actorGroup(this.aiModels(o.d.ai ?? 'axis_wehrmacht_soldier_mg42')), x => { x.position.x = -48 }) }
     else if (o.t === 'item') { const w = WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]; dot(); if (w) add(modelGroup(w), x => { x.position.z = 8; if (w.startsWith('weapon')) x.rotation.x = Math.PI / 2 }); tag(40) }
-    else if (o.t === 'use') { dot(); const m = o.d.mode === 'bomb' ? 'bomb_objective' : o.d.mode === 'take' ? o.d.model : ''; if (m) add(modelGroup(m), x => { x.position.z = 10 }); tag(56) }
+    else if (o.t === 'use') { dot(); const m = o.d.mode === 'bomb' ? 'explosivepack_objective' : o.d.mode === 'take' ? o.d.model : ''; if (m) add(modelGroup(m), x => { x.position.z = 10 }); tag(56) }
     else if (o.t === 'cover') { const c = K.color, m = new THREE.Mesh(new THREE.BoxGeometry(6, 40, o.d.cov === 'crouch' ? 34 : 56), glow(c, .5)); m.position.set(18, 0, o.d.cov === 'crouch' ? 17 : 28); g.add(m); dot() }
     else if (o.t === 'light') { const m = new THREE.Mesh(new THREE.SphereGeometry(10, 16, 12), new THREE.MeshBasicMaterial({ color: o.d.color })), h = new THREE.Mesh(new THREE.SphereGeometry(Math.min(260, o.d.power * .5), 24, 16), glow(o.d.color, .07)); g.add(m, h); tag(30) }
     else { dot(); if (o.t === 'point') arrow(); tag(o.t === 'wp' || o.t === 'vwp' ? 34 : 50) }
