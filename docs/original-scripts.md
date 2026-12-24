@@ -43,4 +43,8 @@ Made by scanning the scripts of the game; none of their content is copied. A mis
 | Askerleri uzak tutma / Keeping men away | `avoid` | brecourt, burnville, dawnville, hurtgen, pegasusday, redsquare |
 | Kırılan cam / Breaking glass | block: glass | carride |
 | Uzaklığa göre gizleme / Hiding by distance | fog distance | pegasusnight |
+| Konvoy, takip, araç yolu / Convoys, chases, vehicle paths | vehicle: ahead, chase, speed; scenes chase2, crash, escape | airfield, berlin, carride, chateau, credits, dam, dawnville, factory, hurtgen, pathfinder, powcamp, railyard, rocket, stalingrad, truckride |
+| Panzerfaust / Panzerfaust | vehicle: panzerfaust man, `rocket` | airfield, carride, dam, dawnville, pegasusday, truckride |
+| Kaza, kırılan çit / Crashes, fences that break | vehicle: driver dies, wall: breaks, `flip` | airfield, carride, dam, dawnville, pegasusnight, powcamp, training, truckride |
+| Kapı açma, kırma, patlatma / Doors opened, kicked, blown | `door`, `breakdoor` | airfield, brecourt, burnville, chateau, credits, dam, dawnville, factory, pathfinder, powcamp, rocket, ship, training |
 | Asansör / Lifts | block + `move` | dam |

@@ -39,6 +39,10 @@ F = [  # pattern, TR, EN, editor feature
  (r'badplace', 'Askerleri uzak tutma', 'Keeping men away', '`avoid`'),
  (r'_window::|glass_shatter', 'Kırılan cam', 'Breaking glass', 'block: glass'),
  (r'setculldist', 'Uzaklığa göre gizleme', 'Hiding by distance', 'fog distance'),
+ (r'kubelwagon|kubelwagen|_truck|vehicle.*chase|setspeed', 'Konvoy, takip, araç yolu', 'Convoys, chases, vehicle paths', 'vehicle: ahead, chase, speed; scenes chase2, crash, escape'),
+ (r'panzerfaust', 'Panzerfaust', 'Panzerfaust', 'vehicle: panzerfaust man, `rocket`'),
+ (r'fence|crash', 'Kaza, kırılan çit', 'Crashes, fences that break', 'vehicle: driver dies, wall: breaks, `flip`'),
+ (r'door', 'Kapı açma, kırma, patlatma', 'Doors opened, kicked, blown', '`door`, `breakdoor`'),
  (r'elevator', 'Asansör', 'Lifts', 'block + `move`'),
 ]
 d = sys.argv[1]; bad = re.compile(r'^(_|MP_)|_(anim|fx|sound|camera|voice|traces|drones|export)\.gsc$')
