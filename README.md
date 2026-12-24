@@ -10,6 +10,9 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 ![Ruins, fire and smoke](docs/img/ruins.jpg)
 ![Handles](docs/img/handles.jpg)
 ![German buildings](docs/img/german.jpg)
+![Drawing a breakable part on a wall](docs/img/breakable.jpg)
+![Drawing a river](docs/img/river.jpg)
+![Speech list](docs/img/speech.jpg)
 
 The language, Turkish or English, is chosen in the installer and can be changed later in the settings. On the first start a tutorial of 20 short steps builds a small mission with you; you can skip any step or all of it.
 
@@ -17,6 +20,7 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
 - **Walls and roads from a few points:** smooth bends, length in metres, ready arcs and rings, junctions that build themselves.
 - **Rivers, streams and canals:** drawn like a road, straight or curved; the bed and the banks are dug into the ground.
+- **Parts that break:** draw an outline on any wall with the mouse; a tank, a blast or bullets open a real hole there, and the scenario can react.
 - **Things settle on slopes:** drag a tank onto a hill and it lies along the ground.
 - **Ruins:** damaged houses, rubble, burnt floors, blocked doors, fires and smoke that the scenario can light and put out.
 - **Original missions** open whole, with their soldiers, triggers, vehicles and scripts, or as an empty map for your own mission.
@@ -61,6 +65,7 @@ Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk a
 - **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
 - **Birkaç noktayla duvar ve yol:** yumuşak kıvrım, metreyle uzunluk, hazır yay ve daire, kendiliğinden kurulan kavşak.
 - **Nehir, dere, kanal:** yol gibi çizilir, düz ya da kıvrımlı; yatağı ve kıyısı araziye kendiliğinden kazılır.
+- **Kırılacak yer:** herhangi bir duvara fareyle çizersin; tank, patlama ya da kurşun orada gerçek bir delik açar, senaryo da buna göre bir şey başlatabilir.
 - **Yokuşa oturma:** tankı yamaca sürükle, zemine göre kendisi yatar.
 - **Yıkıntı:** hasarlı evler, enkaz, yanık zemin, kapanmış kapılar, senaryonun yakıp söndürebildiği ateş ve duman.
 - **Orijinal görevler** askerleri, tetikleri, araçları ve betikleriyle bütün olarak ya da kendi görevin için boş harita olarak açılır.

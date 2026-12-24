@@ -31,6 +31,8 @@ tables()
 	level.fe_quote = [];
 	level.fe_anim = [];
 	level.fe_door = [];
+	level.fe_brk = [];
+	level.fe_brkids = [];
 	level.fe_relief = [];
 	level.fe_char = [];
 	level.fe_var = [];
@@ -165,6 +167,7 @@ start()
 		for (k = 0; k < g.spn.size; k++)
 			u.sp[k] = getent (g.spn[k], "targetname");
 	}
+	brks();
 	things = getentarray ("fe_hide", "script_noteworthy");
 	for (i = 0; i < things.size; i++)
 	{
@@ -1225,14 +1228,84 @@ a_look (u, p, sec)
 	o delete();
 }
 
-a_fire (u, p, sec)
+a_fire (u, p, sec, n)
 {
+	if (n > 0)
+	{
+		self fire_count (u, p, n);
+		return;
+	}
 	foe = self ents (p);
 	org = self place (p);
 	list = self ents (u);
 	for (i = 0; i < list.size; i++)
 		list[i] thread fire_at (foe, org, sec);
 	wait (sec);
+}
+
+// every man fires n shots, the block is over when the last one is done
+fire_count (u, p, n)
+{
+	list = self ents (u);
+	b = spawnstruct();
+	b.left = 0;
+	for (i = 0; i < list.size; i++)
+		if (isalive (list[i]) && list[i] != level.player)
+		{
+			b.left++;
+			list[i] thread fire_told (b);
+			list[i] thread fire_n (self aim_spot (p, list[i]), n, b);
+		}
+	for (t = 0; t < 1200 && b.left > 0; t++)
+		wait (0.1);
+}
+
+aim_spot (p, who)
+{
+	list = self ents (p);
+	for (i = 0; i < list.size; i++)
+		if (list[i] != who)
+			return list[i].origin + (0, 0, 40);
+	return self place (p);
+}
+
+fire_told (b)
+{
+	self waittill_either_shot();
+	b.left--;
+}
+
+waittill_either_shot()
+{
+	self endon ("death");
+	self waittill ("fe_shotsdone");
+}
+
+fire_n (org, n, b)
+{
+	self endon ("death");
+	calm = self.pacifist;
+	self.pacifist = true;
+	yaw = vectortoangles ((org[0], org[1], 0) - (self.origin[0], self.origin[1], 0));
+	self orientmode ("face direction", org - self.origin);
+	self animscripted ("fe_fire", self.origin, yaw, %stand_aim_straight_loop1);
+	wait (0.6);
+	slow = 0.14;
+	if (isdefined (anim.AIWeapon[self.weapon]) && anim.AIWeapon[self.weapon]["type"] == "bolt")
+		slow = 1.3;
+	for (i = 0; i < n; i++)
+	{
+		self shoot (1, org);
+		wait (slow);
+		if (slow < 0.5 && i % 4 == 3)
+			wait (0.35);
+	}
+	println ("FE SHOTS ", self.fe, " ", n);
+	wait (0.3);
+	self stopanimscripted();
+	self orientmode ("face default");
+	self.pacifist = calm;
+	self notify ("fe_shotsdone");
 }
 
 fire_at (foe, org, sec)
@@ -2323,6 +2396,8 @@ crusher (v)
 	doors = getentarray ("fe_door", "script_noteworthy");
 	if (level.fe_shoveids.size)
 		self thread shover (v);
+	if (level.fe_brkids.size)
+		self thread brk_drive();
 	if (!list.size && !doors.size)
 		return;
 	while (!isdefined (self.fe_flipped))
@@ -3015,6 +3090,8 @@ gun_loop (v)
 			foe = spawn ("script_origin", level.fe_org[self.fe_target]);
 			self shot (foe, v.miss, 1);
 			foe delete();
+			if (isdefined (level.fe_brk[self.fe_target]))
+				brk_hit (self.fe_target, "tank", self.origin, 0);
 		}
 		else
 			self shot (foe, v.miss, 0);
@@ -3105,6 +3182,8 @@ a_vshot (v, p)
 			k thread shot_run (o);
 			for (j = 0; j < 80 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotdone); j++)
 				wait (0.1);
+			if (isdefined (level.fe_brk[p]) && isdefined (k.fe_shotdone))
+				brk_hit (p, "tank", k.origin, 1);
 		}
 	wait (0.5);
 	o delete();
@@ -6844,6 +6923,7 @@ gun_blast (g)
 // explosions made by the scenario
 guns_boom (org, r, dmg, kind)
 {
+	brk_boom (org, r, dmg, kind);
 	for (i = 0; i < level.fe_gunids.size; i++)
 	{
 		g = level.fe_gun[level.fe_gunids[i]];
@@ -7903,4 +7983,168 @@ gaze_go (o, who, sec, h)
 		wait (0.1);
 	}
 	o delete();
+}
+
+// ---------------------------------------------------------------------------- parts of walls that break
+brks()
+{
+	for (i = 0; i < level.fe_brkids.size; i++)
+		level thread brk (level.fe_brkids[i]);
+}
+
+brk (id)
+{
+	s = level.fe_brk[id];
+	s.lost = 0;
+	s.n = 0;
+	s.at = -9999;
+	list = things_of (id);
+	for (i = 0; i < list.size; i++)
+		list[i] disconnectpaths();
+	t = getent ("fe_brkhit_" + id, "targetname");
+	if (!isdefined (t))
+		return;
+	s.trig = t;
+	t enablegrenadetouchdamage();
+	t thread gun_blast (s);
+	while (!s.lost)
+	{
+		t waittill ("damage", n, by);
+		level thread brk_told (id, t, n, by);
+	}
+}
+
+// "trigger" comes only for explosions, "damage" for bullets too
+brk_told (id, t, n, by)
+{
+	from = undefined;
+	if (isdefined (by) && isdefined (by.origin))
+		from = by.origin;
+	kind = "bullet";
+	wait (0.05);
+	if (!isdefined (t) || level.fe_brk[id].lost)
+		return;
+	if (isdefined (t.fe_blast) && gettime() - t.fe_blast <= 120)
+		kind = gun_what (by, n);
+	brk_hit (id, kind, from, 0);
+}
+
+brk_hit (id, kind, from, force)
+{
+	s = level.fe_brk[id];
+	if (s.lost)
+		return;
+	if (!force && s.by != "none")
+	{
+		if (kind == "bullet" && s.by != "all")
+			return;
+		if (kind == "blast" && s.by == "heavy")
+			return;
+	}
+	if (kind == "bullet" && s.by == "all")
+	{
+		s.n++;
+		if (s.n < s.hits)
+			return;
+		s.n = 0;
+	}
+	if (gettime() - s.at > 1200)
+	{
+		s.at = gettime();
+		println ("FE BRK hit ", id, " ", kind);
+		pulse ("brkhit" + id);
+	}
+	if (s.stay || (s.by == "none" && !force))
+		return;
+	brk_down (id, from);
+}
+
+brk_boom (org, r, dmg, kind)
+{
+	for (i = 0; i < level.fe_brkids.size; i++)
+	{
+		s = level.fe_brk[level.fe_brkids[i]];
+		if (dmg >= 60 && distance (org, s.org) < r * 0.7 + s.w * 0.5)
+			level thread brk_hit (level.fe_brkids[i], kind, org, 0);
+	}
+}
+
+brk_down (id, from)
+{
+	s = level.fe_brk[id];
+	if (s.lost)
+		return;
+	s.lost = 1;
+	list = things_of (id);
+	println ("FE BRK down ", id, " ", list.size);
+	pulse ("brkdown" + id);
+	side = -1;
+	if (isdefined (from) && s.n0[0] * (from[0] - s.org[0]) + s.n0[1] * (from[1] - s.org[1]) < 0)
+		side = 1;
+	out = (s.n0[0] * side, s.n0[1] * side, 0);
+	if (s.dust)
+	{
+		playfx (level._effect["fe_dust"], s.org);
+		o = spawn ("script_origin", s.org);
+		o playsound ("fe_snd_fall");
+		o thread late_remove();
+		earthquake (0.25, 0.8, s.org, 700);
+	}
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] notsolid();
+		list[i] connectpaths();
+		list[i] thread brk_piece (out, s.how);
+	}
+	heap = getentarray ("fe_" + id + "_r", "targetname");
+	for (i = 0; i < heap.size; i++)
+		heap[i] show();
+	if (isdefined (s.trig))
+		s.trig delete();
+}
+
+brk_piece (out, how)
+{
+	k = 90 + randomint (190);
+	up = 40 + randomint (170);
+	if (how == "fall")
+	{
+		k = 10 + randomint (40);
+		up = 0;
+	}
+	self rotatevelocity ((randomint (360) - 180, randomint (240) - 120, randomint (360) - 180), 1.6);
+	self movegravity ((out[0] * k + randomint (70) - 35, out[1] * k + randomint (70) - 35, up), 1.6);
+	wait (1.1 + randomfloat (0.4));
+	self hide();
+}
+
+// a vehicle that drives through it
+brk_drive()
+{
+	self endon ("death");
+	while (1)
+	{
+		wait (0.05);
+		if (self getspeedmph() < 2)
+			continue;
+		f = anglestoforward (self.angles);
+		p = self.origin + maps\_utility::vectormultiply (f, 95);
+		for (i = 0; i < level.fe_brkids.size; i++)
+		{
+			s = level.fe_brk[level.fe_brkids[i]];
+			if (!s.veh || s.lost)
+				continue;
+			d = p - s.org;
+			if (positive (d[0] * s.n0[0] + d[1] * s.n0[1]) < 60 && positive (d[1] * s.n0[0] - d[0] * s.n0[1]) < s.w + 60 && positive (d[2]) < s.h + 90)
+				brk_hit (level.fe_brkids[i], "tank", self.origin, 1);
+		}
+	}
+}
+
+e_smashed (ev, o, how) { return fresh (ev, "brk" + how + o); }
+
+a_smash (o)
+{
+	if (isdefined (level.fe_brk[o]))
+		brk_down (o, undefined);
 }

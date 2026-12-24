@@ -123,6 +123,21 @@ Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 - 44 birime kadar derin suda askerler yürüyerek geçer; daha derin yere kendiliğinden yol noktası konmaz.
 - Orijinal haritalarda zemin değişmediği için su yalnız yüzeye serilir, yatak kazılmaz.
 
+## Kırılacak yer çizmek
+1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
+2. Sağda ayarla: **Ne kırsın** (her patlama, yalnız tank ve panzerfaust, mermi de, yalnız senaryo), mermiyle kaç vuruşta kırılacağı, araç geçince kırılması, parçaların nereye savrulacağı, eni ve boyu.
+3. Tutup sürükleyince aynı ya da başka bir duvara taşınır. Binayı taşırsan delik onunla gider, binayı silersen o da silinir.
+
+- Kırılınca duvarda gerçekten delik açılır; adam boyundaysa askerler içinden geçer.
+- Senaryoda **Kırılacak yer vurulunca / kırılınca** olayı istediğini başlatır, **Kırılacak yeri kır** eylemi orayı olayla kırar.
+- **Kırılmasın, yalnız olay çalışsın** açıksa duvar durur ama vurulduğunu senaryo bilir.
+
+## Gel, şu kadar ateş et, bomba at
+- **Şuraya ateş et** eyleminde **Kaç el ateş etsin** yazarsan asker tam o kadar ateş eder. 0 bırakırsan saniyeye göre ateş eder. Hedef bir nokta, asker, araç ya da çizdiğin kırılacak yer olabilir.
+- Sıra örneği: “Asker noktaya varınca” → 5 el ateş et → el bombası at → şu noktaya git. Bir eylem bitmeden sonraki başlamaz.
+- Tank da aynı: “Araç noktaya varınca” ya da başka bir olayla **Tek top atışı** ver, hedefe çizili yeri seç.
+- İkisi de **Hazır sahneler**’de vardır: “Gel, ateş et, bomba at, çekil” ve “Tank duvarı deler”.
+
 ## Duvar, kapı, görünmez duvar
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
 - **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. **Patlayınca kapı** ayarı: uçup yerde kalır, menteşesinde savrulup açılır ya da parçalanır. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.

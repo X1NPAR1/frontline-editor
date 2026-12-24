@@ -2,11 +2,11 @@
 
 Yalnız gerçekten denenenler "geçti" sayılır. / Only what was really tried counts as passed.
 
-Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran yapıldı.
+Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 32/32 |
+| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 49/49 |
 | Örnek görev baştan sona, otomatik oyuncuyla | geçti, 0 betik hatası, bölüm sonu görüldü |
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |
 | 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | geçti, betik hatası 0 |
@@ -36,6 +36,12 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Alarm bölgesi: atış, görülme, sakin nöbetçi, siren, silahsız başlangıç | geçti: nöbetçi yönünü koruyor, arkadan fark etmiyor, önden görünce ve ateş edilince saldırıyor; oyun silahsız başladı |
 | Patlayan kapı: uçup yerde kalma, savrulup açılma, yok olma | geçti, görüntü alındı |
 | Nesneyi gövdesinden tutup taşıma, zemine oturma | geçti: kutu üstü, ev döşemesi, tepe, havadan indirme ve geri alma ölçüldü |
+| Yokuşa oturma: tank, ev ve eşyanın sürüklenirken zemine göre dönmesi | geçti: arayüzde ve oyunda görüntülendi |
+| Nehir, dere, kanal: kalem, nokta, düz; kol; kıyı ve yatak | geçti: arayüzde denendi; oyunda askerler dereden geçti, ek yeri görünmedi. Orijinal haritada serilen su oyunda denenmedi |
+| Büyük ve engebeli arazi (129x128 kareye kadar) | geçti: eskiden derleyici çöküyordu. Nedeni bir dokunun 10.900 üçgeni aşmasıydı; zemin artık parçalara bölünüyor |
+| Kırılacak yer: kalemle çizme, hazır delik, taşıma, boy, evle birlikte dönme, silme, geri alma | geçti, fareyle denendi |
+| Kırılacak yer oyunda: tank atışı, mermi, patlama, yalnız olay | geçti: üçü kırıldı, “kırılmasın” olan durdu ama olayı çalıştı; üç Alman delikten geçti |
+| Sayılı atış, bomba atma, çekilme (“Gel, ateş et, bomba at, çekil” sahnesi) | geçti: tam 5 ve 7 el ateş edildi, sonra bomba atıldı ve asker çekildi |
 | Kıvrımlı duvar, çit, yol: 3 nokta, uzunluk, hazır biçim, yapışma, kavşak, yol geçişi | geçti: 5 birim testi, arayüzde denendi, oyunda altı duvar ve beş yolla görüntülendi |
 | Altyazı: oyunun kendi altyazısıyla, sesli, sessiz ve uzun metin | geçti: orijinal görevlerle aynı yer, yazı tipi ve satır bölme |
 | Eller doluyken silah verme | geçti: eldeki silah yere bırakılıyor (önceden oyun hatayla kapanıyordu) |

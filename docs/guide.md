@@ -123,6 +123,21 @@ Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or
 - Soldiers wade through water up to 44 units deep; deeper places get no automatic path points.
 - The ground of original maps cannot change, so there the water only lies on the surface and no bed is dug.
 
+## Drawing a part that breaks
+1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
+2. Set it on the right: what breaks it (any explosion, only tanks and Panzerfaust, bullets too, only the scenario), how many bullets it takes, whether a vehicle breaks it by driving through, where the pieces fly, its width and height.
+3. Drag it to another place on the same wall or on another one. It moves with its building and goes away when the building is deleted.
+
+- A real hole opens in the wall; when it is as tall as a man, soldiers walk through it.
+- In the scenario the event **Breakable part is hit / breaks** starts what you like, and the action **Break a part of a wall** breaks it.
+- The switch that keeps it whole leaves the wall standing but still tells the scenario about the hit.
+
+## Come, fire so many shots, throw a grenade
+- **Shoot at** takes a number of shots: he fires exactly that many. With 0 he fires for the seconds you set. The target can be a point, a man, a vehicle or a part you drew.
+- An example: “soldier arrives at a point” → fire 5 shots → throw a grenade → go to a point. Each action waits for the one before.
+- A tank does the same: give it **One cannon shot** when it arrives, or on any event, and choose the drawn part as the target.
+- Both are among the **Ready scenes**: “Come, shoot, throw, fall back” and “A tank blows a hole in a wall”.
+
 ## Walls, doors, invisible walls
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
 - On a door set to **Blown open with a planted bomb** the player plants a charge with F. **The door after the blast** flies off and stays on the ground, swings open on its hinges or is blown to pieces. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.
