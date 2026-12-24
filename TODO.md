@@ -33,3 +33,10 @@
 - [ ] Alman binaları sekmesi
 - [ ] Işık, gölge ve flare için basit ayarlar (hazır ışık havası, gölge kalitesi, tahmini süre)
 - [ ] İlk açılışta adım adım tanıtım: örnek harita yaptır, derlet, tahmini süreyi ve yapılan işi göster
+- [ ] **Öncelik:** Orijinal görevi haritası + senaryosu + GSC'si ile birlikte aç; betikler editörde görünsün ve değiştirilebilsin
+- [x] Yamaç dokusu, görünmez duvarı olayla getir/kaldır, kalemle çizme, tek tarafa yol yasağı (oyunda denenecek)
+  Yöntem: harita özgün adıyla (`dawnville`) `fs_game` ile ayrı bir klasöre yazılır; böylece ses takma adları (loadspec), `level.script` ve `.str` metinleri çalışır, asıl dosyalara dokunulmaz.
+  1. `importBase` seçeneği "Orijinal görevi senaryosuyla aç": varlık listesi hiç ayıklanmaz, bizim nesneler üstüne eklenir (`writeBsp`).
+  2. Üretilen `main()` önce özgün betiğin `main()` fonksiyonunu çağırır, `_load` ikinci kez çağrılmaz, sonra `_fe::start`.
+  3. Betik sekmesi: özgün `<harita>.gsc`, `_anim`, `_fx` kullanıcının pk3'ünden okunur, düzenlenen metin projede `p.gsc` olarak saklanır.
+  4. Yol pişirme ve oynatma komutlarına `+set fs_game` eklenir; 27 haritada açılış + ilk dakika denenir.

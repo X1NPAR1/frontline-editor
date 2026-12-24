@@ -90,3 +90,4 @@ input[type=range]{flex:1;width:60px;appearance:none;background:none;height:20px}
 .tourpill{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:60;background:#f5b83d;color:#1b1b1b;border:0;border-radius:20px;padding:8px 16px;cursor:pointer}
 .tourmark{outline:2px solid #f5b83d;outline-offset:3px;border-radius:8px}
 .firstrun{display:flex;align-items:center;gap:12px;padding:16px 18px;margin:0 0 16px;border:1px solid #f5b83d;border-radius:12px;background:#f5b83d14}.firstrun>div{flex:1}.firstrun p{margin:4px 0 0;opacity:.8}
+.tour.side{left:24px;transform:none;width:380px}

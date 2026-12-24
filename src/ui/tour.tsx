@@ -22,11 +22,11 @@ export const STEPS: Step[] = [
 export const tourSeen = () => localStorage.getItem('fe_tour') === '1'
 export const startTour = () => { const p = newProject(); p.map = 'fe_ilk'; load(p); set({ modal: '', tour: 0 }) }
 export function Tour() {
-  const t = useT(), i = useS(s => s.tour), modal = useS(s => s.modal), p = useS(s => s.p), [open, so] = useState(true), S = STEPS[i], ok = !S?.ok || S.ok(), end = () => { localStorage.setItem('fe_tour', '1'); set({ tour: -1 }) }
-  useEffect(() => { if (S) { S.go?.(); so(true) } }, [i])
+  const t = useT(), i = useS(s => s.tour), modal = useS(s => s.modal), p = useS(s => s.p), [open, so] = useState(true), [, re] = useState(0), S = STEPS[i], ok = !S?.ok || S.ok(), end = () => { localStorage.setItem('fe_tour', '1'); set({ tour: -1 }) }
+  useEffect(() => { if (S) { S.go?.(); so(true); re(n => n + 1) } }, [i])
   useEffect(() => { const e = S?.mark ? document.querySelector(S.mark) : null; e?.classList.add('tourmark'); return () => e?.classList.remove('tourmark') }, [i, p, modal])
   if (!S || modal) return null
   if (!open) return <button className="tourpill" onClick={() => so(true)}>{t(['Tanıtım', 'Tour'])} {i + 1}/{STEPS.length}</button>
-  return <div className="tour" role="dialog" aria-label={t(S.t)}><div className="tbar"><i style={{ width: (i + 1) / STEPS.length * 100 + '%' }} /></div><small>{t(['Adım', 'Step'])} {i + 1} / {STEPS.length}</small><h3>{t(S.t)}</h3><p>{t(S.s)}</p>{S.todo && <p className={ok ? 'tok' : 'twait'}>{ok ? <><Icon n="check" s={15} /> {t(['Oldu.', 'Done.'])}</> : t(S.todo)}</p>}
+  return <div className={"tour" + (S.mark || i !== 5 ? "" : " side")} role="dialog" aria-label={t(S.t)}><div className="tbar"><i style={{ width: (i + 1) / STEPS.length * 100 + '%' }} /></div><small>{t(['Adım', 'Step'])} {i + 1} / {STEPS.length}</small><h3>{t(S.t)}</h3><p>{t(S.s)}</p>{S.todo && <p className={ok ? 'tok' : 'twait'}>{ok ? <><Icon n="check" s={15} /> {t(['Oldu.', 'Done.'])}</> : t(S.todo)}</p>}
     <div className="trow"><button className="btn" onClick={end}>{t(['Bitir', 'Leave'])}</button><button className="btn" onClick={() => so(false)}>{t(['Küçült', 'Hide'])}</button><span />{i > 0 && <button className="btn" onClick={() => set({ tour: i - 1 })}>{t(['Geri', 'Back'])}</button>}<button className={'btn' + (ok ? ' play' : '')} onClick={() => i + 1 < STEPS.length ? set({ tour: i + 1 }) : end()}>{t(ok ? i + 1 < STEPS.length ? ['Devam', 'Next'] : ['Tamam', 'Finish'] : ['Atla', 'Skip'])}</button></div></div>
 }
