@@ -57,7 +57,7 @@ export function importBase(A: Src, map: string, opt: { men: boolean }): Project 
     else if (m.startsWith('*')) { const q = b.models[+m.slice(1)]; if (!q || !(q.ns || q.nb)) continue; add('part', at, a[1], { n: +m.slice(1), pitch: a[0], roll: a[2], door: /door/i.test((e.targetname ?? '') + (e.script_noteworthy ?? '')) }, '') }
     else if (c === 'misc_mg42') add('mg', at, a[1], { manned: false, arc: Math.max(10, Math.min(90, num(e.leftarc, 60))), h: e.weaponinfo?.match(/stand|duck|prone/)?.[0] ?? 'stand' })
     else if (/^(weapon|item|ammo)_/.test(c)) { const w = c.startsWith('item_') ? c : A.weapon(c); if (w) add('item', at, a[1], { item: w }) }
-    else if (m) add('prop', at, a[1], { model: m, scale: num(e.modelscale, 1), solid: false, pitch: a[0], roll: a[2], live: c === 'script_model' })
+    else if (m) add('prop', at, a[1], { model: m, scale: num(e.modelscale, 1), solid: false, fit: 'off', pitch: a[0], roll: a[2], live: c === 'script_model' })
   }
   const g = A.text(`maps/${map}.gsc`)?.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\(float\)/g, '') ?? '', cf = g.match(/setcullfog\s*\(([^;]*?)\)\s*;/i)?.[1], ef = g.match(/setexpfog\s*\(([^;]*?)\)\s*;/i)?.[1], hx = (v: number[]) => '#' + v.map(x => Math.max(0, Math.min(255, Math.round(x * 255))).toString(16).padStart(2, '0')).join('')
   const nums = (cf ?? ef ?? '').split(',').map(s => Number(s.replace(/[()\s]/g, ''))); if (cf && nums.slice(0, 5).every(Number.isFinite)) { p.env.fog = nums[1]; p.env.fogcolor = hx(nums.slice(2, 5)) } else if (ef && nums.slice(0, 4).every(Number.isFinite)) { p.env.fog = Math.min(30000, Math.round(3 / nums[0] / 250) * 250); p.env.fogcolor = hx(nums.slice(1, 4)) } else p.env.fog = 0

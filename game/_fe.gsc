@@ -1598,7 +1598,7 @@ veh_spawn (v)
 		return;
 	v.came = 1;
 	org = v.org;
-	ang = (0, v.yaw, 0);
+	ang = (v.pitch, v.yaw, v.roll);
 	n = undefined;
 	if (v.route != "")
 	{

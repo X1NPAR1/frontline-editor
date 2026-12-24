@@ -1,0 +1,11 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fits, lean, toNormal } from '../src/core/fit.ts'
+import { turnBy } from '../src/core/compile.ts'
+import { Ground } from '../src/core/world.ts'
+import { newObj, newProject } from '../src/core/defaults.ts'
+/** a plain slope: rises kx per unit to the east and ky to the north */
+const slope = (kx: number, ky: number) => { const p = newProject('t', 65), T = p.terrain, n = T.n, half = (n - 1) * T.cell / 2; T.h = T.h.slice(); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) T.h[j * n + i] = (i * T.cell - half) * kx + (j * T.cell - half) * ky; return p }
+test('the upper side of a thing meets the slope, whatever way it faces', () => { for (const [kx, ky] of [[.3, 0], [0, .3], [-.2, .35]]) { const p = slope(kx, ky), g = new Ground(p), l = Math.hypot(kx, ky, 1), n = [-kx / l, -ky / l, 1 / l]; for (const yaw of [0, 37, 90, 200, 315]) for (const [t, d] of [['vehicle', { veh: 'tiger' }], ['prop', { model: 'crate_misc1' }], ['item', { item: 'mp40' }]] as const) { const f = lean(g, newObj(p, t, [200, -100, 0], yaw, d), [-30, -20, 30, 20]), m = turnBy(yaw, f.pitch, f.roll, 0, 0), up = [m[0][2], m[1][2], m[2][2]]; assert.ok(up[0] * n[0] + up[1] * n[1] + up[2] * n[2] > .9995, `${t} ${yaw} ${up} ${n}`); assert.ok(Math.abs(f.up) < 1, String(f.up)) } } })
+test('what must stay upright does, and a setting by hand counts', () => { const p = slope(.3, 0), g = new Ground(p), at = (t: string, d: any, z = 0) => lean(g, newObj(p, t as any, [0, 0, z], 0, d), [-30, -20, 30, 20]); assert.equal(at('prop', { model: 'fulltreea' }).pitch, 0); assert.ok(at('prop', { model: 'fulltreea', fit: 'on' }).pitch < -10); assert.equal(at('vehicle', { veh: 'tiger', fit: 'off' }).pitch, 0); assert.equal(at('prop', { model: 'crate_misc1', pitch: 45 }).pitch, 45); assert.equal(at('prop', { model: 'crate_misc1' }, 90).pitch, 0); assert.ok(at('prop', { model: 'crate_misc1', nrm: [-.3, 0, .954] }, 90).pitch < -10); assert.equal(fits({ t: 'soldier', d: {} }), false) })
+test('flat ground changes nothing', () => { const p = newProject('t', 65); assert.deepEqual(lean(new Ground(p), newObj(p, 'vehicle', [0, 0, 0], 30, { veh: 'truck' })), { pitch: 0, roll: 0, up: 0 }); assert.deepEqual(toNormal([0, 0, 1], 77), [0, 0]) })
