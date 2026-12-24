@@ -1,7 +1,7 @@
 /** Scenario blocks. Every block calls the function of the same name in game/_fe.gsc: e_ events, c_ conditions, a_ actions.
  *  Labels use {field} so the interface can show a sentence like "Reis: say Move up!". */
 import type { Field, L } from './schema.ts'
-import { HOW } from './schema.ts'
+import { CRASH, HOW } from './schema.ts'
 export interface Block { l: L; s: L; f: Field[]; cat: string; gen?: 'list' | 'code' | 'none'; self?: 'soldier' | 'vehicle' }
 const U = (l: L = ['Birlik', 'Unit'], veh = true): Field => ({ k: 'u', l, f: 'ref', to: veh ? ['self', 'soldier', 'vehicle', 'battle', 'live', 'team', 'player', 'ent'] : ['self', 'soldier', 'battle', 'live', 'team', 'ent'], def: '' })
 const V = (): Field => ({ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['self', 'vehicle'], def: '' })
@@ -30,6 +30,8 @@ export const EVENTS: Record<string, Block> = {
   used: { cat: 'thing', l: ['Etkileşim yapılınca', 'Something is used'], s: ['Oyuncu {o} ile etkileşince', 'When the player uses {o}'], f: [{ k: 'o', l: ['Kullanma noktası', 'Use point'], f: 'ref', to: ['use'], def: '' }] },
   enterveh: { cat: 'thing', l: ['Oyuncu araca binince', 'Player gets in'], s: ['Oyuncu {v} aracına binince', 'When the player gets in {v}'], f: [{ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['vehicle'], def: '' }] },
   blown: { cat: 'thing', l: ['Bomba patlayınca', 'Bomb goes off'], s: ['{o} bombası patlayınca', 'When the bomb at {o} explodes'], f: [{ k: 'o', l: ['Bomba noktası ya da flak', 'Bomb point or flak'], f: 'ref', to: ['use', 'flak'], def: '' }] },
+  dooropen: { cat: 'thing', l: ['Kapı açılınca ya da kırılınca', 'A door opens or breaks'], s: ['{o} kapısı açılınca', 'When a door of {o} opens'], f: [{ k: 'o', l: ['Kapı ya da bina', 'Door or building'], f: 'ref', to: ['door'], def: '' }] },
+  crushed: { cat: 'thing', l: ['Araç çiti kırınca', 'A vehicle breaks a fence'], s: ['{o} kırılınca', 'When {o} is broken'], f: [{ k: 'o', l: ['Çit / duvar', 'Fence / wall'], f: 'ref', to: ['struct'], def: '' }] },
   onote: { cat: 'logic', l: ['Orijinal betik haber verince', 'The original script notifies'], s: ['Orijinal “{name}” haberi gelince', 'When the original script sends “{name}”'], f: [{ k: 'name', l: ['Haber adı (level notify)', 'Name (level notify)'], f: 'text', def: '', names: 'notify' }] },
   otrig: { cat: 'place', l: ['Orijinal tetik çalışınca', 'An original trigger fires'], s: ['{o} tetiği çalışınca', 'When trigger {o} fires'], f: [{ k: 'o', l: ['Orijinal tetik', 'Original trigger'], f: 'ref', to: ['ent'], def: '' }] },
   signal: { cat: 'logic', l: ['Sinyal gelince', 'Signal arrives'], s: ['“{name}” sinyali gelince', 'On signal “{name}”'], f: [SIG] },
@@ -116,7 +118,9 @@ export const ACTS: Record<string, Block> = {
   play: { cat: 'world', l: ['Hareketi oynat', 'Play a motion'], s: ['{o} hareketini oynasın: {on}', 'Play the motion of {o}: {on}'], f: [{ k: 'o', l: ['Eşya (kareleri olan)', 'Object (with frames)'], f: 'ref', to: ['thing', 'ent'], def: '' }, ON(['Oynasın (kapalı: dursun)', 'Play (off: stop)'])] },
   wallon: { cat: 'world', l: ['Görünmez duvarı getir / kaldır', 'Invisible wall on / off'], s: ['{o} görünmez duvarı: {on}', 'Invisible wall {o}: {on}'], f: [{ k: 'o', l: ['Görünmez duvar', 'Invisible wall'], f: 'ref', to: ['border'], def: '' }, ON(['Gelsin (kapalı: kalksın)', 'On (off: gone)'])] },
   attach: { cat: 'world', l: ['Eşyayı araca ya da kişiye bağla', 'Attach an object'], s: ['{o}, {v} ile birlikte gitsin: {on}', '{o} travels with {v}: {on}'], f: [{ k: 'o', l: ['Eşya', 'Object'], f: 'ref', to: ['thing', 'ent'], def: '' }, { k: 'v', l: ['Araç ya da asker', 'Vehicle or soldier'], f: 'ref', to: ['vehicle', 'soldier'], def: '' }, ON(['Bağlansın (kapalı: ayrılsın)', 'Attach (off: let go)'])] },
-  flip: { cat: 'world', l: ['Aracı takla attır', 'Roll a vehicle over'], s: ['{v} savrulup takla atsın ve patlasın', '{v} skids, rolls over and blows up'], f: [{ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['vehicle'], def: '' }] },
+  flip: { cat: 'world', l: ['Araca kaza yaptır', 'Crash a vehicle'], s: ['{v} kaza yapsın: {how}', 'Crash {v}: {how}'], f: [{ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['vehicle'], def: '' }, { k: 'how', l: ['Nasıl', 'How'], f: 'sel', def: 'flip', opts: CRASH }] },
+  rocket: { cat: 'world', l: ['Roket gelsin', 'Fire a rocket at'], s: ['{p} noktasından {o} hedefine roket', 'Rocket from {p} at {o}'], f: [P(['Nereden', 'From']), { k: 'o', l: ['Hedef', 'Target'], f: 'ref', to: ['vehicle', 'player', 'point'], def: '' }] },
+  breakdoor: { cat: 'world', l: ['Kapıyı kır / patlat / kilitle', 'Break, blast or lock doors'], s: ['{o} kapıları: {how}', 'Doors of {o}: {how}'], f: [{ k: 'o', l: ['Kapı ya da bina', 'Door or building'], f: 'ref', to: ['door'], def: '' }, { k: 'how', l: ['Nasıl', 'How'], f: 'sel', def: 'kick', opts: [['kick', ['Tekmeyle açılsın', 'Kicked open']], ['smash', ['Kırılsın', 'Broken']], ['blast', ['Patlayarak uçsun', 'Blown off']], ['lock', ['Kilitlensin', 'Locked']], ['unlock', ['Kilidi açılsın', 'Unlocked']]] }] },
   turn: { cat: 'world', l: ['Eşyayı döndür', 'Rotate an object'], s: ['{o} {deg}° dönsün', 'Rotate {o} by {deg}°'], f: [{ k: 'o', l: ['Eşya', 'Object'], f: 'ref', to: ['thing', 'ent'], def: '' }, N('deg', ['Açı', 'Angle'], 90, -720, 720, '°'), N('sec', ['Süre', 'Seconds'], 1, .1, 60, 'sn')] },
   wreck: { cat: 'world', l: ['Eşyayı patlat', 'Destroy an object'], s: ['{o} parçalansın', 'Destroy {o}'], f: [{ k: 'o', l: ['Eşya', 'Object'], f: 'ref', to: ['thing', 'ent'], def: '' }] },
   door: { cat: 'world', l: ['Kapıyı aç / kapat', 'Open / close doors'], s: ['{o} kapıları açık: {on}', '{o} doors open: {on}'], f: [{ k: 'o', l: ['Bina', 'Building'], f: 'ref', to: ['door'], def: '' }, ON()] },

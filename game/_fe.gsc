@@ -79,7 +79,8 @@ veh (id)
 	v.tags = [];
 	v.sp = [];
 	v.chase = 0;
-	v.flip = 0;
+	v.crash = "";
+	v.pf = 0;
 	v.rshoot = 0;
 	v.spn = [];
 	v.tag = [];
@@ -1910,7 +1911,7 @@ flip_watch (v)
 	while (isalive (g))
 		wait (0.1);
 	if (isdefined (self.fe_loaded) && !isdefined (self.fe_parked))
-		level thread a_flip (v.id);
+		level thread a_flip (v.id, v.crash);
 }
 
 floor_at (p)
@@ -1920,12 +1921,26 @@ floor_at (p)
 }
 
 // skids to the right, takes off, turns over and lies burning across the road
-a_flip (id)
+// ways to lose a vehicle: flip, spin, ditch, blow, halt
+a_flip (id, how)
 {
 	v = level.fe_v[id];
 	if (!isdefined (v) || !isdefined (v.ent) || v.lost || isdefined (v.ent.fe_flipped))
 		return;
 	t = v.ent;
+	println ("FE CRASH ", id, " ", how);
+	if (how == "halt")
+	{
+		t notify ("fe_parkednow");
+		t.fe_hold = 1;
+		t.fe_parked = 1;
+		t setspeed (0, 12);
+		t wait_stop();
+		t engine (0);
+		if (isdefined (t.fe_loaded))
+			t thread get_out();
+		return;
+	}
 	t.fe_flipped = 1;
 	yaw = t.angles[1];
 	f = anglestoforward ((0, yaw, 0));
@@ -1952,17 +1967,54 @@ a_flip (id)
 	t hide();
 	t setspeed (0, 200);
 	m playsound ("fe_snd_roll");
-	a = floor_at (from + maps\_utility::vectormultiply (f, 230) + maps\_utility::vectormultiply (r, 85)) + (0, 0, 6);
-	m moveto (a, 0.6);
-	m rotatevelocity ((0, -38, 14), 0.6);
-	wait (0.55);
-	b = floor_at (from + maps\_utility::vectormultiply (f, 560)) + (0, 0, 44);
-	m rotatevelocity ((0, 72, 260), 1.6);
-	m moveto (maps\_utility::vectormultiply (a + b, 0.5) + (0, 0, 120), 0.75, 0, 0.35);
-	wait (0.75);
-	m moveto (b, 0.8, 0.45, 0);
-	wait (0.8);
-	m.angles = (0, yaw + 90, 90);
+	if (how == "spin")
+	{
+		b = floor_at (from + maps\_utility::vectormultiply (f, 620) + maps\_utility::vectormultiply (r, 60));
+		m moveto (b, 2.2, 0, 1.6);
+		m rotateyaw (500, 2.2, 0, 1.6);
+		for (i = 0; i < 5; i++)
+		{
+			playfx (level._effect["fe_smoke"], m.origin + (0, 0, 20));
+			wait (0.44);
+		}
+	}
+	else if (how == "ditch")
+	{
+		b = floor_at (from + maps\_utility::vectormultiply (f, 520) + maps\_utility::vectormultiply (r, 330)) + (0, 0, 22);
+		m rotateto ((0, yaw - 38, 0), 0.5, 0.1, 0.1);
+		m moveto (floor_at (from + maps\_utility::vectormultiply (f, 280) + maps\_utility::vectormultiply (r, 120)) + (0, 0, 12), 0.6);
+		wait (0.6);
+		m rotateto ((34, yaw - 52, 24), 0.55, 0.1, 0.05);
+		m moveto (b, 0.55, 0.1, 0);
+		wait (0.55);
+		m rotateto ((20, yaw - 56, 30), 0.35, 0.05, 0.2);
+	}
+	else if (how == "blow")
+	{
+		b = floor_at (from + maps\_utility::vectormultiply (f, 340)) + (0, 0, 44);
+		playfx (level._effect["fe_boom"], from + (0, 0, 20));
+		m rotatevelocity ((-150, 40, 100), 1.7);
+		m moveto (maps\_utility::vectormultiply (from + b, 0.5) + (0, 0, 260), 0.8, 0, 0.6);
+		wait (0.8);
+		m moveto (b, 0.85, 0.7, 0);
+		wait (0.85);
+		m.angles = (0, yaw + 40, 180);
+		m.origin = b + (0, 0, 50);
+	}
+	else
+	{
+		a = floor_at (from + maps\_utility::vectormultiply (f, 230) + maps\_utility::vectormultiply (r, 85)) + (0, 0, 6);
+		m moveto (a, 0.6);
+		m rotatevelocity ((0, -38, 14), 0.6);
+		wait (0.55);
+		b = floor_at (from + maps\_utility::vectormultiply (f, 560)) + (0, 0, 44);
+		m rotatevelocity ((0, 72, 260), 1.6);
+		m moveto (maps\_utility::vectormultiply (a + b, 0.5) + (0, 0, 120), 0.75, 0, 0.35);
+		wait (0.75);
+		m moveto (b, 0.8, 0.45, 0);
+		wait (0.8);
+		m.angles = (0, yaw + 90, 90);
+	}
 	if (v.dead != "")
 		m setmodel (v.dead);
 	boom (b, 260, 200);
@@ -2058,6 +2110,182 @@ ban (id, i, org, r, h, team)
 	level.fe_ban[id] = list;
 }
 
+// pieces that break under a vehicle, and doors in its way
+crusher (v)
+{
+	self endon ("death");
+	if (v.air)
+		return;
+	list = getentarray ("fe_crush", "script_noteworthy");
+	doors = getentarray ("fe_door", "script_noteworthy");
+	if (!list.size && !doors.size)
+		return;
+	while (!isdefined (self.fe_flipped))
+	{
+		wait (0.05);
+		if (self getspeedmph() < 2)
+			continue;
+		f = anglestoforward (self.angles);
+		p = self.origin + maps\_utility::vectormultiply (f, 95);
+		for (i = 0; i < list.size; i++)
+		{
+			if (!isdefined (list[i]) || isdefined (list[i].fe_gone))
+				continue;
+			o = list[i].origin;
+			if (distance ((o[0], o[1], 0), (p[0], p[1], 0)) < 92)
+			{
+				println ("FE CRUSH ", list[i].targetname);
+				pulse ("crush" + list[i].targetname);
+				list[i] thread piece_hit (f, self getspeedmph());
+			}
+		}
+		for (i = 0; i < doors.size; i++)
+			if (isdefined (doors[i]) && !isdefined (doors[i].fe_gone) && distance (doors[i] getorigin(), p) < 100)
+				doors[i] thread door_smash (self.origin);
+	}
+}
+
+piece_hit (f, mph)
+{
+	self.fe_gone = 1;
+	self playsound ("fe_snd_break");
+	if (self.classname == "script_brushmodel")
+	{
+		self notsolid();
+		self connectpaths();
+	}
+	k = 120 + mph * 9;
+	self movegravity ((f[0] * k + randomint (120) - 60, f[1] * k + randomint (120) - 60, 170 + randomint (140)), 1.5);
+	self rotatevelocity ((randomint (300) - 150, randomint (360) - 180, randomint (300) - 150), 1.5);
+	wait (1.5);
+	self hide();
+}
+
+e_crushed (ev, o) { return fresh (ev, "crushfe_" + o); }
+
+e_dooropen (ev, o)
+{
+	list = door_list (o);
+	for (i = 0; i < list.size; i++)
+		if (isdefined (list[i].fe_gone) || (isdefined (list[i].fe_open) && list[i].fe_open))
+			return 1;
+	return 0;
+}
+
+a_breakdoor (o, how)
+{
+	list = door_list (o);
+	println ("FE DOOR ", o, " ", how, " ", list.size);
+	for (i = 0; i < list.size; i++)
+	{
+		d = list[i];
+		if (how == "kick")
+			d thread door_kicked (undefined);
+		else if (how == "smash")
+			d thread door_smash (d.origin);
+		else if (how == "blast")
+		{
+			boom (d getorigin() + (0, 0, 50), 150, 90);
+			d.fe_gone = 1;
+			d.fe_open = 1;
+			d notsolid();
+			d connectpaths();
+			d thread piece_down ("fly", d.origin - (0, 0, 60), 0, 0);
+		}
+		else if (isdefined (d.target) && isdefined (level.fe_door[d.target]))
+		{
+			if (how == "lock")
+				level.fe_door[d.target].kind = "locked";
+			else
+				level.fe_door[d.target].kind = "open";
+		}
+	}
+}
+
+// one man in the back aims a panzerfaust at the vehicle ahead
+pf_man (v)
+{
+	self endon ("death");
+	while (1)
+	{
+		wait (0.2);
+		l = level.fe_v[v.lead];
+		if (!isdefined (l) || l.lost || !isdefined (l.ent))
+			return;
+		if (distance (l.ent.origin, self.origin) < 1400)
+			break;
+	}
+	g = undefined;
+	for (i = self.fe_crew.size - 1; i > 0; i--)
+		if (isalive (self.fe_crew[i]))
+			g = self.fe_crew[i];
+	if (!isdefined (g))
+		return;
+	println ("FE PF AIM ", v.id);
+	pulse ("sigpanzerfaust");
+	g.fe_pf = 1;
+	g notify ("stop_loop");
+	g stopanimscripted();
+	g.pacifist = true;
+	g animscripts\shared::PutGunInHand ("none");
+	g attach ("xmodel/weapon_panzerfaust", "tag_weapon_right");
+	for (i = 0; i < v.pf * 10; i++)
+	{
+		wait (0.1);
+		if (!isalive (g) || isdefined (self.fe_flipped))
+		{
+			println ("FE PF STOPPED ", v.id);
+			pulse ("sigpanzerfaust_vuruldu");
+			return;
+		}
+	}
+	level thread rocket_at (g.origin + (0, 0, 55), v.lead);
+}
+
+a_rocket (p, o)
+{
+	level thread rocket_at (place (p) + (0, 0, 40), o);
+}
+
+rocket_at (from, o)
+{
+	r = spawn ("script_model", from);
+	r setmodel ("xmodel/weapon_panzerfaust_rocket");
+	r playsound ("fe_snd_incoming");
+	println ("FE ROCKET ", o);
+	v = level.fe_v[o];
+	for (i = 0; i < 160; i++)
+	{
+		if (isdefined (v) && isdefined (v.ent))
+			h = v.ent.origin + (0, 0, 55);
+		else if (o == "@player")
+			h = level.player.origin + (0, 0, 40);
+		else
+			h = place (o) + (0, 0, 20);
+		if (distance (r.origin, h) < 125)
+			break;
+		y = vectornormalize (h - r.origin);
+		r.angles = vectortoangles (y);
+		r moveto (r.origin + maps\_utility::vectormultiply (y, 105), 0.05);
+		playfx (level._effect["fe_trail"], r.origin);
+		wait (0.05);
+	}
+	at = r.origin;
+	r delete();
+	println ("FE ROCKET HIT ", o);
+	if (isdefined (v) && isdefined (v.ent) && !v.god)
+	{
+		aboard = distance (level.player.origin, v.ent.origin) < 160;
+		if (aboard)
+			level.player unlink();
+		level thread a_flip (o, "blow");
+		if (aboard)
+			level.player dodamage (level.player.health + 1000, at);
+		return;
+	}
+	boom (at, 200, 160);
+}
+
 a_wallon (o, on)
 {
 	println ("FE WALL ", o, " ", on);
@@ -2124,7 +2352,10 @@ drive (v, id)
 	}
 	if (v.rshoot)
 		self thread riders_shoot (v);
-	if (v.flip)
+	self thread crusher (v);
+	if (v.pf > 0)
+		self thread pf_man (v);
+	if (v.crash != "")
 		self thread flip_watch (v);
 	first = 1;
 	while (1)
