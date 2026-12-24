@@ -8,6 +8,7 @@ import test from 'node:test'
 import { ACTS, CONDS, EVENTS } from '../src/core/blocks.ts'
 import { build } from '../src/core/compile.ts'
 import type { Assets } from '../src/core/compile.ts'
+import { run } from '../src/core/pipeline.ts'
 import { coversOf } from '../src/core/covers.ts'
 import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
 import { buildHouse, doorsOf } from '../src/core/house.ts'
@@ -111,4 +112,9 @@ test('a voice picked as background sound becomes one without a place', () => {
   const V: Assets = { ...A, alias: n => [n + ',,v/x.wav,1,,,,200,3000,voice,streamed,,,,a,'] }, p = newProject('ses', 1); p.map = 'fe_t'; newObj(p, 'player', [0, 0, 0], 0)
   const e = newEvent(p, 'start', {}); e.acts.push({ t: 'ambient', a: { m: 'voice_1' } }, { t: 'music', a: { m: 'wav:Benim.wav' } }); p.events.push(e); const b = build(p, V), row = (n: string) => b.csv.split('\r\n').find(r => r.startsWith(n + ','))!.split(',')
   assert.match(b.gsc, /a_ambient \("fe_bg_voice_1"\)/); assert.equal(row('fe_bg_voice_1')[9], 'local'); assert.equal(row('fe_bg_voice_1')[8], ''); assert.equal(row('fe_bg_benim')[9], 'local')
+})
+
+test('a tool that dies without a word runs again, one that names its error does not', async () => {
+  const f = path.join(os.tmpdir(), `fe_run_${process.pid}`), go = (say: string) => run(process.execPath, ['-e', `const fs = require('fs'); const n = fs.existsSync(${JSON.stringify(f)}) ? 1 : 0; fs.writeFileSync(${JSON.stringify(f)}, ''); console.log(n ? 'done' : '${say}'); process.exit(n ? 0 : 3)`], os.tmpdir(), () => { })
+  try { assert.deepEqual([(await go('writing')).code, fs.rmSync(f), (await go('ERROR: bad brush')).code], [0, undefined, 3]) } finally { fs.rmSync(f, { force: true }) }
 })

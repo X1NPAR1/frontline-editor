@@ -16,7 +16,11 @@ import type { Ent, Prim, V3 } from './mapfile.ts'
 
 export type Log = (step: string, text: string, frac: number) => void
 export class BuildError extends Error { step: string; constructor(step: string, m: string) { super(m); this.step = step } }
-export function run(exe: string, args: string[], cwd: string, onLine: (s: string) => void, signal?: AbortSignal): Promise<{ code: number; out: string }> {
+/** the official tools now and then die in the middle without a word: such a step runs again, a step that names its error does not */
+export async function run(...a: Parameters<typeof once>): ReturnType<typeof once> {
+  for (let i = 0; ; i++) { const r = await once(...a); if (r.code === 0 || i > 1 || a[4]?.aborted || /error|leaked|\*{4}/i.test(r.out)) return r; a[3](`stopped without a message (${r.code}), once more`) }
+}
+function once(exe: string, args: string[], cwd: string, onLine: (s: string) => void, signal?: AbortSignal): Promise<{ code: number; out: string }> {
   return new Promise((res, rej) => {
     const c = spawn(exe, args, { cwd, windowsHide: true }); let out = ''; if (c.pid) try { os.setPriority(c.pid, 10) } catch { /* already gone */ }
     const f = (b: Buffer) => { const s = b.toString('latin1'); out += s; s.split(/[\r\n]+/).filter(Boolean).forEach(onLine) }; c.stdout.on('data', f); c.stderr.on('data', f); c.on('error', rej); c.on('close', code => res({ code: code ?? -1, out })); signal?.addEventListener('abort', () => c.kill())
