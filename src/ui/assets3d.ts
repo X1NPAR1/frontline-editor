@@ -14,7 +14,7 @@ export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = me
 let changed = () => { }; export const onAsset = (f: () => void) => { changed = f }
 interface Tex { t: THREE.Texture; w: number; h: number; alpha: number; two: boolean }
 export const getTex = memo<Tex | null>(async n => {
-  const r = await call('tex', n); if (!r) return null; let t: THREE.Texture
+  const r = n && await call('tex', n); if (!r) return null; let t: THREE.Texture
   if (r.jpg) { const b = await createImageBitmap(new Blob([r.jpg]), { imageOrientation: 'none' }); t = new THREE.Texture(b as any); t.flipY = false } else { t = new THREE.DataTexture(r.data, r.pw, r.ph) }
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true
   return { t, w: r.w, h: r.h, alpha: r.alpha, two: r.two }
