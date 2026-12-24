@@ -1,3 +1,5 @@
+import type { Bsp } from './bsp.ts'
+import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
 import { COVKINDS, coversOf } from './covers.ts'
 import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, caulked } from './mapfile.ts'
@@ -25,9 +27,12 @@ export interface Assets {
   /** script that dresses a soldier of this type */
   character?(ai: string): string | null
   /** entities of an original map that stay as they are, and its floors */
-  base?(map: string): { keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][] } | null
+  text?(n: string): string | null
+  base?(map: string): { bsp: Bsp; keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][] } | null
 }
-export interface Built { map: string; gsc: string; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[] }
+/** name of our own sound and text tables; an original mission keeps its own next to them */
+export const tableName = (p: Project) => (p.whole ? 'fe' : '') + p.map.replace(/[^a-z0-9]/g, '')
+export interface Built { map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
   ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'],
@@ -52,7 +57,7 @@ const ENGINE: Record<string, string> = { truck: 'truck_engine_high', halftrack: 
 class Gsc {
   p: Project; A: Assets; g: Ground; trace: boolean
   str: [string, string][] = []; texts = new Map<string, string>(); aliases = new Set<string>(); anims = new Set<string>(); fx = new Set<string>(); weapons = new Set<string>(); models = new Set<string>(); fns: string[] = []; fnN = 0; used = new Set<string>(); crowd = new Set<string>(); word: string; missing = new Set<string>(); wavs = new Set<string>()
-  constructor(p: Project, A: Assets, g: Ground, trace: boolean) { this.p = p; this.A = A; this.g = g; this.trace = trace; this.word = p.map.replace(/[^a-z0-9]/g, '').toUpperCase().slice(0, 20) }
+  constructor(p: Project, A: Assets, g: Ground, trace: boolean) { this.p = p; this.A = A; this.g = g; this.trace = trace; this.word = tableName(p).toUpperCase().slice(0, 20) }
   text(s: string) { if (!s?.trim()) return '""'; const k = this.texts.get(s); if (k) return `"${k}"`; const id = 't' + (this.texts.size + 1); this.texts.set(s, id); return `"${id}"` }
   sound(a: string) { if (!a) return '""'; if (a.startsWith('wav:')) { this.wavs.add(a.slice(4)); return `"fe_${a.slice(4).replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')}"` } if (!this.A.alias(a)) this.missing.add('ses: ' + a); this.aliases.add(a); return `"fe_${a}"` }
   /** own copy of a sound with its own reach, so it is heard from its side of the map */
@@ -143,10 +148,12 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     if (sol) { const b = clip.moved(x); blocks.push(b); if (!i.coll) world.push(b) }
   }
   const doorCode: string[] = []
+  const gen: string[] = doorCode
   const door = (tg: string, kind: string, mid: V3, leaf: number) => doorCode.push('\td = spawnstruct();', `\td.kind = "${kind}";`, `\td.org = (${N(mid[0])}, ${N(mid[1])}, ${N(mid[2])});`, `\td.leaf = ${N(((leaf % 360) + 360) % 360)};`, `\tlevel.fe_door["${tg}"] = d;`)
   const hitBox = (tg: string, b: Brush) => E('trigger_damage', null, 0, { targetname: 'fe_doorhit', target: tg }, [b])
   for (const o of live) {
     const at = worldPos(g, o); g.from(o.p[2])
+    if (o.t === 'ent') { if (usedBy.has(o.id)) { const k = o.d.keys0; if (!k.targetname) k.targetname = 'fe_' + o.id; gen.push(`\tlevel.fe_name["${o.id}"] = "${plain(k.targetname)}";`, `\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`) } continue }
     switch (o.t) {
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
       case 'prop': model({ model: o.d.model, p: at, ang: [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break
@@ -195,7 +202,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     if (COVKINDS.includes(o.t)) for (const q of coversOf(o, g, { model: n => A.model(n), building: id => A.building(id)?.nodes ?? null })) covers.push(q)
   }
   // ---- soldiers, vehicles
-  const gen: string[] = doorCode, pre: string[] = [], mods = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => E('actor_' + t, [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) })
+  const pre: string[] = [], mods = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => E('actor_' + t, [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) })
   const team = (t: string) => t.startsWith('ally') ? 'allies' : 'axis'
   const unitCode = (id: string, tn: string, d: any, t: string) => {
     gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, ...(d.spare ? ['\tu.spare = 1;'] : []), `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`, ...(d.sight ? [`\tu.sight = ${d.sight};`] : []), ...(d.still ? ['\tu.still = 1;'] : []), ...(d.first ? ['\tu.first = 1;'] : []), ...(d.unseen ? ['\tu.unseen = 1;'] : []), ...(d.tough ? ['\tu.tough = 1;'] : []), ...(d.gun === false ? ['\tu.keepgun = 1;'] : []),
@@ -272,7 +279,7 @@ const flak: string[] = []; let chutes = false
   const hit = solidTest(blocks, B && (nodes.length || covers.length) ? B.solids() : []), taken = new Map<string, V3[]>(), key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
   const close = (o: V3, r: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of taken.get(key(o[0] + a * 128, o[1] + b * 128)) ?? []) if (Math.abs(q[2] - o[2]) < 60 && Math.hypot(q[0] - o[0], q[1] - o[1]) < r) return true; return false }
   const add = (n: typeof nodes[0]) => { if (!p.base) if (Math.abs(n.o[0]) > H - 40 || Math.abs(n.o[1]) > H - 40) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
-  let keep = B?.keep ?? []
+  let keep = B ? p.whole ? wholeEnts(B.bsp, live) : B.keep : []
   if (B) { // stock path points stay, except inside new solids; the engine allows 2048
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
@@ -335,14 +342,18 @@ const flak: string[] = []; let chutes = false
   const W = G.word, strs: [string, string][] = [['SAVE', plain(p.title).replace(/\n/g, ' ')], ['BOMB', st.bombtext ?? 'F tusunu basili tut: bomba kur'], ['PRESS', st.presstext ?? 'F: kullan'], ['TAKE', st.taketext ?? 'F: al'], ['HOLD', 'F tusunu basili tut'], ['DEFUSE', 'F tusunu basili tut: bombayi sok'], ['ENTER', 'F: bin'], ['NEED', 'Once gerekli esyayi bulmalisin']]
   const txt: string[] = []; for (const [s, id] of G.texts) { const R = id.toUpperCase(), l = wrap(s); strs.push([R, plain(s).replace(/\s*\n\s*/g, ' ')]); txt.push(`\tlevel.fe_full["${id}"] = &"${W}_${R}";`); l.forEach((q, i) => { const r = l.length === 1 ? R : R + 'L' + i; if (l.length > 1) strs.push([r, q]); txt.push(`\tlevel.fe_line["${id}"][${i}] = &"${W}_${r}";`) }) }
   const main: Record<string, string> = { tiger: [...collmaps].includes('tigercamo') ? 'main_camo' : 'main', panzeriv: [...collmaps].includes('panzercamo') ? 'main_camo' : 'main', truck: 'main', t34: 'mainnoncamo' }
-  L.push(`// ${plain(p.title)}`, '// Written by Frontline Editor. Edit the project in the editor, not this file: it is replaced on every build.', '#using_animtree ("generic_human");', 'main()', '{', `\tsetcullfog (0, ${e.fog > 0 ? e.fog : 60000}, ${fog.join(', ')}, 0);`,
+  const whole = !!p.whole, own = `maps/${p.base}.gsc`, orig = whole ? p.gsc?.[own] ?? A.text?.(`maps/${p.base}.gsc`) ?? '' : ''; for (const v of p.events) if (v.on.t === 'onote') gen.push(`\tlevel thread maps\\_fe::note_watch ("${plain(v.on.a.name).replace(/"/g, '')}");`); else if (v.on.t === 'otrig' && v.on.a.o) gen.push(`\tlevel thread maps\\_fe::trig_watch ("${v.on.a.o}");`)
+  // an original mission starts its own machine guns; the stock module stops at a gun without a post, so it is only added when it can work
+  const ownMg = !whole || mgs.length > 0 && !/_mg42::main/i.test(orig) && !keep.some(k => k.classname === 'misc_mg42' && !k.target)
+  L.push(`// ${plain(p.title)}`, '// Written by Frontline Editor. Edit the project in the editor, not this file: it is replaced on every build.', '#using_animtree ("generic_human");', whole ? 'pre ()' : 'main()', '{', whole ? '' : `\tsetcullfog (0, ${e.fog > 0 ? e.fog : 60000}, ${fog.join(', ')}, 0);`,
     ...(p.objs.some(o => o.t === 'use') ? ['\tprecacheshader ("hudStopwatch");', '\tprecacheshader ("hudStopwatchNeedle");', '\tprecacheshader ("white");'] : []), ...new Set(pre), ...[...G.models].map(m => `\tprecachemodel ("xmodel/${m}");`), ...[...G.weapons].filter(w => !w.startsWith('item_')).map(w => `\tprecacheitem ("${w}");`), '\tprecacheitem ("item_health");', '\tprecacheshader ("black");', ...strs.map(s => `\tprecachestring (&"${W}_${s[0]}");`),
-    ...(mods.size ? ['\tmaps\\_treadfx::main();'] : []), ...[...mods].filter(m => main[m]).map(m => `\tmaps\\_${m}::${main[m]}();`), '\tmaps\\_load::main();', ...flak.map(f => `\tlevel.flag["fe_flak_${f}bomb placed"] = false;`), ...(flak.length ? ['\tmaps\\_panzer::main();'] : []), ...[...G.fx].map(f => `\tlevel._effect["${f}"] = loadfx ("fx/${f}.efx");`), '\tlevel._effect["fe_boom"] = loadfx ("fx/explosions/explosion1.efx");', '\tlevel._effect["fe_dust"] = loadfx ("fx/cannon/buildingpop.efx");', '\tlevel._effect["fe_fire"] = loadfx ("fx/fire/medfire.efx");', '\tlevel._effect["fe_spark"] = loadfx ("fx/misc/sparker.efx");', '\tlevel._effect["fe_smoke"] = loadfx ("fx/smoke/oneshotblacksmokelinger.efx");', '\tmaps\\_mg42::main();', '\tmaps\\_fe::tables();', ...[...figs.keys()].map(k => `\tanims_${k.toLowerCase()} ();`), `\tlevel.fe_savetext = &"${W}_SAVE";`, `\tlevel.fe_usetext["bomb"] = &"${W}_BOMB";`, `\tlevel.fe_usetext["press"] = &"${W}_PRESS";`, `\tlevel.fe_usetext["take"] = &"${W}_TAKE";`, ...['HOLD', 'DEFUSE', 'ENTER', 'NEED'].map(k => `\tlevel.fe_usetext["${k.toLowerCase()}"] = &"${W}_${k}";`), '\ttexts ();')
+    ...(whole ? [] : mods.size ? ['\tmaps\\_treadfx::main();'] : []), ...[...mods].filter(m => main[m] && !(whole && new RegExp(`_${m}::main`, 'i').test(orig))).map(m => `\tmaps\\_${m}::${main[m]}();`), ...(whole ? [] : ['\tmaps\\_load::main();']), ...flak.map(f => `\tlevel.flag["fe_flak_${f}bomb placed"] = false;`), ...(flak.length && !/_panzer::main/i.test(orig) ? ['\tmaps\\_panzer::main();'] : []), ...[...G.fx].map(f => `\tlevel._effect["${f}"] = loadfx ("fx/${f}.efx");`), '\tlevel._effect["fe_boom"] = loadfx ("fx/explosions/explosion1.efx");', '\tlevel._effect["fe_dust"] = loadfx ("fx/cannon/buildingpop.efx");', '\tlevel._effect["fe_fire"] = loadfx ("fx/fire/medfire.efx");', '\tlevel._effect["fe_spark"] = loadfx ("fx/misc/sparker.efx");', '\tlevel._effect["fe_smoke"] = loadfx ("fx/smoke/oneshotblacksmokelinger.efx");', ...(ownMg ? ['\tmaps\\_mg42::main();'] : []), '\tmaps\\_fe::tables();', ...[...figs.keys()].map(k => `\tanims_${k.toLowerCase()} ();`), `\tlevel.fe_savetext = &"${W}_SAVE";`, `\tlevel.fe_usetext["bomb"] = &"${W}_BOMB";`, `\tlevel.fe_usetext["press"] = &"${W}_PRESS";`, `\tlevel.fe_usetext["take"] = &"${W}_TAKE";`, ...['HOLD', 'DEFUSE', 'ENTER', 'NEED'].map(k => `\tlevel.fe_usetext["${k.toLowerCase()}"] = &"${W}_${k}";`), '\ttexts ();')
   const parts: string[][] = [[]]; for (const l of gen) { const c = parts[parts.length - 1]; if (c.length > 380 && /^\t[a-z] = |^\tlevel/.test(l) && !/^\tlevel\.fe_(org|zone|mg|use|fx|noise|door)\["/.test(l)) parts.push([l]); else c.push(l) }
-  parts.forEach((_, i) => L.push(`\tsetup_${i} ();`)); L.push('\tthread weapons ();'); if (amba) L.push(`\tambientplay (${amba}, 2);`); if (mus) L.push(`\tmusicplay (${mus});`); L.push('\tmaps\\_fe::start();', '\tlevel thread maps\\_fe::doors();', '}', '')
+  parts.forEach((_, i) => L.push(`\tsetup_${i} ();`)); if (!whole) L.push('\tthread weapons ();'); if (amba) L.push(`\tambientplay (${amba}, 2);`); if (mus) L.push(`\tmusicplay (${mus});`); L.push(...(whole ? ['\tlevel thread go ();'] : ['\tmaps\\_fe::start();', '\tlevel thread maps\\_fe::doors();']), '}', '')
   L.push('weapons ()', '{', '\tlevel.player takeallweapons();', ...(chutes ? ['\twhile (isdefined (level.fe_chute))', '\t\twait (0.05);'] : []), ...give.map(w => `\tlevel.player giveweapon ("${w}");`), ...(give[0] ? [`\tlevel.player switchtoweapon ("${give[0]}");`] : []), '\twait (0.1);', '\tmaps\\_fe::a_heal();', '\twait (1);', '\tmaps\\_fe::a_heal();', '}', '', 'texts ()', '{', ...txt, '}', '')
   parts.forEach((q, i) => L.push(`setup_${i} ()`, '{', ...q, '}', ''))
   for (const [k, v] of figs) L.push(`#using_animtree ("${k}");`, `anims_${k.toLowerCase()} ()`, '{', ...[...v].map(a => `\tlevel.fe_anim["${a}"] = %${a};`), '}', '', `tree_${k.toLowerCase()} ()`, '{', '\tself useanimtree (#animtree);', '}', ''); if (figs.size) L.push('#using_animtree ("generic_human");')
+  if (whole) L.push('go ()', '{', '\twhile (!isdefined (level.player))', '\t\twait (0.05);', '\twait (0.05);', '\tmaps\\_fe::start();', '\tlevel thread maps\\_fe::doors();', '}', '')
   const gsc = L.join('\n') + '\n' + evs.join('\n') + '\n' + G.fns.join('\n')
   // ---- sounds: own names, no level restriction
   const cols = 'name,sequence,file,vol_min,vol_max,pitch_min,pitch_max,dist_min,dist_max,channel,type,probability,loop,masterslave,loadspec,subtitle', rows = [cols], copy = (nm: string, a: string) => { const seen = new Set<string>(); for (const r of a.split(' ').flatMap(q => A.alias(q) ?? [])) { const c = r.split(','); while (c.length < 16) c.push(''); const f = c[2].toLowerCase(); if (seen.has(f)) continue; seen.add(f); c[1] = String(seen.size); c[0] = nm; c[14] = p.map; c[15] = ''; rows.push(c.slice(0, 16).join(',')) } }
@@ -354,7 +365,8 @@ const flak: string[] = []; let chutes = false
   for (const q of world) if (q instanceof Brush) { let ch = false; const fs = q.faces.map(f => { if (f.sh.startsWith('common')) return f; const n = (corners.get(f.sh) ?? 0) + 6, k = Math.floor(n / STEP); corners.set(f.sh, n); if (!k || B) return f
     const file = A.twin?.(f.sh); if (!file) return f; split.add(f.sh); const sh = `fe/${f.sh.split('/').pop()}_${k + 1}`; twins[sh] = file; ch = true; return { ...f, sh } }); if (ch) q.faces = fs }
   const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
-  return { heavy: heavyOnes, twins, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+  const gscs: Record<string, string> = {}; if (whole) { for (const [n, t] of Object.entries(p.gsc ?? {})) gscs[n] = t; const m = orig.match(/^[ \t]*main[ \t]*\([ \t]*\)\s*(?:\/\/[^\n]*\n\s*)?\{/m); if (!m) G.missing.add(`maps/${p.base}.gsc: main()`); else gscs[own] = orig.slice(0, m.index! + m[0].length) + '\r\n\tmaps\\fe_extra::pre ();\r\n' + orig.slice(m.index! + m[0].length) }
+  return { ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
 }
 /** put one whole picture on the two big faces */
 function stretch(b: Brush, fit: [number, number], px: [number, number]) {

@@ -22,6 +22,25 @@ export function keepRaw(e: Ent) {
   if (/^trigger_/.test(c)) return e.targetname === 'minefield' || c === 'trigger_hurt' && !e.targetname
   return !!e.model && !!(e.script_exploder || /^exploder/.test(e.targetname ?? ''))
 }
+/** entities that stay untouched when the whole mission is opened */
+export const rawWhole = (e: Ent) => e.classname === 'worldspawn' || /^(light|corona|node_)/.test(e.classname ?? '')
+const r2 = (v: number) => Math.round(v * 100) / 100
+/** place of an entity; brush parts without a place of their own use the middle of their box */
+export function entPlace(b: Bsp, e: Ent): { p: V3; yaw: number; mid?: V3; box?: number[] } {
+  const a = e.angles ? vec(e.angles) : [0, num(e.angle, 0), 0], o = vec(e.origin), m = e.model?.startsWith('*') ? b.models[+e.model.slice(1)] : null
+  if (!m) return { p: o.map(r2) as V3, yaw: a[1] }
+  const mid = [0, 1, 2].map(i => i === 2 ? m.mins[2] : (m.mins[i] + m.maxs[i]) / 2) as V3; return { p: o.map((v, i) => r2(v + mid[i])) as V3, yaw: 0, mid, box: [m.maxs[0] - m.mins[0], m.maxs[1] - m.mins[1], m.maxs[2] - m.mins[2]].map(r2) }
+}
+/** the entity list of the original mission with the changes of the user */
+export function wholeEnts(b: Bsp, objs: Obj[]): Ent[] {
+  const by = new Map<number, Obj[]>(); for (const o of objs) if (o.t === 'ent' && !o.hidden) (by.get(o.d.i) ?? by.set(o.d.i, []).get(o.d.i)!).push(o)
+  return b.ents.flatMap((e, i) => rawWhole(e) ? [e] : (by.get(i) ?? []).map(o => { const w = entPlace(b, e), k: Ent = { ...o.d.keys0 }, d = o.p.map((v, j) => v - w.p[j]); if (d.some(v => Math.abs(v) > .02)) { const q = vec(e.origin); k.origin = q.map((v, j) => r2(v + d[j])).join(' ') } if (!w.box && Math.abs(((o.yaw - w.yaw + 540) % 360) - 180) > .02) { const a = vec(e.angles); k.angles = `${a[0]} ${r2(o.yaw)} ${a[2]}`; delete k.angle } return k }))
+}
+export function importWhole(A: Src, map: string): Project {
+  const p = importBase(A, map, { men: false }), b = A.bsp(map); p.objs = []; p.whole = true; p.gsc = {}; p.map = map; p.env.fog = 0; p.env.ambient = ''; p.start.weapons = []; p.next = b.ents.length + 1
+  b.ents.forEach((e, i) => { if (rawWhole(e)) return; const w = entPlace(b, e); p.objs.push({ id: 'e' + i, t: 'ent', name: e.targetname || '', p: w.p as Vec, yaw: ((w.yaw % 360) + 360) % 360, d: { i, keys0: { ...e }, ...(w.box ? { box: w.box, mid: w.mid, n: +e.model.slice(1) } : {}) }, stock: true }) })
+  return p
+}
 export interface Src { bsp(m: string): Bsp; text(n: string): string | null; weapon(cls: string): string | null; hasAi(id: string): boolean; hasAlias(n: string): boolean }
 export function importBase(A: Src, map: string, opt: { men: boolean }): Project {
   const b = A.bsp(map), info = BASEMAPS.find(q => q.m === map), p = newProject(info?.l[0] ?? map, 2); p.base = map; p.map = 'yeni_' + map; p.terrain = { n: 2, cell: 131072, h: [0, 0, 0, 0], paint: p.terrain.paint, w: [] }

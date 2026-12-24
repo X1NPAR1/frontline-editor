@@ -6,13 +6,15 @@ import type { Issue } from '../core/check.ts'
 declare global { interface Window { fe: { call: (c: string, ...a: any[]) => Promise<any>; on: (c: string, f: (d: any) => void) => () => void; closeOk: () => void } } }
 export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
 export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
-export type View = 'map' | 'story' | 'talk' | 'mission'
+export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'caulk' } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | { k: 'pick'; to: string[]; done: (id: string) => void }
 export interface State {
   p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean; roof: 0 | 1 | 2; covers: boolean }; hidden: Set<string>; modal: string; key: number; tour: number; play: { id: string; t: number } | null; toast: { m: L; bad?: boolean; n: number } | null; clip: Obj[]
+  /** a place to open in the script view, all script names, names the original scripts use */
+  gsc: { f: string; line: number } | null; gscAll: string[]; names: { notify: string[]; flag: string[] }
 }
-export const useS = create<State>(() => ({ p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [] }))
+export const useS = create<State>(() => ({ p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
 export const get = useS.getState, set = useS.setState
 export const T = (l: L | undefined) => l ? l[get().settings?.lang === 'en' ? 1 : 0] : ''
 export const useT = () => { const e = useS(s => s.settings?.lang === 'en'); return (l: L | undefined) => l ? l[e ? 1 : 0] : '' }

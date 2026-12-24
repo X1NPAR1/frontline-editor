@@ -41,6 +41,7 @@ tables()
 	level.fe_vehids = [];
 	level.fe_cap = 29;
 	level.fe_births = 0;
+	level.fe_name = [];
 	level.fe_key = [];
 	level.fe_ban = [];
 	level.fe_keyway = [];
@@ -217,6 +218,79 @@ player_watch()
 
 // ---------------------------------------------------------------------------- references
 // "s3" one unit or vehicle, "#name" a group, "@player" "@self" "@axis" "@allies"
+// parts of an object; things of an original mission keep the name they had
+things_of (id)
+{
+	if (isdefined (level.fe_name[id]))
+		return getentarray (level.fe_name[id], "targetname");
+	return getentarray ("fe_" + id, "targetname");
+}
+
+note_watch (name)
+{
+	while (1)
+	{
+		level waittill (name);
+		println ("FE NOTE ", name);
+		pulse ("note" + name);
+		wait (0.05);
+	}
+}
+
+trig_watch (id)
+{
+	list = things_of (id);
+	for (i = 0; i < list.size; i++)
+		list[i] thread trig_one (id);
+}
+
+trig_one (id)
+{
+	self endon ("death");
+	while (1)
+	{
+		self waittill ("trigger");
+		println ("FE TRIG ", id);
+		pulse ("trig" + id);
+		wait (0.1);
+	}
+}
+
+a_onotify (name)
+{
+	println ("FE NOTIFY ", name);
+	level notify (name);
+}
+
+a_oflag (name, on)
+{
+	level.flag[name] = on;
+	level notify (name);
+}
+
+a_ospawn (o)
+{
+	list = things_of (o);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i].count = 1;
+		g = list[i] stalingradspawn();
+		println ("FE OSPAWN ", o, " ", isdefined (g));
+	}
+}
+
+a_otrigger (o, on)
+{
+	list = things_of (o);
+	for (i = 0; i < list.size; i++)
+	{
+		if (on)
+			list[i] notify ("trigger", level.player);
+		else
+			list[i] delete();
+	}
+}
+
 ents (ref)
 {
 	out = [];
@@ -239,6 +313,8 @@ ents (ref)
 			return getaiarray ("axis");
 		return getaiarray ("allies");
 	}
+	if (isdefined (level.fe_name[ref]))
+		return getentarray (level.fe_name[ref], "targetname");
 	if (isdefined (level.fe_u[ref]))
 		return living (level.fe_u[ref], out);
 	if (isdefined (level.fe_v[ref]))
@@ -1958,7 +2034,7 @@ key_go (id, k, sec)
 	e = 0;
 	if (level.fe_keysoft[id] && sec > 0.2)
 		e = sec * 0.3;
-	list = getentarray ("fe_" + id, "targetname");
+	list = things_of (id);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] moveto (k.org, sec, e, e);
@@ -1997,7 +2073,7 @@ a_wallon (o, on)
 		}
 		return;
 	}
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	for (i = 0; i < list.size; i++)
 	{
 		if (on)
@@ -2015,7 +2091,7 @@ a_wallon (o, on)
 
 a_attach (o, v, on)
 {
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	t = undefined;
 	if (on)
 	{
@@ -2839,7 +2915,7 @@ a_toggle (o, on)
 		use_look (level.fe_use[o]);
 		return;
 	}
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	for (i = 0; i < list.size; i++)
 	{
 		if (on)
@@ -2858,7 +2934,7 @@ a_toggle (o, on)
 a_move (o, p, sec)
 {
 	org = self place (p);
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	if (!list.size)
 		return;
 	d = org - level.fe_org[o];
@@ -2870,7 +2946,7 @@ a_move (o, p, sec)
 
 a_turn (o, deg, sec)
 {
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	for (i = 0; i < list.size; i++)
 		list[i] rotateyaw (deg, sec, 0, 0);
 	wait (sec);
@@ -2879,7 +2955,7 @@ a_turn (o, deg, sec)
 a_wreck (o)
 {
 	boom (level.fe_org[o] + (0, 0, 20), 200, 150);
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	for (i = 0; i < list.size; i++)
 	{
 		if (isdefined (level.fe_dead[o]) && list[i].classname == "script_model")
@@ -3055,7 +3131,7 @@ use_point (id)
 	u.stick = undefined;
 	if (u.obj != "")
 	{
-		list = getentarray ("fe_" + u.obj, "targetname");
+		list = things_of (u.obj);
 		for (i = 0; i < list.size; i++)
 			if (list[i].classname == "script_model")
 				u.stick = list[i];
@@ -3129,7 +3205,7 @@ use_done (u)
 			u.ent delete();
 		if (isdefined (u.stick))
 		{
-			list = getentarray ("fe_" + u.obj, "targetname");
+			list = things_of (u.obj);
 			for (i = 0; i < list.size; i++)
 			{
 				list[i] hide();
@@ -3363,7 +3439,7 @@ a_collapse (o, how)
 		level a_kill (o);
 		return;
 	}
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	if (!list.size || isdefined (level.fe_down[o]))
 		return;
 	println ("FE DOWN ", o, " ", list.size);
@@ -3668,6 +3744,8 @@ e_arrive (ev, u, w)
 
 e_used (ev, o) { return fresh (ev, "used" + o); }
 e_blown (ev, o) { return fresh (ev, "blown" + o); }
+e_onote (ev, name) { return fresh (ev, "note" + name); }
+e_otrig (ev, o) { return fresh (ev, "trig" + o); }
 e_signal (ev, name) { return fresh (ev, "sig" + name); }
 e_count (ev, v, op, n) { return cmp (getvar (v), op, n); }
 e_talked (ev, t) { return fresh (ev, "talk" + t); }
@@ -3798,7 +3876,7 @@ a_shock (sec)
 // trees, poles, statues: fall away from the player
 a_topple (o)
 {
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	if (!list.size)
 		return;
 	org = level.fe_org[o];
@@ -4064,7 +4142,7 @@ a_smoke (o, fx, sec) { level thread fx_follow (self ents (o), o, fx, sec); }
 
 fx_follow (list, o, fx, sec)
 {
-	things = getentarray ("fe_" + o, "targetname");
+	things = things_of (o);
 	for (i = 0; i < things.size; i++)
 		list[list.size] = things[i];
 	end = gettime() + sec * 1000;
@@ -4680,7 +4758,7 @@ sky_flak (org, r, h, sec)
 #using_animtree ("searchlight");
 a_search (o, on, d)
 {
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	for (i = 0; i < list.size; i++)
 	{
 		if (list[i].classname != "script_model")
@@ -4717,7 +4795,7 @@ searching (d)
 
 a_bob (o, h, sec)
 {
-	list = getentarray ("fe_" + o, "targetname");
+	list = things_of (o);
 	for (i = 0; i < list.size; i++)
 		list[i] thread bobbing (h, sec);
 }

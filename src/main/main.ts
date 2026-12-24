@@ -9,9 +9,9 @@ import { check } from '../core/check.ts'
 import { build, mapName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
-import { importBase, lightPages, meshes } from '../core/base.ts'
+import { importBase, importWhole, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
-import { BuildError, compileBase, compileMap, exportPk3, writeSources } from '../core/pipeline.ts'
+import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, writeSources } from '../core/pipeline.ts'
 import type { Project } from '../core/schema.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
@@ -39,9 +39,9 @@ function toolGame() { if (/[\\/]call of duty([\\/]|$)/i.test(S.game)) return S.g
 const running = () => new Promise<string[]>(r => { const c = spawn('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true }); let o = ''; c.stdout.on('data', d => o += d); c.on('close', () => r(['CoDSP.exe', 'q3map.exe', 'flare.exe', 'CoDMP.exe'].filter(n => o.toLowerCase().includes(`"${n.toLowerCase()}"`)))); c.on('error', () => r([])) })
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 /** starts the game, returns when it ends, when the pattern was seen in its log, or after the time limit */
-async function startGame(map: string, extra: string[], until?: RegExp, limit = 120, sig?: AbortSignal) {
-  const log = path.join(S.game, 'Main', 'console.log'); for (const f of [log, path.join(S.game, '__CoDSP')]) fs.rmSync(f, { force: true })
-  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'logfile', '2', ...extra, '+devmap', map]
+async function startGame(map: string, mod: string, extra: string[], until?: RegExp, limit = 120, sig?: AbortSignal) {
+  const log = path.join(S.game, mod, 'console.log'); for (const f of [log, path.join(S.game, '__CoDSP')]) fs.rmSync(f, { force: true })
+  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'logfile', '2', ...(mod === 'Main' ? [] : ['+set', 'fs_game', mod]), ...extra, '+devmap', map]
   play = spawn(path.join(S.game, 'CoDSP.exe'), args, { cwd: S.game }); const me = play; let out = false; me.on('exit', () => out = true); me.on('error', () => out = true); const t0 = Date.now()
   const text = () => { try { return fs.readFileSync(log, 'latin1') } catch { return '' } }
   if (!until) { return text }
@@ -54,17 +54,18 @@ const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
-    p = { ...p, map: mapName(p.map || p.title) }; step('write', .02); const b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
-    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(S.game, 'Main/maps', p.map + '.bsp'); let r: any = old.r
+    p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); const b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
+    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r
     const same = old.key === key && fs.existsSync(bsp)
     if (!same) { fs.rmSync(kf, { force: true }); r = await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, o.quality, (s, l, f) => step(s, f, l), ac.signal); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
-    if (!same || !old.paths) {
+    if (p.whole && !b.stats.nodes) fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true })) // the path points of the original are already connected
+    else if (!same || !old.paths) {
       step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
-      let tx = '', ok = false, out = 0; for (let i = 0; i < 4; i++) { tx = (await startGame(p.map, ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|^ERROR:/im, 150, ac.signal))(); ok = /Saving paths done/.test(tx); if (ac.signal.aborted) return { ok: false, step: 'cancel' }; const n = i < 3 ? dropNodes(bsp, badNodes(tx, !p.base)) : 0; out += n; if (!n) break; step('paths', .86 + i * .04) }
+      let tx = '', ok = false, out = 0; for (let i = 0; i < 4; i++) { tx = (await startGame(p.map, modOf(p), ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|^ERROR:/im, 150, ac.signal))(); ok = /Saving paths done/.test(tx); if (ac.signal.aborted) return { ok: false, step: 'cancel' }; const n = i < 3 ? dropNodes(bsp, badNodes(tx, !p.base)) : 0; out += n; if (!n) break; step('paths', .86 + i * .04) }
       if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
       r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true }))
     }
-    step('done', 1); if (o.play) { const text = await startGame(p.map, []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
+    step('done', 1); if (o.play) { const text = await startGame(p.map, modOf(p), []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
     return { ok: true, r, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
   } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e) } } finally { cur = null }
 }
@@ -81,6 +82,7 @@ const H: Record<string, (...a: any[]) => any> = {
     w.webContents.session.on('will-download', (_e, it) => { const f = P('downloads', 'cod-tools.zip'); fs.rmSync(f, { force: true }); it.setSavePath(f); it.on('updated', () => send('download', { got: it.getReceivedBytes(), all: it.getTotalBytes() })); it.once('done', (_x, st) => { got = true; let r: any = { ok: false, state: st }; if (st === 'completed') try { r = { ...installTools(f, g), md5: createHash('md5').update(fs.readFileSync(f)).digest('hex') === MODDB_MD5 } } catch (x) { r = { ok: false, state: String(x) } } done(r); if (!w.isDestroyed()) w.close() }) })
     w.on('closed', () => { if (!got) done({ ok: false, state: 'closed' }) }); w.loadURL(MODDB)
   }),
+  importWhole: (m: string) => importWhole(G(), m), scripts: () => G().fs.list('', '.gsc'), script: (n: string) => G().text(n),
   importBase: (m: string, men: boolean) => importBase(G(), m, { men }), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
   levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },
@@ -96,7 +98,7 @@ const H: Record<string, (...a: any[]) => any> = {
   samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), p: readJ<any>(path.join(res, 'samples', f), {}).title })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
   check: (p: Project) => { try { return check(p, G(), build(p, G())) } catch (e) { return [{ lv: 'error', m: [String(e), String(e)] }] } },
   build: doBuild, cancel: () => { cur?.abort(); return true }, running,
-  export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(S.game, 'Main/maps', p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
+  export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `${p.whole ? 'fe_' + p.map + '/' : ''}zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
   openExternal: (u: string) => { if (/^https:\/\//.test(u)) shell.openExternal(u) }, showFile: (f: string) => shell.showItemInFolder(f), title: (t: string) => win.setTitle(t), full: () => win.setFullScreen(!win.isFullScreen()),
 }
 /** RGBA to the BGRA order of the system, without holes */

@@ -1,3 +1,4 @@
+import { bracketFault } from './gsctext.ts'
 /** Finds mistakes before the build, in plain words. */
 import type { Assets, Built } from './compile.ts'
 import { needsPlain } from './compile.ts'
@@ -7,7 +8,7 @@ import type { Act, Field, L, Obj, Project } from './schema.ts'
 import { Ground, linePts, solidTest, wallBrushes, worldPos } from './world.ts'
 import { buildHouse } from './house.ts'
 import { Xf, stretchBox } from './mapfile.ts'
-export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string }
+export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string; gsc?: { f: string; line: number } }
 export function check(p: Project, A: Assets, b?: Built): Issue[] {
   const o: Issue[] = [], ids = new Map(p.objs.map(q => [q.id, q])), groups = new Set(p.objs.flatMap(q => tagsOf(q.d))), live = p.objs.filter(q => !q.hidden), nm = (q: Obj) => q.name || KINDS[q.t].l[0] + ' ' + q.id, nme = (q: Obj) => q.name || KINDS[q.t].l[1] + ' ' + q.id
   const add = (lv: Issue['lv'], tr: string, en: string, x: Partial<Issue> = {}) => o.push({ lv, m: [tr, en], ...x })
@@ -19,7 +20,8 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (f.f === 'acts') acts(v ?? [], where, x)
     if (f.f === 'long' && v && needsPlain(v)) add('info', `${where[0]}: oyun yazı tipinde ğ, ş, ı, İ yok; g, s, i olarak yazılacak.`, `${where[1]}: the game font has no ğ ş ı İ; plain letters are used.`, x) } }
   const acts = (l: Act[], where: [string, string], x: Partial<Issue>) => { for (const a of l) if (!a.off && ACTS[a.t]) fields(ACTS[a.t].f, a.a, [`${where[0]} › ${ACTS[a.t].l[0]}`, `${where[1]} › ${ACTS[a.t].l[1]}`], x) }
-  const pl = live.filter(q => q.t === 'player'); if (!pl.length) add('error', 'Oyuncu başlangıcı yok. Asker sekmesinden koy.', 'There is no player start. Place one from the Soldiers tab.'); if (pl.length > 1) add('warn', 'Birden çok oyuncu başlangıcı var, ilki kullanılır.', 'More than one player start; the first is used.', { obj: pl[1].id })
+  if (p.whole) for (const [n, x] of Object.entries(p.gsc ?? {})) { const e = bracketFault(x); if (e) add('error', `${n}, ${e.line}. satır: ${e.m[0]}.`, `${n}, line ${e.line}: ${e.m[1]}.`, { gsc: { f: n, line: e.line } }) }
+  const pl = live.filter(q => q.t === 'player'); if (!pl.length && !p.whole) add('error', 'Oyuncu başlangıcı yok. Asker sekmesinden koy.', 'There is no player start. Place one from the Soldiers tab.'); if (pl.length > 1) add('warn', 'Birden çok oyuncu başlangıcı var, ilki kullanılır.', 'More than one player start; the first is used.', { obj: pl[1].id })
   const g = new Ground(p, q => stretchBox(A.building(q.d.b)?.box, q.d)), H = g.half, solids = live.flatMap(q => q.t === 'wall' ? wallBrushes(q, g) : q.t === 'house' ? (() => { const a = worldPos(g, q), x = new Xf(q.yaw, [a[0], a[1], a[2] + 6]); return buildHouse(q).prims.map(b => b.moved(x)) })() : []), hit = solidTest(solids)
   let men = 0
   for (const q of live) {
@@ -35,7 +37,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
   if (men > 40) add('warn', `Başlangıçta ${men} asker var. Oyun aynı anda yaklaşık 40 askeri kaldırır; kalanı sıra bekler.`, `${men} soldiers at the start. The game handles about 40 at once; the rest wait.`)
   for (const e of p.events) { const w: [string, string] = [e.name || EVENTS[e.on.t].l[0], e.name || EVENTS[e.on.t].l[1]], x = { ev: e.id }; fields(EVENTS[e.on.t].f, e.on.a, w, x); for (const c of e.conds) fields(CONDS[c.t].f, c.a, w, x); acts(e.acts, w, x); if (!e.acts.length) add('warn', `${w[0]}: yapılacak bir şey eklenmemiş.`, `${w[1]}: no actions.`, x) }
   for (const t of p.talks) for (const l of t.lines) { if (!l.sound && !l.text) add('warn', `${t.name}: boş bir replik var.`, `${t.name}: a line is empty.`, { talk: t.id }); if (l.who && !refOk(l.who)) add('error', `${t.name}: konuşan silinmiş.`, `${t.name}: the speaker was deleted.`, { talk: t.id }) }
-  if (!p.events.some(e => JSON.stringify(e.acts).includes('"t":"win"'))) add('info', 'Bölümü bitiren bir olay yok. Oyun sen kapatana kadar sürer.', 'No event ends the mission. It runs until you quit.')
+  if (!p.whole && !p.events.some(e => JSON.stringify(e.acts).includes('"t":"win"'))) add('info', 'Bölümü bitiren bir olay yok. Oyun sen kapatana kadar sürer.', 'No event ends the mission. It runs until you quit.')
   if (b) { for (const h of b.heavy) add('warn', `“${h.split('@').pop()}” dokusu çok fazla yerde kullanılmış. Oyun haritayı açamayabilir: birkaç binanın duvarını ya da kenar dokusunu değiştir.`, `The texture “${h.split('@').pop()}” is used too often. The game may fail to load the map: change the wall or trim of some buildings.`)
     for (const m of b.missing) add('error', `Oyunda bulunamadı: ${m}`, `Not found in the game: ${m}`); if (b.stats.nodes >= 1900) add('info', 'Yürüme noktası sınırına ulaşıldı; uzak yerlerde askerler yürüyemeyebilir.', 'Path node limit reached; soldiers may not walk in far places.') }
   const R = { error: 0, warn: 1, info: 2 }; return o.sort((a, b) => R[a.lv] - R[b.lv])

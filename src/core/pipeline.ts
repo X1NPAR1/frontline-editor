@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
-import { build } from './compile.ts'
+import { build, tableName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import type { Project } from './schema.ts'
@@ -22,18 +22,24 @@ export function run(exe: string, args: string[], cwd: string, onLine: (s: string
   })
 }
 export interface Dirs { game: string; tools: string; runtime: string; wavs?: string }
+/** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
+export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
+export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string } = {}): Built {
-  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); const maps = path.join(d.game, 'Main', 'maps'); fs.mkdirSync(maps, { recursive: true })
-  fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1')
-  fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, 'Main', `zzz_${p.map}.pk3`), zip(tables(p, b, d))); return b
+  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
+  if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
+  if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
+  else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
+  fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, modOf(p), `zzz_${tableName(p)}.pk3`), zip(tables(p, b, d))); return b
 }
+const scripts = (b: Built) => [...Object.entries(b.gscs ?? {}).map(([n, t]) => ({ name: n, data: Buffer.from(t.replace(/\r?\n/g, '\r\n'), 'latin1') })), { name: 'maps/fe_extra.gsc', data: Buffer.from(b.gsc, 'latin1') }]
 const tables = (p: Project, b: Built, d: Dirs) => {
-  const w = p.map.replace(/[^a-z0-9]/g, ''), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
+  const w = tableName(p), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.whole ? w : p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
   return [...o, ...(b.extra ?? [])]
 }
-export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = path.join(d.game, 'Main', 'maps'), f = tables(p, b, d); for (const n of [p.map + '.bsp', p.map + '.gsc', '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
+export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
 /** q3map stops at a face that collapses while rounding. Hide the smallest drawn face at that place and try again. */
 export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | null {
   let best: { q: Brush; f: number; a: number } | null = null
@@ -48,8 +54,8 @@ export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | n
 }
 /** original map: the stock file with our entity list; q3map only runs for things that were added */
 export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
-  const f = path.join(d.game, 'Main', 'maps', p.map + '.bsp'); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
-  if (built.helper) { r = await compileMap(p, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(f)) }
+  const f = path.join(mapsDir(p, d.game), p.map + '.bsp'), side = p.whole ? { ...p, map: 'fe_w_' + p.map } : p, main = path.join(d.game, 'Main', 'maps', side.map); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
+  if (built.helper) { if (p.whole) { fs.mkdirSync(path.dirname(main), { recursive: true }); fs.writeFileSync(main + '.map', built.map, 'latin1') } r = await compileMap(side, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(main + '.bsp')); if (p.whole) for (const x of ['.map', '.bsp', '.prt', '.lin', '.q3map.log']) fs.rmSync(main + x, { force: true }) }
   const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); fs.writeFileSync(f, writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add)); return r
 }
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
