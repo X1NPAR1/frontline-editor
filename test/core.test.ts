@@ -67,3 +67,23 @@ test('two nodes that fall on one spot: the upper one is dropped', () => {
 test('caulk marks hide exactly the painted face', () => {
   const p = newProject(), o = newObj(p, 'block', [0, 0, 0], 0, { w: 100, l: 60, h: 40 }), n = (l: any[]) => l.flatMap(b => b.faces).filter((f: any) => f.sh === 'common/caulk').length, a = n(blockPrims(o)); o.d.caulk = [{ p: [10, 5, 40], n: [0, 0, 1] }]; assert.equal(n(blockPrims(o)), a + 1)
 })
+
+test('brackets of a script', async () => {
+  const { bracketFault } = await import('../src/core/gsctext.ts')
+  assert.equal(bracketFault('main ()\n{\n\tx = a[(1)]; // }\n\ty = "{";\n\t/* ( */\n}\n'), null); assert.equal(bracketFault('main ()\n{\n\tif (a\n}\n')?.line, 3); assert.equal(bracketFault('a = "x\n')?.line, 1); assert.equal(bracketFault('}')?.line, 1)
+})
+test('an original mission is written back unchanged, and moved entities move', async () => {
+  const { entPlace, wholeEnts } = await import('../src/core/base.ts')
+  const ents: any[] = [{ classname: 'worldspawn' }, { classname: 'actor_axis_x', origin: '10 20 30', angles: '0 90 0', targetname: 'a' }, { classname: 'node_pathnode', origin: '0 0 0' }, { classname: 'trigger_multiple', model: '*1' }], b: any = { ents, models: [{}, { mins: [100, 100, 0], maxs: [200, 300, 50] }] }
+  const objs: any[] = [1, 3].map(i => { const w = entPlace(b, ents[i]); return { id: 'e' + i, t: 'ent', p: w.p, yaw: w.yaw, d: { i, keys0: { ...ents[i] } } } })
+  assert.deepEqual(wholeEnts(b, objs), ents); objs[0].p = [15, 20, 30]; objs[1].p = [150, 200, 8]; const r = wholeEnts(b, objs); assert.equal(r[1].origin, '15 20 30'); assert.equal(r[3].origin, '0 0 8'); assert.equal(wholeEnts(b, [objs[0]]).length, 3)
+})
+
+test('every ready scene fits together', async () => {
+  const { SCENES, layScene } = await import('../src/core/setpieces.ts'), { newProject } = await import('../src/core/defaults.ts'), { ACTS, EVENTS } = await import('../src/core/blocks.ts'), { KINDS } = await import('../src/core/schema.ts')
+  for (const S of SCENES) {
+    const p = newProject(), { O, E, K } = layScene(p, S, 0, 0, a => a), ids = new Set([...O, ...E, ...K].map(o => o.id)); assert.ok(O.length + E.length > 0, S.id)
+    const ref = (v: any, fs: any[]) => { for (const f of fs) { const x = v[f.k]; if (f.f === 'ref' && x && !x.startsWith('@') && !x.startsWith('#')) assert.ok(ids.has(x.split(':')[0]), `${S.id}: ${f.k}=${x}`); if (f.f === 'sel' && x !== undefined && f.k !== 'n' && typeof x === 'string' && !(f.show && !f.show(v))) assert.ok(f.opts.some((q: any) => String(q[0]) === x), `${S.id}: ${f.k}=${x}`) } for (const k of Object.keys(v)) assert.ok(fs.some(f => f.k === k) || ['links', 'pts', 'acts', 'group'].includes(k), `${S.id}: unknown ${k}`) }
+    for (const o of O) ref(o.d, KINDS[o.t].fields); for (const e of E) { ref(e.on.a, EVENTS[e.on.t].f); for (const a of e.acts) ref(a.a, ACTS[a.t].f) }
+  }
+})
