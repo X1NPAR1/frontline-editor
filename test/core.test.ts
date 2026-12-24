@@ -1,3 +1,4 @@
+import { badNodes, dropFromText } from '../src/core/repair.ts'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -56,4 +57,9 @@ test('path points the game rejects are taken out, jumps in pairs', () => { const
 test('sandbags lie along their line and give cover on both sides', () => {
   const p = newProject('t', 33), o = newObj(p, 'wall', [0, 0, 0]); o.d = { ...o.d, line: 'sandbag', pts: [[0, 0], [0, 400]] }; const g = new Ground(p), m = rowModels(o, g)
   for (const q of m) assert.equal(((q.ang[1] % 180) + 180) % 180, 0); assert.ok(m[0].p[1] >= 90 && m[m.length - 1].p[1] <= 310); const c = coversOf(o, g, { model: () => null, building: () => null }); assert.ok(c.some(q => q.o[0] > 0) && c.some(q => q.o[0] < 0)); for (const q of c) assert.ok(Math.abs(q.o[0]) > 25)
+})
+
+test('two nodes that fall on one spot: the upper one is dropped', () => {
+  const bad = badNodes('ERROR:  Duplicate linking nodes at 326.000000 -17422.000000 16.127567.  Removed dupe node or set DONTLINK.'), n = (z: number) => `{\n"classname" "node_cover_stand"\n"origin" "326 -17422 ${z}"\n}\n`
+  const r = dropFromText(n(48.7) + n(184.7), bad); assert.equal(r.n, 1); assert.ok(r.text.includes('48.7') && !r.text.includes('184.7'))
 })

@@ -1,6 +1,6 @@
 /** Takes path nodes the game complained about out of a finished .bsp, so nobody has to look for them by hand. */
 import fs from 'node:fs'
-const NUM = '(-?[\\d.]+)', AT = new RegExp(`Pathnode \\((\\w+)\\) at \\(${NUM} ${NUM} ${NUM}\\) (is in solid|has no connections)`, 'g'), DUP = new RegExp(`Duplicate linking nodes at ${NUM} ${NUM} ${NUM}`, 'g')
+const NUM = '(-?\\d+(?:\\.\\d+)?)', AT = new RegExp(`Pathnode \\((\\w+)\\) at \\(${NUM} ${NUM} ${NUM}\\) (is in solid|has no connections)`, 'g'), DUP = new RegExp(`Duplicate linking nodes at ${NUM} ${NUM} ${NUM}`, 'g')
 export interface Bad { x: number; y: number; z: number; dup: boolean }
 export function badNodes(log: string, solid = true): Bad[] {
   const o: Bad[] = [], s = new Set<string>(), add = (b: Bad) => { const k = `${Math.round(b.x)} ${Math.round(b.y)} ${Math.round(b.z / 8)} ${b.dup}`; if (!s.has(k)) { s.add(k); o.push(b) } }

@@ -2,7 +2,9 @@
 !macro customInit
   ${ifNot} ${isUpdated}
     ReadRegStr $R8 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+    StrCpy $R7 $INSTDIR 1
     ${if} $R8 == ""
+    ${andIf} $R7 == "C" ; a folder given on the command line stays
       System::Call 'kernel32::GetDriveType(t "D:\") i .r0'
       ${if} $0 == 3
         StrCpy $INSTDIR "D:\Frontline Editor"
