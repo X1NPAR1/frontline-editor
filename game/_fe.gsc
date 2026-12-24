@@ -1787,9 +1787,15 @@ riders_shoot (v)
 	for (i = 0; i < self.fe_crew.size; i++)
 	{
 		g = self.fe_crew[i];
-		if (!isalive (g) || !isdefined (g.exittag) || g.exittag == "tag_driver" || g.fe_seat == 0)
+		if (!isdefined (g) || !isalive (g) || i == 0)
 			continue;
-		tag = g.exittag;
+		k = i;
+		if (k > 7)
+			k = 7;
+		tag = "tag_guy0" + k;
+		if (isdefined (g.exittag))
+			tag = g.exittag;
+		println ("FE RIDER ", i, " ", tag);
 		g notify ("stop_loop");
 		g notify ("fe_standup");
 		g stopanimscripted();
@@ -1807,7 +1813,6 @@ rider_hold (t, tag)
 	self unlink();
 	self linkto (t, tag, (0, 0, 0), (0, 0, 0));
 	self setgoalpos (self.origin);
-	println ("FE RIDER ", tag);
 	while (isdefined (t.fe_loaded) && !isdefined (self.fe_out))
 	{
 		wait (0.5);
@@ -2414,10 +2419,12 @@ spare_player()
 {
 	self endon ("death");
 	acc = self.accuracy;
-	quiet = 0;
+	self.accuracy = 0;
+	self.pacifist = true;
+	quiet = 1;
 	while (1)
 	{
-		wait (0.15);
+		wait (0.1);
 		best = undefined;
 		d = 4000;
 		foe = "allies";
@@ -2445,10 +2452,10 @@ spare_player()
 			quiet = 0;
 		}
 		self.favoriteenemy = best;
-		if (isdefined (self.enemy) && self.enemy == level.player)
-			self.accuracy = 0;
-		else
+		if (isdefined (self.enemy) && self.enemy != level.player)
 			self.accuracy = acc;
+		else
+			self.accuracy = 0;
 	}
 }
 

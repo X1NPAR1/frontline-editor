@@ -6,6 +6,15 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 
 > **Status: early version.** What has been tried in the game, and what has not, is listed in the test report.
 
+
+![Handles](docs/img/handles.jpg)
+![German buildings](docs/img/german.jpg)
+![Motion frames](docs/img/motion.jpg)
+
+> **Early version (0.1.0).** What was tested and what was not is written in [test-raporu.md](test-raporu.md) (Turkish), open work in [TODO.md](TODO.md).
+>
+> **Erken sürüm (0.1.0).** Neyin denenip neyin denenmediği [test-raporu.md](test-raporu.md) dosyasında, kalan işler [TODO.md](TODO.md) içinde. Dil kurulumda ve ilk açılışta seçilir, sonradan ayarlardan değişir.
+
 ## What it does
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
 - **Original maps** open as editable templates.

@@ -24,7 +24,9 @@ const P = (...a: string[]) => { const f = path.join(home, ...a); fs.mkdirSync(pa
 const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
 interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean }
-let S: Settings = { lang: 'tr', game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }
+/** the language chosen in the installer */
+const firstLang = (): 'tr' | 'en' => { try { return fs.readFileSync(path.join(path.dirname(process.execPath), 'lang.txt'), 'utf8').trim() === 'en' ? 'en' : 'tr' } catch { return 'tr' } }
+let S: Settings = { lang: firstLang(), game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }
 const saveS = () => saveSafe(P('settings.json'), JSON.stringify(S, null, 1))
 let game: Game | null = null, win: BrowserWindow, cur: AbortController | null = null, play: ChildProcess | null = null
 const defs = () => readJ<any[]>(path.join(res, 'catalog/buildings.json'), []).filter(b => !b.tags.includes('broken'))

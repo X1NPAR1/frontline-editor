@@ -40,3 +40,4 @@
   2. Üretilen `main()` önce özgün betiğin `main()` fonksiyonunu çağırır, `_load` ikinci kez çağrılmaz, sonra `_fe::start`.
   3. Betik sekmesi: özgün `<harita>.gsc`, `_anim`, `_fx` kullanıcının pk3'ünden okunur, düzenlenen metin projede `p.gsc` olarak saklanır.
   4. Yol pişirme ve oynatma komutlarına `+set fs_game` eklenir; 27 haritada açılış + ilk dakika denenir.
+- [ ] **Öncelik:** Çoklu araç takip / kaza / patlama sahneleri (kamyon + kübelwagen, orijinallerdeki carride/truckride örnekleri + Sainteaude takibi + yeni sahneler); araçla çit, tel ve kapı kırma; kapı açma ve patlatma

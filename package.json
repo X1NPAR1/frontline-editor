@@ -78,7 +78,13 @@
       "perMachine": false,
       "include": "build/installer.nsh",
       "artifactName": "FrontlineEditor-Setup-${version}.${ext}",
-      "shortcutName": "Frontline Editor"
+      "shortcutName": "Frontline Editor",
+      "installerLanguages": [
+        "tr_TR",
+        "en_US"
+      ],
+      "displayLanguageSelector": true,
+      "multiLanguageInstaller": true
     }
   }
 }

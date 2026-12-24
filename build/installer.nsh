@@ -42,3 +42,12 @@
   FindClose $R0
   RMDir "$INSTDIR"
 !macroend
+!macro customInstall
+  FileOpen $R9 "$INSTDIR\lang.txt" w
+  ${if} $LANGUAGE == 1055
+    FileWrite $R9 "tr"
+  ${else}
+    FileWrite $R9 "en"
+  ${endif}
+  FileClose $R9
+!macroend
