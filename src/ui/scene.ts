@@ -11,7 +11,7 @@ import { Ground, ROW, borderBrushes, linePts, roadPatches, plantModels, rowModel
 import { toBatches } from '../core/tris.ts'
 import { newObj } from '../core/defaults.ts'
 import { ITEMS, WEAPONS } from '../core/compile.ts'
-import { KINDS, LINES, VEH } from '../core/schema.ts'
+import { KINDS, LINES, VEH, SEATS, menOf } from '../core/schema.ts'
 import type { Obj, Project, Vec } from '../core/schema.ts'
 import { Floor, NOFLOOR } from '../core/base.ts'
 import { call } from './store.ts'
@@ -124,7 +124,8 @@ export class Scene {
     tag(80)
     if (o.t === 'player') { dot(); arrow(); add(actorGroup(this.aiModels('ally_airborne_garand_82nd'))) ; tag(96) }
     else if (o.t === 'soldier') { const n = o.d.count, cols = Math.ceil(Math.sqrt(n)), c = String(o.d.ai).startsWith('ally') ? '#5b9cf5' : '#e06a5a', w = (Math.min(cols, n) * 52) / 2; const pl = new THREE.Mesh(new THREE.PlaneGeometry(Math.ceil(n / cols) * 52, w * 2), glow(c, o.d.start === 'begin' ? .28 : .12)); pl.position.set(-(Math.ceil(n / cols) - 1) * 26, 0, 2); g.add(pl); arrow(44, c); const an = o.d.start === 'begin' ? 'patrolstand_idle' : 'crouch_alert_a_idle'; for (let i = 0; i < n; i++) add(actorGroup(this.aiModels(o.d.ai, o.d.hero), an), x => { x.position.set(-Math.floor(i / cols) * 52, ((i % cols) - (Math.min(cols, n) - 1) / 2) * 52, 0) }); tag(96) }
-    else if (o.t === 'vehicle') { const v = VEH[o.d.veh]; add(modelGroup(v.model)); if (v.gun && v.mg) add(modelGroup('vehicle_tank_panzeriv_machinegun'), x => { x.position.set(v.box[3] * .3, 0, v.box[5] * .8) }); arrow(v.box[3] + 30); tag(v.box[5] + 30) }
+    else if (o.t === 'vehicle') { const v = VEH[o.d.veh]; add(modelGroup(v.model)); if (v.mg && o.d.mg !== false) { const T: Record<string, number[]> = { tiger: [99, -28, 74], tigercamo: [99, -28, 74], panzer: [72, -28, 69], panzercamo: [72, -28, 69], t34: [79, -23, 56], halftrack: [38, 0, 92] }; add(modelGroup(o.d.veh === 'halftrack' ? 'mg42_bipod' : 'vehicle_tank_panzeriv_machinegun'), x => { const q = T[o.d.veh]; x.position.set(q[0], q[1], q[2]) }); if (o.d.veh === 'halftrack') add(modelGroup('vehicle_halftrack_shield'), x => { x.position.set(43, 0, 90) }) }
+      const M = menOf(o.d), St = SEATS[o.d.veh] ?? []; M.forEach((a, i) => { if (a) add(actorGroup(this.aiModels(a).filter(q => !(St[i].mg || !i) || !q.startsWith('gun:')), St[i].sit), x => { x.position.set(...St[i].at); x.rotation.z = (St[i].yaw ?? 0) * rad }) }); arrow(v.box[3] + 30); tag(v.box[5] + 30) }
     else if (o.t === 'prop') { add(modelGroup(o.d.model), x => { x.scale.setScalar(o.d.scale ?? 1); g.userData.top = new THREE.Box3().setFromObject(x).max.z + 20 - (g.position.z) * 0 }) }
     else if (o.t === 'part') { const m = this.base; if (this.baseOk === m && m) call('basePart', m, o.d.n).then(r => { if (!this.fresh(o, g) || this.base !== m) return; g.add(lightGroup(r, this.pages)); this.dirty = true }) }
     else if (o.t === 'building') getBuilding(o.d.b).then(b => { if (!b || !this.fresh(o, g)) return; if (!boxes.has(o.d.b)) { boxes.set(o.d.b, b.box); if (g !== this.ghost && g.parent !== this.ghost) { this.prev = null; setTimeout(() => this.sync(), 0) } } const bg = batchGroup(b.batches); g.add(bg); g.userData.lv = new Levels(b.nodes); g.userData.zmax = Math.max(0, ...b.nodes.map((n: number[]) => n[2])); this.lift(g); for (const m of b.models) add(modelGroup(m.m), x => { x.userData.z = m.o[2]; x.position.set(m.o[0], m.o[1], m.o[2]); x.rotation.set(m.a[2] * rad, m.a[0] * rad, m.a[1] * rad, 'ZYX'); x.scale.setScalar(m.s) }); tag(500); this.tint(g); this.dirty = true })

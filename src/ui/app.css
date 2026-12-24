@@ -69,3 +69,10 @@ input[type=range]{flex:1;width:60px;appearance:none;background:none;height:20px}
 .refs{display:flex;flex-wrap:wrap;gap:5px}.refs .chip{display:flex;align-items:center;background:var(--p2);border:1px solid var(--ln);border-radius:5px;padding-left:8px;font-size:12.5px}.refs .addref{display:flex;align-items:center;gap:5px;border:1px dashed #6a737b;border-radius:5px;padding:4px 9px;font-size:12.5px}.refs .addref.need{border-color:#e5734f;color:#ffb39a}
 .texb i{width:26px;height:26px;border-radius:3px;overflow:hidden;flex:none}.texb img{width:100%;height:100%;object-fit:cover}.krow{display:flex;align-items:center;gap:4px}.krow .kind{flex:1}
 .bays .bay{flex:none!important;display:grid!important;position:relative;overflow:hidden}.insp .scroll{overflow-x:hidden}.card.man .thumb img{object-fit:contain}
+
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.seat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border:1px solid var(--line,#333b42);border-radius:8px;background:transparent;color:inherit;cursor:pointer;min-width:0}
+.seat .thumb,.seat>i{width:100%;height:58px;display:grid;place-items:center;overflow:hidden}
+.seat span{font-size:11px;line-height:1.2;text-align:center}
+.seat.none{border-style:dashed;opacity:.65}
+.seat:hover{border-color:#f5b83d;opacity:1}

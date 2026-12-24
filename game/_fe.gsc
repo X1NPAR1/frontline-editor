@@ -50,6 +50,8 @@ unit (id)
 	u.guys = [];
 	u.born = 0;
 	u.lost = 0;
+	u.slots = 0;
+	u.said = [];
 	u.hits = 0;
 	u.waves = 0;
 	u.wavesoff = 0;
@@ -69,6 +71,14 @@ veh (id)
 	v.lost = 0;
 	v.born = 0;
 	v.tags = [];
+	v.sp = [];
+	v.spn = [];
+	v.tag = [];
+	v.off = [];
+	v.turn = [];
+	v.sit = [];
+	v.out = [];
+	v.gunner = [];
 	level.fe_v[id] = v;
 	level.fe_vehids[level.fe_vehids.size] = id;
 	return v;
@@ -116,7 +126,8 @@ start()
 	for (i = 0; i < level.fe_vehids.size; i++)
 	{
 		v = level.fe_v[level.fe_vehids[i]];
-		v.sp = getentarray ("fe_" + v.id + "_c", "targetname");
+		for (k = 0; k < v.spn.size; k++)
+			v.sp[k] = getent (v.spn[k], "targetname");
 	}
 	things = getentarray ("fe_hide", "script_noteworthy");
 	for (i = 0; i < things.size; i++)
@@ -466,6 +477,11 @@ dress (u)
 	}
 	if (isdefined (u.chute))
 		self chute_down (u);
+	if (isdefined (u.form))
+	{
+		self.fe_slot = u.slots;
+		u.slots++;
+	}
 	self thread task (u);
 }
 
@@ -502,9 +518,19 @@ task (u)
 	self endon ("death");
 	self setgoalpos (self.origin);
 	if (u.task == "route" && isdefined (level.fe_wp[u.wp]))
-		self thread walk (u.wp, "", 0);
+	{
+		if (isdefined (u.gait))
+			self thread walk (u.wp, u.gait, 0);
+		else
+			self thread walk (u.wp, "", 0);
+	}
 	else if (u.task == "patrol" && isdefined (level.fe_wp[u.wp]))
-		self thread walk (u.wp, "walk", 0);
+	{
+		if (isdefined (u.gait))
+			self thread walk (u.wp, u.gait, 0);
+		else
+			self thread walk (u.wp, "walk", 0);
+	}
 	else if (u.task == "attack")
 		self thread hunt ("@player");
 	else if (u.task == "squad")
@@ -526,7 +552,7 @@ newtask()
 {
 	self notify ("fe_newtask");
 	self.fe_busy = undefined;
-	self.walkdist = 512;
+	self gait ("run");
 	if (!self.fe_unit.calm && !isdefined (self.fe_hold))
 	{
 		self.pacifist = false;
@@ -672,12 +698,120 @@ crowd (id)
 	return n + randomfloat (0.5);
 }
 
+// every way of walking that the original missions use
+gaits()
+{
+	level.fe_gait["w_bounce"] = %patrolwalk_bounce;
+	level.fe_gait["w_tired"] = %patrolwalk_tired;
+	level.fe_gait["w_swagger"] = %patrolwalk_swagger;
+	level.fe_gait["w_combat"] = %stand_walk_combat_loop_01;
+	level.fe_gait["w_leader"] = %leaderwalk_cocky_idle;
+	level.fe_gait["w_stiff"] = %soldierwalk_stiff_idle;
+	level.fe_gait["w_dazed"] = %soldierwalk_dazed_idle;
+	level.fe_gait["w_cower"] = %soldierwalk_cower_idle;
+	level.fe_gait["w_unarmed"] = %standunarmed_walk_plain;
+	level.fe_gait["w_wounded"] = %wounded_walk_loop;
+	level.fe_gait["sprint"] = %sprint1_loop;
+	level.fe_gait["jog"] = %training_soldier_jogging_loop;
+}
+
+gait (p)
+{
+	if (!isdefined (level.fe_gait))
+		gaits();
+	self.walkdist = 512;
+	self.walk_noncombatanim = undefined;
+	self.walk_noncombatanim2 = undefined;
+	self.run_noncombatanim = undefined;
+	if (p == "walk")
+	{
+		if (!isdefined (self.fe_walk))
+		{
+			r = randomint (3);
+			self.fe_walk = "w_swagger";
+			if (r == 0)
+				self.fe_walk = "w_bounce";
+			else if (r == 1)
+				self.fe_walk = "w_tired";
+		}
+		p = self.fe_walk;
+	}
+	if (p == "w_unarmed" && !isdefined (self.fe_nogun))
+	{
+		self.fe_nogun = 1;
+		self animscripts\shared::putguninhand ("none");
+	}
+	else if (p != "w_unarmed" && isdefined (self.fe_nogun))
+	{
+		self.fe_nogun = undefined;
+		self animscripts\shared::putguninhand ("right");
+	}
+	if (!isdefined (level.fe_gait[p]))
+		return;
+	if (p == "sprint" || p == "jog")
+	{
+		self.run_noncombatanim = level.fe_gait[p];
+		return;
+	}
+	self.walkdist = 9999;
+	self.walk_noncombatanim = level.fe_gait[p];
+	self.walk_noncombatanim2 = level.fe_gait[p];
+}
+
+// place of a man in the formation of his group when it reaches a point
+slot_at (w, from)
+{
+	u = self.fe_unit;
+	k = self.fe_slot % u.formn;
+	v = vectornormalize ((w.org[0] - from[0], w.org[1] - from[1], 0));
+	back = 0;
+	side = 0;
+	if (u.form == "file")
+		back = k * 64;
+	else if (u.form == "column")
+	{
+		back = (int)(k / 2) * 72;
+		side = 34 - (k % 2) * 68;
+	}
+	else if (u.form == "line")
+		side = k * 60 - (u.formn - 1) * 30;
+	else
+	{
+		back = (int)((k + 1) / 2) * 60;
+		side = back;
+		if (k % 2)
+			side = 0 - back;
+	}
+	return ground_at ((w.org[0] - v[0] * back + v[1] * side, w.org[1] - v[1] * back - v[0] * side, w.org[2] + 30));
+}
+
+// a formation stays together: the first man decides the way for all
+group_way (w)
+{
+	u = self.fe_unit;
+	if (!isdefined (self.fe_pass))
+		self.fe_pass = 0;
+	self.fe_pass++;
+	key = w.id + "_" + self.fe_pass;
+	if (!isdefined (u.said[key]))
+	{
+		n = next_way (w, self);
+		if (!isdefined (n))
+			n = "";
+		u.said[key] = n;
+	}
+	if (u.said[key] == "")
+		return undefined;
+	return u.said[key];
+}
+
 walk (id, pace, quiet)
 {
 	self newtask();
 	self endon ("death");
 	self endon ("fe_newtask");
 	old = self.goalradius;
+	came = self.origin;
 	while (isdefined (id) && isdefined (level.fe_wp[id]))
 	{
 		w = level.fe_wp[id];
@@ -685,22 +819,7 @@ walk (id, pace, quiet)
 		p = pace;
 		if (p == "")
 			p = w.pace;
-		self.walkdist = 512;
-		if (p == "walk")
-		{
-			// the three easy walks of the original patrols, one for each man
-			self.walkdist = 9999;
-			if (!isdefined (self.fe_gait))
-				self.fe_gait = randomint (3);
-			r = self.fe_gait;
-			if (r == 0)
-				self.walk_noncombatanim = %patrolwalk_bounce;
-			else if (r == 1)
-				self.walk_noncombatanim = %patrolwalk_tired;
-			else
-				self.walk_noncombatanim = %patrolwalk_swagger;
-			self.walk_noncombatanim2 = self.walk_noncombatanim;
-		}
+		self gait (p);
 		if (p == "crouch")
 			self allowedstances ("crouch");
 		else if (p == "prone")
@@ -710,7 +829,14 @@ walk (id, pace, quiet)
 		if (w.nofight || quiet)
 			self.pacifist = true;
 		self.goalradius = w.r;
-		self go_there (w);
+		spot = undefined;
+		if (isdefined (self.fe_unit.form) && isdefined (self.fe_slot))
+		{
+			self.goalradius = 32;
+			spot = self slot_at (w, came);
+			came = w.org;
+		}
+		self go_there (w, spot);
 		if (w.nofight || quiet)
 			self.pacifist = self.fe_unit.calm;
 		pulse ("at" + self.fe + ">" + id);
@@ -719,7 +845,10 @@ walk (id, pace, quiet)
 		self.fe_in = id;
 		if (isdefined (w.acts) && (!isdefined (w.only) || w.only == self.fe))
 			self [[w.acts]]();
-		id = next_way (w, self);
+		if (isdefined (self.fe_unit.form) && isdefined (self.fe_slot))
+			id = self group_way (w);
+		else
+			id = next_way (w, self);
 	}
 	self.fe_to = undefined;
 	if (self.goalradius < 128)
@@ -727,16 +856,19 @@ walk (id, pace, quiet)
 	self allowedstances ("stand", "crouch", "prone");
 }
 
-go_there (w)
+go_there (w, spot)
 {
 	n = getnode ("fe_" + w.id, "targetname");
-	if (isdefined (n))
+	org = w.org;
+	if (isdefined (spot))
+		org = spot;
+	if (isdefined (n) && !isdefined (spot))
 		self setgoalnode (n);
 	else
-		self setgoalpos (w.org);
+		self setgoalpos (org);
 	still = 0;
 	last = self.origin;
-	while (distance (self.origin, w.org) > w.r + 40)
+	while (distance (self.origin, org) > w.r + 40)
 	{
 		wait (0.25);
 		if (distance (last, self.origin) < 6)
@@ -745,10 +877,10 @@ go_there (w)
 			still = 0;
 		last = self.origin;
 		if (still == 24 || still == 60)
-			self setgoalpos (w.org);
+			self setgoalpos (org);
 		if (still > 120)
 		{
-			println ("FE WARN stuck ", self.fe, " ", w.id, " ", distance (self.origin, w.org));
+			println ("FE WARN stuck ", self.fe, " ", w.id, " ", distance (self.origin, org));
 			break;
 		}
 	}
@@ -1245,6 +1377,13 @@ veh_spawn (v)
 		setup_panzeriv (t);
 	else if (v.mod == "t34")
 		setup_t34 (t);
+	if (v.mod == "halftrack" && v.mg)
+		setup_halftrack_mg (t);
+	if (!v.mg && isdefined (t.mgturret))
+	{
+		t.mgturret delete();
+		t.mgturret = undefined;
+	}
 	wait (0.05);
 	t.health = v.hp + 100000;
 	t thread veh_life (v);
@@ -1260,6 +1399,11 @@ veh_spawn (v)
 	{
 		t.fe_target = v.target;
 		t thread gun_loop (v);
+		t thread permission (v);
+	}
+	else if (isdefined (t.mgturret))
+	{
+		t.fe_target = "@player";
 		t thread permission (v);
 	}
 	println ("FE VEH ", v.id, " ", v.type, " crew ", t.fe_crew.size);
@@ -1284,12 +1428,16 @@ load_crew (v)
 			continue;
 		g.pacifist = true;
 		g.ignoreme = true;
+		g.fe_seat = i;
 		self.fe_crew[self.fe_crew.size] = g;
 	}
 	if (!self.fe_crew.size)
 		return;
-	if (!v.driver)
+	if (!v.stock)
+	{
+		self take_seats (v);
 		return;
+	}
 	self thread maps\_truck::handle_attached_guys (self.fe_crew);
 	wait (0.5);
 	for (i = 0; i < self.fe_crew.size; i++)
@@ -1326,6 +1474,120 @@ setup_t34 (t)
 	t.treaddist = 16;
 	t thread maps\_t34::init_noattack();
 	t thread maps\_treads::main();
+	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
+	t maps\_tankgun::mgoff();
+}
+
+// the gun over the cab, where the halftrack of burnville has it
+setup_halftrack_mg (t)
+{
+	m = spawnturret ("misc_turret", (0, 0, 0), "mg42_tiger_tank");
+	m setmodel ("xmodel/mg42_bipod");
+	m linkto (t, "tag_body", (38, 0, 95), (0, 0, 0));
+	m.angles = t.angles;
+	m thread maps\_mg42::burst_fire_unmanned();
+	m maketurretunusable();
+	t.mgturret = m;
+	t maps\_tankgun::mgoff();
+	s = spawn ("script_model", t.origin);
+	s setmodel ("xmodel/vehicle_halftrack_shield");
+	s linkto (t, "tag_body", (43, 0, 93), (0, 0, 0));
+	t.fe_shield = s;
+}
+
+// everybody on his own place: the vehicle carries a point for each seat
+take_seats (v)
+{
+	f = anglestoforward (self.angles);
+	r = anglestoright (self.angles);
+	for (i = 0; i < self.fe_crew.size; i++)
+	{
+		g = self.fe_crew[i];
+		k = g.fe_seat;
+		s = spawn ("script_origin", self.origin);
+		if (v.tag[k] != "")
+		{
+			s.origin = self gettagorigin (v.tag[k]);
+			s.angles = self gettagangles (v.tag[k]);
+		}
+		else
+		{
+			o = v.off[k];
+			s.origin = self.origin + (f[0] * o[0] - r[0] * o[1], f[1] * o[0] - r[1] * o[1], o[2]);
+			s.angles = (0, self.angles[1] + v.turn[k], 0);
+		}
+		s linkto (self);
+		g.fe_place = s;
+		g teleport (s.origin, s.angles);
+		g linkto (s);
+		if (v.gunner[k] || v.tag[k] == "tag_driver")
+			g animscripts\shared::putguninhand ("none");
+		g thread sit_there (v.sit[k]);
+		if (v.gunner[k] && isdefined (self.mgturret))
+			self thread gunner_gone (g);
+	}
+	self.fe_loaded = 1;
+}
+
+sit_there (a)
+{
+	self endon ("death");
+	self endon ("fe_standup");
+	while (isdefined (self.fe_place))
+	{
+		self animscripted ("sitdone", self.fe_place.origin, self.fe_place.angles, level.fe_anim[a]);
+		self.allowdeath = 1;
+		wait (0.05);
+		self waittillmatch ("sitdone", "end");
+	}
+}
+
+gunner_gone (g)
+{
+	self endon ("death");
+	g waittill ("fe_standup");
+	if (!isdefined (self.mgturret))
+		return;
+	self maps\_tankgun::mgoff();
+	self.fe_oldmg = self.mgturret;
+	self.mgturret = undefined;
+}
+
+stand_up (t, late)
+{
+	self endon ("death");
+	wait (late);
+	v = t.fe_v;
+	k = self.fe_seat;
+	self notify ("fe_standup");
+	s = self.fe_place;
+	if (v.out[k] != "")
+	{
+		self unlink();
+		self animscripted ("outdone", s.origin, s.angles, level.fe_anim[v.out[k]]);
+		self waittillmatch ("outdone", "end");
+	}
+	else
+	{
+		// over the side or out of the back door, to the first free place on the ground
+		f = anglestoforward (t.angles);
+		r = anglestoright (t.angles);
+		self stopanimscripted();
+		self unlink();
+		o = v.off[k];
+		side = 80;
+		if (o[1] > 0)
+			side = -80;
+		if (v.mod == "halftrack" && o[0] < -10)
+			to = t.origin - (f[0] * (150 + late * 40), f[1] * (150 + late * 40), 0) + (r[0] * side * 0.4, r[1] * side * 0.4, 0);
+		else
+			to = t.origin + (f[0] * o[0] + r[0] * side, f[1] * o[0] + r[1] * side, 0);
+		self teleport (ground_at (to + (0, 0, 40)));
+	}
+	self animscripts\shared::putguninhand ("right");
+	s delete();
+	self.fe_place = undefined;
+	self notify ("jumpedout");
 }
 
 // own damage count: the stock health threads are different for every vehicle
@@ -1373,11 +1635,27 @@ veh_death (v)
 	radiusdamage (self.origin + (0, 0, 30), 260, 220, 40);
 	self setspeed (0, 40);
 	if (isdefined (self.mgturret))
-		self.mgturret maps_off();
+	{
+		self.mgturret delete();
+		self.mgturret = undefined;
+	}
+	if (isdefined (self.fe_oldmg))
+		self.fe_oldmg delete();
+	if (isdefined (self.fe_shield))
+		self.fe_shield delete();
 	self thread smoke_on();
+	// nobody walks out of a burning wreck
+	for (i = 0; i < self.fe_crew.size; i++)
+	{
+		g = self.fe_crew[i];
+		if (!isdefined (g) || !isalive (g) || isdefined (g.fe_out))
+			continue;
+		g notify ("fe_standup");
+		g.allowdeath = 1;
+		g unlink();
+		g dodamage (g.health + 200, self.origin);
+	}
 }
-
-maps_off() { self setmode ("manual"); }
 
 smoke_on()
 {
@@ -1406,7 +1684,43 @@ go_speed (mph)
 		mph = self.fe_mph;
 	if (mph == 0)
 		mph = self.fe_v.speed;
+	self.fe_want = mph;
+	if (isdefined (self.fe_yield))
+		return;
 	self setspeed (mph, 8);
+}
+
+// keeps the distance to the vehicle ahead; when that one has parked or burns, the column is at its end
+convoy_keep (v)
+{
+	self endon ("death");
+	self endon ("fe_parkednow");
+	while (1)
+	{
+		wait (0.25);
+		l = level.fe_v[v.lead];
+		if (!isdefined (l) || !isdefined (l.ent) || self.fe_hold)
+			continue;
+		d = distance (l.ent.origin, self.origin);
+		if (d < v.space && !isdefined (self.fe_yield))
+		{
+			self.fe_yield = 1;
+			self setspeed (0, 14);
+		}
+		else if (d > v.space * 1.15 && isdefined (self.fe_yield))
+		{
+			self.fe_yield = undefined;
+			self go_speed (self.fe_want);
+		}
+		if (isdefined (self.fe_yield) && (l.lost || isdefined (l.ent.fe_parked)))
+			break;
+	}
+	self wait_stop();
+	println ("FE CONVOY ", v.id);
+	self.fe_parked = 1;
+	self engine (0);
+	if (isdefined (self.fe_loaded))
+		self thread get_out();
 }
 
 drive (v, id)
@@ -1416,6 +1730,8 @@ drive (v, id)
 	self connectpaths();
 	self startpath();
 	self go_speed (level.fe_wp[id].speed);
+	if (v.lead != "" && isdefined (level.fe_v[v.lead]))
+		self thread convoy_keep (v);
 	first = 1;
 	while (1)
 	{
@@ -1458,6 +1774,8 @@ drive (v, id)
 		self a_remove ("@self");
 		return;
 	}
+	self notify ("fe_parkednow");
+	self.fe_parked = 1;
 	self setspeed (0, 15);
 	self wait_stop();
 	self engine (0);
@@ -1524,7 +1842,11 @@ get_out()
 	self.fe_left = 0;
 	for (i = 0; i < self.fe_crew.size; i++)
 		if (isalive (self.fe_crew[i]))
+		{
 			self.fe_crew[i] thread crew_out (self);
+			if (isdefined (self.fe_crew[i].fe_place))
+				self.fe_crew[i] thread stand_up (self, i * 0.35);
+		}
 	for (i = 0; i < 100; i++)
 	{
 		wait (0.1);
@@ -1720,6 +2042,11 @@ a_board (u, v)
 	t = level.fe_v[v].ent;
 	if (!isdefined (t))
 		return;
+	if (level.fe_v[v].mod != "truck")
+	{
+		println ("FE WARN board needs a truck ", v);
+		return;
+	}
 	list = self ents (u);
 	for (i = 0; i < list.size && i < 8; i++)
 	{

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ACTS, ACT_CATS } from '../core/blocks.ts'
 import type { Block } from '../core/blocks.ts'
-import { tagsOf, KINDS, defaults } from '../core/schema.ts'
+import { tagsOf, KINDS, defaults, SEATS, menOf } from '../core/schema.ts'
 import type { Act, Field, Obj } from '../core/schema.ts'
 import { ITEMS, WEAPONS, needsPlain } from '../core/compile.ts'
 import { ActorPlayer, getAnim, thumb } from './assets3d.ts'
@@ -64,6 +64,14 @@ function TexGrid({ v, on }: { v: string; on: (n: string) => void }) {
 }
 function Pop({ title, close, children }: { title: string; close: () => void; children: ReactNode }) { return <Modal title={title} onClose={close} wide><div className="fill">{children}</div></Modal> }
 
+/** every place of a vehicle with the soldier who sits there */
+function Seats({ L, all, on }: { L: ReactNode; all: any; on: (v: any) => void }) {
+  const t = useT(), ix = useS(s => s.ix), [open, so] = useState(-1), S = SEATS[all.veh] ?? [], M = menOf(all), n = M.filter(Boolean).length, put = (i: number, a: string) => { on(i === 99 ? M.map(() => a) : M.map((q, k) => k === i ? a : q)); so(-1) }
+  return <div className="f col">{L}<div className="seats">{S.map((q, i) => { const a = ix?.ai.find(x => x.id === M[i]); return <button key={i} className={'seat' + (a ? '' : ' none')} onClick={() => so(i)} title={a ? t(a.name) : t(['Boş', 'Empty'])}>{a ? <Thumb k={'a:' + aiKey(a)} /> : <i><Icon n="plus" s={18} /></i>}<span>{t(q.l)}</span></button> })}</div>
+    <div className="chips wrap"><button onClick={() => so(99)}>{t(['Hepsine aynı asker', 'Same soldier everywhere'])}</button><button onClick={() => on(M.map(() => ''))}>{t(['Hepsini boşalt', 'Empty all'])}</button></div><small className="note">{t([`${n} kişi binecek.`, `${n} on board.`])}{all.veh === 'halftrack' && !M[1] && all.mg !== false ? ' ' + t(['Tüfekçi yoksa makineli ateş etmez.', 'Without a gunner the machine gun stays silent.']) : ''}</small>
+    {open >= 0 && <Pop title={open === 99 ? t(['Bütün yerlere kim otursun', 'Who takes every place']) : t(S[open]?.l) } close={() => so(-1)}>{open !== 99 && <button className="btn" onClick={() => put(open, '')}><Icon n="x" />{t(['Boş bırak', 'Leave empty'])}</button>}<AiGrid cols={6} v={open === 99 ? '' : M[open]} on={a => put(open, a)} /></Pop>}</div>
+}
+
 export function FieldRow({ f, v, on, all }: { f: Field; v: any; on: (v: any, key?: string) => void; all: any }) {
   const t = useT(), [open, so] = useState(false), p = useS(s => s.p); if (f.show && !f.show(all)) return null
   const L = <span className="lb" title={t(f.help) || undefined}>{t(f.l)}{f.help && <i className="q"><Icon n="help" s={13} /></i>}</span>, choose = (txt: ReactNode, icon: string) => <button className={'choose' + (!v && !f.opt ? ' need' : '')} onClick={() => so(true)}><span>{txt || t(['Seç…', 'Choose…'])}</span><Icon n={icon} s={16} /></button>, clear = f.opt && v ? <button className="ib s" onClick={() => on('')} title={t(['Temizle', 'Clear'])}><Icon n="x" s={14} /></button> : null
@@ -81,6 +89,7 @@ export function FieldRow({ f, v, on, all }: { f: Field; v: any; on: (v: any, key
     case 'refs': { const l = (v ?? []) as string[]; return <div className="f col">{L}<div className="chips wrap refs">{l.map(i => <span key={i} className="chip"><button onClick={() => set({ sel: [i] })}>{refName(i)}</button><button className="ib s" title={t(['Çıkar', 'Remove'])} onClick={() => on(l.filter(q => q !== i))}><Icon n="x" s={12} /></button></span>)}<button className={'addref' + (!l.length && !f.opt ? ' need' : '')} onClick={() => { const sel = get().sel; let cur = l; const again = () => set({ view: 'map', tool: { k: 'pick', to: f.to!, done: id => { if (!cur.includes(id)) { cur = [...cur, id]; on(cur) } set({ sel }); setTimeout(again, 0) } } }); again() }}><Icon n="pick" s={14} />{t(['Haritadan seç', 'Pick on the map'])}</button></div></div> }
     case 'shader': return <div className="f">{L}<span className="in"><button className="choose texb" onClick={() => so(true)}>{v ? <i><Tex sh={v} /></i> : null}<span>{v ? T(BLOCKTEX.find(q => q[0] === v)?.[1]) || nice(v.split('@').pop()!) : t(['Aynı', 'Same'])}</span><Icon n="down" s={16} /></button>{f.def === '' && v ? <button className="ib s" onClick={() => on('')}><Icon n="x" s={14} /></button> : null}</span>{open && <Pop title={t(['Doku seç', 'Choose a texture'])} close={() => so(false)}><TexGrid v={v} on={n => { on(n); so(false) }} /></Pop>}</div>
     case 'model': return <div className="f">{L}<span className="in">{choose(v && nice(v), 'prop')}{clear ?? (f.adv && v ? <button className="ib s" onClick={() => on('')}><Icon n="x" s={14} /></button> : null)}</span>{open && <Pop title={t(['Model seç', 'Choose a model'])} close={() => so(false)}><ModelGrid cols={6} v={v} on={n => { on(n); so(false) }} /></Pop>}</div>
+    case 'seats': return <Seats L={L} all={all} on={on} />
     case 'ai': { const a = get().ix?.ai.find(x => x.id === v); return <div className="f col">{L}<button className="choose big" onClick={() => so(true)}>{a && <Thumb k={'a:' + aiKey(a)} />}<span>{a ? t(a.name) : v}</span><Icon n="down" s={16} /></button>{open && <Pop title={t(['Asker seç', 'Choose a soldier'])} close={() => so(false)}><AiGrid cols={6} v={v} on={n => { on(n); so(false) }} /></Pop>}</div> }
     case 'sound': case 'music': return <div className="f">{L}<span className="in">{v && <button className="ib" onClick={() => hear(v)} title={t(['Dinle', 'Listen'])}><Icon n="play" /></button>}{choose(v && nice(v.replace(/^wav:/, '')), 'sound')}{clear}</span>{open && <SoundPicker kind={f.f === 'music' ? f.k === 'ambient' || t(f.l) === t(['Arka plan sesi', 'Background sound']) ? 'ambient' : 'music' : all.range !== undefined ? 'all' : 'voice'} v={v} done={on} close={() => so(false)} />}</div>
     case 'anim': return <div className="f">{L}<span className="in">{choose(v && nice(v), 'soldier')}{clear}</span>{open && <AnimPicker v={v} done={on} close={() => so(false)} />}</div>
