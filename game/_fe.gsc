@@ -4129,6 +4129,16 @@ scene_role (u)
 	level.fe_scene[key]++;
 	for (i = 0; i < 100 && level.fe_scene[key] < u.sc_n; i++)
 		wait (0.05);
+	if (isdefined (u.sc_prop))
+	{
+		n = spawn ("script_model", org);
+		n setmodel (u.sc_node);
+		n.angles = ang;
+		p = spawn ("script_model", n gettagorigin (u.sc_tag));
+		p setmodel (u.sc_prop);
+		p.angles = n gettagangles (u.sc_tag);
+		n delete();
+	}
 	if (u.sc_chute != "")
 	{
 		p = spawn ("script_model", org);

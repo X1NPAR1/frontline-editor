@@ -201,6 +201,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     if (d.chute) { gen.push('\tu.chute = 1;'); chutes = true }
     if (d.scn) { const q = d.scn, r = q.r; r.loop.forEach((a: string, i: number) => { G.anims.add(a); if (!A.hasAnim(a)) G.missing.add('animasyon: ' + a); gen.push(`\tu.sc_loop[${i}] = "${a}";`) }); if (r.out) { G.anims.add(r.out); gen.push(`\tu.sc_out = "${r.out}";`) }
       gen.push(`\tu.sc = "${q.id}";`, `\tu.sc_n = ${q.n};`, `\tu.sc_i = ${q.i};`, `\tu.sc_near = ${q.near ?? 0};`, `\tu.sc_bare = ${r.bare ? 1 : 0};`, `\tu.sc_dead = ${r.dead ? 1 : 0};`, `\tu.sc_snd = ${G.sound(q.snd ?? '')};`, `\tu.sc_chute = "${q.chute ? 'xmodel/parachute_animrig_' + q.chute + 'guy' : ''}";`, `\tu.sc_yaw = ${N(q.yaw)};`)
+      if (q.tag) { G.models.add(q.tag[0]); G.models.add(q.tag[1]); gen.push(`\tu.sc_prop = "xmodel/${q.tag[0]}";`, `\tu.sc_node = "xmodel/${q.tag[1]}";`, `\tu.sc_tag = "${q.tag[2]}";`) }
       if (q.chute) { G.models.add('parachute_animrig_' + q.chute + 'guy') } if (q.mortar) { gen.push('\tu.sc_mortar = 1;', `\tu.sc_target = "${q.mortar.t ?? ''}";`, `\tu.sc_dmg = ${q.mortar.dmg};`); G.used.add('mortar'); G.models.add('scripted_granatwerfer_shell'); pre.push('\tlevel._effect["fe_mflash"] = loadfx ("fx/muzzleflashes/mortarflash.efx");'); gen.push(`\tlevel.fe_msnd = ${G.sound('mortar_launch')};`) } }
     if (d.hero) { gen.push(`\tu.look = character\\${d.hero}::main;`); pre.push(`\tcharacter\\${d.hero}::precache();`) }
   }

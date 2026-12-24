@@ -39,8 +39,8 @@ export function expand(p: Project): Project {
   for (const o of p.objs) {
     if (o.t === 'live' && !o.hidden) { // a living scene becomes one soldier for each role
       const d = { ...defaults(KINDS.live.fields), ...o.d }, S = SCN.find(q => q.id === d.scn); if (!S) continue
-      S.roles.forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: r.fig ? 'live' : 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: d.ai && d.ai.split('_')[0] === r.ai.split('_')[0] ? d.ai : r.ai, count: 1, task: 'hold', group: o.id, start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, yaw: o.yaw, i, n: S.roles.filter(q => !q.fig).length, r, near: d.near, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
-      for (const m of S.props ?? []) objs.push({ id: `${o.id}_${m}`, t: 'prop', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.prop.fields), model: m, solid: false } } as Obj)
+      S.roles.forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: r.fig ? 'live' : 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: d.ai && d.ai.split('_')[0] === r.ai.split('_')[0] ? d.ai : r.ai, count: 1, task: 'hold', group: o.id, start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, yaw: o.yaw, i, n: S.roles.filter(q => !q.fig).length, r, near: d.near, tag: S.tag && i === 0 ? [S.props![0], ...S.tag] : null, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
+      for (const m of S.tag ? [] : S.props ?? []) objs.push({ id: `${o.id}_${m}`, t: 'prop', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.prop.fields), model: m, solid: false, live: true } } as Obj)
       continue
     }
     if (o.t !== 'battle' || o.hidden) continue
