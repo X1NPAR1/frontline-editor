@@ -837,7 +837,7 @@ a_look (u, p, sec)
 	list = self ents (u);
 	for (i = 0; i < list.size; i++)
 	{
-		list[i] maps\_utility::lookat (o, sec + 0.5);
+		list[i] gaze (o, sec + 0.5);
 		list[i] orientmode ("face direction", o.origin - list[i].origin);
 	}
 	wait (sec + 0.1);
@@ -3660,7 +3660,7 @@ a_circle (u, w, p, shape, r, pose, near, looks)
 		if (looks)
 			lead thread ring_looks (men);
 		else
-			lead maps\_utility::lookat (level.player, 3);
+			lead gaze (level.player, 3);
 	}
 	println ("FE CIRCLE ", level.fe_ring, " of ", n);
 }
@@ -3690,17 +3690,17 @@ ring_looks (men)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
-	self maps\_utility::lookat (level.player, 1);
+	self gaze (level.player, 1);
 	wait (1);
 	for (i = 0; i < men.size; i++)
 	{
 		if (!isdefined (men[i]) || !isalive (men[i]))
 			continue;
 		t = 0.6 + randomfloat (0.8);
-		self maps\_utility::lookat (men[i], t);
+		self gaze (men[i], t);
 		wait (t);
 	}
-	self maps\_utility::lookat (level.player, 2);
+	self gaze (level.player, 2);
 }
 
 a_dismiss (u)
@@ -3790,9 +3790,20 @@ a_drag (u, w, p)
 
 waittill_any_sec (sec)
 {
+	// an endon in here would end the caller as well, so a second thread listens for the goal
+	self.fe_there = undefined;
+	self thread there_flag();
+	for (t = 0; t < sec && isalive (self) && !isdefined (self.fe_there); t = t + 0.1)
+		wait (0.1);
+}
+
+there_flag()
+{
 	self endon ("death");
-	self endon ("goal");
-	wait (sec);
+	self notify ("fe_there");
+	self endon ("fe_there");
+	self waittill ("goal");
+	self.fe_there = 1;
 }
 
 drag_lie (org, ang)
@@ -3839,7 +3850,7 @@ a_execute (u, t)
 		if (b[i] == a[0] || !isalive (b[i]) || b[i] == level.player)
 			continue;
 		a[0] orientmode ("face direction", b[i].origin - a[0].origin);
-		a[0] maps\_utility::lookat (b[i], 1.5);
+		a[0] gaze (b[i], 1.5);
 		wait (0.9);
 		if (!isalive (a[0]) || !isalive (b[i]))
 			continue;
@@ -4345,4 +4356,27 @@ glass_pane()
 	println ("FE GLASS");
 	wait (0.1);
 	self delete();
+}
+
+// the look script of the game stumbles over a target that dies or is deleted, so men look at a point that travels with it
+gaze (who, sec)
+{
+	o = spawn ("script_origin", who.origin);
+	h = 60;
+	if (who.classname == "script_origin")
+		h = 0;
+	o.origin = who.origin + (0, 0, h);
+	self animscripts\shared::lookatentity (o, sec, "alert");
+	level thread gaze_go (o, who, sec + 4, h);
+}
+
+gaze_go (o, who, sec, h)
+{
+	for (t = 0; t < sec; t = t + 0.1)
+	{
+		if (isdefined (who))
+			o.origin = who.origin + (0, 0, h);
+		wait (0.1);
+	}
+	o delete();
 }
