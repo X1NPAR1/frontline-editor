@@ -10,6 +10,9 @@ import { Bsp, cutBuilding } from './bsp.ts'
 import type { Box6, Piece } from './bsp.ts'
 import { decodeDDS, decodeTGA } from './image.ts'
 import { Brush } from './mapfile.ts'
+import { findWindows } from './windows.ts'
+import type { WinSpot } from './windows.ts'
+import { toBatches } from './tris.ts'
 import { WEAPONS } from './compile.ts'
 import type { Assets, ModelInfo } from './compile.ts'
 import { floorOf, keepRaw, solidsOf } from './base.ts'
@@ -78,6 +81,10 @@ export class Game implements Assets {
   base(m: string) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { bsp: b, keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b) } }
   text(n: string) { return this.fs.text(n) } hasAlias(n: string) { return !!this.alias(n) } hasAi(id: string) { return this.fs.has(`aitype/${id}.gsc`) } weapon(c: string) { return WEAPONS.find(w => w[2] === c)?.[0] ?? null }
   piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
+  /** its windows without the open doorways */
+  private wins = new Map<string, WinSpot[]>()
+  /** where the windows of a ready building are */
+  windows(id: string): WinSpot[] { let w = this.wins.get(id); if (!w) { const p = this.piece(id); this.wins.set(id, w = p ? findWindows(p.prims, p.ents.filter(e => e.k.targetname === 'fe_stockdoor').map(e => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of toBatches(e.prims)) for (let i = 0; i < q.pos.length; i++) { b[i % 3] = Math.min(b[i % 3], q.pos[i]); b[3 + i % 3] = Math.max(b[3 + i % 3], q.pos[i]) } return b })) : []) } return w }
   building(id: string) { const p = this.piece(id), d = this.defs.find(q => q.id === id); if (!p || !d) return null; const x = (d.box[3] - d.box[0]) / 2, y = (d.box[4] - d.box[1]) / 2; return { prims: p.prims, ents: p.ents, nodes: p.nodes, box: [-x, -y, x, y] } }
   character(id: string) { return [...(this.fs.text(`aitype/${id}.gsc`) ?? '').matchAll(/character\\(\w+)::main/g)][0]?.[1] ?? null }
   /** the weapon in the hands of a soldier type */

@@ -110,6 +110,12 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks.
 - **Send men over a wall:** place a **Climb-over point** from the Route tab and turn its arrow the way they jump. The card sends a unit, a tag or a team over one after another. Men who are not on the map yet appear behind the wall. Afterwards they fight, go to a place, or go there and disappear.
 
+## Doors one by one
+- **Which door gets broken?** When a scene asks for a door, the doors of the building are listed by name: Front door, Back door, Inner door... Point at a name and that door lights up on the map. You can also click the door itself.
+- **No door inside?** Pick an empty doorway, marked with **+**. The program puts a door there and the soldier breaks it.
+- **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
+- **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
+
 ## Opening text, fades and the countdown
 
 - **Opening text on a black screen** gives the start of the original missions: one row for each line, then the screen opens. The action ends when the screen is clear, so the next action starts at that moment.
@@ -198,6 +204,14 @@ The **Scripts** page opens the `.gsc` files of the mission. Search, jump from th
 Your own scenario can join in with the original: *An original trigger fires*, *The original script notifies*, *Spawn an original soldier*, *Set an original flag*, *Notify the original script*.
 
 The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+
+## Fog
+The **Fog** buttons are in the **Light, sound** tab: None, Light, Hazy, Foggy, Thick fog. Soldiers cannot see through it either, so nobody shoots from beyond it. Use **Walk inside** to see it.
+
+## Updates
+At every start the program looks at the newest release on GitHub. If there is one, it downloads it, checks the download and installs it when you close the program. If you do not want to wait, press **Restart and update** at the top. Your missions and settings stay.
+
+To stop this, turn off **Update itself** in **Settings**. Then it only updates when you press **Check for updates** and **Update**. The portable edition cannot replace itself and opens the download page instead. Versions up to 0.1.2 do not have this: install the new version by hand once.
 
 ## Shortcuts
 | Key | Action |

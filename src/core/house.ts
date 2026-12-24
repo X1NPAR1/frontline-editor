@@ -7,6 +7,8 @@ import type { Placed } from './world.ts'
 
 import { BURNT, MARK, addFire, addSmoke, floorMark, noRuin, pile, plug, rng } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
+import { dress, winEff } from './windows.ts'
+import type { WinSpot } from './windows.ts'
 import { Patch } from './mapfile.ts'
 export interface Kit { l: L; side: 'us' | 'uk' | 'ru'; out: string; base: string; trim: string; corner?: string; inn: string[]; floor: string; ceil: string; roof: string; door: string; shut: string; beams?: boolean }
 const n = 'normandy/', NW = n + 'walls/', NF = n + 'floors/', ND = n + 'doors/wood@', NT = n + 'trim/', BM = NT + 'wood@trim_beam1', ST = NT + 'wood@trim_strip2', COL = NT + 'rock@column1unsat', BT = NT + 'brick@bricktrim2_altworn', PL = NW + 'plaster@basewall_common2', SH = n + 'windows/wood@', GR = NF + 'concrete@grayconc1', BD = NF + 'wood@barnboard1', BR = NF + 'wood@barnboard1rd', PQ = 'austria/floors/wood@chateauflr_parquet', HF = 'denmark/floors/wood@hotel_floor1'
@@ -64,7 +66,7 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
   return fl === 0 && side === 3 && bay === 0 && o.d.stairs && o.d.fl > 1 ? 2 : bay % 2 ? 1 : 0
 }
 export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3] }
-export interface House { prims: Brush[]; doors: Door[]; /** doorways without a door */ gaps: { key: string; size: [V3, V3] }[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin }
+export interface House { prims: Brush[]; doors: Door[]; /** doorways without a door */ gaps: { key: string; size: [V3, V3] }[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin; /** windows, also the shut ones */ wins: WinSpot[] }
 /** furniture: back, front, half width, height */
 const F: Record<string, [number, number, number, number]> = { armoir: [-8, 10, 24, 73], bed_bunk: [-40, 40, 18, 73], bookshelveshort: [-7, 7, 18, 76], bookshelvetall: [-8, 8, 18, 84], bookshelvewide: [-8, 8, 42, 85], chair_office: [-16, 16, 16, 52], chair_utility: [-12, 12, 11, 37], chinacabinet: [-10, 10, 14, 86], clockgrandfathertall: [-9, 3, 7, 88], couch: [-19, 16, 46, 46], desk_rolltop: [-12, 12, 29, 39], dresser: [-19, 11, 32, 46], fullbed: [-52, 52, 42, 52], highbackarmchair: [-23, 23, 23, 52], longdiningtable: [-25, 25, 58, 35], plainchair: [-16, 16, 13, 46], plainrefrigerator: [0, 26, 20, 74], preparingtable: [-9, 25, 41, 38], sink: [-14, 14, 18, 47], sink_industrial: [-20, 20, 64, 47], smallcoffeetable: [-21, 21, 21, 24], smallfoldingtable: [-28, 28, 37, 31], stove: [-13, 13, 31, 72], toilet: [-25, 13, 13, 42], tub: [-39, 39, 21, 32], walltable1: [-8, 15, 29, 36], walltable2: [-8, 15, 29, 36], crate_misc1: [-14, 14, 24, 27], crate_misc2: [-13, 13, 13, 26], crate_champagne1: [-7, 7, 13, 15], barrel_black1: [-14, 14, 14, 44], barrel_tan: [-14, 14, 14, 44], barrel_grey: [-14, 14, 14, 44], ship_locker1: [0, 31, 22, 31], couch_victorian: [-25, 14, 40, 48], femalebuststatue: [-6, 6, 5, 23], armorsuit: [-9, 10, 15, 75], stretcher: [-40, 40, 14, 12], crate_rus_misc1: [-6, 6, 11, 9], crate_russianrifle: [-8, 8, 23, 11] }
 interface Theme { wall: string[]; mid?: 'dining' | 'folding' | 'coffee' | 'rows' | 'beds' | 'crates' | 'cafe' | 'desks' | 'pews'; top: string[]; art: string[]; fill: number }
@@ -96,8 +98,18 @@ const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s
 
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
 export function buildHouse(o: Obj, cull = true): House { const h = houseParts(o, cull); return o.d.caulk?.length ? { ...h, prims: caulked(h.prims, o.d.caulk) } : h }
+/** a house nobody goes into: same front, empty inside, doors that never open */
+function shell(o: Obj): Obj {
+  const bay: Record<string, number> = {}, U = units(o); for (const [i, u] of U.entries()) for (let s = 0; s < 4; s++) if (s !== u.skip) for (let f = 0; f < u.fl; f++) for (let b = 0; b < bays(lenOf(u, s)); b++) bay[`${i ? 'a' : ''}${s}-${f}-${b}`] = bayOf(o, s, f, b, i ? 'a' : '')
+  const dset: Record<string, any> = {}; for (const [k, v] of Object.entries(o.d.dset ?? {}) as [string, any][]) if (!k.startsWith('i-')) dset[k] = { look: v.look, kind: 'locked' }
+  return { ...o, d: { ...o.d, bays: bay, rooms: 0, stairs: false, use: 'empty', lamps: false, rub: 0, hfire: 0, open: false, dkind: 'locked', dset } }
+}
 function houseParts(o: Obj, cull: boolean): House {
-  const H: House = { prims: [], doors: [], gaps: [], nodes: [], covers: [], props: [], lights: [], ruin: noRuin() }
+  if (o.d.noin) {
+    const h = houseParts({ ...shell(o), d: { ...shell(o).d, noin: 0, winset: Object.fromEntries(buildHouse({ ...shell(o), d: { ...shell(o).d, noin: 0 } }, false).wins.map(q => [q.key, winEff(o, q)])) } }, cull), U = units(o), out = (p: V3) => !U.some(u => Math.abs(p[0] - u.x) < u.w / 2 - 2 && Math.abs(p[1] - u.y) < u.l / 2 - 2 && p[2] < u.fl * FLOOR_H)
+    for (const d of h.doors) for (const b of d.prims) { b.lvl = Math.max(0, Math.floor((d.mid[2] + 12) / FLOOR_H)); h.prims.push(b) } return { ...h, doors: [], gaps: [], nodes: h.nodes.filter(out), covers: h.covers.filter(c => c.out), props: h.props.filter(q => out(q.p)), lights: h.lights.filter(q => out(q.p)) }
+  }
+  const H: House = { prims: [], doors: [], gaps: [], nodes: [], covers: [], props: [], lights: [], ruin: noRuin(), wins: [] }
   for (const u of units(o)) unit(o, u, H)
   const Q = H.ruin.heaps, clear = (p: V3) => !Q.some(q => Math.abs(q.z - p[2]) < 40 && Math.hypot(q.x - p[0], q.y - p[1]) < q.r + 16); if (Q.length) { H.nodes = H.nodes.filter(clear); H.covers = H.covers.filter(c => clear(c.o)) }
   H.prims.push(...H.ruin.prims); H.props.push(...H.ruin.props); H.lights.push(...H.ruin.lights)
@@ -136,6 +148,7 @@ function unit(o: Obj, u: Unit, H: House) {
       const wb = (u0: number, u1: number, z0: number, z1: number, sill = false) => { const i = inn((u0 + u1) / 2), e: [string, string, string, string] = s === 0 ? [M.out, M.trim, i, M.trim] : s === 1 ? [M.trim, M.out, M.trim, i] : s === 2 ? [i, M.trim, M.out, M.trim] : [M.trim, i, M.trim, M.out]; sb(s, u0, u1, -t, 0, z + z0, z + z1, { side: M.out, ends: e, top: sill ? M.trim : M.out, bottom: M.trim }) }
       for (let b = 0; b < k0; b++) {
         const u0 = -len / 2 + b * bw, u1 = u0 + bw, c = (u0 + u1) / 2, key = `${u.pre}${s}-${f}-${b}`; let k = bayOf(o, s, f, b, u.pre)
+        const ws = winEff(o, { key, hole: 12 }), wyaw = [270, 0, 90, 180][s]; if (k === 5) { H.wins.push({ key, p: at(s, c, 0, z + 38), yaw: wyaw, w: 44, h: 64, hole: 12 }); if (ws.shut && ws.shut !== 'closed') k = 1 }
         const shared = !u.pre && o.d.annex?.w && o.d.annex.side === s && f < o.d.annex.fl && (k === 0 || k === 2) && Math.abs(c - (s % 2 ? units(o)[1].y : units(o)[1].x)) < lenOf(units(o)[1], s) / 2 + 30
         const br = Math.max(broken(s, u0, len, f), broken(s, u1, len, f))
         if (br > 0) { // shot-up wall with a stepped top
@@ -154,14 +167,16 @@ function unit(o: Obj, u: Unit, H: House) {
         { // men stand beside a door on both sides of the wall, and behind windows
           const face = [270, 0, 90, 180][s], ey = s % 2 ? [0, 1] : [1, 0], side = (yaw: number, e: number) => { const r = yaw * Math.PI / 180; return -Math.sin(r) * ey[0] * -e + Math.cos(r) * ey[1] * -e > 0 ? 'left' : 'right' }
           if (door || gate) for (const e of [-1, 1]) { const a = c + e * (hw + 17); if (a < -len / 2 + 14 || a > len / 2 - 14) continue; H.covers.push({ o: at(s, a, -t - 18, z), yaw: face, cls: side(face, e) }); if (f === 0 && !shared) H.covers.push({ o: at(s, a, 19, z), yaw: (face + 180) % 360, cls: side((face + 180) % 360, e), out: true }) }
-          else if (k !== 7) H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
+          else if (k !== 7 && !(ws.pane && ws.pane !== 'none') && ws.shut !== 'closed') H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
         }
         if (!door && !gate && !shared) { wins.push(at(s, c, 6, z + hi - 8)); if (burn !== 'none' && !bunker && (burn === 'full' || R2() < .5)) { const q = (a: number, h: number, i: number, j: number) => [...at(s, a, .7, z + h), i, j, 255, 255, 255, 255] as any, w = hw + 16; H.ruin.marks.push(new Patch(MARK, s === 0 || s === 3 ? [[q(c - w, hi + 8, 0, .5), q(c - w, FLOOR_H - 9, 0, 1)], [q(c + w, hi + 8, 1, .5), q(c + w, FLOOR_H - 9, 1, 1)]] : [[q(c + w, hi + 8, 0, .5), q(c + w, FLOOR_H - 9, 0, 1)], [q(c - w, hi + 8, 1, .5), q(c - w, FLOOR_H - 9, 1, 1)]], 8)) } }
         if (!door && !gate && !bunker) { // sash: bars only above eye level so soldiers can shoot out
           const v0 = -7, v1 = -5; sb(s, c - hw, c + hw, v0, v1, z + hi - 3, z + hi, M.trim); sb(s, c - hw, c - hw + 2, v0, v1, z + lo, z + hi, M.trim); sb(s, c + hw - 2, c + hw, v0, v1, z + lo, z + hi, M.trim); sb(s, c - hw, c + hw, v0, v1, z + hi - 24, z + hi - 22, M.trim); for (const e of k === 4 ? [-15, 15] : [0]) sb(s, c + e - 1, c + e + 1, v0, v1, z + hi - 22, z + hi - 3, M.trim)
           if (k === 4) sb(s, c - hw - 4, c + hw + 4, 0, 3.5, z + hi + 6, z + hi + 24, M.trim)
           if (k === 7) for (const [a, h] of [[lo + 6, 9], [lo + 26, 8], [hi - 14, 9]]) sb(s, c - hw - 6, c + hw + 6, 0, 1.2, z + a, z + a + h, 'normandy/floors/wood@barnboard1')
-          if (k === 1 && o.d.shutters && bw / 2 > 50) for (const e of [-1, 1]) { const a = c + e * 28, q = sb(s, Math.min(a, a + e * 20), Math.max(a, a + e * 20), 0, 1.4, z + lo, z + hi, M.shut); if (q) q.fit = [20, 64] }
+          if (bayOf(o, s, f, b, u.pre) !== 5) H.wins.push({ key, p: at(s, c, 0, z + lo), yaw: wyaw, w: 2 * hw, h: hi - lo, hole: 12 })
+          if (ws.pane || ws.shut && ws.shut !== 'none') for (const q of dress({ key, p: at(s, c, 0, z + lo), yaw: wyaw, w: 2 * hw, h: hi - lo, hole: 12 }, ws)) put(q)
+          if (k === 1 && o.d.shutters && !ws.shut && bw / 2 > 50) for (const e of [-1, 1]) { const a = c + e * 28, q = sb(s, Math.min(a, a + e * 20), Math.max(a, a + e * 20), 0, 1.4, z + lo, z + hi, M.shut); if (q) q.fit = [20, 64] }
         }
         if (door || gate) {
           const own = o.d.dset?.[key]?.kind || o.d.dkind

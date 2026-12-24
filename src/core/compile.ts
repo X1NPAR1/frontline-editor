@@ -3,7 +3,7 @@ import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
 import { COVKINDS, coversOf } from './covers.ts'
 import { breach, outlineBox } from './breach.ts'
-import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, caulked } from './mapfile.ts'
+import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, stretchOf, caulked } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import type { Block } from './blocks.ts'
@@ -14,12 +14,15 @@ import { Ground, borderBrushes, linePts, rng, riverPrims, roadPatches, rowModels
 import type { Placed } from './world.ts'
 import { buildHouse, kit, units } from './house.ts'
 import { breaks, freeDoor } from './doors.ts'
+import { dress, dropLeaves, freeWindow, pulledSpot, plugDoor, shutTight, winEff } from './windows.ts'
+import type { WinSpot } from './windows.ts'
+import { hideInside } from './seal.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
 import { CLIMBS, blockPrims, expand, ladderPrims, waterPrims } from './extra.ts'
 
 export interface ModelInfo { mins: V3; maxs: V3; coll: boolean }
-export interface Assets { /** the body near the ground: back, right, front, left */ hull(n: string): number[] | null;
+export interface Assets { windows?(id: string): WinSpot[]; /** the body near the ground: back, right, front, left */ hull(n: string): number[] | null;
   model(name: string): ModelInfo | null
   alias(name: string): string[] | null          // stock rows with this name
   building(id: string): { prims: Prim[]; ents: Ent[]; nodes: { cls: string; o: V3; yaw: number; fl?: string }[]; box: number[] } | null
@@ -246,6 +249,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       case 'climb': { const c = CLIMBS[o.d.how]; let yw = o.yaw; const sn = !c.dz ? climbSnap(o, live, c.fwd) : null; if (sn) { at[0] = sn[0]; at[1] = sn[1]; yw = sn[2] } const f = yw * Math.PI / 180, sx = -Math.sin(f) * 34, sy = Math.cos(f) * 34, b: V3 = [at[0] + Math.cos(f) * c.fwd, at[1] + Math.sin(f) * c.fwd, at[2] + c.dz], z = Math.abs(c.dz) < 60 && !p.base ? g.at(b[0], b[1]) : b[2]; b[2] = c.dz ? b[2] : Math.abs(z - at[2]) < 60 ? z : at[2]; const pair = (a: V3, e: V3, yaw: number, n: string) => { E('node_negotiation_begin', [a[0], a[1], a[2] + 24], yaw, { animscript: o.d.how, target: n }); E('node_negotiation_end', [e[0], e[1], e[2] + 24], yaw, { targetname: n }) }; if (usedBy.has(o.id)) gen.push('\tc = spawnstruct();', `\tc.org = (${at.map(N).join(', ')});`, `\tc.yaw = ${N(yw)};`, `\tc.fwd = ${c.fwd};`, `\tc.dz = ${c.dz};`, `\tc.how = "${o.d.how}";`, `\tlevel.fe_climb["${o.id}"] = c;`, `\tlevel.fe_org["${o.id}"] = c.org;`); pair(at, b, yw, `fe_${o.id}_e`); if (o.d.both && !c.dz) pair([b[0] + sx, b[1] + sy, b[2]], [at[0] + sx, at[1] + sy, at[2]], (yw + 180) % 360, `fe_${o.id}_f`); break }
       case 'house': {
         const h = buildHouse(o, !falls.has(o.id)), x = new Xf(o.yaw, [at[0], at[1], at[2] + 6]); for (const b of h.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces[2].sh))
+        if (o.d.noin) h.prims = hideInside(h.prims).prims as Brush[]
         const pr = h.prims.map(b => b.moved(x)), down = falls.has(o.id); if (down) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), o.d.w, o.d.l, o.d.fl * 150) } blocks.push(...pr)
         for (const d of h.doors) {
           const c = x.pt(d.hinge).map(Math.round) as V3, tg = `fe_d_${o.id}:${d.key}`; for (const b of d.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces[0].sh))
@@ -259,15 +263,17 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         break
       }
       case 'building': {
-        const b0 = A.building(o.d.b); if (!b0) { G.missing.add('bina: ' + o.d.b); break } const b = pulled(o.d.caulk?.length ? { ...b0, prims: caulked(b0.prims, o.d.caulk) } : b0, o.d)
-        let nd = 0; const x = new Xf(o.yaw, [at[0], at[1], at[2] + (o.d.dz ?? 1)]), pr = b.prims.map(q => q.moved(x)); if (falls.has(o.id)) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), b.box[2] - b.box[0], b.box[3] - b.box[1], 200) } blocks.push(...pr.filter((q): q is Brush => q instanceof Brush))
-        if (o.d.ents !== false) for (const e of b.ents) { const k = { ...e.k }; if (falls.has(o.id) && k.classname === 'misc_model') { k.classname = 'script_model'; k.targetname = 'fe_' + o.id; G.models.add(k.model.replace(/^xmodel\//, '')) } if (k.origin) k.origin = S(x.pt(k.origin.split(' ').map(Number) as V3)); const a = (k.angles ?? '0 0 0').split(' ').map(Number); k.angles = S([a[0], a[1] + o.yaw, a[2]]); const pm = e.prims.map(q => q.moved(x))
+        const b0 = A.building(o.d.b); if (!b0) { G.missing.add('bina: ' + o.d.b); break } const shut = !!o.d.noin, WA = o.d.winset || shut ? A.windows?.(o.d.b) ?? [] : [], WS = WA.filter(q => !q.door), b1 = WS.length ? { ...b0, prims: dropLeaves(o, WS, b0.prims) } : b0, b = pulled(o.d.caulk?.length ? { ...b1, prims: caulked(b1.prims, o.d.caulk) } : b1, o.d), wk = stretchOf(o.d), WP = WS.map(q => pulledSpot(q, wk)), WD = WP.flatMap(q => dress(q, winEff(o, q))), tight = WP.filter(q => { const s = winEff(o, q); return (s.pane || s.shut) && shutTight(q, s) }); for (const q of WD) if (q.fit) stretch(q, q.fit, A.size(q.faces[0].sh))
+        let seen: ((p: V3) => boolean) | null = null; if (shut) { const D = WA.filter(q => q.door).map(q => plugDoor(pulledSpot(q, wk))); for (const q of D) stretch(q, q.fit!, A.size(q.faces[0].sh)); const h = hideInside([...b.prims, ...WD, ...D, ...b.ents.filter(e => e.k.targetname === 'fe_stockdoor').flatMap(e => e.prims.filter(q => !(q instanceof Brush && q.faces.some(f => f.sh === 'common/origin'))))]); b.prims = h.prims; WD.length = 0; seen = h.sees }
+        let nd = 0; const x = new Xf(o.yaw, [at[0], at[1], at[2] + (o.d.dz ?? 1)]), pr = [...b.prims, ...WD].map(q => q.moved(x)); if (falls.has(o.id)) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), b.box[2] - b.box[0], b.box[3] - b.box[1], 200) } blocks.push(...pr.filter((q): q is Brush => q instanceof Brush))
+        if (o.d.ents !== false) for (const e of b.ents) { if (seen) { if (e.k.targetname === 'fe_stockdoor') continue; const q = e.k.origin?.split(' ').map(Number); if (q && !seen([q[0], q[1], q[2] + 12])) continue } const k = { ...e.k }; if (falls.has(o.id) && k.classname === 'misc_model') { k.classname = 'script_model'; k.targetname = 'fe_' + o.id; G.models.add(k.model.replace(/^xmodel\//, '')) } if (k.origin) k.origin = S(x.pt(k.origin.split(' ').map(Number) as V3)); const a = (k.angles ?? '0 0 0').split(' ').map(Number); k.angles = S([a[0], a[1] + o.yaw, a[2]]); const pm = e.prims.map(q => q.moved(x))
           if (k.targetname === 'fe_stockdoor') { const i = nd++, set = o.d.dset?.[i] ?? {}, kind = set.kind || o.d.dkind || 'open', tg = `fe_d_${o.id}:${i}`, V = pm.flatMap(q => q instanceof Brush && !q.faces.some(f => f.sh === 'common/origin') ? q.verts() : []), O = pm.flatMap(q => q instanceof Brush && q.faces.some(f => f.sh === 'common/origin') ? q.verts() : []), mid = (l: V3[]) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0) / Math.max(1, l.length)) as V3, c = mid(V), h = O.length ? mid(O) : c; if (kind === 'none') continue; k.targetname = 'fe_door_' + o.id; k.target = tg; k.script_noteworthy = 'fe_door'; k.spawnflags = '1'; if (V.length) { const lo = [0, 1, 2].map(i => Math.min(...V.map(v => v[i]))), hi = [0, 1, 2].map(i => Math.max(...V.map(v => v[i]))); door(o, String(i), tg, kind, [c[0], c[1], lo[2]], Math.atan2(c[1] - h[1], c[0] - h[0]) * 180 / Math.PI); if (breaks(kind)) hitBox(tg, box(lo[0] - 14, lo[1] - 14, lo[2], hi[0] + 14, hi[1] + 14, hi[2], 'common/trigger')) } }
           ents.push({ k, prims: pm }) }
-        const ru = buildingRuin(o, b.box, b.nodes.filter(n => n.cls === 'node_pathnode').map(n => n.o)); wreck(o, ru, x, true)
-        for (const n of b.nodes) if (ru.heaps.some(q => Math.abs(q.z - n.o[2]) < 50 && Math.hypot(q.x - n.o[0], q.y - n.o[1]) < q.r + 16)) continue; else if (n.cls === 'node_pathnode' || !/cover|conceal/.test(n.cls)) (n.cls === 'node_pathnode' ? nodes : covers).push({ cls: n.cls, o: x.pt(n.o), yaw: n.yaw + o.yaw, fl: n.fl })
+        const ru = buildingRuin(shut ? { ...o, d: { ...o.d, rub: 0, hfire: 0 } } : o, b.box, b.nodes.filter(n => n.cls === 'node_pathnode').map(n => n.o)); wreck(o, ru, x, true)
+        for (const n of b.nodes) if (seen && !seen([n.o[0], n.o[1], n.o[2] + 30])) continue; else if (ru.heaps.some(q => Math.abs(q.z - n.o[2]) < 50 && Math.hypot(q.x - n.o[0], q.y - n.o[1]) < q.r + 16)) continue; else if (n.cls !== 'node_pathnode' && tight.some(q => Math.hypot(q.p[0] - n.o[0], q.p[1] - n.o[1]) < 52 && q.p[2] > n.o[2] - 10 && q.p[2] < n.o[2] + 80)) nodes.push({ cls: 'node_pathnode', o: x.pt(n.o), yaw: n.yaw + o.yaw, fl: n.fl }); else if (n.cls === 'node_pathnode' || !/cover|conceal/.test(n.cls)) (n.cls === 'node_pathnode' ? nodes : covers).push({ cls: n.cls, o: x.pt(n.o), yaw: n.yaw + o.yaw, fl: n.fl })
         break
       }
+      case 'window': { const x = new Xf(o.yaw, at), l = freeWindow(o); for (const b of l) if (b.fit) stretch(b, b.fit, A.size(b.faces[0].sh)); const pr = l.map(b => b.moved(x)); world.push(...pr); blocks.push(...pr); break }
       case 'door': {
         const d = freeDoor(o), x = new Xf(o.yaw, at), c = x.pt(d.hinge).map(Math.round) as V3, tg = `fe_d_${o.id}:0`; for (const b of d.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces[0].sh))
         E('script_brushmodel', null, 0, { targetname: 'fe_door_' + o.id, target: tg, script_noteworthy: 'fe_door', spawnflags: 1 }, [...d.prims.map(b => b.moved(x)), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')])

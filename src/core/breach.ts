@@ -73,11 +73,13 @@ export function breach(list: Prim[], o: Obj, at: V3): Breach {
   const pieces = [...loose.values()].filter(l => l.some(b => b.faces.some(f => !/^common\//.test(f.sh)))).map(prims => { const v = prims.flatMap(b => b.verts()); return { c: [0, 1, 2].map(i => Math.round((Math.min(...v.map(p => p[i])) + Math.max(...v.map(p => p[i]))) / 2)) as V3, prims } })
   return { prims: pieces.length ? out : list, pieces, hit: pieces.length ? box(back - 3, y0, z0, front + 3, y1, z1, 'common/trigger').moved(X) : null, sh: [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' }
 }
+/** holes and windows hang on a wall */
+export const hangs = (o: Obj) => o.t === 'brk' || o.t === 'window'
 /** holes move and turn with the wall they were drawn on */
 export function carryHoles(a: Obj[], b: Obj[]): Obj[] {
-  if (a === b || !b.some(o => o.t === 'brk' && o.d.host)) return b; const was = new Map(a.map(o => [o.id, o])), now = new Map(b.map(o => [o.id, o]))
+  if (a === b || !b.some(o => hangs(o) && o.d.host)) return b; const was = new Map(a.map(o => [o.id, o])), now = new Map(b.map(o => [o.id, o]))
   let any = false; const out = b.map(o => {
-    if (o.t !== 'brk' || !o.d.host) return o; const h0 = was.get(o.d.host), h1 = now.get(o.d.host), me = was.get(o.id); if (!h0 || !h1 || h0 === h1 || me !== o || h0.p === h1.p && h0.yaw === h1.yaw) return o
+    if (!hangs(o) || !o.d.host) return o; const h0 = was.get(o.d.host), h1 = now.get(o.d.host), me = was.get(o.id); if (!h0 || !h1 || h0 === h1 || me !== o || h0.p === h1.p && h0.yaw === h1.yaw) return o
     const f = (h1.yaw - h0.yaw) * Math.PI / 180, c = Math.cos(f), s = Math.sin(f), x = o.p[0] - h0.p[0], y = o.p[1] - h0.p[1], r = (v: number) => Math.round(v * 100) / 100; any = true
     return { ...o, yaw: r(((o.yaw + h1.yaw - h0.yaw) % 360 + 360) % 360), p: [r(h1.p[0] + x * c - y * s), r(h1.p[1] + x * s + y * c), r(o.p[2] + h1.p[2] - h0.p[2])] as Obj['p'] }
   })

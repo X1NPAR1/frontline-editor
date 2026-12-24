@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
 import { ACTS, CONDS, EVENTS } from '../src/core/blocks.ts'
-import { RECIPES, STEPS, TEAMS, afterScene, answer, apply, dropScene, freeScene, mend, needOf, newScene, offer, putScene, warnOf, whenOf } from '../src/core/quick.ts'
+import { RECIPES, STEPS, TEAMS, afterScene, answer, apply, dropScene, freeScene, mend, needOf, newScene, offer, putScene, putTimer, warnOf, whenOf } from '../src/core/quick.ts'
 import type { Project, Scene } from '../src/core/schema.ts'
 const make = () => { const p = newProject(), add = (t: string, x = 0, d = {}) => { const o = newObj(p, t, [x, 0, 0], 0, d); p.objs.push(o); return o }; return { p, add, zone: add('zone'), man: add('soldier', 500), house: add('house', 900), mg: add('mg', 700, { manned: true }), tank: add('vehicle', 1500, { veh: 'tiger' }) } }
 const act = (p: Project, id: string) => p.events.find(e => e.id === id)!.acts.map(a => a.t).join()
@@ -34,3 +34,9 @@ test('a deleted soldier takes his steps with him', () => { const { p, zone, man 
 test('an event changed by hand becomes an ordinary one', () => { const { p, zone, man } = make(), s = newScene(p, 'A'); s.when = whenOf(zone)!; s.steps = [{ t: 'come', a: { u: man.id } }]; const q = freeScene(putScene(p, s), s.id); assert.equal(q.scenes!.length, 0); assert.ok(!q.events[0].scene); assert.equal(apply(q).events.length, 1) })
 test('only what makes sense is offered', () => { const { p, zone, man, tank } = make(), s = newScene(p, 'A'); s.when = whenOf(zone)!; assert.deepEqual(offer(p, s).own, []); s.steps = [{ t: 'come', a: { u: man.id } }]; assert.ok(offer(p, s).own.includes('kick')); assert.ok(!offer(p, s).own.includes('fire')); s.steps = [{ t: 'car', a: { u: tank.id } }]; assert.ok(offer(p, s).own.includes('fire')); assert.ok(!offer(p, s).own.includes('unload')) })
 test('every step, recipe, event and condition exists', () => { const { p, man } = make(); for (const [k, x] of Object.entries(STEPS)) { const a: any = { u: man.id, o: 'o', p: 'p', m: 'm', w: 'w', v: 'v', text: 'x', sec: 1, n: 1, l: ['l'], acts: [] }; for (const c of x.acts(a, p)) assert.ok(ACTS[c.t], k + ' ' + c.t); assert.ok(x.s(i => i, a)[1]) } for (const r of RECIPES) for (const s of r.steps) assert.ok(STEPS[s.t], r.id); for (const o of p.objs) { const w = whenOf(o), n = needOf(o); if (w) assert.ok(EVENTS[w.t]); if (n) assert.ok(CONDS[n.t]) } })
+test('a timer between two steps: the next thing happens that many seconds later', () => {
+  const { p, zone, man, house } = make(), s = newScene(p, 'T'); s.when = whenOf(zone)!; s.steps = [{ t: 'come', a: { u: man.id } }, { t: 'kick', a: { u: man.id, o: house.id + ':0-0-1' } }]
+  const q = putScene(p, putTimer(s, 1, 7.5)); assert.equal(act(q, s.id), 'spawn,until,wait,kick'); assert.equal(q.events[0].acts[2].a.sec, 7.5); assert.ok(!q.events[0].acts[2].bg)
+  // counted from the start of the step before: that one is not waited for
+  const z = putTimer(s, 1, 4); z.steps[0].bg = true; assert.equal(act(putScene(p, z), s.id), 'spawn,wait,kick'); assert.equal(act(putScene(p, putTimer(s, 0, 3)), s.id), 'wait,spawn,kick')
+})

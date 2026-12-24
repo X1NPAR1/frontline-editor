@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
-import { carryHoles } from '../core/breach.ts'
+import { carryHoles, hangs } from '../core/breach.ts'
 import { newProject } from '../core/defaults.ts'
 import type { Index } from '../core/assets.ts'
 import type { Ask } from '../core/quick.ts'
@@ -50,11 +50,11 @@ export const addObj = (o: Obj, next: number) => edit(p => ({ ...p, next: Math.ma
 /** forget every reference to deleted things */
 function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') return gone.has(v) ? '' : v; if (Array.isArray(v)) return v.map(x => cleanse(x, gone)); if (v && typeof v === 'object') { let ch = false; const o: any = {}; for (const [k, x] of Object.entries(v)) { o[k] = k === 'pts' || k === 'id' || k === 'text' ? x : cleanse(x, gone); if (o[k] !== x) ch = true } return ch ? o : v } return v }
 export function remove(ids: string[]) {
-  const g = new Set(ids.filter(i => !obj(i)?.locked)); if (!g.size) return; for (const o of get().p.objs) if (o.t === 'brk' && g.has(o.d.host)) g.add(o.id)
+  const g = new Set(ids.filter(i => !obj(i)?.locked)); if (!g.size) return; for (const o of get().p.objs) if (hangs(o) && g.has(o.d.host)) g.add(o.id)
   edit(p => mend({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) })); set({ sel: [] })
 }
 export function paste(from: Obj[], dx: number, dy: number) {
-  const has = new Set(from.map(o => o.id)), list = [...from, ...get().p.objs.filter(o => o.t === 'brk' && has.has(o.d.host) && !has.has(o.id))] // the holes of a wall come along
+  const has = new Set(from.map(o => o.id)), list = [...from, ...get().p.objs.filter(o => hangs(o) && has.has(o.d.host) && !has.has(o.id))] // the holes of a wall come along
   const m = new Map<string, string>(); let n = get().p.next; for (const o of list) if (o.t !== 'player') m.set(o.id, o.id.replace(/\d+$/, '') + n++)
   const fix = (v: any): any => typeof v === 'string' ? m.get(v) ?? v : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v
   const out = list.filter(o => m.has(o.id)).map(o => ({ ...structuredClone(o), id: m.get(o.id)!, p: [o.p[0] + dx, o.p[1] + dy, o.p[2]] as Obj['p'], d: fix(structuredClone(o.d)) }))

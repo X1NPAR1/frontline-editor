@@ -110,6 +110,12 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer.
 - **Duvardan / çitten atlat:** önce Yol sekmesinden **Askerin aşacağı yer** koy ve okunu atlayacakları yöne çevir. Kart, seçtiğin askerleri, etiketi ya da takımı sırayla atlatır. Haritada değillerse duvarın arkasında belirirler. Atlayınca çatışmaya girer, bir noktaya gider ya da gidip kaybolurlar.
 
+## Kapılar tek tek
+- **Hangi kapı kırılsın?** Sahnede **Kapıyı kırsın** deyince binadaki kapılar adıyla sıralanır: Ön kapı, Arka kapı, İç kapı... Adın üstüne gelince o kapı haritada parlar. Haritada kapının kendisine de tıklayabilirsin.
+- **İçeride kapı yoksa:** başında **+** olan boş geçişi seç. Program oraya bir kapı koyar ve asker onu kırar.
+- **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
+- **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
+
 ## Başlangıç yazısı, kararma ve geri sayım
 
 - **Siyah ekranda başlangıç yazısı** orijinal görevlerdeki açılışı yapar: her satır ayrı yazılır, sonra ekran açılır. Eylem ancak ekran açılınca biter; altına yazdığın eylem o anda başlar.
@@ -198,6 +204,14 @@ Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar.
 Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Orijinal betik haber verince*, *Orijinal askeri doğur*, *Orijinal bayrağı değiştir*, *Orijinal betiğe haber ver*.
 
 Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+
+## Sis
+**Işık, ses** sekmesindeki **Sis** düğmeleri: Yok, Hafif, Puslu, Sisli, Yoğun sis. Askerler de sisin arkasını göremez, uzaktan ateş etmez. Sisi görmek için **İçinde yürü**'ye bas.
+
+## Güncelleme
+Program her açılışta GitHub'daki son sürüme bakar. Yenisi varsa kendisi indirir, doğru indiğini denetler ve programı kapatınca kurar. Beklemek istemezsen üstteki **Yeniden başlat ve güncelle** düğmesine bas. Görevlerin ve ayarların yerinde kalır.
+
+Bunu istemiyorsan **Ayarlar › Kendini otomatik güncellesin** düğmesini kapat. O zaman yalnız sen **Güncellemeyi denetle** ve **Güncelle** deyince güncellenir. Kurulumsuz (portable) sürüm kendini değiştiremez, indirme sayfasını açar. 0.1.2 ve öncesinde bu özellik yok; yeni sürümü bir kez elle kurman gerekir.
 
 ## Kısayollar
 | Tuş | İş |
