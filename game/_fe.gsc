@@ -4219,29 +4219,52 @@ use_hold()
 	return ok;
 }
 
+// the prompt of the game itself: a real trigger_use stands where the player is and carries the text,
+// so the key, the icon, the place and the letters are those of the original missions
 use_hint (u, on)
 {
+	if (!isdefined (level.fe_prompt))
+	{
+		level.fe_prompt = getent ("fe_prompt", "targetname");
+		if (!isdefined (level.fe_prompt))
+			return;
+		level.fe_promptkey = "";
+		level.fe_prompt.origin = (0, 0, -20000);
+	}
 	if (!on)
 	{
-		if (isdefined (u.hud))
-			u.hud destroy();
-		u.hud = undefined;
+		if (isdefined (level.fe_promptof) && level.fe_promptof == u)
+		{
+			level.fe_promptof = undefined;
+			level.fe_prompt.origin = (0, 0, -20000);
+		}
 		return;
 	}
-	if (isdefined (u.hud))
+	if (isdefined (level.fe_promptof) && level.fe_promptof != u && gettime() - level.fe_promptat < 150)
 		return;
-	h = newhudelem();
-	h.x = 320;
-	h.y = 300;
-	h.alignx = "center";
-	h.fontscale = 1.2;
-	if (u.said == "need")
-		h settext (level.fe_usetext["need"]);
+	level.fe_promptof = u;
+	level.fe_promptat = gettime();
+	key = u.mode;
+	if (isdefined (u.stock) && u.stock != "")
+		key = u.stock;
+	if (isdefined (u.said) && u.said == "need")
+		key = "need";
 	else if (u.hint != "")
-		h settext (level.fe_full[u.hint]);
-	else
-		h settext (level.fe_usetext[u.mode]);
-	u.hud = h;
+		key = "own" + u.hint;
+	if (key != level.fe_promptkey)
+	{
+		level.fe_promptkey = key;
+		if (key == "own" + u.hint)
+			level.fe_prompt sethintstring (level.fe_full[u.hint]);
+		else
+			level.fe_prompt sethintstring (level.fe_usetext[key]);
+		println ("FE PROMPT ", key);
+	}
+	f = anglestoforward ((0, level.player.angles[1], 0));
+	n = 20;
+	if (u.mode == "truck" || u.mode == "enter")
+		n = 0; // the body of the vehicle would stand in between
+	level.fe_prompt.origin = level.player.origin + (f[0] * n, f[1] * n, 36 + (20 - n));
 }
 
 bomb (u, id)
@@ -4444,6 +4467,8 @@ veh_enter (v)
 {
 	u = spawnstruct();
 	u.mode = "enter";
+	if (isdefined (v.truck) && v.truck)
+		u.mode = "truck";
 	u.hint = "";
 	inside = false;
 	while (1)
@@ -4472,7 +4497,7 @@ veh_enter (v)
 			continue;
 		if (!inside)
 		{
-			use_say (u, "enter");
+			use_say (u, u.mode);
 			u thread hint_out();
 		}
 		if (!inside && isdefined (v.auto) && isdefined (v.rode))
@@ -5275,13 +5300,24 @@ hop_one (c, then, w, new)
 				break;
 			wait (0.05);
 		}
+		v = self.origin - c.org;
+		d = v[0] * f[0] + v[1] * f[1];
+		if (d < c.fwd + 14)
+			d = c.fwd + 14;
+		p = c.org + (f[0] * d, f[1] * d, 0);
+		t = bullettrace (p + (0, 0, self.origin[2] - c.org[2]), p - (0, 0, 600), false, self);
+		p = t["position"];
+		s = spawn ("script_origin", self.origin);
+		h = self.origin[2] - p[2];
 		self stopanimscripted();
-		old = self.origin[2] + 1;
-		for (t = 0; t < 30 && self.origin[2] < old; t++)
-		{
-			old = self.origin[2];
-			wait (0.05);
-		}
+		self linkto (s);
+		if (h < 8)
+			h = 8;
+		t = 0.2 + h / 450;
+		s moveto (p + (0, 0, 1), t, t * 0.9, 0);
+		wait (t + 0.05);
+		self unlink();
+		s delete();
 	}
 	else
 		self waittillmatch ("fe_hop", "end");
