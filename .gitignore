@@ -5,3 +5,4 @@ data/
 *.pk3
 *.bsp
 *.log
+/blok.femap

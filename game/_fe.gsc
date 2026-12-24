@@ -1445,6 +1445,15 @@ keep_player()
 }
 
 // ---------------------------------------------------------------------------- vehicles
+// a vehicle that was called but waits until the player looks away: orders to it wait as well
+veh_ready (v)
+{
+	if (!isdefined (level.fe_v[v]) || !isdefined (level.fe_v[v].came))
+		return;
+	for (i = 0; i < 130 && !isdefined (level.fe_v[v].ready); i++)
+		wait (0.1);
+}
+
 veh_spawn (v)
 {
 	if (isdefined (v.came))
@@ -1513,6 +1522,7 @@ veh_spawn (v)
 		t.fe_target = "@player";
 		t thread permission (v);
 	}
+	v.ready = 1;
 	println ("FE VEH ", v.id, " ", v.type, " crew ", t.fe_crew.size);
 	if (isdefined (n))
 		t thread drive (v, v.route);
@@ -2066,6 +2076,7 @@ key (id, i, org, ang, sec)
 a_play (id, on)
 {
 	level notify ("fe_keys" + id);
+	level notify ("fe_keysdone" + id); // an event that waits for the motion before goes on
 	if (!on || !isdefined (level.fe_key[id]))
 		return;
 	level thread play_keys (id);
@@ -2469,6 +2480,7 @@ wait_stop()
 
 a_vgo (v)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2480,6 +2492,7 @@ a_vgo (v)
 
 a_vstop (v)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2491,6 +2504,7 @@ a_vstop (v)
 
 a_vspeed (v, n)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2501,6 +2515,7 @@ a_vspeed (v, n)
 
 a_unload (v)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2677,6 +2692,7 @@ aim_wait()
 
 a_vfire (v, on)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 		list[i].fe_gun = on;
@@ -2684,6 +2700,7 @@ a_vfire (v, on)
 
 a_vmg (v, on)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2698,6 +2715,7 @@ a_vmg (v, on)
 
 a_vtarget (v, p)
 {
+	veh_ready (v);
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 		list[i].fe_target = p;
@@ -2712,6 +2730,7 @@ shot_run (o)
 
 a_vshot (v, p)
 {
+	veh_ready (v);
 	o = spawn ("script_origin", self place (p));
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
@@ -2729,6 +2748,7 @@ a_vshot (v, p)
 
 a_board (u, v)
 {
+	veh_ready (v);
 	t = level.fe_v[v].ent;
 	if (!isdefined (t))
 		return;
@@ -2833,11 +2853,13 @@ spare_player()
 
 a_ride (v, on)
 {
+	veh_ready (v);
 	t = level.fe_v[v].ent;
 	if (!isdefined (t))
 		return;
 	if (on)
 	{
+		pulse ("entered" + v);
 		if (isdefined (level.fe_v[v].pseat))
 		{
 			o = level.fe_v[v].pseat;
@@ -3948,7 +3970,6 @@ veh_enter (v)
 		if (inside)
 		{
 			println ("FE ENTER ", v.id);
-			pulse ("entered" + v.id);
 		}
 		while (pressing())
 			wait (0.05);
@@ -4320,6 +4341,7 @@ door_hit()
 
 a_drive (v, on)
 {
+	veh_ready (v);
 	list = self ents (v);
 	if (!list.size)
 		return;

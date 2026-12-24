@@ -6,19 +6,19 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 18/18 ve 4/4 |
+| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 25/25 |
 | Örnek görev baştan sona, otomatik oyuncuyla | geçti, 0 betik hatası, bölüm sonu görüldü |
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |
-| 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | @ORIJ@ |
+| 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | geçti, betik hatası 0 |
 | Orijinal görevde bizim duvar, asker ve olaylar; orijinal tetik, asker ve haber çağırma (Dawnville) | geçti |
-| @BLOK@ |
+| Senaryo blokları: 112 eylem, 23 olay, 10 koşul | hepsi oyunda en az bir kez çalıştı (birkaç test haritasında) |
 | Hazır sahneler: kovalama, kaza, kaçış, kapı kırma, uçaksavar, telsiz, ev | geçti, görüntü alındı |
 | 33 canlı sahne (havan, nöbetçi, yaralı, sıhhiye, paraşüt) | 32'si görüntüde doğrulandı; kuleden sarkan paraşütçü kamera açısının dışında kaldı |
 | Tank avcıları, ekip halkası, projektör, uçak saldırısı | geçti |
 | Yaralı taşıma | başlıyor; taşımanın bitişi test süresine sığmadı |
 | Araç kazaları: takla, dönme, yoldan çıkma, patlama, durma; araçla kırılan çit | geçti, görüntü alındı |
 | Kapı: tekme, omuz, patlatma | geçti, görüntü alındı |
-| Panzerfaustçu | @PF@ |
+| Panzerfaustçu | geçti: arkadaki kamyondan ateş etti, öndeki takla atıp patladı |
 | Koltuklar, kasadan ateş, konvoy, tank patlayınca kaybolan makineli | geçti |
 | Yıkıntı: ateş, duman, is, yanık zemin, enkaz, kapanmış kapı, senaryoyla yakma | geçti, görüntü alındı |
 | Yamaç dokusu, kalemle çizilen duvar, açılıp kapanan duvar | geçti |
@@ -28,11 +28,11 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | 60 döşeli bina, dıştan ve içten | geçti; sığınağın yeni lambası bir daha görülmedi |
 | Oyunun haritalarından 192 hazır bina | listede; sağlam kesilemeyen 3 parça çıkarıldı (chateau_5, berlin_6, ship_3) |
 | Arayüz: Türkçe ve İngilizce, tutamaklar, geri al, arama, caulk, kaydet, aç, .pk3, .map | geçti, konsolda hata yok |
-| Kurulum dosyası | @KUR@ |
+| Kurulum dosyası | sessiz kurulum, ilk açılış sihirbazı ve kaldırma geçti; kurulumun dil penceresi elle denenmedi |
 
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
-- Bir orijinal görevde oyunun kendi betiği ara sıra "friendly chain" hatası verebilir. @CHAIN@
+- Bir orijinal görevde oyunun kendi betiği ara sıra "friendly chain" hatası verebilir. Orijinal bir askeri görevin beklediği andan önce çağırmak da bunu yapabilir (Berlin testinde 3 denemede 1).
 - Kurulum dosyası imzasızdır, Windows uyarı gösterebilir.
 - Oynanış hissi ve kullanım kolaylığı otomatik testle ölçülemez.
 - Call of Duty 1.5 ile denenmedi.
