@@ -54,6 +54,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | 60 döşeli bina, dıştan ve içten | geçti; sığınağın yeni lambası bir daha görülmedi |
 | Oyunun haritalarından 192 hazır bina | 192’si de tek tek derlendi, hepsi geçti; sağlam kesilemeyen 3 parça listeden çıkarıldı (chateau_5, berlin_6, ship_3) |
 | Arayüz: Türkçe ve İngilizce, tutamaklar, geri al, arama, caulk, kaydet, aç, .pk3, .map | geçti, konsolda hata yok |
+| Zemin: Dawnville’in özgün ve editörden açılmış hali, enkazı iten Tiger sahnesi, tepeli ve nehirli arazinin kenarı ve köşesi | geçti: birden çok görev kuruluyken çıkan gri kareli zemin ve ufuktaki sert kenar giderildi; demo görevi yeniden baştan sona bitti (0 betik hatası). Boş haritada son kalite derlemesi 192 yerine 283 saniye sürüyor |
 | Elle konan siper: oyunun kullandığı 9 tür | geçti: dokuzu da derlendi ve oyunda hatasız yüklendi |
 | Kurulum dosyası | sessiz kurulum, ilk açılış sihirbazı ve kaldırma geçti; kurulumun dil penceresi elle denenmedi |
 
