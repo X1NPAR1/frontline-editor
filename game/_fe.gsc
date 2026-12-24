@@ -1783,6 +1783,7 @@ riders_shoot (v)
 {
 	self endon ("death");
 	wait (1.5);
+	println ("FE RIDERS ", v.id, " ", self.fe_crew.size);
 	for (i = 0; i < self.fe_crew.size; i++)
 	{
 		g = self.fe_crew[i];
@@ -1868,9 +1869,8 @@ a_flip (id)
 		men[i] linkto (m);
 	}
 	t hide();
-	t notsolid();
 	t setspeed (0, 200);
-	m playsound ("car_roll");
+	m playsound ("fe_snd_roll");
 	a = floor_at (from + maps\_utility::vectormultiply (f, 230) + maps\_utility::vectormultiply (r, 85)) + (0, 0, 6);
 	m moveto (a, 0.6);
 	m rotatevelocity ((0, -38, 14), 0.6);
@@ -1896,15 +1896,6 @@ a_flip (id)
 	}
 	t.health = 1;
 	t notify ("death");
-	wait (0.1);
-	if (isdefined (t))
-		t setorigin_safe ((0, 0, -4000));
-}
-
-setorigin_safe (p)
-{
-	self hide();
-	self notsolid();
 }
 
 // ---------------------------------------------------------------------------- motions made of frames

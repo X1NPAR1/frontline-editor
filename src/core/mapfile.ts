@@ -121,3 +121,14 @@ export function stretch<B extends { prims: Prim[]; ents: Ent[]; nodes: { o: V3 }
   const m = (v: V3): V3 => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]
   return { ...b, prims: b.prims.map(p => p.scaled(k)), ents: b.ents.map(e => ({ k: e.k.origin ? { ...e.k, origin: m(e.k.origin.split(' ').map(Number) as V3).map(v => Math.round(v * 100) / 100).join(' ') } : e.k, prims: e.prims.map(p => p.scaled(k)) })), nodes: b.nodes.map(n => ({ ...n, o: m(n.o) })), box: stretchBox(b.box, d)! }
 }
+
+export interface Mark { p: V3; n: V3 }
+/** faces the user painted with caulk: not drawn, not lit, still solid. A mark is a point on the face and its direction, in the space of the object. */
+export function caulked<P extends Prim>(prims: P[], marks?: Mark[]): P[] {
+  if (!marks?.length) return prims
+  return prims.map(b => {
+    if (!(b instanceof Brush)) return b; const pl = b.planes(), hit = new Set<number>()
+    for (const m of marks) pl.forEach(([n, d], i) => { if (!hit.has(i) && dot(n, m.n) > .98 && Math.abs(dot(n, m.p) - d) < 1.2 && pl.every((q, j) => j === i || dot(q[0], m.p) <= q[1] + 1.5)) hit.add(i) })
+    if (!hit.size) return b; const o = new Brush(b.faces.map((f, i) => hit.has(i) && !/^(common|sky)\//.test(f.sh) ? { ...f, sh: 'common/caulk' } : f)); o.detail = b.detail; o.fit = b.fit; o.lvl = b.lvl; return o as P
+  })
+}

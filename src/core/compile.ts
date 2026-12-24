@@ -1,6 +1,6 @@
 /** Project -> .map, .gsc, string table, sound table. */
 import { COVKINDS, coversOf } from './covers.ts'
-import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox } from './mapfile.ts'
+import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, caulked } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import type { Block } from './blocks.ts'
@@ -46,7 +46,7 @@ export function wrap(s: string, w = 72) { const o: string[] = []; for (const par
 export const mapName = (s: string) => { const n = plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^[^a-z]+/, '').slice(0, 24).replace(/_+$/, ''); return n || 'gorev' }
 const N = (v: number) => String(Math.round(v * 100) / 100), S = (v: V3) => v.map(N).join(' ')
 const hex = (c: string) => [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) / 255 * 1000) / 1000)
-const LINESTOCK: Record<string, string> = { fe_snd_fire: 'bigfire', fe_snd_plant: 'explo_plant_no_tick', fe_snd_boom: 'explo_metal_rand', fe_snd_door: 'truck_door_open', fe_snd_tick: 'bomb_tick', fe_snd_mine: 'minefield_click', fe_snd_note: 'weap_pickup', fe_snd_incoming: 'mortar_incoming1 mortar_incoming2 mortar_incoming3 mortar_incoming4', fe_snd_mortar: 'mortar_explosion1 mortar_explosion2 mortar_explosion3 mortar_explosion4', fe_snd_fall: 'tankdrive_treefall', fe_snd_kick: 'wood_door_kick', fe_snd_locked: 'door_bounce', fe_snd_break: 'wood_break', fe_snd_shot: 'weap_mp40_fire' }
+const LINESTOCK: Record<string, string> = { fe_snd_fire: 'bigfire', fe_snd_roll: 'car_roll', fe_snd_plant: 'explo_plant_no_tick', fe_snd_boom: 'explo_metal_rand', fe_snd_door: 'truck_door_open', fe_snd_tick: 'bomb_tick', fe_snd_mine: 'minefield_click', fe_snd_note: 'weap_pickup', fe_snd_incoming: 'mortar_incoming1 mortar_incoming2 mortar_incoming3 mortar_incoming4', fe_snd_mortar: 'mortar_explosion1 mortar_explosion2 mortar_explosion3 mortar_explosion4', fe_snd_fall: 'tankdrive_treefall', fe_snd_kick: 'wood_door_kick', fe_snd_locked: 'door_bounce', fe_snd_break: 'wood_break', fe_snd_shot: 'weap_mp40_fire' }
 const ENGINE: Record<string, string> = { truck: 'truck_engine_high', halftrack: 'halftrack_engine_high', kubel: 'kubel_engine_high', bmw: 'bmwbike_engine_high', tiger: 'tiger_engine_low', tigercamo: 'tiger_engine_low', panzer: 'tiger_engine_low', panzercamo: 'tiger_engine_low', t34: 'tiger_engine_low', stuka: 'condor_highengine', c47: 'condor_highengine' }
 
 class Gsc {
@@ -172,7 +172,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         break
       }
       case 'building': {
-        const b0 = A.building(o.d.b); if (!b0) { G.missing.add('bina: ' + o.d.b); break } const b = pulled(b0, o.d)
+        const b0 = A.building(o.d.b); if (!b0) { G.missing.add('bina: ' + o.d.b); break } const b = pulled(o.d.caulk?.length ? { ...b0, prims: caulked(b0.prims, o.d.caulk) } : b0, o.d)
         let nd = 0; const x = new Xf(o.yaw, [at[0], at[1], at[2] + (o.d.dz ?? 1)]), pr = b.prims.map(q => q.moved(x)); if (falls.has(o.id)) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), b.box[3] - b.box[0], b.box[4] - b.box[1], 200) } blocks.push(...pr.filter((q): q is Brush => q instanceof Brush))
         if (o.d.ents !== false) for (const e of b.ents) { const k = { ...e.k }; if (falls.has(o.id) && k.classname === 'misc_model') { k.classname = 'script_model'; k.targetname = 'fe_' + o.id; G.models.add(k.model.replace(/^xmodel\//, '')) } if (k.origin) k.origin = S(x.pt(k.origin.split(' ').map(Number) as V3)); const a = (k.angles ?? '0 0 0').split(' ').map(Number); k.angles = S([a[0], a[1] + o.yaw, a[2]]); const pm = e.prims.map(q => q.moved(x))
           if (k.targetname === 'fe_stockdoor') { const i = nd++, set = o.d.dset?.[i] ?? {}, kind = set.kind ?? o.d.dkind ?? 'open', tg = `fe_d_${o.id}:${i}`, V = pm.flatMap(q => q instanceof Brush && !q.faces.some(f => f.sh === 'common/origin') ? q.verts() : []), O = pm.flatMap(q => q instanceof Brush && q.faces.some(f => f.sh === 'common/origin') ? q.verts() : []), mid = (l: V3[]) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0) / Math.max(1, l.length)) as V3, c = mid(V), h = O.length ? mid(O) : c; if (kind === 'none') continue; k.targetname = 'fe_door_' + o.id; k.target = tg; k.script_noteworthy = 'fe_door'; k.spawnflags = '1'; if (V.length) { const lo = [0, 1, 2].map(i => Math.min(...V.map(v => v[i]))), hi = [0, 1, 2].map(i => Math.max(...V.map(v => v[i]))); door(tg, kind, [c[0], c[1], lo[2]], Math.atan2(c[1] - h[1], c[0] - h[0]) * 180 / Math.PI); if (kind === 'break') hitBox(tg, box(lo[0] - 14, lo[1] - 14, lo[2], hi[0] + 14, hi[1] + 14, hi[2], 'common/trigger')) } }

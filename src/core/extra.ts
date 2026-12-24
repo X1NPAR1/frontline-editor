@@ -1,6 +1,6 @@
 /** Blocks, water, ladders, climb-over points, invisible walls and the battle zones that turn into ordinary units and events. */
 import { SCN } from './scenes.ts'
-import { Brush, Patch, box, prism, CAULK } from './mapfile.ts'
+import { Brush, Patch, box, prism, CAULK, caulked } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import { defaults, KINDS } from './schema.ts'
 import type { Act, Ev, L, Obj, Project } from './schema.ts'
@@ -13,7 +13,8 @@ export const CLIMBS: Record<string, { l: L; fwd: number; dz: number }> = {
   jump_down_56: { l: ['Aşağı atla (alçak)', 'Jump down (low)'], fwd: 50, dz: -56 }, jump_down_96: { l: ['Aşağı atla (yüksek)', 'Jump down (high)'], fwd: 56, dz: -96 }, step_up: { l: ['Yukarı çık', 'Step up'], fwd: 38, dz: 40 }, jump_across_72: { l: ['Çukurun üstünden atla', 'Jump across a gap'], fwd: 72, dz: 0 }, ladder_up: { l: ['El merdiveninden çık', 'Climb a ladder'], fwd: 35, dz: 161 }, ladder_down: { l: ['El merdiveninden in', 'Climb down a ladder'], fwd: 34, dz: -169 } }
 
 /** local coordinates, bottom at z = 0 */
-export function blockPrims(o: Obj): Brush[] {
+export const blockPrims = (o: Obj): Brush[] => caulked(blockParts(o), o.d.caulk)
+function blockParts(o: Obj): Brush[] {
   const { w, l, h, shape } = o.d, W = w / 2, D = l / 2, sh = o.d.look === 'hidden' ? 'common/clip' : o.d.tex, top = o.d.look === 'hidden' ? sh : o.d.top || sh, m = { side: sh, top, bottom: sh }, T = o.d.texs ?? .25
   if (shape === 'ramp') return [prism([[-W, -D], [W, -D], [W, D], [-W, D]], -8, [0.01, 0.01, h, h], m, T)]
   if (shape === 'round') return [prism(Array.from({ length: 16 }, (_, i) => [Math.cos(i / 8 * Math.PI) * W, Math.sin(i / 8 * Math.PI) * D] as [number, number]), 0, h, m, T)]

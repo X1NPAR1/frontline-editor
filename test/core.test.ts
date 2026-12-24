@@ -1,3 +1,4 @@
+import { blockPrims } from '../src/core/extra.ts'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -61,4 +62,8 @@ test('sandbags lie along their line and give cover on both sides', () => {
 test('two nodes that fall on one spot: the upper one is dropped', () => {
   const bad = badNodes('ERROR:  Duplicate linking nodes at 326.000000 -17422.000000 16.127567.  Removed dupe node or set DONTLINK.'), n = (z: number) => `{\n"classname" "node_cover_stand"\n"origin" "326 -17422 ${z}"\n}\n`
   const r = dropFromText(n(48.7) + n(184.7), bad); assert.equal(r.n, 1); assert.ok(r.text.includes('48.7') && !r.text.includes('184.7'))
+})
+
+test('caulk marks hide exactly the painted face', () => {
+  const p = newProject(), o = newObj(p, 'block', [0, 0, 0], 0, { w: 100, l: 60, h: 40 }), n = (l: any[]) => l.flatMap(b => b.faces).filter((f: any) => f.sh === 'common/caulk').length, a = n(blockPrims(o)); o.d.caulk = [{ p: [10, 5, 40], n: [0, 0, 1] }]; assert.equal(n(blockPrims(o)), a + 1)
 })

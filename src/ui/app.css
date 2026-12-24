@@ -91,3 +91,7 @@ input[type=range]{flex:1;width:60px;appearance:none;background:none;height:20px}
 .tourmark{outline:2px solid #f5b83d;outline-offset:3px;border-radius:8px}
 .firstrun{display:flex;align-items:center;gap:12px;padding:16px 18px;margin:0 0 16px;border:1px solid #f5b83d;border-radius:12px;background:#f5b83d14}.firstrun>div{flex:1}.firstrun p{margin:4px 0 0;opacity:.8}
 .tour.side{left:24px;transform:none;width:380px}
+
+.findb{display:flex;align-items:center;gap:7px;padding:5px 9px;border:1px solid #3a444d;border-radius:8px;background:#0003;color:inherit;opacity:.8;cursor:pointer;white-space:nowrap}.findb:hover{opacity:1}.findb kbd{opacity:.6;font-size:11px}
+.findq{width:100%;padding:10px 12px;font-size:15px;box-sizing:border-box}.findl{max-height:52vh;overflow:auto;margin-top:8px;display:grid;gap:2px}
+.findl button{display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:inherit;text-align:left;cursor:pointer}.findl button span{flex:1}.findl button small{opacity:.6}.findl button.on{background:#f5b83d22}

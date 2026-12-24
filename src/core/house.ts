@@ -1,5 +1,5 @@
 /** The building generator: every wall is divided into parts (wall, window, door ...), every room is furnished. */
-import { Brush, box, prism, CAULK } from './mapfile.ts'
+import { Brush, box, prism, CAULK, caulked } from './mapfile.ts'
 import type { Sides, V3 } from './mapfile.ts'
 import type { L, Obj } from './schema.ts'
 import { slab } from './world.ts'
@@ -92,7 +92,8 @@ export const USES: Record<string, { l: L; f: string[][] }> = { // rooms per floo
 const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
-export function buildHouse(o: Obj, cull = true): House {
+export function buildHouse(o: Obj, cull = true): House { const h = houseParts(o, cull); return o.d.caulk?.length ? { ...h, prims: caulked(h.prims, o.d.caulk) } : h }
+function houseParts(o: Obj, cull: boolean): House {
   const H: House = { prims: [], doors: [], nodes: [], covers: [], props: [], lights: [] }
   for (const u of units(o)) unit(o, u, H)
   if (cull) hideInner(H.prims)
