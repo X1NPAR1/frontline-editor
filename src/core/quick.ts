@@ -7,7 +7,7 @@ import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
 export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn'
 /** one question of the strip: which setting of the step it fills and how it is answered on the map */
 export interface Ask { k: string; q: L; m: AskMode }
-export interface StepKind { l: L; icon: string; for: 'none' | 'man' | 'veh'; ask: Ask[]; s: (n: (id: string) => string, a: Record<string, any>) => L; acts: (a: Record<string, any>, p: Project) => Act[]; easy?: boolean }
+export interface StepKind { l: L; icon: string; for: 'none' | 'man' | 'veh'; ask: Ask[]; s: (n: (id: string) => string, a: Record<string, any>) => L; acts: (a: Record<string, any>, p: Project) => Act[]; easy?: boolean; /** answered without a question on the map */ ok?: (a: Record<string, any>) => boolean }
 const A = (t: string, a: Record<string, any> = {}, bg = false): Act => ({ t, a: { ...defaults(ACTS[t].f), ...a }, ...(bg ? { bg } : {}) })
 const until = (u: string, sec = 60) => A('until', { u, sec }), S = (tr: string, en: string): L => [tr, en]
 const loops = (p: Project, w: string) => { const seen = new Set<string>(), by = new Map(p.objs.map(o => [o.id, o])); let bad = false; const go = (i: string) => { if (bad || !i) return; if (seen.has(i)) { bad = true; return } seen.add(i); for (const l of by.get(i)?.d.links ?? []) go(l.to) }; go(w); return bad }
@@ -34,12 +34,14 @@ export const STEPS: Record<string, StepKind> = {
   objdone: { l: ['Görev tamamlansın', 'Objective done'], icon: 'check', for: 'none', easy: true, ask: [{ k: 'n', q: ['Hangi görev?', 'Which objective?'], m: 'objn' }], s: (n, a) => S(`${a.n}. görev tamam`, `Objective ${a.n} done`), acts: a => [A('objdone', { n: a.n })] },
   text: { l: ['Ekranda yazı çıksın', 'Text on screen'], icon: 'info', for: 'none', easy: true, ask: [{ k: 'text', q: ['Ne yazsın?', 'What does it say?'], m: 'text' }], s: (n, a) => S(`Yazı: “${a.text ?? ''}”`, `Text: “${a.text ?? ''}”`), acts: a => [A('hint', { text: a.text })] },
   wait: { l: ['Biraz beklensin', 'A short wait'], icon: 'time', for: 'none', easy: true, ask: [{ k: 'sec', q: ['Kaç saniye?', 'How many seconds?'], m: 'sec' }], s: (n, a) => S(`${a.sec} saniye beklensin`, `Wait ${a.sec} s`), acts: a => [A('wait', { sec: a.sec, rnd: 0 })] },
+  waves: { l: ['Dalga dalga gelsinler', 'Attack in waves'], icon: 'vehicle', for: 'none', easy: true, ask: [], ok: a => !!a.l?.length, s: (n, a) => S(`${a.n} dalga ${a.kind === 'men' ? 'asker' : a.kind === 'truck' ? 'kamyon' : 'tank'}, ${a.l?.length ?? 0} yoldan`, `${a.n} waves of ${a.kind === 'men' ? 'soldiers' : a.kind === 'truck' ? 'trucks' : 'tanks'} from ${a.l?.length ?? 0} sides`), acts: a => [A('vwaves', { l: a.l, n: a.n, order: a.order ?? 'turn', hold: a.hold, gap: a.gap, most: a.most ?? 4, o: a.o ?? 0, text: a.text ?? '', star: a.star })] },
+  ready: { l: ['Hazır sahne ekle', 'Add a ready scene'], icon: 'story', for: 'none', easy: true, ask: [], ok: a => !!a.acts?.length, s: (n, a) => S(`Hazır sahne: ${a.name}`, `Ready scene: ${a.name}`), acts: a => a.acts },
   win: { l: ['Bölüm bitsin', 'Mission complete'], icon: 'flag', for: 'none', easy: true, ask: [], s: () => S('Bölüm bitsin', 'The mission is won'), acts: () => [A('win')] },
 }
 /** the steps offered next: what the one who came last can do, then what needs nobody */
 export const offer = (p: Project, sc: Scene): { who: string; own: string[]; free: string[] } => { const who = [...sc.steps].reverse().find(s => s.a.u)?.a.u ?? '', o = p.objs.find(q => q.id === who), f = o?.t === 'vehicle' ? 'veh' : o ? 'man' : ''; return { who, own: Object.keys(STEPS).filter(k => STEPS[k].for === f && fitsStep(k, o)), free: Object.keys(STEPS).filter(k => STEPS[k].for === 'none') } }
 export const fitsStep = (k: string, o?: Obj) => !o || !(k === 'unload' && !['truck', 'halftrack', 'kubel'].includes(o.d.veh) || k === 'fire' && !VEH[o.d.veh]?.gun && !VEH[o.d.veh]?.mg)
-export const doneStep = (s: Act) => { const K = STEPS[s.t]; return !!K && K.ask.every(q => s.a[q.k] !== undefined && s.a[q.k] !== '') }
+export const doneStep = (s: Act) => { const K = STEPS[s.t]; return !!K && (!K.ok || K.ok(s.a)) && K.ask.every(q => s.a[q.k] !== undefined && s.a[q.k] !== '') }
 export const missing = (s: Act): Ask | undefined => STEPS[s.t]?.ask.find(q => s.a[q.k] === undefined || s.a[q.k] === '')
 
 /** the thing somebody clicks says what has to happen to it */
@@ -56,7 +58,7 @@ export function warnOf(c: Cond, p: Project): L {
   return S('Daha zamanı değil.', 'Not yet.')
 }
 /** every objective the project gives, also inside other actions */
-export function objectives(p: Project): { n: number; text: string }[] { const o = new Map<number, string>(), walk = (l: Act[]) => l?.forEach(a => { if (a.t === 'obj' && !a.off && !o.has(a.a.n)) o.set(a.a.n, a.a.text ?? ''); if (Array.isArray(a.a.acts)) walk(a.a.acts) }); p.events.forEach(e => walk(e.acts)); p.objs.forEach(q => { if (Array.isArray(q.d.acts)) walk(q.d.acts) }); p.scenes?.forEach(s => walk(s.steps)); return [...o].map(([n, text]) => ({ n, text })).sort((a, b) => a.n - b.n) }
+export function objectives(p: Project): { n: number; text: string }[] { const o = new Map<number, string>(), walk = (l: Act[]) => l?.forEach(a => { if (a.t === 'obj' && !a.off && !o.has(a.a.n)) o.set(a.a.n, a.a.text ?? ''); if (a.t === 'vwaves' && !a.off && a.a.o > 0 && !o.has(a.a.o)) o.set(a.a.o, a.a.text ?? ''); if (Array.isArray(a.a.acts)) walk(a.a.acts) }); p.events.forEach(e => walk(e.acts)); p.objs.forEach(q => { if (Array.isArray(q.d.acts)) walk(q.d.acts) }); p.scenes?.forEach(s => walk(s.steps)); return [...o].map(([n, text]) => ({ n, text })).sort((a, b) => a.n - b.n) }
 export const freeObjective = (p: Project) => { const u = new Set(objectives(p).map(q => q.n)); let n = 1; while (u.has(n) && n < 15) n++; return n }
 
 const sig = (id: string) => 'sahne_' + id, STATE = new Set(['enter', 'near', 'dead', 'dooropen', 'left'])
@@ -68,7 +70,7 @@ export function eventsOf(sc: Scene, p: Project): Ev[] {
   const by = new Map(p.objs.map(o => [o.id, o])), early = new Set(sc.steps.filter(s => ['come', 'car'].includes(s.t)).map(s => s.a.u))
   for (const s of steps) {
     const o = by.get(s.a.u); if (['come', 'car'].includes(s.t)) here.add(s.a.u); else if (o && o.d.start === 'event' && !here.has(o.id) && !early.has(o.id) && !cameElse(p, sc, o.id)) { acts.push(A('spawn', { u: o.id }), until(o.id, 20)); here.add(o.id) }
-    const L = STEPS[s.t].acts(s.a, p); acts.push(...(s.bg ? L.filter(a => a.t !== 'until').map(a => a.t === 'spawn' ? a : { ...a, bg: true }) : L))
+    const L = STEPS[s.t].acts(s.a, p); acts.push(...(s.bg && s.t === 'ready' ? [A('loop', { n: 1, acts: L }, true)] : s.bg ? L.filter(a => a.t !== 'until').map(a => a.t === 'spawn' ? a : { ...a, bg: true }) : L))
   }
   if (p.scenes?.some(q => q.when.t === 'signal' && q.when.a.name === sig(sc.id) || q.need.some(c => c.t === 'wassig' && c.a.name === sig(sc.id)))) acts.push(A('signal', { name: sig(sc.id) }))
   if (acts.length) out.push(mk(sc.id, sc.name, sc.when, acts, { conds: sc.need, ...(sc.need.length && !STATE.has(sc.when.t) ? { keep: true } : {}) }))
@@ -80,7 +82,7 @@ export const afterScene = (id: string): Scene['when'] => ({ t: 'signal', a: { na
 export const sceneOf = (name: string) => name.replace(/^sahne_/, '')
 
 /** settings a scene needs from the things it uses */
-function wants(sc: Scene, p: Project): { o: string; k: string; b: any }[] { const r: { o: string; k: string; b: any }[] = [], by = new Map(p.objs.map(o => [o.id, o])); for (const s of sc.steps) { if (['come', 'car'].includes(s.t) && s.a.u) r.push({ o: s.a.u, k: 'start', b: 'event' }); if (s.t === 'mg' && s.a.m && by.get(s.a.m)?.d.manned) r.push({ o: s.a.m, k: 'manned', b: false }) } return r }
+function wants(sc: Scene, p: Project): { o: string; k: string; b: any }[] { const r: { o: string; k: string; b: any }[] = [], by = new Map(p.objs.map(o => [o.id, o])); for (const s of sc.steps) { if (['come', 'car'].includes(s.t) && s.a.u) r.push({ o: s.a.u, k: 'start', b: 'event' }); if (s.t === 'waves') for (const u of s.a.l ?? []) r.push({ o: u, k: 'start', b: 'event' }); if (s.t === 'mg' && s.a.m && by.get(s.a.m)?.d.manned) r.push({ o: s.a.m, k: 'manned', b: false }) } return r }
 const eq = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b)
 /** writes all scenes into the events again; what the user made by hand stays as it is */
 export function apply(p: Project): Project {
@@ -96,8 +98,18 @@ export const putScene = (p: Project, sc: Scene): Project => apply({ ...p, scenes
 /** takes a scene away with the things it had put on the map, unless something else uses them */
 export function dropScene(p: Project, id: string): Project {
   const s = p.scenes?.find(q => q.id === id); if (!s) return p
-  let q = apply({ ...p, scenes: p.scenes!.map(x => x.id === id ? { ...x, steps: [], when: { t: '', a: {} }, need: [], truce: null } : x.need.some(c => c.t === 'wassig' && c.a.name === sig(id)) ? { ...x, need: x.need.filter(c => c.a.name !== sig(id)) } : x) }); q = { ...q, scenes: q.scenes!.filter(x => x.id !== id), events: q.events.filter(e => e.scene !== id) }
-  let gone = new Set(s.made); for (let i = 0; i < 4; i++) { const rest = JSON.stringify([q.events, q.scenes, q.talks, q.objs.filter(o => !gone.has(o.id)).map(o => o.d)]), next = new Set([...gone].filter(k => !rest.includes(`"${k}"`) && !rest.includes(`"${k}:`))); if (next.size === gone.size) break; gone = next }
+  let q = apply({ ...p, scenes: p.scenes!.map(x => x.id === id ? { ...x, steps: [], when: { t: '', a: {} }, need: [], truce: null } : x.need.some(c => c.t === 'wassig' && c.a.name === sig(id)) || x.when.a.name === sig(id) ? { ...x, when: x.when.a.name === sig(id) ? { t: '', a: {} } : x.when, need: x.need.filter(c => c.a.name !== sig(id)) } : x) }); q = dropKids({ ...q, scenes: q.scenes!.filter(x => x.id !== id), events: q.events.filter(e => e.scene !== id) }, s.steps); return clean(q, s.made)
+}
+/** events and talks that came with ready scenes */
+const dropKids = (p: Project, steps: Act[]): Project => { const g = new Set(steps.flatMap(s => s.t === 'ready' ? [...s.a.evs, ...s.a.talks] : [])); return g.size ? { ...p, events: p.events.filter(e => !g.has(e.id)), talks: p.talks.filter(t => !g.has(t.id)) } : p }
+/** takes one step out, with what only it needed */
+export function dropStep(p: Project, id: string, i: number): Project { const s = p.scenes?.find(q => q.id === id), x = s?.steps[i]; if (!s || !x) return p; const q = dropKids(putScene(p, { ...s, steps: s.steps.filter((_, j) => j !== i) }), [x]); return x.t === 'ready' || x.t === 'waves' ? clean(q, x.t === 'ready' ? x.a.objs : (x.a.l ?? []).flatMap((u: string) => [u, ...ways(p, p.objs.find(o => o.id === u)?.d.route ?? '')])) : q }
+const ways = (p: Project, w: string) => { const o = new Set<string>(), go = (i: string) => { if (!i || o.has(i)) return; o.add(i); for (const l of p.objs.find(q => q.id === i)?.d.links ?? []) go(l.to) }; go(w); return [...o] }
+/** another start: the area the scene had put there for the old one goes */
+export function setWhen(p: Project, id: string, when: Scene['when']): Project { const s = p.scenes?.find(q => q.id === id); if (!s) return p; const old = s.when.a.z, q = putScene(p, { ...s, when }); return old && old !== when.a.z && s.made.includes(old) ? clean(q, [old]) : q }
+/** removes these things unless something else uses them */
+function clean(q: Project, made: string[]): Project {
+  let gone = new Set(made); for (let i = 0; i < 4; i++) { const rest = JSON.stringify([q.events, q.scenes?.map(s => ({ ...s, made: 0, was: 0, steps: s.steps.map(x => x.t === 'ready' ? { ...x, a: { ...x.a, objs: 0 } } : x) })), q.talks, q.objs.filter(o => !gone.has(o.id)).map(o => o.d)]), next = new Set([...gone].filter(k => !rest.includes(`"${k}"`) && !rest.includes(`"${k}:`))); if (next.size === gone.size) break; gone = next }
   return { ...q, objs: q.objs.filter(o => !gone.has(o.id)) }
 }
 /** an event changed by hand no longer belongs to its scene: it becomes an ordinary one */
@@ -105,7 +117,9 @@ export const freeScene = (p: Project, id: string): Project => ({ ...p, scenes: p
 /** when things are deleted the steps that need them go too */
 export function mend(p: Project): Project {
   if (!p.scenes?.length) return p; const ids = new Set(p.objs.map(o => o.id)), ok = (v: any) => typeof v !== 'string' || !v || v.startsWith('@') || ids.has(v.split(':')[0]); let ch = false
-  const scenes = p.scenes.map(s => { const steps = s.steps.filter(x => ['u', 'o', 'm', 'w', 'v', 'p'].every(k => ok(x.a[k]) && (x.a[k] !== '' || k === 't'))), need = s.need.filter(c => ok(c.a.u) && ok(c.a.o) && c.a.u !== '' && c.a.o !== ''), w = s.when.a, when = s.when.t && (!ok(w.z) || !ok(w.u) || !ok(w.o) || w.z === '' || w.o === '' || w.u === '') ? { t: '', a: {} } : s.when; if (steps.length !== s.steps.length || need.length !== s.need.length || when !== s.when) { ch = true; return { ...s, steps, need, when } } return s })
+  const evs = new Set(p.events.map(e => e.id)), sent = JSON.stringify([p.events.filter(e => !e.scene).map(e => e.acts), p.objs.map(o => o.d.acts)]), good = (a: Act): boolean => ACTS[a.t].f.every(f => f.f !== 'ref' || a.a[f.k] === undefined || (a.a[f.k] ? String(a.a[f.k]).startsWith('#') || p.talks.some(t => t.id === a.a[f.k]) || evs.has(a.a[f.k]) || ok(a.a[f.k]) : f.opt || !ACTS[a.t].f.length || a.a[f.k] === f.def)) && !(a.t === 'waitsig' && !sent.includes(`"name":"${a.a.name}"`) && String(a.a.name).startsWith('hazir_')), some = (l: string[]) => l.every(k => ids.has(k)) ? l : l.filter(k => ids.has(k))
+  const trim = (x: Act): Act => { if (x.t === 'waves') { const l = some(x.a.l ?? []); return l === x.a.l ? x : { ...x, a: { ...x.a, l } } } if (x.t !== 'ready') return x; const acts = (x.a.acts as Act[]).map(a => a.t === 'vwaves' ? trimL(a) : a).filter(a => good(a) && !(a.t === 'vwaves' && !a.a.l.length)), e = x.a.evs.filter((k: string) => evs.has(k)); return acts.length === x.a.acts.length && acts.every((a, i) => a === x.a.acts[i]) && e.length === x.a.evs.length ? x : { ...x, a: { ...x.a, acts, evs: e } } }, trimL = (a: Act): Act => { const l = some(a.a.l); return l === a.a.l ? a : { ...a, a: { ...a.a, l } } }
+  const scenes = p.scenes.map(s0 => { const S1 = s0.steps.map(trim), s = S1.every((x, i) => x === s0.steps[i]) ? s0 : { ...s0, steps: S1 }; if (s !== s0) ch = true; const steps = s.steps.filter(x => (!STEPS[x.t]?.ok || STEPS[x.t].ok!(x.a))).filter(x => ['u', 'o', 'm', 'w', 'v', 'p'].every(k => ok(x.a[k]) && (x.a[k] !== '' || k === 't'))), need = s.need.filter(c => ok(c.a.u) && ok(c.a.o) && c.a.u !== '' && c.a.o !== ''), w = s.when.a, when = s.when.t && (!ok(w.z) || !ok(w.u) || !ok(w.o) || w.z === '' || w.o === '' || w.u === '') ? { t: '', a: {} } : s.when; if (steps.length !== s.steps.length || need.length !== s.need.length || when !== s.when) { ch = true; return { ...s, steps, need, when } } return s })
   return ch ? apply({ ...p, scenes }) : p
 }
 

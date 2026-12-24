@@ -125,6 +125,7 @@ class Gsc {
       case 'anim': if (v) { if (!this.A.hasAnim(v)) this.missing.add('animasyon: ' + v); this.anims.add(v) } return `"${v ?? ''}"`
       case 'fx': if (v) this.fx.add(v); return `"${v ?? ''}"`
       case 'weapon': if (v) this.weapons.add(v); return `"${v ?? ''}"`
+      case 'refs': return `maps\\_fe::names (${((v ?? []) as string[]).slice(0, 8).map(q => `"${q}"`).join(', ')})`
       case 'ref': return `"${String(v ?? '').replace(/^#/, '')}"`
       case 'sel': return f.k === 'n' ? String(v) : `"${v ?? ''}"`
       default: return `"${plain(String(v ?? '')).replace(/\\/g, '')}"`
@@ -150,7 +151,7 @@ class Gsc {
   }
   fn(list: Act[], name?: string) { const n = name ?? 'part_' + ++this.fnN; const body = this.acts(list); this.fns.push(`${n} ()\n{\n${body}}\n`); return n }
 }
-const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple', 'until', 'mg', 'board'])
+const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple', 'until', 'mg', 'board', 'vwaves'])
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
 
 export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string } = {}): Built {

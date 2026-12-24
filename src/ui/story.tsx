@@ -9,10 +9,9 @@ import { newEvent, newObj } from '../core/defaults.ts'
 import { Acts, FieldRow, Fields, Modal, Sentence, hear, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { SpeechLib } from './speech.tsx'
-import { SCENES, layScene } from '../core/setpieces.ts'
 import { EASYCONDS, EASYEVENTS } from '../core/easy.ts'
 import { useExpert } from './store.ts'
-import { SceneSay, whenText } from './scenebar.tsx'
+import { ReadyPicker, SceneSay, whenText } from './scenebar.tsx'
 import { dropEv, edit, get, set, setEv, setTalk, useS, useT } from './store.ts'
 
 function Picker({ title, set: S, cats, done, close }: { title: string; set: Record<string, any>; cats: [string, [string, string]][]; done: (k: string) => void; close: () => void }) { const t = useT(), ex = useExpert(), [every, se] = useState(false), few = !ex && !every, E = S === EVENTS ? EASYEVENTS : EASYCONDS; return <Modal title={title} onClose={close} wide><div className="acat">{cats.map(([c, l]) => { const A = Object.entries(S).filter(e => e[1].cat === c && (!few || E.includes(e[0]))); return A.length ? <section key={c} className={'c-' + c}><h3>{t(l)}</h3>{A.map(([k, b]) => <button key={k} onClick={() => done(k)}>{t(b.l)}</button>)}</section> : null })}</div>{few && <button className="more" onClick={() => se(true)}><Icon n="down" s={14} />{t([`Hepsini göster (${Object.keys(S).length})`, `Show all (${Object.keys(S).length})`])}</button>}</Modal> }
@@ -23,7 +22,7 @@ export function Story() {
     <div className="scroll">{p.events.map(q => <button key={q.id} className={'evi' + (e?.id === q.id ? ' on' : '') + (q.enabled ? '' : ' off')} onClick={() => { set({ ev: q.id }); sm('list') }}><b>{q.name || t(EVENTS[q.on.t].l)}</b><small>{q.scene ? whenText(p.scenes?.find(s => s.id === q.scene)?.when ?? { t: '', a: {} }, t) || t(['Sahneden önce', 'Before the scene']) : <Sentence b={EVENTS[q.on.t]} a={q.on.a} />}</small><em>{q.acts.length}</em></button>)}{!p.events.length && <div className="empty"><Icon n="story" s={34} /><p>{t(['Senaryo, “şu olunca şunları yap” kutularından oluşur. İlkini ekle ya da hazır bir sahneyle başla.', 'A scenario is made of “when this happens, do that” boxes. Add the first one or start from a ready scene.'])}</p></div>}</div>
     <footer><button className="btn go" onClick={() => sa(true)}><Icon n="plus" />{t(['Olay ekle', 'Add event'])}</button><button className="btn" onClick={() => st(true)}><Icon n="story" />{t(['Hazır sahne', 'Ready scene'])}</button></footer></aside>
     <main>{mode === 'flow' ? <Flow open={id => { set({ ev: id }); sm('list') }} /> : e ? <EvEdit key={e.id} e={e} /> : <div className="empty big"><h2>{t(['Şu olunca → şunları yap', 'When this → do that'])}</h2><p>{t(['Örnek: Oyuncu köprüye gelince → kamyon gelsin → reis “Siper al!” desin.', 'Example: when the player reaches the bridge → a truck arrives → the sergeant shouts “Take cover!”'])}</p></div>}</main>
-    {add && <Picker title={t(['Ne olunca başlasın?', 'What starts it?'])} set={EVENTS} cats={EV_CATS} done={create} close={() => sa(false)} />}{tpl && <Templates close={() => st(false)} />}</div>
+    {add && <Picker title={t(['Ne olunca başlasın?', 'What starts it?'])} set={EVENTS} cats={EV_CATS} done={create} close={() => sa(false)} />}{tpl && <ReadyPicker close={() => st(false)} />}</div>
 }
 function EvEdit({ e }: { e: Ev }) {
   const t = useT(), [pickOn, so] = useState(false), [raw, sraw] = useState(false), [pickC, sc] = useState(false), b = EVENTS[e.on.t]
@@ -42,11 +41,6 @@ const types = { ev: Box }
 function Flow({ open }: { open: (id: string) => void }) {
   const p = useS(s => s.p), t = useT(), mk = () => p.events.map((e, i): Node => ({ id: e.id, type: 'ev', position: e.x || e.y ? { x: e.x, y: e.y } : { x: (i % 3) * 360, y: Math.floor(i / 3) * 260 }, data: { e } })), [n, sn] = useState<Node[]>(mk); useEffect(() => sn(mk()), [p.events]); const ed = useMemo(() => edgesOf(p.events, p.talks), [p.events, p.talks])
   return <div className="flow"><ReactFlow nodes={n} edges={ed} nodeTypes={types} onNodesChange={c => sn(x => c.applyTo(x))} onNodeDragStop={(_, q) => setEv(q.id, { x: Math.round(q.position.x) || 1, y: Math.round(q.position.y) })} onNodeDoubleClick={(_, q) => open(q.id)} onConnect={c => { const e = p.events.find(q => q.id === c.source); if (e && c.target) setEv(e.id, { acts: [...e.acts, { t: 'runev', a: { e: c.target } }] }) }} forceColorMode="dark" deleteKeyCode={null} fitView minZoom={.2} proOptions={{ hideAttribution: false }}><Background color="#30363c" gap={24} /><Controls showInteractive={false} /></ReactFlow><p className="fhint">{t(['Kutunun sağ ucunu başka bir kutuya çek: o olayı başlatır. Çift tık: düzenle.', 'Drag from the right end of a box to another to start that event. Double click to edit.'])}</p></div>
-}
-
-function Templates({ close }: { close: () => void }) {
-  const t = useT(), go = (S: typeof SCENES[0]) => { const q = { ...get().p }, c = (window as any).feScene?.tgt ?? { x: 0, y: 0 }, { O, E, K } = layScene(q, S, c.x, c.y, (a, b) => t([a, b])); edit(p => ({ ...p, next: q.next, objs: [...p.objs, ...O], events: [...p.events, ...E], talks: [...p.talks, ...K] })); set({ view: 'map', sel: O.map(o => o.id), ev: E[0]?.id ?? '' }); (window as any).feScene?.fit(O.map(o => o.id)); close() }
-  return <Modal title={t(['Hazır sahneler', 'Ready scenes'])} onClose={close} wide><p className="dim">{t(['Sahne, haritanın şu an baktığın yerine konur. Seçili gelir; sürükleyip istediğin yere taşı.', 'The scene is placed where you are looking. It stays selected so you can drag it into place.'])}</p><div className="scenes">{SCENES.map(s => <button key={s.id} onClick={() => go(s)}><b>{t(s.l)}</b><span>{t(s.s)}</span></button>)}</div></Modal>
 }
 
 export function Talks() {

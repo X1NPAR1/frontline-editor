@@ -90,6 +90,7 @@ veh (id)
 	v.lost = 0;
 	v.born = 0;
 	v.tags = [];
+	v.more = [];
 	v.sp = [];
 	v.chase = 0;
 	v.crash = "";
@@ -386,6 +387,9 @@ living_v (v, out)
 {
 	if (isdefined (v.ent) && !v.lost)
 		out[out.size] = v.ent;
+	for (k = 0; k < v.more.size; k++)
+		if (isdefined (v.more[k].ent) && !v.more[k].lost)
+			out[out.size] = v.more[k].ent;
 	return out;
 }
 
@@ -506,7 +510,15 @@ to_come (ref)
 				n += u.waves;
 			if (isdefined (u.coming))
 				n += u.coming;
+			if (isdefined (u.due))
+				n += u.due;
 		}
+	}
+	for (i = 0; i < level.fe_vehids.size; i++)
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		if (isdefined (v.due) && (v.id == ref || isdefined (v.tags[ref])))
+			n += v.due;
 	}
 	return n;
 }
@@ -528,8 +540,11 @@ unit_spawn (u)
 		u.coming--;
 		wait (0.05);
 	}
-	if (u.waves > 0)
+	if (u.waves > 0 && !isdefined (u.reinf))
+	{
+		u.reinf = 1;
 		u thread reinforce();
+	}
 }
 
 // one man who must not appear before the player's eyes: he waits for a moment nobody looks
@@ -3767,6 +3782,393 @@ c_objis (n, how)
 	if (!isdefined (level.fe_objis[n]))
 		return false;
 	return level.fe_objis[n] == how;
+}
+
+// ---------------------------------------------------------------------------- waves: tanks or squads one after the other
+// "a" is a list of names; every coming of a vehicle is a vehicle of its own that keeps the name of the first
+names (a, b, c, d, e, f, g, h)
+{
+	out = [];
+	if (isdefined (a)) out[out.size] = a;
+	if (isdefined (b)) out[out.size] = b;
+	if (isdefined (c)) out[out.size] = c;
+	if (isdefined (d)) out[out.size] = d;
+	if (isdefined (e)) out[out.size] = e;
+	if (isdefined (f)) out[out.size] = f;
+	if (isdefined (g)) out[out.size] = g;
+	if (isdefined (h)) out[out.size] = h;
+	return out;
+}
+
+a_vwaves (l, n, order, hold, gap, most, o, key, star)
+{
+	if (!l.size)
+		return;
+	for (k = 0; k < l.size; k++)
+		wave_due (l[k], 1);
+	w = spawnstruct();
+	w.list = [];
+	w.over = 0;
+	w.o = o;
+	if (o > 0)
+	{
+		level notify ("fe_obj" + o);
+		objective_add (o, "active", level.fe_full[key], self place (l[0]));
+		level.fe_objis[o] = "open";
+		level.player playsound ("fe_snd_note");
+	}
+	if (star)
+		level thread wave_stars (w);
+	last = -1;
+	for (i = 0; i < n; i++)
+	{
+		if (i > 0)
+		{
+			// either the next one waits for the end of the others, or it comes when its time is up
+			if (hold)
+			{
+				while (wave_alive (w).size)
+					wait (0.25);
+			}
+			if (gap > 0)
+				wait (gap);
+			while (!hold && wave_alive (w).size >= most)
+				wait (0.25);
+		}
+		k = i % l.size;
+		if (order == "random" && l.size > 1)
+		{
+			k = randomint (l.size);
+			if (k == last)
+				k = (k + 1) % l.size;
+		}
+		last = k;
+		q = wave_bring (l[k], w);
+		if (isdefined (q))
+			w.list[w.list.size] = q;
+		println ("FE WAVE ", i + 1, " ", l[k], " at ", gettime(), " alive ", wave_alive (w).size);
+	}
+	for (k = 0; k < l.size; k++)
+		wave_due (l[k], 0);
+	while (wave_alive (w).size)
+		wait (0.25);
+	w.over = 1;
+	println ("FE WAVES OVER ", gettime());
+	if (o > 0)
+		a_objdone (o);
+}
+
+// while waves are on their way nobody counts as wiped out
+wave_due (id, on)
+{
+	if (isdefined (level.fe_v[id]))
+		level.fe_v[id].due = on;
+	else if (isdefined (level.fe_u[id]))
+		level.fe_u[id].due = on;
+}
+
+wave_alive (w)
+{
+	out = [];
+	for (i = 0; i < w.list.size; i++)
+		if (isdefined (wave_who (w.list[i])))
+			out[out.size] = w.list[i];
+	return out;
+}
+
+// the tank; of a truck the men too, they still fight when they have got out
+wave_who (q)
+{
+	if (isdefined (q.v))
+	{
+		if (isdefined (q.v.ent) && !q.v.lost && (q.v.gun || !q.v.sp.size))
+			return q.v.ent;
+		men = 0;
+		if (isdefined (q.v.ent))
+		{
+			if (!isdefined (q.v.ready) && !q.v.lost)
+				return q.v.ent;
+			for (i = 0; i < q.v.ent.fe_crew.size; i++)
+			{
+				g = q.v.ent.fe_crew[i];
+				if (!isdefined (g) || !isalive (g))
+					continue;
+				if (!q.v.lost && !isdefined (g.fe_out))
+					return q.v.ent;
+				return g;
+			}
+		}
+		return undefined;
+	}
+	for (i = 0; i < q.men.size; i++)
+		if (isalive (q.men[i]))
+			return q.men[i];
+	return undefined;
+}
+
+wave_bring (id, w)
+{
+	q = spawnstruct();
+	if (isdefined (level.fe_v[id]))
+	{
+		v = level.fe_v[id];
+		if (isdefined (v.came))
+		{
+			c = veh_copy (v);
+			v.more[v.more.size] = c;
+			v = c;
+		}
+		wave_room (v, w);
+		level thread veh_spawn (v);
+		while (!isdefined (v.ent))
+			wait (0.05);
+		v.ent.fe_wave = 1;
+		if (v.route != "" && !v.air)
+			v.ent thread wave_keep (v);
+		q.v = v;
+		return q;
+	}
+	u = level.fe_u[id];
+	if (!isdefined (u))
+		return undefined;
+	while (isdefined (u.coming) && u.coming > 0)
+		wait (0.1);
+	old = u.guys.size;
+	u.came = undefined;
+	unit_spawn (u);
+	q.men = [];
+	for (i = old; i < u.guys.size; i++)
+		q.men[q.men.size] = u.guys[i];
+	return q;
+}
+
+veh_copy (v)
+{
+	c = spawnstruct();
+	c.id = v.id;
+	c.hits = 0;
+	c.lost = 0;
+	c.born = 0;
+	c.more = [];
+	c.model = v.model;
+	c.type = v.type;
+	c.front = v.front;
+	c.back = v.back;
+	c.half = v.half;
+	c.mod = v.mod;
+	c.dead = v.dead;
+	c.org = v.org;
+	c.pitch = v.pitch;
+	c.roll = v.roll;
+	c.yaw = v.yaw;
+	c.route = v.route;
+	c.speed = v.speed;
+	c.hp = v.hp;
+	c.god = v.god;
+	c.enter = v.enter;
+	c.leave = v.leave;
+	c.truck = v.truck;
+	c.near = v.near;
+	c.team = v.team;
+	c.air = v.air;
+	c.gun = v.gun;
+	c.stock = v.stock;
+	c.mg = v.mg;
+	c.auto = v.auto;
+	c.pseat = v.pseat;
+	c.chase = v.chase;
+	c.crash = v.crash;
+	c.pf = v.pf;
+	c.rshoot = v.rshoot;
+	c.lead = v.lead;
+	c.space = v.space;
+	c.spn = v.spn;
+	c.tag = v.tag;
+	c.off = v.off;
+	c.turn = v.turn;
+	c.sit = v.sit;
+	c.out = v.out;
+	c.gunner = v.gunner;
+	c.crewwp = v.crewwp;
+	c.start = v.start;
+	c.delay = v.delay;
+	c.hidden = v.hidden;
+	c.late = v.late;
+	c.tags = v.tags;
+	c.sound = v.sound;
+	c.fire = v.fire;
+	c.firewp = v.firewp;
+	c.firezone = v.firezone;
+	c.mgfire = v.mgfire;
+	c.miss = v.miss;
+	c.rate = v.rate;
+	c.target = v.target;
+	c.sp = v.sp;
+	return c;
+}
+
+// nothing may stand where the next one appears: a wreck there is cleared, a living one drives on first
+wave_room (v, w)
+{
+	org = v.org;
+	if (v.route != "")
+		org = getvehiclenode ("fe_" + v.route, "targetname").origin;
+	for (t = 0; t < 120; t++)
+	{
+		near = 0;
+		for (i = 0; i < w.list.size; i++)
+		{
+			e = undefined;
+			if (isdefined (w.list[i].v))
+				e = w.list[i].v.ent;
+			if (!isdefined (e) || distance (e.origin, org) > 420)
+				continue;
+			if (w.list[i].v.lost)
+				wreck_clear (e);
+			else
+				near = 1;
+		}
+		if (!near)
+			return;
+		wait (0.25);
+	}
+}
+
+wreck_clear (e)
+{
+	println ("FE WRECK gone ", e.fe);
+	if (player_sees (e.origin + (0, 0, 60), 9000))
+	{
+		playfx (level._effect["fe_boom"], e.origin + (0, 0, 40));
+		e playsound ("fe_snd_boom");
+	}
+	e connectpaths();
+	e delete();
+}
+
+// keeps its distance: behind a living one it stops and fires from there, a wreck on its way is blown aside
+wave_keep (v)
+{
+	self endon ("death");
+	stuck = 0;
+	while (!isdefined (self.fe_parked))
+	{
+		wait (0.25);
+		if (!isdefined (self.fe_want))
+			continue;
+		f = anglestoforward (self.angles);
+		cars = getentarray ("script_vehicle", "classname");
+		ahead = undefined;
+		for (i = 0; i < cars.size; i++)
+		{
+			if (cars[i] == self || !isdefined (cars[i].fe_wave))
+				continue;
+			far = distance (cars[i].origin, self.origin);
+			if (far > 460 || far < 1)
+				continue;
+			d = vectornormalize (cars[i].origin - self.origin);
+			if (f[0] * d[0] + f[1] * d[1] > 0.6)
+				ahead = cars[i];
+		}
+		if (isdefined (ahead))
+		{
+			if (!isdefined (self.fe_yield))
+			{
+				self.fe_yield = 1;
+				self setspeed (0, 20);
+			}
+			stuck++;
+			if (stuck == 12 && !ahead.fe_v.lost && v.fire == "wp")
+				self.fe_gun = 1;
+			if (stuck == 12 && !ahead.fe_v.lost && v.mgfire == "wp" && isdefined (self.mgturret))
+				self maps\_tankgun::mgon();
+			if (stuck > 12 && ahead.fe_v.lost)
+				wreck_clear (ahead);
+		}
+		else if (isdefined (self.fe_yield))
+		{
+			stuck = 0;
+			self.fe_yield = undefined;
+			self go_speed (self.fe_want);
+		}
+	}
+}
+
+// one star for each: the first uses the objective itself, the others free numbers without a text
+wave_stars (w)
+{
+	slots = [];
+	slots[0] = w.o;
+	shown = [];
+	at = [];
+	while (!w.over)
+	{
+		live = wave_alive (w);
+		// give back the stars of the dead
+		for (s = 0; s < slots.size; s++)
+		{
+			if (!isdefined (shown[s]) || isdefined (wave_who (shown[s])))
+				continue;
+			shown[s].star = undefined;
+			shown[s] = undefined;
+			if (s == 0 && w.o > 0)
+				objective_state (w.o, "active");
+			else
+				star_back (slots[s]);
+		}
+		for (i = 0; i < live.size; i++)
+		{
+			q = live[i];
+			if (!isdefined (q.star))
+			{
+				for (s = 0; s < slots.size; s++)
+					if (!isdefined (shown[s]))
+						break;
+				if (s >= slots.size || (s == 0 && w.o <= 0) || (s > 0 && !isdefined (shown[s])))
+				{
+					n = star_free();
+					if (!n)
+						continue;
+					slots[s] = n;
+					objective_add (n, "active", "", wave_who (q).origin);
+				}
+				shown[s] = q;
+				q.star = s;
+				at[s] = (0, 0, 0);
+				objective_state (slots[s], "current");
+				println ("FE STAR ", slots[s], " on ", i);
+			}
+			org = wave_who (q).origin;
+			if (distance (org, at[q.star]) > 8)
+			{
+				at[q.star] = org;
+				objective_position (slots[q.star], org);
+			}
+		}
+		wait (0.1);
+	}
+	for (s = 0; s < slots.size; s++)
+		if (isdefined (shown[s]) && (s > 0 || w.o <= 0))
+			star_back (slots[s]);
+}
+
+star_free()
+{
+	if (!isdefined (level.fe_stars))
+		level.fe_stars = [];
+	for (n = 15; n > 0; n--)
+		if (!isdefined (level.fe_objis[n]) && !isdefined (level.fe_stars[n]))
+		{
+			level.fe_stars[n] = 1;
+			return n;
+		}
+	return 0;
+}
+
+star_back (n)
+{
+	level.fe_stars[n] = undefined;
+	objective_delete (n);
 }
 
 a_objstar (n, p)

@@ -13,7 +13,7 @@ export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'caulk' } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void }
 /** `rest`: steps of a recipe that are still to be asked */
-export interface ScnUi { id: string; m: 'home' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
+export interface ScnUi { id: string; m: 'home' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
 export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
 export interface State {
   /** the scene being put together, see scenebar.tsx */ scn: ScnUi | null
@@ -62,7 +62,7 @@ export function paste(from: Obj[], dx: number, dy: number) {
 }
 /** what is changed by hand in the scenario leaves its scene and is an ordinary event from then on */
 export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p0 => { const e = p0.events.find(q => q.id === id), p = e?.scene && Object.keys(c).some(k => !['x', 'y', 'enabled', 'group'].includes(k)) ? freeScene(p0, e.scene) : p0; return { ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) } }, key && key + id)
-export const dropEv = (id: string) => edit(p => { const e = p.events.find(q => q.id === id); return e?.scene ? dropScene(p, e.scene) : { ...p, events: p.events.filter(q => q.id !== id) } })
+export const dropEv = (id: string) => edit(p => { const e = p.events.find(q => q.id === id); return e?.scene ? dropScene(p, e.scene) : mend({ ...p, events: p.events.filter(q => q.id !== id) }) })
 export const setTalk = (id: string, c: Partial<Talk>, key = '') => edit(p => ({ ...p, talks: p.talks.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
 /** easy (few questions) or expert (everything) */
 export const useExpert = () => useS(s => !!s.settings?.expert)
