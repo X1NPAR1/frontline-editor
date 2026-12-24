@@ -49,3 +49,5 @@ export const link = (a: string, b: string) => { const o = obj(a); if (!o || a ==
 export type { Act }
 export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
 export function load(p: Project, file = '') { last = ''; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map' }) }
+
+export const pct = (n: number) => t2('%' + n, n + '%')

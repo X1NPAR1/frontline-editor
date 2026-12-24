@@ -12,7 +12,7 @@ import { Scene } from './scene.ts'
 import type { PaneK } from './scene.ts'
 import { BASEMAPS } from '../core/base.ts'
 import { Mission, Story, Talks } from './story.tsx'
-import { T, call, get, load, paste, redo, remove, save, set, t2, toast, undo, useS, useT } from './store.ts'
+import { pct, T, call, get, load, paste, redo, remove, save, set, t2, toast, undo, useS, useT } from './store.ts'
 import type { View } from './store.ts'
 
 type LL = [string, string]
@@ -53,7 +53,7 @@ const Man = () => <svg width="16" height="26" viewBox="0 0 16 26" aria-hidden><c
 function BuildBox() {
   const [, f] = useState(0), t = useT(), [log, sl] = useState(false); useEffect(() => { bl = () => f(n => n + 1); return () => { bl = () => { } } }, []); const r = B.res, done = r?.ok
   return <Modal title={r ? done ? t(['Harita hazır', 'The map is ready']) : t(['Harita kurulamadı', 'The map was not built']) : t(['Harita kuruluyor', 'Building the map'])} onClose={B.run ? undefined : () => set({ modal: '' })} foot={B.run ? <button className="btn" onClick={() => call('cancel')}><Icon n="stop" />{t(['Durdur', 'Stop'])}</button> : <button className="btn" onClick={() => set({ modal: '' })}>{t(['Kapat', 'Close'])}</button>}>
-    {!r && <><p className="big">{t(STEP[B.step] ?? STEP.q3map)}</p><div className="prog"><i style={{ width: Math.round(B.frac * 100) + '%' }} /></div><p className="dim">%{Math.round(B.frac * 100)} · {B.sec} {t(['sn', 's'])}</p><button className="more" onClick={() => sl(!log)}><Icon n={log ? 'up' : 'down'} s={14} />{t(['Ayrıntı', 'Details'])}</button>{log && <pre className="log">{B.lines.slice(-14).join('\n')}</pre>}</>}
+    {!r && <><p className="big">{t(STEP[B.step] ?? STEP.q3map)}</p><div className="prog"><i style={{ width: Math.round(B.frac * 100) + '%' }} /></div><p className="dim">{pct(Math.round(B.frac * 100))} · {B.sec} {t(['sn', 's'])}</p><button className="more" onClick={() => sl(!log)}><Icon n={log ? 'up' : 'down'} s={14} />{t(['Ayrıntı', 'Details'])}</button>{log && <pre className="log">{B.lines.slice(-14).join('\n')}</pre>}</>}
     {done && <><p className="big">{t(['Kuruldu.', 'Built.'])} {r.sec} {t(['sn', 's'])}</p><dl className="stats">{([[['Yol noktası', 'Path nodes'], `${r.stats.nodes} / 2048`], [['Asker', 'Soldiers'], r.stats.men], [['Fırça', 'Brushes'], r.stats.brushes]] as [LL, any][]).filter(x => x[1] !== undefined).map(x => <div key={x[0][1]}><dt>{t(x[0])}</dt><dd>{x[1]}</dd></div>)}</dl></>}
     {r && !done && <><p className="big">{t(FAIL[r.step] ?? FAIL.other)}</p>{r.issues ? <Issues list={r.issues} /> : <>{r.errors?.map((e: string, i: number) => <p key={i} className="iss error">{e}</p>)}{r.log && <pre className="log">{r.log}</pre>}</>}</>}</Modal>
 }
