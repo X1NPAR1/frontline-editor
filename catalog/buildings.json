@@ -55,7 +55,7 @@
 {"id":"carride_22","map":"carride","box":[10152,-42478,665,10520,-42114,1252],"ground":755,"name":["Çok katlı bina 22","Tall building 22"],"tags":["auto","us"],"enter":false,"fix":[]},
 {"id":"carride_23","map":"carride","box":[17005,-42342,620,17609,-41154,1473],"ground":710,"name":["Çok katlı bina 23","Tall building 23"],"tags":["auto","us"],"enter":false,"fix":[]},
 {"id":"brecourt_2","map":"brecourt","box":[-10486,8706,-58,-9994,9014,456],"ground":32,"name":["İki katlı ev 2","Two-storey house 2"],"tags":["auto","us"],"enter":true,"fix":[]},
-{"id":"brecourt_3","map":"brecourt","box":[-10502,8683,-73,-9698,9294,784],"ground":17,"name":["Çok katlı bina 3","Tall building 3"],"tags":["auto","us"],"enter":true,"fix":[]},
+{"id":"brecourt_3","map":"brecourt","box":[-10502,8683,-73,-9698,9294,784],"ground":17,"name":["Çok katlı bina 3","Tall building 3"],"tags":["auto","us"],"enter":true,"fix":[[1123,-1]]},
 {"id":"brecourt_4","map":"brecourt","box":[-10142,10374,182,-9034,10930,632],"ground":272,"name":["İki katlı ev 4","Two-storey house 4"],"tags":["auto","us"],"enter":false,"fix":[]},
 {"id":"brecourt_5","map":"brecourt","box":[-10152,6902,-68,-9720,7706,448],"ground":22,"name":["İki katlı ev 5","Two-storey house 5"],"tags":["auto","us"],"enter":false,"fix":[]},
 {"id":"brecourt_6","map":"brecourt","box":[2754,-4114,-9,3238,-3630,950],"ground":81,"name":["Su kulesi","Water tower"],"tags":["auto","us"],"enter":false,"fix":[]},

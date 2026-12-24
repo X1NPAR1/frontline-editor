@@ -4260,11 +4260,9 @@ use_hint (u, on)
 			level.fe_prompt sethintstring (level.fe_usetext[key]);
 		println ("FE PROMPT ", key);
 	}
-	f = anglestoforward ((0, level.player.angles[1], 0));
-	n = 20;
-	if (u.mode == "truck" || u.mode == "enter")
-		n = 0; // the body of the vehicle would stand in between
-	level.fe_prompt.origin = level.player.origin + (f[0] * n, f[1] * n, 36 + (20 - n));
+	// right before his eyes: the game only counts a trigger the player looks at
+	f = anglestoforward (level.player getplayerangles());
+	level.fe_prompt.origin = level.player.origin + (f[0] * 20, f[1] * 20, f[2] * 20 + 56);
 }
 
 bomb (u, id)

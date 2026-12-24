@@ -107,10 +107,12 @@ export function cutBuilding(b: Bsp, bx: Box6, ground: number, size: (sh: string)
     const [u, v, w] = t.uv, d = (v[0] - u[0]) * (w[1] - u[1]) - (w[0] - u[0]) * (v[1] - u[1]); if (Math.abs(d) < 1e-6) t.uv = t.p.map(q => [(q[0] + q[1]) / 128, (q[2] + q[1] * .5) / 128]); return true }
   const free = tris.filter(t => !t.used && sound(t)), ed = new Map<string, [number, number][]>(), rk = (p: V3) => p.map(x => Math.round(x * 10)).join(), ek = (t: Tri, j: number) => t.soup + '|' + [rk(t.p[j]), rk(t.p[(j + 1) % 3])].sort().join('|')
   free.forEach((t, i) => { for (let j = 0; j < 3; j++) { const k = ek(t, j); (ed.get(k) ?? ed.set(k, []).get(k)!).push([i, j]) } })
+  // a quad with three corners on one line makes q3map divide by zero, whichever way it splits it
+  const bent = (a: V3, c: V3, d: V3) => Math.hypot(...cross(sub(c, a), sub(d, a))) > 2
   const done = new Set<number>(), col = (t: Tri, j: number): PVert => [...loc(t.p[j]), ...t.uv[j], 255, 255, 255, 255] as PVert
   free.forEach((t, i) => {
     if (done.has(i)) return; done.add(i)
-    for (let j = 0; j < 3; j++) for (const [o, k] of ed.get(ek(t, j))!) if (!done.has(o) && dot(free[o].n, t.n) > .9995) {
+    for (let j = 0; j < 3; j++) for (const [o, k] of ed.get(ek(t, j))!) if (!done.has(o) && dot(free[o].n, t.n) > .9995 && bent(t.p[(j + 2) % 3], t.p[j], free[o].p[(k + 2) % 3]) && bent(t.p[(j + 2) % 3], t.p[(j + 1) % 3], free[o].p[(k + 2) % 3])) {
       done.add(o); prims.push(new Patch(t.sh, [[col(t, (j + 2) % 3), col(t, j)], [col(t, (j + 1) % 3), col(free[o], (k + 2) % 3)]])); return
     }
     prims.push(new Patch(t.sh, [[col(t, 0), col(t, 1)], [col(t, 2), col(t, 2)]]))
