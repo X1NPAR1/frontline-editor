@@ -4326,7 +4326,14 @@ figure (f, org, yaw)
 	d.angles = (0, yaw, 0);
 	d [[level.fe_char[f.ai]]]();
 	d [[f.tree]]();
+	// some of these animations were made round a far point of the original map: bring them to the chosen place
 	o = d.origin;
+	at = getstartorigin (o, d.angles, level.fe_anim[f.sc_loop[0]]);
+	println ("FE FIGURE ", f.sc_loop[0], " ", at - o);
+	if (distance ((at[0], at[1], 0), (o[0], o[1], 0)) > 60)
+		o = (o[0] * 2 - at[0], o[1] * 2 - at[1], o[2]);
+	if (at[2] - d.origin[2] > 60 || d.origin[2] - at[2] > 60)
+		o = (o[0], o[1], o[2] * 2 - at[2]);
 	k = 0;
 	while (isdefined (d))
 	{

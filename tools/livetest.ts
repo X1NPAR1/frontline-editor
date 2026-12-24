@@ -18,6 +18,6 @@ L.forEach((q, i) => O('live', P[i][0], P[i][1], 0, { scn: q.id, ...(q.mortar ? {
 const tank = O('vehicle', 1900, -900, 90, { veh: 'tiger', start: 'begin' }), men = O('soldier', 1500, -1500, 60, { ai: 'ally_airborne_garand_82nd', count: 2, task: 'hold' })
 const e = newEvent(p, 'start', defaults(EVENTS.start.f), 'tur')
 e.acts = [w(1.5), a('god', { u: '@player', on: true }), code('level.player takeallweapons();'), ...L.flatMap((q, i) => [see(P[i][0] + 150, P[i][1] + 45, 0, 197, 12), w(.5), shot('c_' + String(i).padStart(2, '0') + '_' + q.id)]),
-  see(2250, -700, 60, 215, 8), a('tankhunt', { u: men.id, v: tank.id }, true), w(6), shot('c_tank1'), w(3), shot('c_tank2'), w(3), shot('c_tank3'), w(5), shot('c_tank4'), a('win')]
+  see(2250, -700, 60, 215, 8), a('tankhunt', { u: men.id, v: tank.id }, true), w(6), shot('c_tank1'), w(3), shot('c_tank2'), w(3), shot('c_tank3'), w(3), shot('c_tank4'), w(4), shot('c_tank5'), w(5), shot('c_tank6'), a('win')]
 p.events.push(e)
 const dirs = { game, tools: game + '/Tools/bin', runtime: path.join(R, 'game/_fe.gsc') }, q = writeSources(p, A, dirs, { trace: true }); console.log(q.stats, q.missing); if (process.env.DRY) process.exit(); const r: any = await compileMap(p, q, dirs, 'fast', () => { }); console.log(r.errors ?? '', r.step ?? '')

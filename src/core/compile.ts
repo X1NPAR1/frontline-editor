@@ -246,7 +246,7 @@ const flak: string[] = []; let chutes = false
     else if (o.t === 'live' && typeof o.d.scn !== 'string') { // a figure of an original scene: it has its own list of animations
       const q = o.d.scn, r = q.r, tr = A.animTree?.(r.loop[0]) ?? ''; if (!tr) { G.missing.add('animasyon: ' + r.loop[0]); continue }
       org(o); G.crowd.add(o.d.ai); (figs.get(tr) ?? figs.set(tr, new Set()).get(tr)!).add(r.loop[0]); for (const x of r.loop) figs.get(tr)!.add(x)
-      gen.push('\tf = spawnstruct();', ...r.loop.map((x: string, i: number) => `\tf.sc_loop[${i}] = "${x}";`), `\tf.id = "${q.id}";`, `\tf.dead = ${r.dead ? 1 : 0};`, `\tf.tree = ::tree_${tr.toLowerCase()};`, `\tf.ai = "${o.d.ai}";`, `\tf.start = "${o.d.start}";`, `\tf.delay = ${N(o.d.delay ?? 0)};`, `\tlevel thread maps\\_fe::figure (f, level.fe_org["${o.id}"], ${N(q.yaw)});`)
+      gen.push('\tf = spawnstruct();', ...r.loop.map((x: string, i: number) => `\tf.sc_loop[${i}] = "${x}";`), `\tf.id = "${q.id}";`, `\tf.dead = ${r.dead ? 1 : 0};`, `\tf.tree = ::tree_${tr.toLowerCase()};`, `\tf.ai = "${o.d.ai}";`, `\tf.start = "${o.d.start}";`, `\tf.delay = ${o.d.start === 'timer' ? N(o.d.delay ?? 0) : 0};`, `\tlevel thread maps\\_fe::figure (f, level.fe_org["${o.id}"], ${N(q.yaw)});`)
     }
     else if (o.t === 'relief') {
       const F = (o.d.from ?? []).map((i: string) => by.get(i)).filter(Boolean) as Obj[], S0 = F.length ? F : [o]; unitCode(o.id, `fe_${o.id}_s`, { ...o.d, task: 'squad', start: 'event', radius: 300, dropmed: false }, o.d.ai); S0.forEach(s => { const a = worldPos(g, s); g.from(s.p[2]); for (const [dx, dy] of [[0, 0], [52, 0]]) aiEnt(o.d.ai, `fe_${o.id}_s`, [a[0] + dx, a[1] + dy, g.at(a[0] + dx, a[1] + dy)], s.yaw) })
