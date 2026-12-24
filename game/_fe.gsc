@@ -173,6 +173,7 @@ bring (id)
 		unit_spawn (level.fe_u[id]);
 	else
 	{
+		level notify ("fe_fig" + id);
 		for (i = 0; i < level.fe_unitids.size; i++)
 			if (isdefined (level.fe_u[level.fe_unitids[i]].tags[id]))
 				level thread unit_spawn (level.fe_u[level.fe_unitids[i]]);
@@ -507,6 +508,15 @@ task (u)
 		self thread follow_player();
 	else if (u.task == "guard")
 		self setgoalpos (self place (u.post));
+}
+
+// a man who listens to his leader fights back as soon as he is hit
+circle_hit()
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self waittill ("damage");
+	self.pacifist = false;
 }
 
 newtask()
@@ -3636,6 +3646,8 @@ ring_man (spot, org, pose)
 {
 	self endon ("death");
 	self newtask();
+	self.pacifist = true;
+	self thread circle_hit();
 	self endon ("fe_newtask");
 	self thread animscripts\shared::setincombat (false);
 	self.fe_ring = 1;
@@ -3701,6 +3713,8 @@ a_drag (u, w, p)
 	hurt newtask();
 	man newtask();
 	hurt.ignoreme = true;
+	man.pacifist = true;
+	hurt.pacifist = true;
 	man.fe_busy = 1;
 	hurt.fe_busy = 1;
 	hurt thread drag_lie (org, ang);
@@ -3745,7 +3759,7 @@ a_drag (u, w, p)
 	man waittillmatch ("dragdone", "end");
 	man animscripts\shared::putguninhand ("right");
 	man.deathanim = undefined;
-	man.fe_busy = undefined;
+	man newtask();
 	man thread task (man.fe_unit);
 	hurt thread drag_rest (org, ang);
 	println ("FE DRAGGED ", i);
@@ -4209,6 +4223,7 @@ a_tankhunt (u, v)
 	{
 		m[i] newtask();
 		m[i].fe_busy = 1;
+		m[i].pacifist = true;
 		m[i].fe_old = m[i].health;
 		m[i].health = 500000;
 		m[i].goalradius = 24;
@@ -4239,6 +4254,7 @@ a_tankhunt (u, v)
 		if (!isalive (m[i]))
 			continue;
 		m[i].health = m[i].fe_old;
+		m[i] newtask();
 		m[i] thread task (m[i].fe_unit);
 	}
 }
@@ -4250,4 +4266,27 @@ hunter (org, ang, a, b)
 	self animscripted ("huntdone", org, ang, b);
 	self waittillmatch ("huntdone", "end");
 	self notify ("fe_hunted");
+}
+
+// ---- a figure of an original scene (wounded, dead, on the phone): moves, but does not think
+figure (f, org, yaw)
+{
+	if (f.start == "event")
+		level waittill ("fe_fig" + f.id);
+	else if (f.start != "begin" || f.delay > 0)
+		wait (0.05 + f.delay);
+	d = spawn ("script_model", ground_at (org + (0, 0, 30)));
+	d.angles = (0, yaw, 0);
+	d [[level.fe_char[f.ai]]]();
+	d [[f.tree]]();
+	o = d.origin;
+	k = 0;
+	while (isdefined (d))
+	{
+		d animscripted ("figdone", o, d.angles, level.fe_anim[f.sc_loop[k]]);
+		d waittillmatch ("figdone", "end");
+		k++;
+		if (k >= f.sc_loop.size)
+			k = 0;
+	}
 }
