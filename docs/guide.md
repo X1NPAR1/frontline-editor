@@ -32,9 +32,24 @@ Every soldier who comes later, and every battle zone, has the setting **How he a
 
 **Least distance from me** keeps him from appearing right behind you. When **Waits at most** is over he comes anyway; 0 waits on. Vehicles have the same setting.
 
+## Stealth and alarms
+Place an **Alarm area** from the Zones tab. Choose how far it reaches and who is alarmed.
+- **They stay calm until then:** they guard and walk their routes and do not shoot at you.
+- What raises the alarm: a shot inside the area, being seen for some seconds from a set distance, one of them being hurt. While that last one is off, a blow with the rifle butt stays silent.
+- **On alarm** they attack you, gather in the area and defend it, or fight from where they are. A siren is optional.
+- The scenario has the events “The player shoots” and “The alarm is raised”, the condition “Alarm raised” and the action “Raise or switch off an alarm”.
+- **To start unarmed** choose no weapon on the Mission page and place one to be found on the map.
+
+## Speech: Foley, Price and the others
+On the Dialogue page **Speech of the game** lists every line of the game by person: Captain Foley 1, 2, 3… Click a line to hear it, read it and see its movement in 3D. **+** adds it to the dialogue. The text comes in the language of your game.
+- Select a soldier, vehicle, radio or object on the map and press **Make it speak**: it says the chosen lines when you come near. Change the moment on the Scenario page.
+- Anybody can say any line: change **Speaker** in the row of the dialogue.
+
 ## Vehicles: seats, convoys, chases, crashes
 - **Who is inside:** pick a soldier for each seat or leave it empty. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
+- **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
+- **A tank that pushes a wreck:** turn on **When a vehicle pushes it** on an object and place it on the route. It swings aside or slides in front. The scene of Dawnville comes ready as “Tiger pushes a wreck”.
 - **When the driver dies:** drive on, flip over, spin and burn, leave the road, blow up, or stop.
 - **Panzerfaust man:** when close enough, the man in the back takes aim. If nobody shoots him in time, the vehicle ahead blows up.
 - **Cannot explode** makes a vehicle take no damage.
@@ -83,7 +98,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 ## Walls, doors, invisible walls
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
-- On a door set to **Blown open with a planted bomb** the player plants a charge with F. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.
+- On a door set to **Blown open with a planted bomb** the player plants a charge with F. **The door after the blast** flies off and stays on the ground, swings open on its hinges or is blown to pieces. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.
 - Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
 - An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, only the soldiers of that side are stopped at the line; the others walk through.
 

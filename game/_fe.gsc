@@ -37,6 +37,8 @@ tables()
 	level.fe_sig = [];
 	level.fe_pulse = [];
 	level.fe_seen = [];
+	level.fe_alarm = [];
+	level.fe_shove = [];
 	level.fe_done = [];
 	level.fe_off = [];
 	level.fe_at = [];
@@ -204,6 +206,10 @@ run_all()
 		level.fe_gun[level.fe_gunids[i]] thread gun_run();
 	for (i = 0; i < level.fe_reliefids.size; i++)
 		thread relief (level.fe_reliefids[i]);
+	if (isdefined (level.fe_shots))
+		thread shots_watch();
+	for (i = 0; i < level.fe_alarmids.size; i++)
+		thread alarm (level.fe_alarmids[i]);
 	for (i = 0; i < level.fe_events.size; i++)
 		thread [[level.fe_events[i]]]();
 	println ("FE READY units ", level.fe_unitids.size, " vehicles ", level.fe_vehids.size, " events ", level.fe_events.size);
@@ -2314,6 +2320,8 @@ crusher (v)
 		return;
 	list = getentarray ("fe_crush", "script_noteworthy");
 	doors = getentarray ("fe_door", "script_noteworthy");
+	if (level.fe_shoveids.size)
+		self thread shover (v);
 	if (!list.size && !doors.size)
 		return;
 	while (!isdefined (self.fe_flipped))
@@ -2340,6 +2348,145 @@ crusher (v)
 				doors[i] thread door_smash (self.origin);
 	}
 }
+
+// a heavy thing in the way is pushed aside, as the Tiger in Dawnville does with the wreck
+shover (v)
+{
+	self endon ("death");
+	while (!isdefined (self.fe_flipped))
+	{
+		wait (0.05);
+		if (self getspeedmph() < 1)
+			continue;
+		f = anglestoforward (self.angles);
+		r = anglestoright (self.angles);
+		for (i = 0; i < level.fe_shoveids.size; i++)
+		{
+			s = level.fe_shove[level.fe_shoveids[i]];
+			if (isdefined (s.done) || distance (self.origin, s.org) > v.nose + s.w + s.l)
+				continue;
+			for (k = -1; k <= 1; k++)
+			{
+				p = self.origin + maps\_utility::vectormultiply (f, v.nose) + maps\_utility::vectormultiply (r, k * v.half);
+				d = p - s.org;
+				x = d[0] * s.c + d[1] * s.s;
+				y = d[1] * s.c - d[0] * s.s;
+				if (x > (0 - s.w) - 6 && x < s.w + 6 && y > (0 - s.l) - 6 && y < s.l + 6)
+				{
+					s.done = 1;
+					level thread shove (level.fe_shoveids[i], s, self, f, r);
+					break;
+				}
+			}
+		}
+	}
+}
+
+shove (id, s, tank, f, r)
+{
+	list = things_of (id);
+	println ("FE SHOVE ", id, " ", list.size);
+	pulse ("crushfe_" + id);
+	// which side of the way the thing stands on: it swings to that side
+	d = s.org - tank.origin;
+	side = 1;
+	if (d[0] * r[0] + d[1] * r[1] < 0)
+		side = -1;
+	if (s.side == "right")
+		side = 1;
+	if (s.side == "left")
+		side = -1;
+	mph = tank getspeedmph();
+	if (mph < 3)
+		mph = 3;
+	arm = s.w;
+	if (s.l > arm)
+		arm = s.l;
+	pivot = s.org;
+	sec = s.sec;
+	if (s.how == "turn")
+	{
+		// the end that is farthest from the way stays, the other end gives way
+		best = -100000;
+		for (i = 0; i < 4; i++)
+		{
+			x = s.w * 0.8;
+			y = s.l * 0.8;
+			if (i == 1 || i == 2)
+				x = 0 - x;
+			if (i > 1)
+				y = 0 - y;
+			c = s.org + (x * s.c - y * s.s, x * s.s + y * s.c, 0);
+			q = ((c[0] - tank.origin[0]) * r[0] + (c[1] - tank.origin[1]) * r[1]) * side + (c[0] * f[0] + c[1] * f[1]) * 0.01;
+			if (q > best)
+			{
+				best = q;
+				pivot = c;
+			}
+		}
+		if (sec <= 0)
+			sec = arm * 2.2 / (mph * 17.6);
+	}
+	else if (sec <= 0)
+		sec = s.dist / (mph * 17.6);
+	if (sec < 1)
+		sec = 1;
+	h = spawn ("script_origin", pivot);
+	h.angles = (0, 0, 0);
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i].classname == "script_brushmodel")
+			list[i] connectpaths();
+		list[i] linkto (h);
+	}
+	h playsound ("fe_snd_break");
+	h thread shove_dust (s, sec);
+	if (s.how == "turn")
+		h rotateyaw ((0 - side) * s.deg, sec, 0, sec * 0.16);
+	else
+	{
+		h moveto (pivot + maps\_utility::vectormultiply (f, s.dist) + maps\_utility::vectormultiply (r, side * s.dist * 0.25), sec, 0, sec * 0.2);
+		h rotateyaw ((0 - side) * s.deg * 0.4, sec, 0, sec * 0.2);
+	}
+	end = gettime() + sec * 1000;
+	while (gettime() < end)
+	{
+		// whoever stands in between is hurt
+		if (isdefined (tank) && distance (level.player.origin, h.origin) < arm * 2 && level.player istouching_any (list))
+			level.player dodamage (12, h.origin);
+		wait (0.1);
+	}
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] unlink();
+		if (list[i].classname == "script_brushmodel")
+			list[i] disconnectpaths();
+	}
+	h notify ("fe_still");
+	h delete();
+	println ("FE SHOVED ", id);
+	pulse ("shoved" + id);
+}
+
+istouching_any (list)
+{
+	for (i = 0; i < list.size; i++)
+		if (list[i].classname == "script_brushmodel" && self istouching (list[i]))
+			return true;
+	return false;
+}
+
+shove_dust (s, sec)
+{
+	self endon ("fe_still");
+	for (t = 0; t < sec; t = t + 0.7)
+	{
+		earthquake (0.18, 0.8, s.org, 700);
+		wait (0.7);
+	}
+}
+
+e_shoved (ev, o) { return fresh (ev, "shoved" + o); }
 
 piece_hit (f, mph)
 {
@@ -3008,8 +3155,10 @@ a_ride (v, on)
 	t = level.fe_v[v].ent;
 	if (!isdefined (t))
 		return;
+	level.fe_v[v].pin = undefined;
 	if (on)
 	{
+		level.fe_v[v].pin = 1;
 		pulse ("entered" + v);
 		if (isdefined (level.fe_v[v].pseat))
 		{
@@ -3037,6 +3186,13 @@ a_ride (v, on)
 		r = maps\_utility::vectormultiply (anglestoright (t.angles), 90);
 		level.player setorigin (t.origin + r + (0, 0, 20));
 	}
+}
+
+// may the player get out by himself
+a_leave (v, how)
+{
+	if (isdefined (level.fe_v[v]))
+		level.fe_v[v].leave = how;
 }
 
 // ---------------------------------------------------------------------------- speech, sound, text
@@ -3083,7 +3239,7 @@ sub_time (key, sec)
 	return 1.5 + n * 1.8;
 }
 
-a_say (u, snd, key, sec)
+a_say (u, snd, key, sec, face)
 {
 	list = self ents (u);
 	who = undefined;
@@ -3096,11 +3252,20 @@ a_say (u, snd, key, sec)
 	{
 		if (isdefined (who) && who != level.player && issentient (who))
 		{
-			who thread animscripts\face::sayspecificdialogue (undefined, snd, 1.0, "fe_said");
+			f = undefined;
+			if (isdefined (face) && face != "")
+				f = level.fe_anim[face];
+			who thread animscripts\face::sayspecificdialogue (f, snd, 1.0, "fe_said");
 			who thread said_wait();
 		}
 		else
-			level.player thread plain_sound (snd);
+		{
+			// a radio, a loudspeaker, a vehicle: the voice comes from there
+			if (u != "" && u != "@self" && u != "@player")
+				level thread voice_at (self place (u), snd);
+			else
+				level.player thread plain_sound (snd);
+		}
 		limit = 12;
 		if (sec > 0)
 			limit = sec;
@@ -3122,6 +3287,15 @@ said_wait()
 	self endon ("death");
 	self waittill ("fe_said");
 	level.fe_saying = 1;
+}
+
+voice_at (org, snd)
+{
+	o = spawn ("script_origin", org + (0, 0, 30));
+	o playsound (snd, "fe_done");
+	o waittill ("fe_done");
+	level.fe_saying = 1;
+	o delete();
 }
 
 plain_sound (snd)
@@ -4357,8 +4531,8 @@ use_hint (u, on)
 	key = u.mode;
 	if (isdefined (u.stock) && u.stock != "")
 		key = u.stock;
-	if (isdefined (u.said) && u.said == "need")
-		key = "need";
+	if (isdefined (u.said) && (u.said == "need" || u.said == "out"))
+		key = u.said;
 	else if (u.hint != "")
 		key = "own" + u.hint;
 	if (key != level.fe_promptkey)
@@ -4601,6 +4775,16 @@ veh_enter (v)
 				level a_ride (v.id, 0);
 			return;
 		}
+		inside = isdefined (v.pin);
+		if (inside)
+		{
+			// the player stays aboard until the setting or the scenario lets him go
+			if (v.leave == "never" || v.leave == "end" && v.route != "" && !isdefined (t.fe_parked))
+				continue;
+			if (v.leave == "end")
+				use_say (u, "out");
+			u thread hint_out();
+		}
 		if (!inside && distance (level.player.origin, t.origin) > v.near)
 			continue;
 		if (!inside)
@@ -4615,6 +4799,8 @@ veh_enter (v)
 			continue;
 		use_hint (u, 0);
 		inside = !inside;
+		if (inside && v.leave == "end" && isdefined (t.fe_parked))
+			v.leave = "free"; // boarded at the end of the way
 		v.rode = 1;
 		level a_ride (v.id, inside);
 		if (inside)
@@ -4694,6 +4880,178 @@ e_hurt (ev, u)
 	}
 	return false;
 }
+
+// ---------------------------------------------------------------------------- stealth: shots of the player and alarm areas
+// a shot is seen by the clip getting smaller; a change of weapon or loading is not a shot
+shots_watch()
+{
+	level.fe_shotn = 0;
+	level.fe_shotorg = (0, 0, -99999);
+	names[0] = "primary";
+	names[1] = "primaryb";
+	names[2] = "pistol";
+	names[3] = "grenade";
+	for (i = 0; i < names.size; i++)
+	{
+		was[i] = level.player getweaponslotweapon (names[i]);
+		clip[i] = level.player getweaponslotclipammo (names[i]);
+	}
+	while (1)
+	{
+		wait (0.05);
+		for (i = 0; i < names.size; i++)
+		{
+			w = level.player getweaponslotweapon (names[i]);
+			c = level.player getweaponslotclipammo (names[i]);
+			if (w == was[i] && w != "none" && c < clip[i])
+			{
+				level.fe_shotn++;
+				level.fe_shotorg = level.player.origin;
+			}
+			was[i] = w;
+			clip[i] = c;
+		}
+	}
+}
+
+e_shot (ev, p, d)
+{
+	if (!isdefined (level.fe_shotn))
+		return false;
+	k = ev + "shot";
+	if (!isdefined (level.fe_seen[k]))
+		level.fe_seen[k] = level.fe_shotn;
+	if (level.fe_seen[k] == level.fe_shotn)
+		return false;
+	level.fe_seen[k] = level.fe_shotn;
+	if (p == "")
+		return true;
+	return distance (level.fe_shotorg, level place (p)) < d;
+}
+
+alarm (id)
+{
+	a = level.fe_alarm[id];
+	seen = 0;
+	n = 0;
+	if (isdefined (level.fe_shotn))
+		n = level.fe_shotn;
+	while (!isdefined (a.on))
+	{
+		wait (0.2);
+		if (isdefined (a.off))
+			continue;
+		list = alarm_men (a);
+		if (a.quiet)
+			for (i = 0; i < list.size; i++)
+			{
+				list[i].pacifist = true;
+				// a calm guard does not sense a player behind his back; the alarm area watches his eyes itself
+				if (!isdefined (list[i].fe_sight))
+				{
+					list[i].fe_sight = list[i].maxsightdistsqrd;
+					list[i].maxsightdistsqrd = 1;
+				}
+			}
+		why = "";
+		if (isdefined (level.fe_shotn) && level.fe_shotn != n)
+		{
+			n = level.fe_shotn;
+			if (a.shot && distance (level.fe_shotorg, a.org) < a.r)
+				why = "shot";
+		}
+		look = false;
+		for (i = 0; i < list.size; i++)
+		{
+			g = list[i];
+			if (a.hurt && isdefined (g.fe_hp) && g.health < g.fe_hp)
+				why = "hurt";
+			g.fe_hp = g.health;
+			if (a.see > 0 && distance (g.origin, level.player.origin) < a.see && in_front (g, level.player.origin) && g cansee (level.player))
+				look = true;
+		}
+		if (look)
+			seen = seen + 0.2;
+		else
+			seen = 0;
+		if (a.see > 0 && seen >= a.long)
+			why = "seen";
+		if (why != "")
+			level thread alarm_on (id, why);
+	}
+}
+
+in_front (g, org)
+{
+	f = anglestoforward (g.angles);
+	v = vectornormalize (org - g.origin);
+	return f[0] * v[0] + f[1] * v[1] > 0.35;
+}
+
+alarm_men (a)
+{
+	list = level ents (a.who);
+	out = [];
+	for (i = 0; i < list.size; i++)
+		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && (a.all || distance (list[i].origin, a.org) < a.r))
+			out[out.size] = list[i];
+	return out;
+}
+
+alarm_on (id, why)
+{
+	a = level.fe_alarm[id];
+	if (isdefined (a.on))
+		return;
+	a.on = 1;
+	println ("FE ALARM ", id, " ", why);
+	list = alarm_men (a);
+	pulse ("alarm" + id);
+	if (a.siren > 0)
+		level thread siren (a);
+	for (i = 0; i < list.size; i++)
+	{
+		g = list[i];
+		if (isdefined (g.fe_unit))
+			g.fe_unit.calm = 0;
+		if (isdefined (g.fe_sight))
+			g.maxsightdistsqrd = g.fe_sight;
+		g newtask();
+		g.pacifist = false;
+		g.ignoreme = false;
+		if (a.then == "attack")
+			g thread hunt ("@player");
+		else if (a.then == "zone")
+		{
+			g.goalradius = 320;
+			g setgoalpos (a.org);
+		}
+		if (i % 3 == 2)
+			wait (0.15);
+	}
+}
+
+siren (a)
+{
+	o = spawn ("script_origin", a.org + (0, 0, 180));
+	o playloopsound ("fe_snd_siren");
+	wait (a.siren);
+	o stoploopsound();
+	o delete();
+}
+
+a_alarm (o, on)
+{
+	if (!isdefined (level.fe_alarm[o]))
+		return;
+	if (on)
+		level thread alarm_on (o, "scenario");
+	else
+		level.fe_alarm[o].off = 1;
+}
+
+e_alarmed (ev, o) { return fresh (ev, "alarm" + o); }
+c_isalarm (o) { return isdefined (level.fe_alarm[o]) && isdefined (level.fe_alarm[o].on); }
 
 e_spot (ev, u)
 {
@@ -5028,7 +5386,67 @@ door_blown()
 	self.fe_open = 1;
 	self notsolid();
 	self connectpaths();
-	self thread piece_down ("fly", self.origin - (0, 0, 60), 0, 0);
+	d = undefined;
+	if (isdefined (self.target))
+		d = level.fe_door[self.target];
+	if (!isdefined (d))
+		self thread piece_down ("fly", self.origin - (0, 0, 60), 0, 0);
+	else if (d.fall == "gone")
+	{
+		self hide();
+		playfx (level._effect["fe_dust"], d.org + (0, 0, 50));
+	}
+	else if (d.fall == "swing")
+	{
+		self.fe_open = undefined;
+		self thread door_kicked (level.player.origin);
+	}
+	else
+		self thread door_land (d);
+}
+
+// thrown out of the frame, turns flat in the air, hits the ground and stays there
+door_land (d)
+{
+	a = d.leaf + 90;
+	out = (cos (a), sin (a), 0);
+	from = level.player.origin;
+	if (isdefined (d.from))
+		from = d.from;
+	v = from - d.org;
+	if (v[0] * out[0] + v[1] * out[1] > 0)
+		out = (0 - out[0], 0 - out[1], 0);
+	mid = d.org + (0, 0, 50);
+	far = 110 + randomint (90);
+	t = bullettrace (mid + (out[0] * 14, out[1] * 14, 0), mid + (out[0] * (far + 50), out[1] * (far + 50), 0), false, self);
+	free = 14 + (far + 36) * t["fraction"] - 50;
+	if (free < far)
+		far = free;
+	if (far < 34)
+		far = 34;
+	p = mid + (out[0] * far, out[1] * far, 0);
+	t = bullettrace (p, p - (0, 0, 500), false, self);
+	floor = t["position"] + (0, 0, 2);
+	h = spawn ("script_origin", mid);
+	h.angles = (0, d.leaf, 0);
+	self linkto (h);
+	turn = 90;
+	if (randomint (2))
+		turn = -90;
+	up = mid + (out[0] * far * 0.5, out[1] * far * 0.5, 34);
+	h rotateto ((0, d.leaf + randomint (50) - 25, turn), 0.85, 0.1, 0);
+	h moveto (up, 0.38, 0, 0.2);
+	wait (0.38);
+	h moveto (floor, 0.47, 0.3, 0);
+	wait (0.47);
+	h playsound ("fe_snd_break");
+	h moveto (floor + (out[0] * 10, out[1] * 10, 7), 0.1, 0, 0.05);
+	wait (0.1);
+	h moveto (floor + (out[0] * 18, out[1] * 18, 0), 0.12, 0.06, 0);
+	wait (0.15);
+	println ("FE DOORLAND ", self.target, " ", h.origin, " ", h.angles);
+	self unlink();
+	h delete();
 }
 
 door_smash (from)

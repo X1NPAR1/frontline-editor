@@ -36,7 +36,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Siper tarafı (yalnız Alman / yalnız dost) | kısmen: askerler kendi siperini tercih ediyor, ara sıra karşı tarafınkini de kullanıyor |
 | Etkileşimler: alma, basılı tutma, bomba kurma ve sökme, araca binme, yıkma, yakma | geçti |
 | 60 döşeli bina, dıştan ve içten | geçti; sığınağın yeni lambası bir daha görülmedi |
-| Oyunun haritalarından 192 hazır bina | listede; sağlam kesilemeyen 3 parça çıkarıldı (chateau_5, berlin_6, ship_3) |
+| Oyunun haritalarından 192 hazır bina | 192’si de tek tek derlendi, hepsi geçti; sağlam kesilemeyen 3 parça listeden çıkarıldı (chateau_5, berlin_6, ship_3) |
 | Arayüz: Türkçe ve İngilizce, tutamaklar, geri al, arama, caulk, kaydet, aç, .pk3, .map | geçti, konsolda hata yok |
 | Kurulum dosyası | sessiz kurulum, ilk açılış sihirbazı ve kaldırma geçti; kurulumun dil penceresi elle denenmedi |
 

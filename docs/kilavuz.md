@@ -32,9 +32,24 @@ Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vard�
 
 **Bana en az uzaklığı** arkanda dibinde doğmasını önler. **En çok beklesin** süresi dolunca asker yine de gelir; 0 ise bekler. Araçlarda da aynı ayar vardır.
 
+## Gizlilik ve alarm
+Bölge sekmesinden **Alarm bölgesi** koy. Çevresini ve kimlerin alarma geçeceğini seç.
+- **Alarma kadar sakin dursunlar:** nöbet tutar, yollarında yürür, sana ateş etmezler.
+- Alarmı ne başlatsın: bölgede ateş etmen, seni belli uzaklıktan birkaç saniye görmeleri, birinin yaralanması. Yaralanma kapalıyken dipçikle sessizce öldürebilirsin.
+- **Alarm verilince:** sana saldırırlar, bölgeye toplanıp savunurlar ya da oldukları yerde çatışırlar. İstersen siren çalar.
+- Senaryoda “Oyuncu ateş edince”, “Alarm verilince” olayları, “Alarm verildi mi” koşulu ve “Alarm ver / alarmı kapat” eylemi vardır.
+- **Silahsız başlamak** için Görev sayfasında hiçbir silahı seçme; bulunacak silahı haritaya koy.
+
+## Konuşmalar: Foley, Price ve ötekiler
+Konuşma sayfasında **Oyundaki konuşmalar** düğmesi oyunun bütün repliklerini kişi kişi listeler: Yüzbaşı Foley 1, 2, 3… Repliğe tıklayınca sesi çalar, ne dediği yazar, hareketi 3B görünür. **+** onu konuşmaya ekler. Metin senin oyununun dilinde gelir.
+- Haritadaki asker, araç, telsiz ya da eşyayı seçip **Konuştur** dersen, yanına gelince seçtiğin replikleri söyler. Ne zaman söyleyeceğini Senaryo sayfasından değiştirirsin.
+- Bir repliği başka birine de söyletebilirsin: konuşma satırındaki **Konuşan** kutusunu değiştir.
+
 ## Araçlar: koltuk, konvoy, takip, kaza
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
+- **Binince inebilsin mi:** yolun sonuna kadar inemez (hazır ayar), hiç inemez ya da istediği an iner. “Araçtan inme izni” eylemi görev sırasında değiştirir.
+- **Enkazı iten tank:** eşyada **Araç dayanınca** ayarını aç ve eşyayı aracın yoluna koy. Kenara döner ya da aracın önünde sürüklenir. Dawnville’deki sahne “Enkazı iten Tiger” adıyla hazır gelir.
 - **Şoför ölünce:** yoluna devam eder, takla atar, dönerek yanar, yoldan çıkar, havaya uçar ya da durur.
 - **Panzerfaustçu:** yaklaşınca arkadaki asker nişan alır. Süre dolmadan vurulmazsa öndeki araç patlar.
 - **Patlayamaz** açıksa araç hasar almaz.
@@ -83,7 +98,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 ## Duvar, kapı, görünmez duvar
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
-- **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.
+- **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. **Patlayınca kapı** ayarı: uçup yerde kalır, menteşesinde savrulup açılır ya da parçalanır. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
 - **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
 
