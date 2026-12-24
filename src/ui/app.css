@@ -127,3 +127,4 @@ input[type=range]{flex:1;width:60px;appearance:none;background:none;height:20px}
 .shut p{display:flex;gap:8px;align-items:center;margin:0 0 9px}
 .iss>span{flex:1}.iss .btn{flex:none}.iss.ok .ic,.iss.ok b{color:var(--ok,#7bd88f)}.undo1{align-self:flex-start;margin-top:6px}
 .iss{flex-wrap:wrap}.iss>span{flex:1 1 300px}.iss>b{white-space:nowrap}.scl{display:flex;width:100%;justify-content:flex-start;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis}.say{list-style:none;margin:10px 0;padding:0;line-height:1.75}.whole .btn+.btn{margin-left:8px}
+.mode{margin-right:8px;flex:none}.vtools .pman span{margin-left:6px;font-size:14px}.vtools .pman{width:auto;display:flex;align-items:center;padding:0 9px}.easy .f{margin-bottom:11px}.easy .lb{font-size:14px;color:var(--tx)}

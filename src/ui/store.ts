@@ -64,6 +64,9 @@ export function paste(from: Obj[], dx: number, dy: number) {
 export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p0 => { const e = p0.events.find(q => q.id === id), p = e?.scene && Object.keys(c).some(k => !['x', 'y', 'enabled', 'group'].includes(k)) ? freeScene(p0, e.scene) : p0; return { ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) } }, key && key + id)
 export const dropEv = (id: string) => edit(p => { const e = p.events.find(q => q.id === id); return e?.scene ? dropScene(p, e.scene) : { ...p, events: p.events.filter(q => q.id !== id) } })
 export const setTalk = (id: string, c: Partial<Talk>, key = '') => edit(p => ({ ...p, talks: p.talks.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
+/** easy (few questions) or expert (everything) */
+export const useExpert = () => useS(s => !!s.settings?.expert)
+export const setExpert = async (on: boolean) => { set({ settings: await call('settings', { expert: on }) }); if (!on) { const s = (globalThis as any).feScene; if (s && !['3d', 'xy'].includes(s.layout)) s.setLayout('3d') } }
 /** a locked thing is neither clicked nor moved until it is unlocked */
 export const lockAll = (ids: string[], locked: boolean) => { if (!ids.length) return; const S = new Set(ids), at = get().p.objs.filter(o => S.has(o.id)); set({ toast: { m: locked ? ['Kilitlendi. Artık tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla.', 'Locked. It is not clicked or moved any more. Right click it to unlock.'] : ['Kilidi açıldı', 'Unlocked'], bad: false, n: Date.now() }, ...(locked ? { sel: get().sel.filter(i => !S.has(i)) } : at.length < 20 ? { sel: ids } : {}) }); edit(p => ({ ...p, objs: p.objs.map(o => S.has(o.id) ? { ...o, locked } : o) })) }
 export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get().veil); for (const i of ids) off ? v.add(i) : v.delete(i); set({ veil: v, sel: get().sel.filter(i => !v.has(i)) }) }

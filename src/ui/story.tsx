@@ -10,10 +10,12 @@ import { Acts, FieldRow, Fields, Modal, Sentence, hear, objName } from './fields
 import { Icon } from './icons.tsx'
 import { SpeechLib } from './speech.tsx'
 import { SCENES, layScene } from '../core/setpieces.ts'
+import { EASYCONDS, EASYEVENTS } from '../core/easy.ts'
+import { useExpert } from './store.ts'
 import { SceneSay, whenText } from './scenebar.tsx'
 import { dropEv, edit, get, set, setEv, setTalk, useS, useT } from './store.ts'
 
-function Picker({ title, set: S, cats, done, close }: { title: string; set: Record<string, any>; cats: [string, [string, string]][]; done: (k: string) => void; close: () => void }) { const t = useT(); return <Modal title={title} onClose={close} wide><div className="acat">{cats.map(([c, l]) => { const A = Object.entries(S).filter(e => e[1].cat === c); return A.length ? <section key={c} className={'c-' + c}><h3>{t(l)}</h3>{A.map(([k, b]) => <button key={k} onClick={() => done(k)}>{t(b.l)}</button>)}</section> : null })}</div></Modal> }
+function Picker({ title, set: S, cats, done, close }: { title: string; set: Record<string, any>; cats: [string, [string, string]][]; done: (k: string) => void; close: () => void }) { const t = useT(), ex = useExpert(), [every, se] = useState(false), few = !ex && !every, E = S === EVENTS ? EASYEVENTS : EASYCONDS; return <Modal title={title} onClose={close} wide><div className="acat">{cats.map(([c, l]) => { const A = Object.entries(S).filter(e => e[1].cat === c && (!few || E.includes(e[0]))); return A.length ? <section key={c} className={'c-' + c}><h3>{t(l)}</h3>{A.map(([k, b]) => <button key={k} onClick={() => done(k)}>{t(b.l)}</button>)}</section> : null })}</div>{few && <button className="more" onClick={() => se(true)}><Icon n="down" s={14} />{t([`Hepsini göster (${Object.keys(S).length})`, `Show all (${Object.keys(S).length})`])}</button>}</Modal> }
 export function Story() {
   const t = useT(), p = useS(s => s.p), ev = useS(s => s.ev), [mode, sm] = useState<'list' | 'flow'>('list'), [add, sa] = useState(false), [tpl, st] = useState(false), e = p.events.find(q => q.id === ev) ?? p.events[0]
   const create = (k: string) => { const q = { ...get().p }, n = newEvent(q, k, defaults(EVENTS[k].f)); n.name = t(EVENTS[k].l); n.x = 40; n.y = q.events.length * 190; edit(x => ({ ...x, next: q.next, events: [...x.events, n] })); set({ ev: n.id }); sa(false) }

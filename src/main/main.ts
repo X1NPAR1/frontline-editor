@@ -23,7 +23,7 @@ app.setPath('userData', path.join(home, 'profile')); app.setPath('sessionData', 
 const P = (...a: string[]) => { const f = path.join(home, ...a); fs.mkdirSync(path.dirname(f), { recursive: true }); return f }
 const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
-interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean }
+interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** every setting is shown */ expert?: boolean }
 /** the language chosen in the installer */
 const firstLang = (): 'tr' | 'en' => { try { return fs.readFileSync(path.join(path.dirname(process.execPath), 'lang.txt'), 'utf8').trim() === 'en' ? 'en' : 'tr' } catch { return 'tr' } }
 let S: Settings = { lang: firstLang(), game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }

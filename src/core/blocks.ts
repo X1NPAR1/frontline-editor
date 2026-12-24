@@ -213,4 +213,4 @@ export const ACTS: Record<string, Block> = {
   code: { cat: 'logic', gen: 'code', l: ['Özel kod (GSC)', 'Custom code (GSC)'], s: ['Özel kod', 'Custom code'], f: [{ k: 'code', l: ['Kod', 'Code'], f: 'long', def: '' }] },
 }
 export const ACT_CATS: [string, L][] = [['unit', ['Asker', 'Soldiers']], ['veh', ['Araç', 'Vehicles']], ['talk', ['Konuşma ve ses', 'Speech and sound']], ['mission', ['Görev ve ekran', 'Mission and screen']], ['world', ['Dünya', 'World']], ['logic', ['Akış', 'Flow']]]
-export const EV_CATS: [string, L][] = [['time', ['Zaman', 'Time']], ['place', ['Yer', 'Place']], ['unit', ['Asker ve araç', 'Units']], ['thing', ['Nesne', 'Objects']], ['logic', ['Mantık', 'Logic']]]
+export const EV_CATS: [string, L][] = [['time', ['Zaman', 'Time']], ['place', ['Yer', 'Place']], ['unit', ['Asker ve araç', 'Units']], ['thing', ['Nesne', 'Objects']], ['mission', ['Görev', 'Mission']], ['logic', ['Mantık', 'Logic']]]

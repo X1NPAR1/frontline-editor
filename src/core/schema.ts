@@ -2,7 +2,7 @@ import { SCN } from './scenes.ts'
 /** Everything that can be placed on the map: one table drives the panels, the checks and the compiler. Labels are [Turkish, English]. */
 import { PLANTS } from './plants.ts'
 export type L = [string, string]
-export type FieldKind = 'num' | 'range' | 'bool' | 'sel' | 'text' | 'long' | 'ref' | 'model' | 'sound' | 'anim' | 'ai' | 'acts' | 'fx' | 'color' | 'weapon' | 'music' | 'map' | 'shader' | 'refs' | 'seats' | 'keys' | 'pairs'
+export type FieldKind = /** a few named values, for the easy mode */ 'steps' | 'num' | 'range' | 'bool' | 'sel' | 'text' | 'long' | 'ref' | 'model' | 'sound' | 'anim' | 'ai' | 'acts' | 'fx' | 'color' | 'weapon' | 'music' | 'map' | 'shader' | 'refs' | 'seats' | 'keys' | 'pairs'
 export interface Field { k: string; l: L; f: FieldKind; def?: any; min?: number; max?: number; step?: number; unit?: string; opts?: [string, L][]; to?: RefTo[]; help?: L; adv?: boolean; show?: (d: any) => boolean; opt?: boolean; /** offered from the scripts of the original mission */ names?: 'notify' | 'flag' }
 export type RefTo = 'unit' | 'soldier' | 'vehicle' | 'wp' | 'vwp' | 'zone' | 'point' | 'use' | 'door' | 'thing' | 'player' | 'self' | 'team' | 'mg' | 'event' | 'talk' | 'light' | 'spawnpt' | 'battle' | 'live' | 'relief' | 'cover' | 'struct' | 'border' | 'ent' | 'prop' | 'flak' | 'rubble' | 'climb' | 'brk' | 'item' | 'alarm'
 export type Vec = [number, number, number]
