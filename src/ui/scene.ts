@@ -1,3 +1,4 @@
+import { DRIFT, jumpPlan, jumps, sharesPlane } from '../core/chute.ts'
 import { SCN } from '../core/scenes.ts'
 /** The 3D map view. Reads the store, never owns project data. */
 import { COVKINDS, covName, coversOf } from '../core/covers.ts'
@@ -17,7 +18,7 @@ import { M } from './lineset.tsx'
 import { canFit, fits, lean } from '../core/fit.ts'
 import { hangs, holeShape, outline, outlineBox } from '../core/breach.ts'
 import type { UV } from '../core/breach.ts'
-import { Ground, ROW, borderBrushes, flows, linePts, riverPrims, rawPts, roadPatches, plantModels, rowModels, terrainPatches, wallBrushes, worldPos } from '../core/world.ts'
+import { farReach, Ground, ROW, borderBrushes, flows, linePts, riverPrims, rawPts, roadPatches, plantModels, rowModels, terrainPatches, wallBrushes, worldPos } from '../core/world.ts'
 import { stretchBox, stretchOf } from '../core/mapfile.ts'
 import { toBatches } from '../core/tris.ts'
 import { newObj } from '../core/defaults.ts'
@@ -289,6 +290,7 @@ export class Scene {
     for (const o of p.objs) { if (!vis(o)) continue; const L = o.d.links as any[] | undefined, sum = L?.reduce((x, l) => x + (l.w ?? 1), 0) || 1; if (L) for (const l of L) { const b = by.get(l.to); if (vis(b)) conn(o, b, KINDS[o.t].color, false, L.length > 1 && o.d.pick === 'weight' ? '%' + Math.round((l.w ?? 1) / sum * 100) : '') }
       const f = o.t === 'soldier' && ['route', 'patrol'].includes(o.d.task) ? o.d.wp : o.t === 'soldier' && o.d.task === 'guard' ? o.d.post : o.t === 'vehicle' ? o.d.route : ''; if (f && vis(by.get(f))) conn(o, by.get(f)!, KINDS[o.t].color, true); if (o.t === 'vehicle' && o.d.crewwp && sel.has(o.id) && vis(by.get(o.d.crewwp))) conn(o, by.get(o.d.crewwp)!, '#5b9cf5', true)
       if (o.t === 'ent') { const k = o.d.keys0, w = k.classname === 'info_vehicle_node' || k.classname === 'info_vehicle_node_rotate'; if (k.target && (w || sel.has(o.id))) for (const b of nm.get(k.target) ?? []) if (vis(b)) conn(o, b, w ? '#7fd0a0' : KINDS.ent.color, !w); if (sel.has(o.id) && k.targetname && !w) for (const b of tg.get(k.targetname) ?? []) if (vis(b)) conn(b, o, '#e8b04a', true) }
+      if (jumps(o) && p.objs.length) this.jumpShow(o, sel.has(o.id))
       if (o.t === 'battle' || o.t === 'relief') { for (const i of o.d.from ?? []) if (vis(by.get(i))) conn(by.get(i)!, o, KINDS[o.t].color, true); for (const i of o.d.to ?? []) if (vis(by.get(i))) conn(o, by.get(i)!, '#ff5252', true); for (const i of o.d.help ?? []) if (vis(by.get(i))) conn(by.get(i)!, o, KINDS.vehicle.color, true) }
       if (COVKINDS.includes(o.t) && (s.show.covers || sel.has(o.id) && sel.size < 6)) for (const c of this.coversOf(o)) this.over.add(covMark(c))
       const g = this.live.get(o.id)?.g; if (!g) continue; this.g.from(o.p[2])
@@ -297,6 +299,15 @@ export class Scene {
         for (let i = 0; i + 1 < R.length + (o.d.closed && R.length > 2 ? 1 : 0); i++) { const a = R[i], b = R[(i + 1) % R.length]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 90) { const n = nearest((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, o.d.closed ? [...C, C[0]] : C).p; knob([n[0], n[1]], true, { pt: i + 1, mid: 1 }) } }
         const l = label(M(lineLen(C, !!o.d.closed)) + ' m', '#ffd166'), c = C[C.length >> 1]; l.position.set(c[0], c[1], this.g.at(...c) + (o.d.h ?? 0) % 400 + 40); this.over.add(l) } else { const [x0, y0, x1, y1] = this.ext(o), a = worldPos(this.g, o), G = new THREE.BufferGeometry().setFromPoints([V(x0, y0, 5), V(x1, y0, 5), V(x1, y1, 5), V(x0, y1, 5), V(x0, y0, 5)]), l = new THREE.Line(G, new THREE.LineBasicMaterial({ color: '#ffd166', depthTest: false })); l.renderOrder = 60; const q = new THREE.Group(); q.add(l); q.position.set(...a); q.rotation.z = o.yaw * rad; if (sel.size === 1 && !o.locked && s.tool.k === 'select' && !this.walk && !s.play) this.handles(o); else this.over.add(q) } } }
     this.dirty = true
+  }
+  /** the way of the plane and where the men come down */
+  jumpShow(o: Obj, on: boolean) {
+    const p = get().p, pl = p.objs.find(q => q.t === 'player' && !q.hidden), at = (x: number, y: number) => this.g.at(x, y), j = jumpPlan(o, p, at, p.base ? 0 : this.g.half + farReach(p, this.g.half) - 700), c = '#5b9cf5', own = !(o !== pl && sharesPlane(o, pl)), W = o.t === 'player' ? j.path.slice(j.cut) : j.path
+    const line = (P: THREE.Vector3[], op: number, dash = false) => { const g = new THREE.BufferGeometry().setFromPoints(P), l = new THREE.Line(g, dash ? new THREE.LineDashedMaterial({ color: c, dashSize: 40, gapSize: 30, transparent: true, opacity: op }) : new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: op })); if (dash) l.computeLineDistances(); this.over.add(l) }
+    if (own) line(W.map(q => V(...q)), on ? 1 : .4); for (const l of j.land) { const r = new THREE.Mesh(new THREE.RingGeometry(26, 34, 32), glow(c, on ? .9 : .4)); r.position.set(l[0], l[1], l[2] + 6); this.over.add(r) } if (!on) return
+    const a = j.yaw * Math.PI / 180, put = (n: string, x: number, y: number, z: number, yaw: number) => { const G = new THREE.Group(); G.position.set(x, y, z); G.rotation.z = yaw; this.over.add(G); modelGroup(n).then(m => { if (m) { G.add(m); this.dirty = true } }) }
+    if (own) { const s = o.t === 'player' ? 500 : 900; put('c47', j.mid[0] + j.dir[0] * s, j.mid[1] + j.dir[1] * s, j.mid[2], a); for (const q of o.t === 'player' ? [W[W.length - 1]] : [W[0], W[W.length - 1]]) { const t = label(T(q === W[0] ? ['Uçak buradan gelir', 'Plane comes from here'] : ['Uçak buraya gider', 'Plane flies here']), c); t.position.set(...([0, 1, 2].map(k => q[k] * .6 + j.mid[k] * .4) as [number, number, number])); this.over.add(t) } }
+    j.land.forEach((l, i) => { const f = j.land.length > 1 ? .3 + .55 * i / j.land.length : .45, z = l[2] + (j.mid[2] - l[2]) * f, x = l[0] - j.dir[0] * DRIFT * f, y = l[1] - j.dir[1] * DRIFT * f; line([V(j.mid[0] - j.dir[0] * DRIFT, j.mid[1] - j.dir[1] * DRIFT, j.mid[2]), V(l[0], l[1], l[2])], .5, true); put('parachute_animrig', x, y, z, a - Math.PI / 2) })
   }
   ext(o: Obj): [number, number, number, number] { if (o.t === 'brk') { const b = outlineBox(o.d.pts); return [-2, b[0], 8, b[2]] } if (o.t === 'door') return [-(o.d.w ?? 52) / 2, -6, (o.d.w ?? 52) / 2, 6]; if (o.t === 'window') return [-2, -(o.d.w ?? 48) / 2, 6, (o.d.w ?? 48) / 2]; if (['house', 'rubble', 'zone', 'battle', 'block', 'water'].includes(o.t)) return [-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2]; if (o.t === 'building') { const b = foot(o); if (b) return b } if (o.t === 'vehicle') { const b = VEH[o.d.veh].box; return [b[0], b[1], b[3], b[4]] } if (o.t === 'soldier') { const n = o.d.count, c = Math.ceil(Math.sqrt(n)), r = Math.ceil(n / c); return [-(r - 1) * 52 - 26, -Math.min(c, n) * 26, 26, Math.min(c, n) * 26] } if (o.t === 'prop') { const g = this.live.get(o.id)?.g; if (g?.children.length) { const r = g.rotation.clone(), z = g.position.clone(); g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(g); g.rotation.copy(r); g.position.copy(z); g.updateMatrixWorld(true); if (!b.isEmpty()) { g.userData.low = b.min.z; return [b.min.x, b.min.y, b.max.x, b.max.y] } } } return [-26, -26, 26, 26] }
   // ---- mouse

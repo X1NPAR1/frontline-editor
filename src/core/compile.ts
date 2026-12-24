@@ -1,3 +1,4 @@
+import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
@@ -169,7 +170,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   // coarse light is enough out there: fine light would fill the light store of the engine
   for (const q of land) { const n = `fe/far_${q.sh.split('/').pop()!.replace(/\W/g, '_')}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else continue; q.sh = n }
   world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low)
-  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(hi / 16) * 16 + 2600, step = 2048
+  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + 2600, ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
   if (!p.base) {
   const shell = (b: Brush) => { b.detail = false; world.push(b) }
   for (let a = -H; a < H; a += step) for (let b = -H; b < H; b += step) { const c = Math.min(H, a + step), d = Math.min(H, b + step); shell(box(a, b, zb - 16, c, d, zb, 'common/caulk')); shell(box(a, b, zt, c, d, zt + 16, { side: 'common/caulk', bottom: sky })) }
@@ -317,11 +318,15 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   }
   // ---- soldiers, vehicles
   const pre: string[] = [], mods = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => E('actor_' + t, [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) })
+  // the plane of a jump: its way is a row of vehicle nodes
+  const pl = live.find(o => o.t === 'player'), edge = p.base ? 0 : H - 700, plane = (o: Obj) => { const j = jumpPlan(o, p, (x, y) => g.at(x, y), edge), W = o.t === 'player' ? j.path.slice(j.cut) : j.path; chutes = true
+    W.forEach((q, i) => { const n = W[i + 1] ?? q, b = W[i + 1] ? q : W[i - 1]; E('info_vehicle_node', q, Math.atan2(n[1] - b[1], n[0] - b[0]) * 180 / Math.PI, { targetname: `fe_air_${o.id}_${i}`, speed: Math.round(j.speed / 17.6), lookahead: 1, ...(i ? {} : { spawnflags: 1 }), ...(W[i + 1] ? { target: `fe_air_${o.id}_${i + 1}` } : {}) }) })
+    gen.push('\tc = spawnstruct();', `\tc.node = "fe_air_${o.id}_0";`, `\tc.mid = (${j.mid.map(N).join(', ')});`, `\tc.dir = (${N(j.dir[0])}, ${N(j.dir[1])}, 0);`, `\tc.yaw = ${N(j.yaw)};`, `\tc.drift = ${j.drift};`, `\tc.gap = ${Math.round(j.speed * .4)};`, `\tc.fall = ${N(j.fall)};`, `\tc.fly = ${G.sound('c47_fly_by')};`, `\tc.snd = ${G.sound(o.t === 'player' ? 'parachute_land_player' : 'parachute_land_friendly')};`, `\tlevel.fe_air["${o.id}"] = c;`); return j }
   const team = (t: string) => t.startsWith('ally') ? 'allies' : 'axis'
   const unitCode = (id: string, tn: string, d: any, t: string) => {
     gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, ...(d.spare ? ['\tu.spare = 1;'] : []), `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`, ...(d.sight ? [`\tu.sight = ${d.sight};`] : []), ...(d.still ? ['\tu.still = 1;'] : []), ...(d.first ? ['\tu.first = 1;'] : []), ...(d.unseen ? ['\tu.unseen = 1;'] : []), ...(d.tough ? ['\tu.tough = 1;'] : []), ...(d.gun === false ? ['\tu.keepgun = 1;'] : []), ...(d.born && d.born !== 'any' && !d.scn && !d.chute ? [`\tu.quiet = "${d.born}";`, `\tu.away = ${d.away ?? 450};`, `\tu.late = ${d.late ?? 0};`, ...(d.born === 'spots' ? (d.spots ?? []).filter((i: string) => by.has(i)).map((i: string, n: number) => `\tu.spots[${n}] = "${i}";`) : [])] : []),
       ...(d.gait ? [`\tu.gait = "${d.gait}";`] : []), ...(d.form ? [`\tu.form = "${d.form}";`, `\tu.formn = ${d.count ?? 1};`] : []), `\tu.task = "${d.task ?? 'hold'}";`, `\tu.wp = "${d.wp ?? ''}";`, `\tu.post = "${d.post ?? ''}";`, ...tagsOf(d).map(q => `\tu.tags["${plain(q)}"] = 1;`), `\tu.start = "${d.start ?? 'begin'}";`, `\tu.delay = ${d.delay ?? 0};`, `\tu.waves = ${d.waves ?? 0};`, `\tu.minalive = ${d.alive ?? 1};`, `\tu.gap = ${d.gap ?? 3};`)
-    if (d.chute) { gen.push('\tu.chute = 1;'); chutes = true }
+    if (d.chute) gen.push('\tu.chute = 1;', `\tu.air = "${pl && sharesPlane({ id, t: 'soldier', d } as Obj, pl) ? pl.id : id}";`)
     if (d.scn) { const q = d.scn, r = q.r; r.loop.forEach((a: string, i: number) => { G.anims.add(a); if (!A.hasAnim(a)) G.missing.add('animasyon: ' + a); gen.push(`\tu.sc_loop[${i}] = "${a}";`) }); if (r.out) { G.anims.add(r.out); gen.push(`\tu.sc_out = "${r.out}";`) }
       gen.push(`\tu.sc = "${q.id}";`, `\tu.sc_n = ${q.n};`, `\tu.sc_i = ${q.i};`, `\tu.sc_near = ${q.near ?? 0};`, `\tu.sc_bare = ${r.bare ? 1 : 0};`, `\tu.sc_dead = ${r.dead ? 1 : 0};`, `\tu.sc_snd = ${G.sound(q.snd ?? '')};`, `\tu.sc_chute = "${q.chute ? 'xmodel/parachute_animrig_' + q.chute + 'guy' : ''}";`, `\tu.sc_yaw = ${N(q.yaw)};`)
       if (q.tag) { G.models.add(q.tag[0]); G.models.add(q.tag[1]); gen.push(`\tu.sc_prop = "xmodel/${q.tag[0]}";`, `\tu.sc_node = "xmodel/${q.tag[1]}";`, `\tu.sc_tag = "${q.tag[2]}";`) }
@@ -338,6 +343,7 @@ const flak = new Set<string>(); let chutes = false
     const at = worldPos(g, o); g.from(o.p[2])
     if (o.t === 'soldier') {
       const f = o.yaw * Math.PI / 180, k = o.d.count, cols = Math.ceil(Math.sqrt(k)); unitCode(o.id, `fe_${o.id}_s`, o.d, o.d.ai); org(o)
+      if (o.d.chute) { const j = pl && sharesPlane(o, pl) ? jumpPlan(o, p, (x, y) => g.at(x, y)) : plane(o); for (const l of j.land) aiEnt(o.d.ai, `fe_${o.id}_s`, [l[0], l[1], l[2] + (p.base ? 0 : o.p[2])], o.yaw); continue }
       for (let i = 0; i < k; i++) { const u = -Math.floor(i / cols) * 52, v = ((i % cols) - (Math.min(cols, k) - 1) / 2) * 52, x = at[0] + Math.cos(f) * u - Math.sin(f) * v, y = at[1] + Math.sin(f) * u + Math.cos(f) * v; aiEnt(o.d.ai, `fe_${o.id}_s`, [x, y, g.at(x, y) + (p.base ? 0 : o.p[2])], o.yaw) }
     } else if (o.t === 'vehicle') {
       const v = VEH[o.d.veh]; mods.add(v.mod === 'halftrack' ? 'truck' : v.mod); collmaps.add(o.d.veh); pre.push(`\tprecachevehicle ("${v.type}");`, `\tprecachemodel ("xmodel/${v.model}");`); if (v.dead) pre.push(`\tprecachemodel ("xmodel/${v.dead}");`);
@@ -393,10 +399,10 @@ const flak = new Set<string>(); let chutes = false
     E('info_vehicle_node', [at[0], at[1], at[2] + 4], yaw, { targetname: 'fe_' + o.id, speed: 20, lookahead: 1, ...(starts.has(o.id) || !linked.has(o.id) ? { spawnflags: 1 } : {}), ...(n ? { target: 'fe_' + n.id } : {}) }) }
   for (const k of collmaps) { const v = VEH[k], b = v.box, c = 'common/clip_nosight_metal'; if (v.air) continue; E('script_vehicle_collmap', null, 0, { targetname: 'xmodel/' + v.model }, k === 'truck' ? [box(-145, -44, 24, 4, 45, 47, c), box(-145, 40, 45, 4, 45, 90, c), box(-145, -44, 45, 4, -39, 90, c), box(4, -42, 20, 121, 43, 72, c), box(4, -40, 72, 50, 41, 104, c)] : v.gun ? [box(b[0], b[1], 18, b[3], b[4], b[5] * .72, c), box(b[0] * .5, b[1] * .62, b[5] * .72, b[3] * .55, b[4] * .62, b[5], c)] : [box(b[0], b[1], 16, b[3], b[4], b[5] * .8, c)]) }
   // ---- player
-  const pl = live.find(o => o.t === 'player'), from = opt.from ? by.get(opt.from) : undefined, start = from ?? pl
+  const from = opt.from ? by.get(opt.from) : undefined, start = from ?? pl
   if (start) { const a = worldPos(g, start); E('info_player_start', [a[0], a[1], a[2] + 8], start.yaw) } else E('info_player_start', [0, 0, g.at(0, 0) + 8], 0)
-  if (start && start === pl && pl.d.chute) { const a = worldPos(g, pl); chutes = true; gen.push('\tlevel.fe_chute = 1;', `\tlevel thread maps\\_fe::chute_player ((${N(a[0])}, ${N(a[1])}, ${N(a[2])}), ${N(pl.yaw)}, ${G.sound('parachute_land_player')});`) }
-  if (chutes) { G.models.add('parachute_animrig') }
+  if (start && start === pl && pl.d.chute) { const a = worldPos(g, pl); plane(pl); gen.push('\tlevel.fe_chute = 1;', `\tlevel thread maps\\_fe::chute_player ("${pl.id}", (${N(a[0])}, ${N(a[1])}, ${N(a[2])}));`) }
+  if (chutes) { G.models.add('parachute_animrig'); G.models.add('c47'); pre.push('\tprecachevehicle ("c47");') }
   // ---- path nodes
   const hit = solidTest(blocks, B && (nodes.length || covers.length) ? B.solids() : []), taken = new Map<string, V3[]>(), key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
   const close = (o: V3, r: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of taken.get(key(o[0] + a * 128, o[1] + b * 128)) ?? []) if (Math.abs(q[2] - o[2]) < 60 && Math.hypot(q[0] - o[0], q[1] - o[1]) < r) return true; return false }

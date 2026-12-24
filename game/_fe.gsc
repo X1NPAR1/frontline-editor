@@ -7,6 +7,7 @@ tables()
 {
 	level.fe_u = [];
 	level.fe_v = [];
+	level.fe_air = [];
 	level.fe_wp = [];
 	level.fe_org = [];
 	level.fe_yaw = [];
@@ -530,7 +531,9 @@ unit_spawn (u)
 		return;
 	u.came = 1;
 	u.coming = u.sp.size;
-	for (i = 0; i < u.sp.size; i++)
+	if (isdefined (u.chute))
+		u chute_stick (u.sp);
+	for (i = 0; !isdefined (u.chute) && i < u.sp.size; i++)
 	{
 		u.sp[i].count = 1;
 		if (isdefined (u.quiet) && u.start != "begin")
@@ -668,6 +671,7 @@ spawn_one (sp)
 	}
 	self.guys[self.guys.size] = guy;
 	self.born++;
+	guy.fe_land = sp.fe_land;
 	guy thread dress (self);
 	return guy;
 }
@@ -814,6 +818,16 @@ reinforce()
 			continue;
 		if (living (self, []).size >= self.minalive)
 			continue;
+		if (isdefined (self.chute))
+		{
+			self.waves--;
+			self.coming = 1;
+			one = [];
+			one[0] = self.sp[randomint (self.sp.size)];
+			self chute_stick (one);
+			self.coming = 0;
+			continue;
+		}
 		if (isdefined (self.quiet))
 		{
 			self.waves--;
@@ -4624,6 +4638,9 @@ a_freeze (on)
 
 a_black (on, sec)
 {
+	level.fe_clearing = undefined;
+	if (!on)
+		level.fe_clearing = 1;
 	if (!isdefined (level.fe_black))
 	{
 		h = newhudelem();
@@ -5915,6 +5932,7 @@ e_talked (ev, t) { return fresh (ev, "talk" + t); }
 e_gunleft (ev, o) { return fresh (ev, "gunleft" + o); }
 e_timeok (ev) { return fresh (ev, "timeok"); }
 e_faded (ev, how) { return fresh (ev, "fade" + how); }
+e_called (ev) { return false; }
 e_timeup (ev) { return fresh (ev, "timeup"); }
 e_health (ev, n) { return (level.player.health * 100 <= n * level.fe_health); }
 
@@ -7795,68 +7813,242 @@ a_gunhp (o, n)
 }
 
 // ---------------------------------------------------------------- parachutes, the way pathfinder does it
+// a C-47 flies over the landing place, the men leave it one after the other
 #using_animtree ("animation_rig_parachute");
 chute_model()
 {
 	p = spawn ("script_model", (0, 0, 0));
 	p setmodel ("xmodel/parachute_animrig");
-	p.land[0] = %parachute_landing_firm;
-	p.land[1] = %parachute_landing_roll;
-	p.fall = %player_landing_roll;
+	p.jump = %parachute_jumpA;
+	p.idle = %parachute_idleA;
+	p.hit = %parachute_hitA;
 	p useanimtree (#animtree);
 	return p;
 }
 
 chute_away (p)
 {
+	wait (3);
 	p moveto (p.origin + (0, 0, -500), 5, 3, 2);
 	wait (5);
 	p delete();
 }
 
-chute_player (org, yaw, snd)
+// self is the jump: its plane, unless it is already in the air
+chute_plane()
 {
-	p = chute_model();
-	a = (0, yaw, 0);
-	p.origin = getstartorigin (org, a, p.fall);
-	p.angles = getstartangles (org, a, p.fall);
+	if (isdefined (self.plane))
+		return;
+	n = getvehiclenode (self.node, "targetname");
+	t = spawnvehicle ("xmodel/c47", "fe_c47", "c47", n.origin, n.angles);
+	t attachpath (n);
+	t startpath();
+	t playsound (self.fly);
+	self.plane = t;
+	self thread plane_gone (t);
+	println ("FE PLANE ", n.origin);
+}
+
+plane_gone (t)
+{
+	t waittill ("reached_end_node");
+	self.plane = undefined;
+	t delete();
+	println ("FE PLANE gone");
+}
+
+chute_along (org)
+{
+	return vectordot ((org[0], org[1], 0) - (self.mid[0], self.mid[1], 0), self.dir);
+}
+
+// self is the unit: its men jump in a row, the one who lands first goes first
+chute_stick (list)
+{
+	c = level.fe_air[self.air];
+	for (i = 0; i < list.size; i++)
+		for (k = i + 1; k < list.size; k++)
+			if (c chute_along (list[k].origin) < c chute_along (list[i].origin))
+			{
+				x = list[i];
+				list[i] = list[k];
+				list[k] = x;
+			}
+	first = 0 - c.drift - (list.size - 1) * 0.5 * c.gap;
+	if (isdefined (level.fe_chute) || isdefined (c.led))
+	{
+		first = 0 - c.drift + c.gap;
+		if (!isdefined (c.used))
+			c.used = 0;
+		first = first + c.used * c.gap;
+		c.used = c.used + list.size;
+		while (!isdefined (c.led))
+			wait (0.05);
+	}
+	for (i = 0; i < list.size; i++)
+	{
+		s = first + i * c.gap;
+		c chute_plane();
+		while (isdefined (c.plane) && c chute_along (c.plane.origin) < s)
+			wait (0.05);
+		sp = list[i];
+		home = sp.origin;
+		sp.fe_land = chute_spot (home);
+		sp.origin = c.mid + (c.dir[0] * (s - 110), c.dir[1] * (s - 110), -40);
+		self spawn_one (sp);
+		sp.origin = home;
+		self.coming--;
+	}
+}
+
+// not onto a roof: the nearest free place around it
+chute_spot (org)
+{
+	for (r = 0; r < 700; r = r + 110)
+	{
+		for (a = 0; a < 360; a = a + 45)
+		{
+			q = org + (cos (a) * r, sin (a) * r, 0);
+			t = bullettrace (q + (0, 0, 700), q - (0, 0, 300), false, undefined);
+			d = t["position"][2] - org[2];
+			if (d < 0)
+				d = 0 - d;
+			if (t["fraction"] < 1 && d < 50 + r * 0.35)
+				return t["position"];
+			if (!r)
+				break;
+		}
+	}
+	return org;
+}
+
+// self is the mover the canopy and the man hang on
+chute_mover (land, fall)
+{
+	f = anglestoforward (self.angles);
+	r = anglestoright (self.angles);
+	self moveto (land + (f[0] * 25 + r[0] * 15, f[1] * 25 + r[1] * 15, 0), fall);
+}
+
+chute_player (id, land)
+{
+	while (!isdefined (level.player) || !isdefined (level.fe_air) || !isdefined (level.fe_air[id]))
+		wait (0.05);
+	c = level.fe_air[id];
+	own = !isdefined (level.fe_black);
+	if (own)
+		thread a_black (1, 0);
 	level.player allowprone (false);
 	level.player allowcrouch (false);
+	o = spawn ("script_origin", c.mid + (0 - c.dir[0] * (c.drift + 110), 0 - c.dir[1] * (c.drift + 110), -740));
+	o.angles = (0, c.yaw - 90, 0);
+	p = chute_model();
+	p.origin = o.origin;
+	p.angles = o.angles;
+	level.player setorigin (o.origin + (0, 0, 700));
 	level.player linkto (p, "TAG_player", (0, 0, 0), (0, 0, 0));
-	wait (0.5);
-	level.player playsound (snd);
-	p animscripted ("chutedone", org, a, p.fall);
-	p waittillmatch ("chutedone", "detach player");
+	level.player setplayerangles ((-12, c.yaw, 0));
+	wait (0.1);
+	// words on a black screen come first
+	while (!own && isdefined (level.fe_black) && !isdefined (level.fe_clearing))
+		wait (0.05);
+	p linkto (o);
+	c chute_plane();
+	c.led = 1;
+	o chute_mover (land, c.fall);
+	p animscripted ("chutedone", o.origin, o.angles, p.jump);
+	println ("FE CHUTE jump");
+	thread chute_sound (c);
+	wait (0.7);
+	if (own)
+		thread a_black (0, 0.5);
+	wait (0.2);
+	level.player setplayerangles ((-12, c.yaw, 0));
+	p thread chute_idle (o, "chutedone");
+	wait (c.fall - 0.9);
+	o notify ("chute_ground");
+	p animscripted ("chutedone", o.origin, o.angles, p.hit);
+	earthquake (0.35, 0.6, level.player.origin, 300);
+	wait (0.6);
 	level.player unlink();
+	level.player setorigin (land + (0, 0, 2));
 	level.player allowprone (true);
 	level.player allowcrouch (true);
 	level.fe_chute = undefined;
-	println ("FE CHUTE player");
+	println ("FE CHUTE player ", level.player.origin);
+	p unlink();
+	o delete();
 	chute_away (p);
+}
+
+// the sound has its landing 2.6 seconds in
+chute_sound (c)
+{
+	wait (c.fall - 2.6);
+	level.player playsound (c.snd);
+}
+
+chute_idle (o, msg)
+{
+	o endon ("chute_ground");
+	self waittillmatch (msg, "end");
+	while (1)
+	{
+		self animscripted (msg, o.origin, o.angles, self.idle);
+		self waittillmatch (msg, "end");
+	}
 }
 
 #using_animtree ("generic_human");
 chute_down (u)
 {
 	self endon ("death");
-	org = self.origin;
-	a = (0, self.angles[1], 0);
-	k = randomint (2);
-	land = %airborne_landing_firm;
-	if (k)
-		land = %airborne_landing_roll;
+	c = level.fe_air[u.air];
+	land = self.fe_land;
+	if (!isdefined (land))
+		return;
+	o = spawn ("script_origin", self.origin - (0, 0, 700));
+	o.angles = (0, c.yaw - 90, 0);
 	p = chute_model();
-	p.origin = getstartorigin (org, a, p.land[k]);
-	p.angles = getstartangles (org, a, p.land[k]);
-	self teleport (getstartorigin (org, a, land));
+	p.origin = o.origin;
+	p.angles = o.angles;
+	p linkto (o);
+	self.fe_busy = 1;
+	self linkto (o);
 	h = self.health;
 	self.health = 500000;
-	p animscripted ("chutedone", org, a, p.land[k]);
-	self animscripted ("landdone", org, a, land);
+	level thread chute_lost (self, p, o);
+	fall = c.fall + randomfloat (1) - 0.5;
+	o chute_mover (land, fall);
+	p animscripted ("chutedone", o.origin, o.angles, p.jump);
+	self animscripted ("landdone", o.origin, o.angles, %airborne_jumpA);
+	self.idle = %airborne_idleA;
+	p thread chute_idle (o, "chutedone");
+	self thread chute_idle (o, "landdone");
+	wait (fall - 2.6);
+	self playsound (c.snd);
+	wait (2.6);
+	o notify ("chute_ground");
+	p animscripted ("chutedone", o.origin, o.angles, p.hit);
+	self animscripted ("landdone", o.origin, o.angles, %airborne_hitA);
 	self waittillmatch ("landdone", "end");
+	self notify ("chute_ok");
+	self unlink();
+	p unlink();
+	o delete();
 	self.health = h;
-	println ("FE CHUTE ", u.id);
+	self.fe_busy = undefined;
+	println ("FE CHUTE ", u.id, " ", self.origin, " hedef ", land);
 	level thread chute_away (p);
+}
+
+chute_lost (man, p, o)
+{
+	man endon ("chute_ok");
+	man waittill ("death");
+	wait (4);
+	p delete();
+	o delete();
 }
 
 // ---------------------------------------------------------------- scenes of the original missions
