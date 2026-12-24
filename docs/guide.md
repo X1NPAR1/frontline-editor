@@ -98,6 +98,9 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 **Blow up a tank from the hatch** sends two men onto a tank. Hidden men are called in by the action itself; you choose where they go after climbing off and how long the explosion waits.
 
+## Moving things
+Take a soldier, vehicle, object or building by its body and drag it; the arrows are not needed. It stands on the ground, on the floor of a house or on top of a crate under the pointer and never hangs in the air. Hold **Shift** while dragging to keep its height. The arrows, cubes and rings are for fine work: one direction, size and turning.
+
 ## Drawing walls and roads
 1. Pick a wall in **Build › Walls, blocks** or a road in **Ground**.
 2. Click two or three points on the map. **Curved** in the bar at the top runs through them like an arc, **Corners** goes straight. Hold and drag to draw as with a pen. The length is shown beside the pointer.

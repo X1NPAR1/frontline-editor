@@ -98,6 +98,9 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 **Tankı içeriden patlat** iki askeri tanka çıkarır. Ekip gizliyse kendisi çağırır; indikten sonra gidecekleri noktayı ve tankın kaç saniye sonra patlayacağını seçersin.
 
+## Taşımak
+Askeri, aracı, eşyayı ya da binayı gövdesinden tut ve sürükle; oklara gerek yok. İmlecin altındaki zemine, evin döşemesine ya da kasanın üstüne oturur, havada kalmaz. Bir şeyi bilerek yukarıda tutmak istersen sürüklerken **Shift**’e bas. Oklar tek yönde, küpler boyutta, halkalar dönüşte ince ayar içindir.
+
 ## Duvar ve yol çizmek
 1. **Yapı › Duvar, blok** içinden bir duvar ya da **Zemin** içinden bir yol seç.
 2. Haritaya iki, üç nokta tıkla. Üstteki çubuktan **Kıvrımlı** dersen noktalardan yay gibi geçer, **Köşeli** dersen dümdüz gider. Basılı tutup sürüklersen kalem gibi çizer. Uzunluk imlecin yanında yazar.
