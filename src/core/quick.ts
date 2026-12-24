@@ -88,7 +88,7 @@ export function apply(p: Project): Project {
   for (const s of p.scenes ?? []) for (const w of [...s.was].reverse()) if (eq(objs.find(o => o.id === w.o)?.d[w.k], w.b)) put(w.o, w.k, w.a)
   const ids = new Set(objs.map(o => o.id)), scenes = (p.scenes ?? []).map(s => { const was = wants(s, { ...p, objs }).filter(w => ids.has(w.o) && !eq(objs.find(o => o.id === w.o)!.d[w.k], w.b)).map(w => { const a = objs.find(o => o.id === w.o)!.d[w.k]; put(w.o, w.k, w.b); return { ...w, a } }); return { ...s, was } })
   const q = { ...p, objs, scenes }, made = new Map(scenes.map(s => [s.id, eventsOf(s, q)])), left = new Set(scenes.map(s => s.id)), events: Ev[] = []
-  for (const e of p.events) { if (!e.scene) { events.push(e); continue } if (left.delete(e.scene)) events.push(...made.get(e.scene)!.map(n => { const old = p.events.find(x => x.id === n.id); return old ? { ...n, x: old.x, y: old.y, group: old.group, enabled: old.enabled } : n })) }
+  for (const e of p.events) { if (!e.scene) { events.push(e); continue } if (left.delete(e.scene)) events.push(...made.get(e.scene)!.map(n => { const old = p.events.find(x => x.id === n.id); return old ? { ...n, x: old.x, y: old.y, enabled: old.enabled, ...(old.group ? { group: old.group } : {}) } : n })) }
   for (const id of left) events.push(...made.get(id)!); return { ...q, events }
 }
 export const newScene = (p: Project, name: string): Scene => ({ id: 'q' + p.next++, name, when: { t: '', a: {} }, need: [], warn: '', truce: null, steps: [], made: [], was: [] })
@@ -110,7 +110,7 @@ export function mend(p: Project): Project {
 }
 
 const GER = 'axis_wehrmacht_soldier_kar98k', USA = 'ally_airborne_garand_82nd'
-export const TEAMS: { id: string; l: L; ai: string }[] = [{ id: 'axis', l: ['Alman', 'German'], ai: GER }, { id: 'us', l: ['Amerikan', 'American'], ai: USA }, { id: 'uk', l: ['İngiliz', 'British'], ai: 'ally_british_enfield' }, { id: 'ru', l: ['Rus', 'Russian'], ai: 'ally_russianarmy_mosin' }]
+export const TEAMS: { id: string; l: L; ai: string }[] = [{ id: 'axis', l: ['Alman', 'German'], ai: GER }, { id: 'us', l: ['Amerikan', 'American'], ai: USA }, { id: 'uk', l: ['İngiliz', 'British'], ai: 'ally_british_commando_enfield' }, { id: 'ru', l: ['Rus', 'Russian'], ai: 'ally_russianarmy_mosin' }]
 export const CARS: { id: string; l: L; d: Record<string, any> }[] = [{ id: 'truck', l: ['Kamyon', 'Truck'], d: { veh: 'truck', men: [GER, GER, GER, GER, GER, GER, '', '', ''] } }, { id: 'halftrack', l: ['Yarım paletli', 'Halftrack'], d: { veh: 'halftrack' } }, { id: 'tiger', l: ['Tiger tankı', 'Tiger tank'], d: { veh: 'tiger', hp: 1500 } }, { id: 'panzer', l: ['Panzer', 'Panzer'], d: { veh: 'panzer', hp: 1200 } }, { id: 't34', l: ['T-34 (Rus)', 'T-34 (Russian)'], d: { veh: 't34' } }]
 /** what an answered question puts on the map */
 export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: string; who?: string } = {}): Obj[] {

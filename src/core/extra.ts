@@ -14,7 +14,7 @@ export const CLIMBS: Record<string, { l: L; fwd: number; dz: number }> = {
 /** local coordinates, bottom at z = 0 */
 export const blockPrims = (o: Obj): Brush[] => caulked(blockParts(o), o.d.caulk)
 function blockParts(o: Obj): Brush[] {
-  const { w, l, h, shape } = o.d, W = w / 2, D = l / 2, sh = o.d.look === 'hidden' ? 'common/clip' : o.d.tex, top = o.d.look === 'hidden' ? sh : o.d.top || sh, m = { side: sh, top, bottom: sh }, T = o.d.texs ?? .25
+  const { w, l, h, shape } = o.d, W = w / 2, D = l / 2, sh = o.d.look === 'hidden' ? 'common/clip' : o.d.look === 'caulk' ? CAULK : o.d.tex, top = o.d.look !== 'tex' ? sh : o.d.top || sh, m = { side: sh, top, bottom: sh }, T = o.d.texs ?? .25
   if (shape === 'ramp') return [prism([[-W, -D], [W, -D], [W, D], [-W, D]], -8, [0.01, 0.01, h, h], m, T)]
   if (shape === 'round') return [prism(Array.from({ length: 16 }, (_, i) => [Math.cos(i / 8 * Math.PI) * W, Math.sin(i / 8 * Math.PI) * D] as [number, number]), 0, h, m, T)]
   if (shape === 'stairs') { const n = Math.max(1, Math.round(h / 8)), o2: Brush[] = []; for (let i = 0; i < n; i++) o2.push(box(-W, -D + l * i / n, 0, W, D, h * (i + 1) / n, m, T)); if (o.d.look !== 'hidden') o2.push(prism([[-W, -D - 11], [W, -D - 11], [W, D], [-W, D]], 0, [.01, .01, h, h], 'common/clip')); return o2.map((b, i) => i && i < n ? box(-W, -D + l * i / n, h * i / n - .01, W, D, h * (i + 1) / n, m, T) : b) }

@@ -3,14 +3,20 @@ import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { carryHoles } from '../core/breach.ts'
 import { newProject } from '../core/defaults.ts'
 import type { Index } from '../core/assets.ts'
+import type { Ask } from '../core/quick.ts'
+import { dropScene, freeScene, mend } from '../core/quick.ts'
 import type { Issue } from '../core/check.ts'
 declare global { interface Window { fe: { call: (c: string, ...a: any[]) => Promise<any>; on: (c: string, f: (d: any) => void) => () => void; closeOk: () => void } } }
 export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
 export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
 export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
-export type Tool = { k: 'select' } | { k: 'caulk' } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | { k: 'pick'; to: string[]; done: (id: string) => void }
+export type Tool = { k: 'select' } | { k: 'caulk' } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void }
+/** `rest`: steps of a recipe that are still to be asked */
+export interface ScnUi { id: string; m: 'home' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
+export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
 export interface State {
+  /** the scene being put together, see scenebar.tsx */ scn: ScnUi | null
   p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean; roof: 0 | 1 | 2; covers: boolean }; hidden: Set<string>; modal: string; key: number; tour: number; play: { id: string; t: number } | null; toast: { m: L; bad?: boolean; n: number; act?: { l: L; f: () => void } } | null; clip: Obj[]
   /** not drawn and not clickable for now; the game keeps them */
   veil: Set<string>
@@ -19,7 +25,7 @@ export interface State {
   /** a place to open in the script view, all script names, names the original scripts use */
   gsc: { f: string; line: number } | null; gscAll: string[]; names: { notify: string[]; flag: string[] }
 }
-export const useS = create<State>(() => ({ p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
+export const useS = create<State>(() => ({ scn: null, p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
 /** breakable parts go with the wall they were drawn on */
 useS.subscribe((s, q) => { if (s.p === q.p) return; const o = carryHoles(q.p.objs, s.p.objs); if (o !== s.p.objs) useS.setState({ p: { ...s.p, objs: o } }) })
 export const get = useS.getState, set = useS.setState
@@ -37,14 +43,14 @@ export function edit(f: (p: Project) => Project, key = '') {
 export const undo = () => { const s = get(), p = s.undo.at(-1); last = ''; if (p) set({ p, undo: s.undo.slice(0, -1), redo: [...s.redo, s.p], sel: s.sel.filter(i => p.objs.some(o => o.id === i)), dirty: true }) }
 export const redo = () => { const s = get(), p = s.redo.at(-1); last = ''; if (p) set({ p, redo: s.redo.slice(0, -1), undo: [...s.undo, s.p], sel: s.sel.filter(i => p.objs.some(o => o.id === i)), dirty: true }) }
 export const obj = (id: string) => get().p.objs.find(o => o.id === id)
-export const setObj = (id: string, c: Partial<Obj>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => o.id === id ? { ...o, ...c } : o) }), key && key + id)
+export const setObj = (id: string, c: Partial<Obj>, key = '') => (c.p || c.yaw !== undefined) && obj(id)?.locked ? undefined : edit(p => ({ ...p, objs: p.objs.map(o => o.id === id ? { ...o, ...c } : o) }), key && key + id)
 export const setD = (ids: string[], d: Record<string, any>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => ids.includes(o.id) ? { ...o, d: { ...o.d, ...d } } : o) }), key && key + ids.join())
 export const addObj = (o: Obj, next: number) => edit(p => ({ ...p, next: Math.max(p.next, next), objs: [...(o.t === 'player' ? p.objs.filter(q => q.t !== 'player') : p.objs), o] }))
 /** forget every reference to deleted things */
 function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') return gone.has(v) ? '' : v; if (Array.isArray(v)) return v.map(x => cleanse(x, gone)); if (v && typeof v === 'object') { let ch = false; const o: any = {}; for (const [k, x] of Object.entries(v)) { o[k] = k === 'pts' || k === 'id' || k === 'text' ? x : cleanse(x, gone); if (o[k] !== x) ch = true } return ch ? o : v } return v }
 export function remove(ids: string[]) {
   const g = new Set(ids.filter(i => !obj(i)?.locked)); if (!g.size) return; for (const o of get().p.objs) if (o.t === 'brk' && g.has(o.d.host)) g.add(o.id)
-  edit(p => ({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) })); set({ sel: [] })
+  edit(p => mend({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) })); set({ sel: [] })
 }
 export function paste(from: Obj[], dx: number, dy: number) {
   const has = new Set(from.map(o => o.id)), list = [...from, ...get().p.objs.filter(o => o.t === 'brk' && has.has(o.d.host) && !has.has(o.id))] // the holes of a wall come along
@@ -53,13 +59,16 @@ export function paste(from: Obj[], dx: number, dy: number) {
   const out = list.filter(o => m.has(o.id)).map(o => ({ ...structuredClone(o), id: m.get(o.id)!, p: [o.p[0] + dx, o.p[1] + dy, o.p[2]] as Obj['p'], d: fix(structuredClone(o.d)) }))
   edit(p => ({ ...p, next: n, objs: [...p.objs, ...out] })); set({ sel: out.map(o => o.id) })
 }
-export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p => ({ ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
+/** what is changed by hand in the scenario leaves its scene and is an ordinary event from then on */
+export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p0 => { const e = p0.events.find(q => q.id === id), p = e?.scene && Object.keys(c).some(k => !['x', 'y', 'enabled', 'group'].includes(k)) ? freeScene(p0, e.scene) : p0; return { ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) } }, key && key + id)
+export const dropEv = (id: string) => edit(p => { const e = p.events.find(q => q.id === id); return e?.scene ? dropScene(p, e.scene) : { ...p, events: p.events.filter(q => q.id !== id) } })
 export const setTalk = (id: string, c: Partial<Talk>, key = '') => edit(p => ({ ...p, talks: p.talks.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
-export const lockAll = (ids: string[], locked: boolean) => { const S = new Set(ids); edit(p => ({ ...p, objs: p.objs.map(o => S.has(o.id) ? { ...o, locked } : o) })) }
+/** a locked thing is neither clicked nor moved until it is unlocked */
+export const lockAll = (ids: string[], locked: boolean) => { if (!ids.length) return; const S = new Set(ids), at = get().p.objs.filter(o => S.has(o.id)); set({ toast: { m: locked ? ['Kilitlendi. Artık tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla.', 'Locked. It is not clicked or moved any more. Right click it to unlock.'] : ['Kilidi açıldı', 'Unlocked'], bad: false, n: Date.now() }, ...(locked ? { sel: get().sel.filter(i => !S.has(i)) } : at.length < 20 ? { sel: ids } : {}) }); edit(p => ({ ...p, objs: p.objs.map(o => S.has(o.id) ? { ...o, locked } : o) })) }
 export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get().veil); for (const i of ids) off ? v.add(i) : v.delete(i); set({ veil: v, sel: get().sel.filter(i => !v.has(i)) }) }
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }
 export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
-export function load(p: Project, file = '') { last = ''; if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '' }) }
+export function load(p: Project, file = '') { last = ''; if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
 
 export const pct = (n: number) => t2('%' + n, n + '%')
