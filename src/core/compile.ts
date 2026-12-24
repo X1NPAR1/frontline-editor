@@ -69,7 +69,7 @@ class Gsc {
       default: return `"${plain(String(v ?? '')).replace(/\\/g, '')}"`
     }
   }
-  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const args = b.f.map(f => this.val(f, a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
+  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const args = b.f.map(f => this.val(f, t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
   tr(s: string, ind: string) { return this.trace ? `${ind}println ("FE RUN ${s}");\n` : '' }
   acts(list: Act[], ind = '\t'): string {
     let o = ''
@@ -196,9 +196,13 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const unitCode = (id: string, tn: string, d: any, t: string) => {
     gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`, ...(d.sight ? [`\tu.sight = ${d.sight};`] : []), ...(d.still ? ['\tu.still = 1;'] : []), ...(d.first ? ['\tu.first = 1;'] : []), ...(d.unseen ? ['\tu.unseen = 1;'] : []), ...(d.tough ? ['\tu.tough = 1;'] : []), ...(d.gun === false ? ['\tu.keepgun = 1;'] : []),
       `\tu.task = "${d.task ?? 'hold'}";`, `\tu.wp = "${d.wp ?? ''}";`, `\tu.post = "${d.post ?? ''}";`, ...tagsOf(d).map(q => `\tu.tags["${plain(q)}"] = 1;`), `\tu.start = "${d.start ?? 'begin'}";`, `\tu.delay = ${d.delay ?? 0};`, `\tu.waves = ${d.waves ?? 0};`, `\tu.minalive = ${d.alive ?? 1};`, `\tu.gap = ${d.gap ?? 3};`)
+    if (d.chute) { gen.push('\tu.chute = 1;'); chutes = true }
+    if (d.scn) { const q = d.scn, r = q.r; r.loop.forEach((a: string, i: number) => { G.anims.add(a); if (!A.hasAnim(a)) G.missing.add('animasyon: ' + a); gen.push(`\tu.sc_loop[${i}] = "${a}";`) }); if (r.out) { G.anims.add(r.out); gen.push(`\tu.sc_out = "${r.out}";`) }
+      gen.push(`\tu.sc = "${q.id}";`, `\tu.sc_n = ${q.n};`, `\tu.sc_i = ${q.i};`, `\tu.sc_near = ${q.near ?? 0};`, `\tu.sc_bare = ${r.bare ? 1 : 0};`, `\tu.sc_dead = ${r.dead ? 1 : 0};`, `\tu.sc_snd = ${G.sound(q.snd ?? '')};`, `\tu.sc_chute = "${q.chute ? 'xmodel/parachute_animrig_' + q.chute + 'guy' : ''}";`, `\tu.sc_yaw = ${N(q.yaw)};`)
+      if (q.chute) { G.models.add('parachute_animrig_' + q.chute + 'guy') } if (q.mortar) { gen.push('\tu.sc_mortar = 1;', `\tu.sc_target = "${q.mortar.t ?? ''}";`, `\tu.sc_dmg = ${q.mortar.dmg};`); G.used.add('mortar'); G.models.add('scripted_granatwerfer_shell'); pre.push('\tlevel._effect["fe_mflash"] = loadfx ("fx/muzzleflashes/mortarflash.efx");'); gen.push(`\tlevel.fe_msnd = ${G.sound('mortar_launch')};`) } }
     if (d.hero) { gen.push(`\tu.look = character\\${d.hero}::main;`); pre.push(`\tcharacter\\${d.hero}::precache();`) }
   }
-const flak: string[] = []
+const flak: string[] = []; let chutes = false
   const actsFn = (o: Obj, w: string) => { if (o.d.acts?.some((a: Act) => !a.off)) { const f = G.fn(o.d.acts, 'at_' + o.id); gen.push(`\t${w}.acts = ::${f};`); if (o.d.acts.some((a: Act) => !a.off && !a.bg && BLOCKING.has(a.t))) gen.push(`\t${w}.halt = 1;`) } }
   const org = (o: Obj, z = 0) => { const a = worldPos(g, o); gen.push(`\tlevel.fe_org["${o.id}"] = (${N(a[0])}, ${N(a[1])}, ${N(a[2] + z)});`) }
   const reliefs: string[] = []
@@ -250,6 +254,8 @@ const flak: string[] = []
   // ---- player
   const pl = live.find(o => o.t === 'player'), from = opt.from ? by.get(opt.from) : undefined, start = from ?? pl
   if (start) { const a = worldPos(g, start); E('info_player_start', [a[0], a[1], a[2] + 8], start.yaw) } else E('info_player_start', [0, 0, g.at(0, 0) + 8], 0)
+  if (start && start === pl && pl.d.chute) { const a = worldPos(g, pl); chutes = true; gen.push('\tlevel.fe_chute = 1;', `\tlevel thread maps\\_fe::chute_player ((${N(a[0])}, ${N(a[1])}, ${N(a[2])}), ${N(pl.yaw)}, ${G.sound('parachute_land_player')});`) }
+  if (chutes) { G.models.add('parachute_animrig') }
   // ---- path nodes
   const hit = solidTest(blocks, B && (nodes.length || covers.length) ? B.solids() : []), taken = new Map<string, V3[]>(), key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
   const close = (o: V3, r: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of taken.get(key(o[0] + a * 128, o[1] + b * 128)) ?? []) if (Math.abs(q[2] - o[2]) < 60 && Math.hypot(q[0] - o[0], q[1] - o[1]) < r) return true; return false }
@@ -302,7 +308,9 @@ const flak: string[] = []
   }
   // ---- script file
   const st = p.start, give: string[] = st.weapons ?? ['m1garand', 'colt', 'fraggrenade']; give.forEach(w => G.weapons.add(w))
-  if (G.used.has('mortar')) pre.push('\tlevel._effect["fe_mortar"] = loadfx ("fx/impacts/newimps/dirthit_mortar2daymarked.efx");'); if (G.used.has('shock')) pre.push('\tprecacheshellshock ("default");'); if (G.used.has('kick')) G.anims.add('chateau_kickdoor1')
+  if (G.used.has('tankhunt')) for (const a of ['tigertank_runup_gunguy', 'tigertank_waitloop_gunguy', 'tigertank_hatchopencloseandrun_gunguy', 'tigertank_runup_grenadeguy', 'tigertank_hatchopencloseandrun_grenadeguy']) G.anims.add(a)
+  if (G.used.has('skyflak')) pre.push('\tlevel._effect["fe_flak"] = loadfx ("fx/atmosphere/flash2flak_slow.efx");', '\tlevel._effect["fe_aatr"] = loadfx ("fx/atmosphere/antiair_tracers.efx");'); if (G.used.has('airraid')) pre.push('\tlevel._effect["fe_strafe"] = loadfx ("fx/impacts/stukastrafe_dirt.efx");'); if (G.used.has('blink')) pre.push('\tlevel._effect["fe_dot"] = loadfx ("fx/misc/morsecode_dot_ship.efx");', '\tlevel._effect["fe_dash"] = loadfx ("fx/misc/morsecode_dash_ship.efx");'); if (G.used.has('search')) G.models.add('searchlight_large_off')
+  if (['mortar', 'airraid', 'leash'].some(k => G.used.has(k))) pre.push('\tlevel._effect["fe_mortar"] = loadfx ("fx/impacts/newimps/dirthit_mortar2daymarked.efx");'); if (G.used.has('shock')) pre.push('\tprecacheshellshock ("default");'); if (G.used.has('kick')) G.anims.add('chateau_kickdoor1')
   for (const q of G.used) if (q.startsWith('img:')) pre.push(`\tprecacheshader ("${q.slice(4)}");`)
   if (G.crowd.size) pre.push('\tlevel._effect["fe_flesh"] = loadfx ("fx/impacts/flesh_hit.efx");'); for (const a of G.crowd) { const c = A.character?.(a); if (!c) { G.missing.add('asker: ' + a); continue } pre.push(`\tcharacter\\${c}::precache();`); gen.push(`\tlevel.fe_char["${a}"] = character\\${c}::main;`) }
   G.fx.add('explosions/explosion1'); const fog = hex(e.fogcolor), amba = e.ambient ? G.sound(e.ambient) : '', mus = e.music ? G.sound(e.music) : ''
@@ -319,7 +327,7 @@ const flak: string[] = []
     ...(mods.size ? ['\tmaps\\_treadfx::main();'] : []), ...[...mods].filter(m => main[m]).map(m => `\tmaps\\_${m}::${main[m]}();`), '\tmaps\\_load::main();', ...flak.map(f => `\tlevel.flag["fe_flak_${f}bomb placed"] = false;`), ...(flak.length ? ['\tmaps\\_panzer::main();'] : []), ...[...G.fx].map(f => `\tlevel._effect["${f}"] = loadfx ("fx/${f}.efx");`), '\tlevel._effect["fe_boom"] = loadfx ("fx/explosions/explosion1.efx");', '\tlevel._effect["fe_dust"] = loadfx ("fx/cannon/buildingpop.efx");', '\tlevel._effect["fe_fire"] = loadfx ("fx/fire/medfire.efx");', '\tlevel._effect["fe_spark"] = loadfx ("fx/misc/sparker.efx");', '\tlevel._effect["fe_smoke"] = loadfx ("fx/smoke/oneshotblacksmokelinger.efx");', '\tmaps\\_mg42::main();', '\tmaps\\_fe::tables();', `\tlevel.fe_savetext = &"${W}_SAVE";`, `\tlevel.fe_usetext["bomb"] = &"${W}_BOMB";`, `\tlevel.fe_usetext["press"] = &"${W}_PRESS";`, `\tlevel.fe_usetext["take"] = &"${W}_TAKE";`, ...['HOLD', 'DEFUSE', 'ENTER', 'NEED'].map(k => `\tlevel.fe_usetext["${k.toLowerCase()}"] = &"${W}_${k}";`), '\ttexts ();')
   const parts: string[][] = [[]]; for (const l of gen) { const c = parts[parts.length - 1]; if (c.length > 380 && /^\t[a-z] = |^\tlevel/.test(l) && !/^\tlevel\.fe_(org|zone|mg|use|fx|noise|door)\["/.test(l)) parts.push([l]); else c.push(l) }
   parts.forEach((_, i) => L.push(`\tsetup_${i} ();`)); L.push('\tthread weapons ();'); if (amba) L.push(`\tambientplay (${amba}, 2);`); if (mus) L.push(`\tmusicplay (${mus});`); L.push('\tmaps\\_fe::start();', '\tlevel thread maps\\_fe::doors();', '}', '')
-  L.push('weapons ()', '{', '\tlevel.player takeallweapons();', ...give.map(w => `\tlevel.player giveweapon ("${w}");`), ...(give[0] ? [`\tlevel.player switchtoweapon ("${give[0]}");`] : []), '\twait (0.1);', '\tmaps\\_fe::a_heal();', '\twait (1);', '\tmaps\\_fe::a_heal();', '}', '', 'texts ()', '{', ...txt, '}', '')
+  L.push('weapons ()', '{', '\tlevel.player takeallweapons();', ...(chutes ? ['\twhile (isdefined (level.fe_chute))', '\t\twait (0.05);'] : []), ...give.map(w => `\tlevel.player giveweapon ("${w}");`), ...(give[0] ? [`\tlevel.player switchtoweapon ("${give[0]}");`] : []), '\twait (0.1);', '\tmaps\\_fe::a_heal();', '\twait (1);', '\tmaps\\_fe::a_heal();', '}', '', 'texts ()', '{', ...txt, '}', '')
   parts.forEach((q, i) => L.push(`setup_${i} ()`, '{', ...q, '}', ''))
   const gsc = L.join('\n') + '\n' + evs.join('\n') + '\n' + G.fns.join('\n')
   // ---- sounds: own names, no level restriction

@@ -54,6 +54,8 @@ unit (id)
 	u.waves = 0;
 	u.wavesoff = 0;
 	u.tags = [];
+	if (!isdefined (level.fe_scene))
+		level.fe_scene = [];
 	level.fe_u[id] = u;
 	level.fe_unitids[level.fe_unitids.size] = id;
 	return u;
@@ -411,7 +413,7 @@ spawn_one (sp)
 	}
 	self.guys[self.guys.size] = guy;
 	self.born++;
-	guy dress (self);
+	guy thread dress (self);
 	return guy;
 }
 
@@ -453,6 +455,13 @@ dress (u)
 	self thread guy_hurt (u);
 	if (isdefined (u.crew))
 		return;
+	if (isdefined (u.sc))
+	{
+		self thread scene_role (u);
+		return;
+	}
+	if (isdefined (u.chute))
+		self chute_down (u);
 	self thread task (u);
 }
 
@@ -3441,6 +3450,7 @@ cover_side (org, not)
 	if (!isdefined (level.fe_covs))
 	{
 		level.fe_covs = [];
+		level.fe_covhits = 0;
 		level thread cover_watch();
 	}
 	c = spawnstruct();
@@ -3449,28 +3459,35 @@ cover_side (org, not)
 	level.fe_covs[level.fe_covs.size] = c;
 }
 
-// the game keeps few bad places, so only the ones close to the fight are switched on
+// nodes have no side in this engine: a man who picked a cover of the other side is scared off it, nobody else is disturbed
 cover_watch()
 {
 	wait (0.5);
-	max = 16;
+	k = 0;
 	while (1)
 	{
-		n = 0;
-		for (r = 900; r < 4000 && n < max; r = r + 1500)
+		ai = getaiarray ("axis", "allies");
+		for (i = 0; i < ai.size; i++)
 		{
-			for (i = 0; i < level.fe_covs.size && n < max; i++)
-			{
-				c = level.fe_covs[i];
-				d = distance (c.origin, level.player.origin);
-				if (d > r || (r > 900 && d <= r - 1500))
-					continue;
-				n++;
-				badplace_cylinder ("fe_cov" + n, 3.2, c.origin + (0, 0, -10), 18, 90, c.not);
-			}
 			wait (0.05);
+			if (!isdefined (ai[i]) || !isalive (ai[i]) || !isdefined (ai[i].node))
+				continue;
+			org = ai[i].node.origin;
+			team = ai[i].team;
+			for (c = 0; c < level.fe_covs.size; c++)
+			{
+				if (level.fe_covs[c].not != team)
+					continue;
+				d = level.fe_covs[c].origin - org;
+				if (d[0] > 24 || d[0] < -24 || d[1] > 24 || d[1] < -24)
+					continue;
+				k = (k + 1) % 12;
+				badplace_cylinder ("fe_cov" + k, 4, org + (0, 0, -10), 24, 90, team);
+				level.fe_covhits++;
+				break;
+			}
 		}
-		wait (3);
+		wait (0.1);
 	}
 }
 
@@ -3482,4 +3499,755 @@ flak_watch (id)
 	level waittill ("fe_flak_" + id);
 	println ("FE BLOWN ", id);
 	pulse ("blown" + id);
+}
+
+// ---------------------------------------------------------------- parachutes, the way pathfinder does it
+#using_animtree ("animation_rig_parachute");
+chute_model()
+{
+	p = spawn ("script_model", (0, 0, 0));
+	p setmodel ("xmodel/parachute_animrig");
+	p.land[0] = %parachute_landing_firm;
+	p.land[1] = %parachute_landing_roll;
+	p.fall = %player_landing_roll;
+	p useanimtree (#animtree);
+	return p;
+}
+
+chute_away (p)
+{
+	p moveto (p.origin + (0, 0, -500), 5, 3, 2);
+	wait (5);
+	p delete();
+}
+
+chute_player (org, yaw, snd)
+{
+	p = chute_model();
+	a = (0, yaw, 0);
+	p.origin = getstartorigin (org, a, p.fall);
+	p.angles = getstartangles (org, a, p.fall);
+	level.player allowprone (false);
+	level.player allowcrouch (false);
+	level.player linkto (p, "TAG_player", (0, 0, 0), (0, 0, 0));
+	wait (0.5);
+	level.player playsound (snd);
+	p animscripted ("chutedone", org, a, p.fall);
+	p waittillmatch ("chutedone", "detach player");
+	level.player unlink();
+	level.player allowprone (true);
+	level.player allowcrouch (true);
+	level.fe_chute = undefined;
+	println ("FE CHUTE player");
+	chute_away (p);
+}
+
+#using_animtree ("generic_human");
+chute_down (u)
+{
+	self endon ("death");
+	org = self.origin;
+	a = (0, self.angles[1], 0);
+	k = randomint (2);
+	land = %airborne_landing_firm;
+	if (k)
+		land = %airborne_landing_roll;
+	p = chute_model();
+	p.origin = getstartorigin (org, a, p.land[k]);
+	p.angles = getstartangles (org, a, p.land[k]);
+	self teleport (getstartorigin (org, a, land));
+	h = self.health;
+	self.health = 500000;
+	p animscripted ("chutedone", org, a, p.land[k]);
+	self animscripted ("landdone", org, a, land);
+	self waittillmatch ("landdone", "end");
+	self.health = h;
+	println ("FE CHUTE ", u.id);
+	level thread chute_away (p);
+}
+
+// ---------------------------------------------------------------- scenes of the original missions
+// a squad gathers round its leader (pegasusday, pavlov, redsquare)
+a_circle (u, w, p, shape, r, pose, near, looks)
+{
+	org = ground_at (self place (p));
+	lead = undefined;
+	l = self ents (w);
+	if (w != "" && l.size)
+		lead = l[0];
+	all = self ents (u);
+	men = [];
+	for (i = 0; i < all.size; i++)
+		if (all[i] != level.player && (!isdefined (lead) || all[i] != lead))
+			men[men.size] = all[i];
+	v = vectortoangles ((level.player.origin[0], level.player.origin[1], 0) - (org[0], org[1], 0));
+	yaw = v[1];
+	n = men.size;
+	level.fe_ring = 0;
+	for (i = 0; i < n; i++)
+	{
+		a = yaw + 360 * (i + 1) / (n + 1);
+		d = r;
+		if (shape == "half")
+			a = yaw - 90 + 180 * (i + 0.5) / n;
+		spot = org + (cos (a) * d, sin (a) * d, 0);
+		if (shape == "line" || shape == "rows")
+		{
+			per = n;
+			row = 0;
+			k = i;
+			if (shape == "rows")
+			{
+				per = 0;
+				while (per * 2 < n)
+					per++;
+				if (i >= per)
+				{
+					row = 1;
+					k = i - per;
+				}
+			}
+			side = (k - (per - 1) / 2) * 56;
+			spot = org + (cos (yaw) * (r + row * 64) - sin (yaw) * side, sin (yaw) * (r + row * 64) + cos (yaw) * side, 0);
+		}
+		men[i] thread ring_man (spot, org, pose);
+	}
+	if (isdefined (lead))
+	{
+		n++;
+		lead thread ring_man (org, org + (cos (yaw) * 100, sin (yaw) * 100, 0), "stand");
+	}
+	for (t = 0; t < 150 && level.fe_ring < n; t++)
+		wait (0.1);
+	while (near > 0 && distance (level.player.origin, org) > near)
+		wait (0.1);
+	if (isdefined (lead) && isalive (lead))
+	{
+		lead orientmode ("face direction", level.player.origin - lead.origin);
+		if (looks)
+			lead thread ring_looks (men);
+		else
+			lead maps\_utility::lookat (level.player, 3);
+	}
+	println ("FE CIRCLE ", level.fe_ring, " of ", n);
+}
+
+ring_man (spot, org, pose)
+{
+	self endon ("death");
+	self newtask();
+	self endon ("fe_newtask");
+	self thread animscripts\shared::setincombat (false);
+	self.fe_ring = 1;
+	self.dontavoidplayer = 1;
+	self.goalradius = 16;
+	self setgoalpos (ground_at (spot));
+	self waittill ("goal");
+	level.fe_ring++;
+	if (pose == "crouch" || (pose == "mix" && randomint (3) > 1))
+		self allowedstances ("crouch");
+	else
+		self allowedstances ("stand");
+	self orientmode ("face direction", (org[0], org[1], 0) - (self.origin[0], self.origin[1], 0));
+}
+
+ring_looks (men)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self maps\_utility::lookat (level.player, 1);
+	wait (1);
+	for (i = 0; i < men.size; i++)
+	{
+		if (!isdefined (men[i]) || !isalive (men[i]))
+			continue;
+		t = 0.6 + randomfloat (0.8);
+		self maps\_utility::lookat (men[i], t);
+		wait (t);
+	}
+	self maps\_utility::lookat (level.player, 2);
+}
+
+a_dismiss (u)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].fe_unit))
+			continue;
+		list[i] newtask();
+		list[i].fe_ring = undefined;
+		list[i].dontavoidplayer = 0;
+		list[i] allowedstances ("stand", "crouch", "prone");
+		list[i] orientmode ("face default");
+		list[i].goalradius = list[i].fe_unit.radius;
+		list[i] thread task (list[i].fe_unit);
+	}
+}
+
+// a man drags a wounded friend to safety (burnville, stalingrad)
+a_drag (u, w, p)
+{
+	a = self ents (u);
+	b = self ents (w);
+	if (!a.size || !b.size)
+		return;
+	man = a[0];
+	hurt = b[0];
+	end = self place (p);
+	v = vectortoangles ((end[0], end[1], 0) - (hurt.origin[0], hurt.origin[1], 0));
+	ang = (0, v[1], 0);
+	org = hurt.origin;
+	hurt newtask();
+	man newtask();
+	hurt.ignoreme = true;
+	man.fe_busy = 1;
+	hurt.fe_busy = 1;
+	hurt thread drag_lie (org, ang);
+	man.goalradius = 24;
+	man setgoalpos (getstartorigin (org, ang, %wounded_dragger_start));
+	man waittill_any_sec (12);
+	if (!isalive (man) || !isalive (hurt))
+		return;
+	hurt notify ("fe_draglie");
+	man animscripts\shared::putguninhand ("none");
+	hurt animscripts\shared::putguninhand ("none");
+	level thread drag_both (man, hurt);
+	level thread drag_both (hurt, man);
+	man.deathanim = %wounded_dragger_death;
+	hurt.deathanim = %wounded_dragged_death;
+	man animscripted ("dragdone", org, ang, %wounded_dragger_start);
+	hurt animscripted ("dragdone", org, ang, %wounded_dragged_start);
+	man.allowdeath = 1;
+	hurt.allowdeath = 1;
+	man waittillmatch ("dragdone", "end");
+	step = getcycleoriginoffset (ang, %wounded_dragger_cycle);
+	for (i = 0; i < 80 && isalive (man) && isalive (hurt); i++)
+	{
+		if (distance ((man.origin[0], man.origin[1], 0), (end[0], end[1], 0)) < 60)
+			break;
+		man animscripted ("dragdone", org, ang, %wounded_dragger_cycle);
+		hurt animscripted ("dragdone", org, ang, %wounded_dragged_cycle);
+		man.allowdeath = 1;
+		hurt.allowdeath = 1;
+		man waittillmatch ("dragdone", "end");
+		org = org + (step[0], step[1], 0);
+		g = ground_at (org + (0, 0, 40));
+		if (g[2] - org[2] < 60 && org[2] - g[2] < 60)
+			org = (org[0], org[1], g[2]);
+	}
+	if (!isalive (man) || !isalive (hurt))
+		return;
+	man notify ("fe_dragend");
+	hurt notify ("fe_dragend");
+	man animscripted ("dragdone", org, ang, %wounded_dragger_end);
+	hurt animscripted ("dragdone", org, ang, %wounded_dragged_end);
+	man waittillmatch ("dragdone", "end");
+	man animscripts\shared::putguninhand ("right");
+	man.deathanim = undefined;
+	man.fe_busy = undefined;
+	man thread task (man.fe_unit);
+	hurt thread drag_rest (org, ang);
+	println ("FE DRAGGED ", i);
+}
+
+waittill_any_sec (sec)
+{
+	self endon ("death");
+	self endon ("goal");
+	wait (sec);
+}
+
+drag_lie (org, ang)
+{
+	self endon ("death");
+	self endon ("fe_draglie");
+	while (1)
+	{
+		self animscripted ("liedone", org, ang, %wounded_dragged_idle);
+		self.allowdeath = 1;
+		self waittillmatch ("liedone", "end");
+	}
+}
+
+drag_rest (org, ang)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	while (1)
+	{
+		self animscripted ("liedone", org, ang, %wounded_dragged_endidle);
+		self.allowdeath = 1;
+		self waittillmatch ("liedone", "end");
+	}
+}
+
+drag_both (a, b)
+{
+	b endon ("fe_dragend");
+	b endon ("death");
+	a waittill ("death");
+	b dodamage (b.health + 100, b.origin);
+}
+
+// a commissar shoots a man who runs (stalingrad, redsquare)
+a_execute (u, t)
+{
+	a = self ents (u);
+	b = self ents (t);
+	for (i = 0; i < b.size && a.size; i++)
+	{
+		if (!isalive (a[0]))
+			return;
+		if (b[i] == a[0] || !isalive (b[i]) || b[i] == level.player)
+			continue;
+		a[0] orientmode ("face direction", b[i].origin - a[0].origin);
+		a[0] maps\_utility::lookat (b[i], 1.5);
+		wait (0.9);
+		if (!isalive (a[0]) || !isalive (b[i]))
+			continue;
+		o = spawn ("script_origin", a[0].origin + (0, 0, 50));
+		o playsound ("fe_snd_shot");
+		bullettracer (o.origin, b[i].origin + (0, 0, 45));
+		b[i] notify ("stop magic bullet shield");
+		b[i] dodamage (b[i].health + 100, a[0].origin);
+		wait (0.6);
+		o delete();
+	}
+	if (a.size && isalive (a[0]))
+		a[0] orientmode ("face default");
+}
+
+// ---- planes that bomb or strafe a line (pavlov, stalingrad, airfield)
+a_airraid (p, q, how, n, h, dmg, model, snd)
+{
+	a = self place (p);
+	b = self place (q);
+	d = vectornormalize ((b[0], b[1], 0) - (a[0], a[1], 0));
+	side = (0 - d[1], d[0], 0);
+	for (i = 0; i < n; i++)
+	{
+		off = (i % 3 - 1) * 420;
+		if (n == 1)
+			off = 0;
+		level thread raider (a + (side[0] * off, side[1] * off, 0), b + (side[0] * off, side[1] * off, 0), d, how, h + (i % 2) * 90, dmg, model, snd);
+		wait (0.5 + randomfloat (0.7));
+	}
+}
+
+raider (a, b, d, how, h, dmg, model, snd)
+{
+	speed = 3200;
+	z = a[2];
+	if (b[2] > z)
+		z = b[2];
+	from = (a[0] - d[0] * 9000, a[1] - d[1] * 9000, z + h);
+	to = (b[0] + d[0] * 9000, b[1] + d[1] * 9000, z + h);
+	v = vectortoangles (d);
+	o = spawn ("script_model", from);
+	o setmodel (model);
+	o.angles = (0, v[1], 0);
+	t = distance (from, to) / speed;
+	o moveto (to, t);
+	if (snd != "")
+		o playsound (snd);
+	len = distance ((a[0], a[1], 0), (b[0], b[1], 0));
+	wait ((9000 - h * 0.4) / speed);
+	if (how == "strafe")
+	{
+		for (x = 0; x < len; x = x + 110)
+		{
+			g = ground_at ((a[0] + d[0] * x + randomint (80) - 40, a[1] + d[1] * x + randomint (80) - 40, z + 60));
+			playfx (level._effect["fe_strafe"], g);
+			bullettracer (o.origin + (0, 0, -30), g);
+			if (x % 330 == 0)
+				o playsound ("fe_snd_shot");
+			if (dmg > 0)
+				radiusdamage (g + (0, 0, 20), 70, dmg, dmg * 0.4);
+			wait (0.05);
+		}
+	}
+	else if (how == "bomb")
+	{
+		k = len / 420;
+		if (k < 1)
+			k = 1;
+		for (i = 0; i <= k; i++)
+		{
+			x = len * i / k;
+			level thread shell (ground_at ((a[0] + d[0] * x + randomint (120) - 60, a[1] + d[1] * x + randomint (120) - 60, z + 60)), dmg);
+			wait (len / k / speed + 0.05);
+		}
+	}
+	wait (9000 / speed + 1);
+	println ("FE RAID ", how);
+	o delete();
+}
+
+a_skyflak (p, r, h, sec) { level thread sky_flak (self place (p), r, h, sec); }
+
+sky_flak (org, r, h, sec)
+{
+	for (t = 0; t < sec; t = t + 0.35)
+	{
+		q = org + (randomfloat (r * 2) - r, randomfloat (r * 2) - r, h + randomfloat (h * 0.4));
+		playfx (level._effect["fe_flak"], q);
+		if (randomint (4) == 0)
+			playfx (level._effect["fe_aatr"], org + (randomfloat (r * 2) - r, randomfloat (r * 2) - r, 0));
+		wait (0.35);
+	}
+}
+
+#using_animtree ("searchlight");
+a_search (o, on, d)
+{
+	list = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i].classname != "script_model")
+			continue;
+		list[i] notify ("fe_searchend");
+		if (on)
+			list[i] thread searching (d);
+		else
+			list[i] setmodel ("xmodel/searchlight_large_off");
+	}
+}
+
+searching (d)
+{
+	self endon ("fe_searchend");
+	self endon ("death");
+	self useanimtree (#animtree);
+	while (1)
+	{
+		if (d > 0 && distance (level.player.origin, self.origin) < d)
+		{
+			wait (1);
+			self setmodel ("xmodel/searchlight_large_off");
+			return;
+		}
+		if (randomint (2))
+			self animscripted ("searchdone", self.origin, self.angles, %searchlight_search1);
+		else
+			self animscripted ("searchdone", self.origin, self.angles, %searchlight_search2);
+		self waittillmatch ("searchdone", "end");
+	}
+}
+#using_animtree ("generic_human");
+
+a_bob (o, h, sec)
+{
+	list = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+		list[i] thread bobbing (h, sec);
+}
+
+bobbing (h, sec)
+{
+	self notify ("fe_bob");
+	self endon ("fe_bob");
+	self endon ("death");
+	org = self.origin;
+	wait (randomfloat (1.5));
+	while (isdefined (self))
+	{
+		self moveto (org + (0, 0, h), sec, sec * 0.5, sec * 0.5);
+		wait (sec);
+		self moveto (org - (0, 0, h), sec, sec * 0.5, sec * 0.5);
+		wait (sec);
+	}
+}
+
+a_blink (p, text) { level thread morse (self place (p), text); }
+
+morse (org, text)
+{
+	for (i = 0; i < text.size; i++)
+	{
+		if (text[i] == ".")
+		{
+			playfx (level._effect["fe_dot"], org);
+			wait (0.333);
+		}
+		else if (text[i] == "-")
+		{
+			playfx (level._effect["fe_dash"], org);
+			wait (0.666);
+		}
+		else
+			wait (0.5);
+	}
+}
+
+// ---- the player may not leave, or may not hide (dawnville, redsquare, hurtgen)
+a_leash (z, mode, sec, how, text)
+{
+	level notify ("fe_leash" + z);
+	if (mode != "off")
+		level thread leash (z, mode, sec, how, text);
+}
+
+leash (z, mode, sec, how, text)
+{
+	level endon ("fe_leash" + z);
+	bad = 0;
+	told = 0;
+	while (1)
+	{
+		in = inside (level.player.origin, level.fe_zone[z]);
+		if ((mode == "stay" && !in) || (mode == "leave" && in))
+			bad = bad + 0.25;
+		else
+		{
+			bad = 0;
+			told = 0;
+		}
+		if (bad > sec * 0.4 && !told)
+		{
+			told = 1;
+			if (text != "")
+				iprintlnbold (level.fe_full[text]);
+		}
+		if (bad >= sec)
+		{
+			println ("FE LEASH ", how);
+			if (how == "lose")
+			{
+				missionfailed();
+				return;
+			}
+			if (how == "shot")
+			{
+				level.player playsound ("fe_snd_shot");
+				level.player dodamage (60, level.player.origin + (200, 0, 60));
+			}
+			else
+				level thread shell (level.player.origin, 220);
+			wait (2.5);
+		}
+		wait (0.25);
+	}
+}
+
+// ---- an objective that counts the enemies left (pavlov)
+a_objleft (n, key, u)
+{
+	level thread objleft (n, key, u);
+}
+
+objleft (n, key, u)
+{
+	level notify ("fe_objleft" + n);
+	level endon ("fe_objleft" + n);
+	old = -1;
+	objective_add (n, "active", "", level.player.origin);
+	objective_current (n);
+	while (1)
+	{
+		c = level count_alive (u);
+		if (c != old)
+		{
+			objective_string (n, level.fe_full[key], c);
+			l = level ents (u);
+			if (l.size)
+				objective_position (n, l[0].origin);
+			old = c;
+			println ("FE LEFT ", c);
+		}
+		if (!c && !level to_come (u) && total_born (u) > 0)
+			break;
+		wait (0.5);
+	}
+	objective_state (n, "done");
+}
+
+a_reverb (room, mix) { level.player setreverb (room, mix, 3); }
+
+// ---- living scenes: every man plays his list from one common origin
+scene_role (u)
+{
+	self endon ("death");
+	org = ground_at (self.origin + (0, 0, 30));
+	ang = (0, u.sc_yaw, 0);
+	self.dontavoidplayer = 1;
+	self.goalradius = 8;
+	self setgoalpos (org);
+	if (u.sc_bare || u.sc_dead)
+		self animscripts\shared::putguninhand ("none");
+	key = u.sc;
+	if (!isdefined (level.fe_scene[key]))
+		level.fe_scene[key] = 0;
+	level.fe_scene[key]++;
+	for (i = 0; i < 100 && level.fe_scene[key] < u.sc_n; i++)
+		wait (0.05);
+	if (u.sc_chute != "")
+	{
+		p = spawn ("script_model", org);
+		p setmodel (u.sc_chute);
+		p.angles = ang;
+		p thread chute_hang (u.sc_chute, org, ang);
+	}
+	if (u.sc_dead)
+	{
+		self.ignoreme = true;
+		while (1)
+		{
+			self animscripted ("scenedone", org, ang, level.fe_anim[u.sc_loop[0]]);
+			self waittillmatch ("scenedone", "end");
+		}
+	}
+	if (u.sc_snd != "")
+		self playloopsound (u.sc_snd);
+	self thread scene_alarm (u, org);
+	self endon ("fe_scenebreak");
+	k = 0;
+	while (1)
+	{
+		a = u.sc_loop[k];
+		if (isdefined (u.sc_mortar) && k == u.sc_loop.size - 1)
+			self thread scene_fire (u, org);
+		self animscripted ("scenedone", org, ang, level.fe_anim[a]);
+		self.allowdeath = 1;
+		self waittillmatch ("scenedone", "end");
+		k++;
+		if (k >= u.sc_loop.size)
+			k = 0;
+	}
+}
+
+#using_animtree ("animation_rig_parachute");
+chute_hang (model, org, ang)
+{
+	self useanimtree (#animtree);
+	while (1)
+	{
+		if (model == "xmodel/parachute_animrig_treeguy")
+			self animscripted ("hangdone", org, ang, %hanginggear_tree_idle);
+		else
+			self animscripted ("hangdone", org, ang, %hanginggear_church_idle);
+		self waittillmatch ("hangdone", "end");
+	}
+}
+#using_animtree ("generic_human");
+
+scene_fire (u, org)
+{
+	self endon ("death");
+	self endon ("fe_scenebreak");
+	self waittillmatch ("scenedone", "fire");
+	playfx (level._effect["fe_mflash"], org + (0, 0, 30));
+	self playsound (level.fe_msnd);
+	wait (2.5);
+	if (u.sc_target != "")
+		t = level place (u.sc_target);
+	else
+		t = level.player.origin;
+	a = randomfloat (360);
+	d = 180 + randomfloat (350);
+	level thread shell (ground_at (t + (cos (a) * d, sin (a) * d, 0)), u.sc_dmg);
+	println ("FE MORTARTEAM");
+}
+
+// the scene ends when one of them is hurt or the player comes too close
+scene_alarm (u, org)
+{
+	self endon ("death");
+	self thread scene_hurt (u);
+	if (u.sc_near > 0)
+		level thread scene_watch (u, org);
+	level waittill ("fe_scene" + u.sc);
+	self notify ("fe_scenebreak");
+	self stoploopsound();
+	if (isdefined (u.sc_out))
+	{
+		self animscripted ("scenedone", org, (0, u.sc_yaw, 0), level.fe_anim[u.sc_out]);
+		self waittillmatch ("scenedone", "end");
+	}
+	self stopanimscripted();
+	self animscripts\shared::putguninhand ("right");
+	self.dontavoidplayer = 0;
+	self.pacifist = false;
+	self.goalradius = 400;
+	println ("FE SCENE broken ", u.sc);
+}
+
+scene_hurt (u)
+{
+	self waittill ("damage");
+	level notify ("fe_scene" + u.sc);
+}
+
+scene_watch (u, org)
+{
+	level endon ("fe_scene" + u.sc);
+	while (distance (level.player.origin, org) > u.sc_near)
+		wait (0.2);
+	level notify ("fe_scene" + u.sc);
+}
+
+// ---- two men climb a tank and drop a grenade in (dawnville, credits)
+a_tankhunt (u, v)
+{
+	m = self ents (u);
+	t = self ents (v);
+	if (!m.size || !t.size)
+		return;
+	tank = t[0];
+	tank setspeed (0, 15);
+	wait (1);
+	run[0] = level.fe_anim["tigertank_runup_gunguy"];
+	run[1] = level.fe_anim["tigertank_runup_grenadeguy"];
+	hit[0] = level.fe_anim["tigertank_hatchopencloseandrun_gunguy"];
+	hit[1] = level.fe_anim["tigertank_hatchopencloseandrun_grenadeguy"];
+	org = tank gettagorigin ("tag_hatch");
+	ang = tank gettagangles ("tag_hatch");
+	n = m.size;
+	if (n > 2)
+		n = 2;
+	for (i = 0; i < n; i++)
+	{
+		m[i] newtask();
+		m[i].fe_busy = 1;
+		m[i].fe_old = m[i].health;
+		m[i].health = 500000;
+		m[i].goalradius = 24;
+		m[i] setgoalpos (getstartorigin (org, ang, run[i]));
+	}
+	m[0] waittill_any_sec (12);
+	if (n > 1)
+		m[1] waittill_any_sec (4);
+	if (!isdefined (tank) || tank.health <= 0)
+		return;
+	for (i = 0; i < n; i++)
+		m[i] thread hunter (org, ang, run[i], hit[i]);
+	m[0] waittill ("fe_hunted");
+	badplace_cylinder ("fe_hunt", 4, tank.origin, 400, 400, "allies", "axis");
+	for (i = 0; i < n; i++)
+	{
+		m[i].fe_busy = undefined;
+		m[i].goalradius = 64;
+		v = vectornormalize (m[i].origin - tank.origin);
+		m[i] setgoalpos (ground_at (m[i].origin + (v[0] * 500, v[1] * 500, 0)));
+	}
+	wait (3);
+	radiusdamage (tank.origin, 2, tank.health + 5000, tank.health + 5000);
+	println ("FE TANKHUNT");
+	wait (1);
+	for (i = 0; i < n; i++)
+	{
+		if (!isalive (m[i]))
+			continue;
+		m[i].health = m[i].fe_old;
+		m[i] thread task (m[i].fe_unit);
+	}
+}
+
+hunter (org, ang, a, b)
+{
+	self animscripted ("huntdone", org, ang, a);
+	self waittillmatch ("huntdone", "end");
+	self animscripted ("huntdone", org, ang, b);
+	self waittillmatch ("huntdone", "end");
+	self notify ("fe_hunted");
 }

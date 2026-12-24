@@ -1,4 +1,5 @@
 /** Blocks, water, ladders, climb-over points, invisible walls and the battle zones that turn into ordinary units and events. */
+import { SCN } from './scenes.ts'
 import { Brush, Patch, box, prism, CAULK } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import { defaults, KINDS } from './schema.ts'
@@ -36,6 +37,12 @@ const A = (t: string, a: Record<string, any>, bg = false): Act => ({ t, a, bg })
 export function expand(p: Project): Project {
   const objs: Obj[] = [], events: Ev[] = [], by = new Map(p.objs.map(o => [o.id, o])), ev = (id: string, name: string, on: Ev['on'], acts: Act[], x: Partial<Ev> = {}) => events.push({ id, name, on, repeat: false, enabled: true, delay: 0, any: false, conds: [], acts, x: 0, y: 0, ...x })
   for (const o of p.objs) {
+    if (o.t === 'live' && !o.hidden) { // a living scene becomes one soldier for each role
+      const d = { ...defaults(KINDS.live.fields), ...o.d }, S = SCN.find(q => q.id === d.scn); if (!S) continue
+      S.roles.forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: d.ai && d.ai.split('_')[0] === r.ai.split('_')[0] ? d.ai : r.ai, count: 1, task: 'hold', group: o.id, start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, yaw: o.yaw, i, n: S.roles.length, r, near: d.near, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
+      for (const m of S.props ?? []) objs.push({ id: `${o.id}_${m}`, t: 'prop', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.prop.fields), model: m, solid: false } } as Obj)
+      continue
+    }
     if (o.t !== 'battle' || o.hidden) continue
     const d = { ...defaults(KINDS.battle.fields), ...o.d }, refs = (l: string[]) => (l ?? []).map(i => by.get(i)).filter(Boolean) as Obj[], at = refs(d.from), n = Math.max(1, d.loops), nm = o.name || o.id, go = refs(d.to)
     objs.push({ ...o, t: 'zone', d: { ...defaults(KINDS.zone.fields), w: d.w, l: d.l, h: d.h } })
