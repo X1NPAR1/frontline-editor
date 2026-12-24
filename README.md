@@ -4,19 +4,18 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 
 [Türkçe](#türkçe) · [Guide](docs/guide.md) · [Kılavuz](docs/kilavuz.md) · [What the original missions do and what covers it](docs/original-scripts.md) · [Test report](test-raporu.md)
 
-> **Status: early version.** What has been tried in the game, and what has not, is listed in the test report.
+> **Version 0.1.0.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
 
-
+![Start screen](docs/img/start.jpg)
+![Ruins, fire and smoke](docs/img/ruins.jpg)
 ![Handles](docs/img/handles.jpg)
 ![German buildings](docs/img/german.jpg)
-![Motion frames](docs/img/motion.jpg)
 
-> **Early version (0.1.0).** What was tested and what was not is written in [test-raporu.md](test-raporu.md) (Turkish), open work in [TODO.md](TODO.md).
->
-> **Erken sürüm (0.1.0).** Neyin denenip neyin denenmediği [test-raporu.md](test-raporu.md) dosyasında, kalan işler [TODO.md](TODO.md) içinde. Dil kurulumda ve ilk açılışta seçilir, sonradan ayarlardan değişir.
+The language, Turkish or English, is chosen in the installer and can be changed later in the settings. On the first start a tutorial of 19 short steps builds a small mission with you; you can skip any step or all of it.
 
 ## What it does
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
+- **Ruins:** damaged houses, rubble, burnt floors, blocked doors, fires and smoke that the scenario can light and put out.
 - **Original missions** open whole, with their soldiers, triggers, vehicles and scripts, or as an empty map for your own mission.
 - **Soldiers:** waypoints that lead to several others, a list of actions at each one, patrols, squads, reinforcements, automatic covers for either side.
 - **Vehicles:** hidden trucks that arrive with men, tanks with their own rules for when to fire, convoys, chases, crashes, fences that break.
@@ -46,9 +45,12 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 
 **Call of Duty (2003)** tek oyunculu için kod yazmadan harita ve görev yapma programı. Bina, asker, araç ve yol noktalarını yerleştir, olayları bağla, Oyna'ya bas.
 
-> **Durum: erken sürüm.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+> **Sürüm 0.1.0.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+
+Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta 19 kısa adımlık öğretici seninle küçük bir görev kurar; istediğin adımı ya da tümünü atlayabilirsin.
 
 - **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
+- **Yıkıntı:** hasarlı evler, enkaz, yanık zemin, kapanmış kapılar, senaryonun yakıp söndürebildiği ateş ve duman.
 - **Orijinal görevler** askerleri, tetikleri, araçları ve betikleriyle bütün olarak ya da kendi görevin için boş harita olarak açılır.
 - **Askerler:** birden çok yere bağlanan yol noktaları, her noktada yapılacaklar listesi, devriye, ekip, takviye, iki taraf için otomatik siper.
 - **Araçlar:** gizli bekleyip askerle gelen kamyon, ne zaman ateş edeceği ayarlanan tanklar, konvoy, takip, kaza, kırılan çit.

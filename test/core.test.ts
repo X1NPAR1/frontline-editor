@@ -106,3 +106,9 @@ test('“at the same time” holds for loops, picks and own code', () => {
   for (const [t, a] of [['loop', { n: 2, acts: [] }], ['pick', { acts: [{ t: 'win', a: {} }] }], ['code', { code: 'wait (1);' }]] as const) e.acts.push({ t, a: { ...defaults(ACTS[t].f), ...a }, bg: true } as any)
   p.events.push(e); const g = build(p, A).gsc; sound(g); assert.equal((g.match(/self thread \w+ \(\);/g) ?? []).length, 3)
 })
+
+test('a voice picked as background sound becomes one without a place', () => {
+  const V: Assets = { ...A, alias: n => [n + ',,v/x.wav,1,,,,200,3000,voice,streamed,,,,a,'] }, p = newProject('ses', 1); p.map = 'fe_t'; newObj(p, 'player', [0, 0, 0], 0)
+  const e = newEvent(p, 'start', {}); e.acts.push({ t: 'ambient', a: { m: 'voice_1' } }, { t: 'music', a: { m: 'wav:Benim.wav' } }); p.events.push(e); const b = build(p, V), row = (n: string) => b.csv.split('\r\n').find(r => r.startsWith(n + ','))!.split(',')
+  assert.match(b.gsc, /a_ambient \("fe_bg_voice_1"\)/); assert.equal(row('fe_bg_voice_1')[9], 'local'); assert.equal(row('fe_bg_voice_1')[8], ''); assert.equal(row('fe_bg_benim')[9], 'local')
+})

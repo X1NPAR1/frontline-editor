@@ -62,6 +62,9 @@ class Gsc {
   constructor(p: Project, A: Assets, g: Ground, trace: boolean) { this.p = p; this.A = A; this.g = g; this.trace = trace; this.word = tableName(p).toUpperCase().slice(0, 20) }
   text(s: string) { if (!s?.trim()) return '""'; const k = this.texts.get(s); if (k) return `"${k}"`; const id = 't' + (this.texts.size + 1); this.texts.set(s, id); return `"${id}"` }
   sound(a: string) { if (!a) return '""'; if (a.startsWith('wav:')) { this.wavs.add(a.slice(4)); return `"fe_${a.slice(4).replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')}"` } if (!this.A.alias(a)) this.missing.add('ses: ' + a); this.aliases.add(a); return `"fe_${a}"` }
+  /** music and background sound: the game stops with an error when such a sound has a place in the world (voices, shots), so every one gets a copy without */
+  back = new Map<string, string>()
+  background(a: string) { if (!a) return '""'; if (!a.startsWith('wav:') && !this.A.alias(a)) this.missing.add('ses: ' + a); const k = 'fe_bg_' + a.replace(/^wav:/, '').replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_'); this.back.set(k, a); return `"${k}"` }
   /** own copy of a sound with its own reach, so it is heard from its side of the map */
   placed = new Map<string, { a: string; range: number; vol: number; loop: boolean }>()
   place(a: string, range: number, vol: number, loop: boolean) { if (a.startsWith('wav:')) return this.sound(a); if (!this.A.alias(a)) this.missing.add('ses: ' + a); const k = `fe_p${loop ? '' : 'r'}_${Math.round(range)}_${Math.round(vol)}_${a}`; this.placed.set(k, { a, range, vol, loop }); return `"${k}"` }
@@ -70,7 +73,8 @@ class Gsc {
       case 'num': case 'range': return N(Number(v) || 0).replace(/^-(.*)$/, '(0 - $1)')
       case 'bool': return v ? '1' : '0'
       case 'long': return this.text(String(v ?? ''))
-      case 'sound': case 'music': return this.sound(v ?? '')
+      case 'music': return this.background(v ?? '')
+      case 'sound': return this.sound(v ?? '')
       case 'model': if (v) this.models.add(v); return `"${v ? 'xmodel/' + v : ''}"`
       case 'anim': if (v) { if (!this.A.hasAnim(v)) this.missing.add('animasyon: ' + v); this.anims.add(v) } return `"${v ?? ''}"`
       case 'fx': if (v) this.fx.add(v); return `"${v ?? ''}"`
@@ -352,7 +356,7 @@ const flak: string[] = []; let chutes = false
   for (const q of G.used) if (q.startsWith('img:')) pre.push(`\tprecacheshader ("${q.slice(4)}");`)
   gen.push(...moves); if (glass.length) { pre.push('\tlevel._effect["fe_glass"] = loadfx ("fx/impacts/glass_shatter2.efx");'); for (const o of glass) gen.push(`\tlevel.fe_glass["fe_${o.id}"] = (${o.d.w}, ${Math.round(o.yaw)}, ${o.d.h});`) }
   if (G.crowd.size) pre.push('\tlevel._effect["fe_flesh"] = loadfx ("fx/impacts/flesh_hit.efx");'); for (const a of G.crowd) { const c = A.character?.(a); if (!c) { G.missing.add('asker: ' + a); continue } pre.push(`\tcharacter\\${c}::precache();`); gen.push(`\tlevel.fe_char["${a}"] = character\\${c}::main;`) }
-  G.fx.add('explosions/explosion1'); const fog = hex(e.fogcolor), amba = e.ambient ? G.sound(e.ambient) : '', mus = e.music ? G.sound(e.music) : ''
+  G.fx.add('explosions/explosion1'); const fog = hex(e.fogcolor), amba = e.ambient ? G.background(e.ambient) : '', mus = e.music ? G.background(e.music) : ''
   for (const s of Object.values(LINESTOCK).flatMap(q => q.split(' '))) if (!A.alias(s)) G.missing.add('ses: ' + s)
   const L: string[] = [], arr = (n: string, a: string[]) => { gen.push(`\tlevel.${n} = [];`); a.forEach((v, i) => gen.push(`\tlevel.${n}[${i}] = "${v}";`)) }
   { const loud = new Set<string>(); burning.forEach((b, i) => { // fires and smoke that belong to a house or a heap
@@ -381,6 +385,10 @@ const flak: string[] = []; let chutes = false
   // ---- sounds: own names, no level restriction
   const cols = 'name,sequence,file,vol_min,vol_max,pitch_min,pitch_max,dist_min,dist_max,channel,type,probability,loop,masterslave,loadspec,subtitle', rows = [cols], copy = (nm: string, a: string) => { const seen = new Set<string>(); for (const r of a.split(' ').flatMap(q => A.alias(q) ?? [])) { const c = r.split(','); while (c.length < 16) c.push(''); const f = c[2].toLowerCase(); if (seen.has(f)) continue; seen.add(f); c[1] = String(seen.size); c[0] = nm; c[14] = p.map; c[15] = ''; rows.push(c.slice(0, 16).join(',')) } }
   for (const [n, a] of Object.entries(LINESTOCK)) copy(n, a); for (const a of G.aliases) copy('fe_' + a, a); for (const [k, q] of G.placed) { const i = rows.length; copy(k, q.a); for (let j = i; j < rows.length; j++) { const c = rows[j].split(','), v = Math.min(1, (Number(c[3]) || 1) * q.vol / 100).toFixed(2); c[3] = c[4] = v; c[7] = String(Math.round(q.range * .12)); c[8] = String(Math.round(q.range)); c[9] = 'auto'; if (/stream/i.test(c[10]) && !q.loop) c[10] = 'streamed'; c[12] = q.loop ? 'looping' : ''; rows[j] = c.join(',') } }
+  for (const [k, a] of G.back) {
+    if (a.startsWith('wav:')) { G.wavs.add(a.slice(4)); rows.push(`${k},,fe/${a.slice(4).toLowerCase()},1,,,,,,local,streamed,,,,${p.map},`); continue }
+    const i = rows.length; copy(k, a); for (let j = i; j < rows.length; j++) { const c = rows[j].split(','); if (!['local', 'music'].includes(c[9])) { c[9] = 'local'; c[7] = c[8] = '' } c[10] = 'streamed'; rows[j] = c.join(',') }
+  }
   for (const w of G.wavs) rows.push(`fe_${w.replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')},,fe/${w.toLowerCase()},1,,1,,200,3000,voice,,,,,${p.map},`)
   const str = ['VERSION             "1"', 'CONFIG              "fe.cfg"', `FILENOTES           "${p.map}"`, '', ...strs.flatMap(([a, b]) => [`REFERENCE           ${a}`, `LANG_ENGLISH        "${b}"`, '']), 'ENDMARKER', ''].join('\r\n')
   // the engine takes 65536 corners per texture: a texture used very often goes on under a second name (the same picture, copied from the user's own game)

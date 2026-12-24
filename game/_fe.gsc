@@ -4097,11 +4097,11 @@ a_wait (sec, rnd)
 
 a_signal (name) { pulse ("sig" + name); }
 
-a_waitsig (name)
+a_waitsig (name, past)
 {
 	k = "sig" + name;
 	n = 0;
-	if (isdefined (level.fe_pulse[k]))
+	if (!past && isdefined (level.fe_pulse[k]))
 		n = level.fe_pulse[k];
 	while (!isdefined (level.fe_pulse[k]) || level.fe_pulse[k] <= n)
 		wait (0.1);
