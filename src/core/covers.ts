@@ -12,7 +12,7 @@ export type Side = 'both' | 'allies' | 'axis'
 export interface Cov { cls: string; o: V3; yaw: number; side: Side }
 export const SIDES: [string, L][] = [['both', ['Herkes', 'Everyone']], ['axis', ['Yalnız Almanlar', 'Germans only']], ['allies', ['Yalnız dostlar', 'Allies only']]]
 export interface Deps { model(n: string): { mins: ArrayLike<number>; maxs: ArrayLike<number> } | null; building(id: string): { cls: string; o: V3; yaw: number }[] | null }
-export const COVKINDS = ['wall', 'block', 'house', 'building', 'prop']
+export const COVKINDS = ['wall', 'block', 'rubble', 'house', 'building', 'prop']
 /** editor names of the engine's classes */
 export const covName = (cls: string) => cls.includes('conceal') ? 'conceal' : cls.replace('node_cover_', '').replace('wide_', '').replace(/crouch_window/, 'crouch')
 export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
@@ -33,6 +33,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
       if (h >= 26 && h <= 62) { const k = Math.max(1, Math.round((l - 30) / 84)); for (let j = 0; j < k; j++) for (const s of [1, -1]) pw(h <= 40 ? 'crouch' : 'stand', l * (j + .5) / k, s) }
       else if (h > 62) for (const s of [1, -1]) { if (!o.d.closed && i === 0) pw(s === 1 ? 'left' : 'right', 15, s, 17); if (!o.d.closed && i === P.length - 2) pw(s === 1 ? 'right' : 'left', l - 15, s, 17) }
     }
+  } else if (o.t === 'rubble') { if (o.d.h > 26) round(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h)
   } else if (o.t === 'block') { if (o.d.shape === 'box' || o.d.shape === 'round') round(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h) }
   else if (o.t === 'prop') { const m = o.d.solid === false || o.d.pitch || o.d.roll || /tree|shrub|grass|brush_|hedgrow|pine|spruce|poster|lamp|light|shadow|decal/.test(o.d.model) ? null : D.model(o.d.model); if (m) { const s = o.d.scale ?? 1, h = m.maxs[2] * s; if (m.mins[2] * s < 10) round(m.mins[0] * s, m.mins[1] * s, m.maxs[0] * s, m.maxs[1] * s, h > 150 ? 0 : h) } }
   else if (o.t === 'house') {

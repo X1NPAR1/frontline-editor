@@ -1,4 +1,4 @@
-import { OWNMAT } from './world.ts'
+import { OWNDECAL, OWNMAT } from './world.ts'
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
 import { HEROES } from './schema.ts'
 import { Vfs } from './vfs.ts'
@@ -26,7 +26,7 @@ export class Game implements Assets {
   fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); defs: BuildingDef[]; idx?: Index
   constructor(dir: string, defs: BuildingDef[] = []) { this.dir = dir; this.fs = new Vfs(dir, { stockOnly: true }); this.defs = defs; this.readShaders(); this.readSounds() }
   private readShaders() {
-    for (const [n, m] of Object.entries(OWNMAT)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
+    for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
     for (const f of this.fs.list('scripts/', '.shader')) {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0
       while (true) { const a = t.indexOf('{', i); if (a < 0) break; const name = t.slice(i, a).trim().split(/\s+/).pop()!; let d = 1, e = a + 1; while (d && e < t.length) { if (t[e] === '{') d++; else if (t[e] === '}') d--; e++ } const b = t.slice(a, e); i = e

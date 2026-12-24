@@ -36,6 +36,14 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
 - An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, that side finds no route through it. The engine has no wall that is solid for one side only, so this is a ban on the route.
 
+## Ruins, fires, smoke
+The tab **Buildings › Ruins** has ruined houses, rubble heaps, fires and smoke. Every house, and every ready building from the game, has these settings:
+- **Rubble in the rooms:** spreads rubble, beams and planks inside. Soldiers walk around it.
+- **Burn marks:** soot here and there, or the whole floor burnt.
+- **Fires inside, Rising smoke:** a fire brings its own light and sound.
+- **Not burning until the scenario lights it:** the action *Show / hide, light / put out* lights it and puts it out.
+- A door of your own house set to **Blocked by rubble** lets nobody through. For a ready building, put **Rubble before a door** in front of it.
+
 ## Motion
 Select a prop, press **Add a frame**, drag it to its new place with the coloured arrows and turn it with the rings. Watch it with Play. The action **Play a motion** starts it in the mission.
 

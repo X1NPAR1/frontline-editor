@@ -36,6 +36,14 @@ Senaryo sayfasındaki **Hazır sahne** düğmesi büyük sahneleri kurar: büyü
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
 - **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse o taraf buradan yol almaz (motor tarafa göre katı duvar yapamaz, bu bir yol yasağıdır).
 
+## Yıkıntı, yangın, duman
+**Yapı › Yıkıntı** sekmesinde yıkık evler, enkaz yığınları, ateşler ve dumanlar durur. Her evde ve oyundan gelen hazır binalarda şu ayarlar vardır:
+- **Odalarda enkaz:** içeri moloz, kiriş ve tahta dağıtır. Askerler etrafından dolaşır.
+- **Yanık izi:** yer yer is ya da bütün zemini yanmış.
+- **İçeride kaç yer yansın, Tüten duman:** ateş, ışığı ve sesiyle gelir.
+- **Senaryo yakana kadar sönük:** *Göster / gizle, yak / söndür* eylemiyle yanar ve söner.
+- Kendi evinde bir kapıyı **Önü enkazla kapalı** yaparsan kimse geçemez. Hazır binada kapının önüne **Kapı önü enkazı** koy.
+
 ## Hareket (animasyon)
 Bir eşya seç, **Kare ekle** de, renkli oklarla yeni yerine çek, halkayla döndür. Oynat düğmesiyle izle. Senaryodan **Hareketi oynat** ile başlar.
 

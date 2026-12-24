@@ -38,7 +38,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   const w = tableName(p), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.whole ? w : p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
-  if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/'))) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
+  if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }
 export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }

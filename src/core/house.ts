@@ -5,6 +5,9 @@ import type { L, Obj } from './schema.ts'
 import { slab } from './world.ts'
 import type { Placed } from './world.ts'
 
+import { BURNT, MARK, addFire, addSmoke, floorMark, noRuin, pile, plug, rng } from './ruin.ts'
+import type { Ruin } from './ruin.ts'
+import { Patch } from './mapfile.ts'
 export interface Kit { l: L; side: 'us' | 'uk' | 'ru'; out: string; base: string; trim: string; corner?: string; inn: string[]; floor: string; ceil: string; roof: string; door: string; shut: string; beams?: boolean }
 const n = 'normandy/', NW = n + 'walls/', NF = n + 'floors/', ND = n + 'doors/wood@', NT = n + 'trim/', BM = NT + 'wood@trim_beam1', ST = NT + 'wood@trim_strip2', COL = NT + 'rock@column1unsat', BT = NT + 'brick@bricktrim2_altworn', PL = NW + 'plaster@basewall_common2', SH = n + 'windows/wood@', GR = NF + 'concrete@grayconc1', BD = NF + 'wood@barnboard1', BR = NF + 'wood@barnboard1rd', PQ = 'austria/floors/wood@chateauflr_parquet', HF = 'denmark/floors/wood@hotel_floor1'
 const P1 = NW + 'paper@fleur_wcoldpapr1', P2 = NW + 'paper@strip_wcoldpapr1tan', P3 = NW + 'paper@fleur_wcoldpapr2', P4 = NW + 'paper@strip_oldpapr1tan'
@@ -61,7 +64,7 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
   return fl === 0 && side === 3 && bay === 0 && o.d.stairs && o.d.fl > 1 ? 2 : bay % 2 ? 1 : 0
 }
 export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3] }
-export interface House { prims: Brush[]; doors: Door[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[] }
+export interface House { prims: Brush[]; doors: Door[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin }
 /** furniture: back, front, half width, height */
 const F: Record<string, [number, number, number, number]> = { armoir: [-8, 10, 24, 73], bed_bunk: [-40, 40, 18, 73], bookshelveshort: [-7, 7, 18, 76], bookshelvetall: [-8, 8, 18, 84], bookshelvewide: [-8, 8, 42, 85], chair_office: [-16, 16, 16, 52], chair_utility: [-12, 12, 11, 37], chinacabinet: [-10, 10, 14, 86], clockgrandfathertall: [-9, 3, 7, 88], couch: [-19, 16, 46, 46], desk_rolltop: [-12, 12, 29, 39], dresser: [-19, 11, 32, 46], fullbed: [-52, 52, 42, 52], highbackarmchair: [-23, 23, 23, 52], longdiningtable: [-25, 25, 58, 35], plainchair: [-16, 16, 13, 46], plainrefrigerator: [0, 26, 20, 74], preparingtable: [-9, 25, 41, 38], sink: [-14, 14, 18, 47], sink_industrial: [-20, 20, 64, 47], smallcoffeetable: [-21, 21, 21, 24], smallfoldingtable: [-28, 28, 37, 31], stove: [-13, 13, 31, 72], toilet: [-25, 13, 13, 42], tub: [-39, 39, 21, 32], walltable1: [-8, 15, 29, 36], walltable2: [-8, 15, 29, 36], crate_misc1: [-14, 14, 24, 27], crate_misc2: [-13, 13, 13, 26], crate_champagne1: [-7, 7, 13, 15], barrel_black1: [-14, 14, 14, 44], barrel_tan: [-14, 14, 14, 44], barrel_grey: [-14, 14, 14, 44], ship_locker1: [0, 31, 22, 31], couch_victorian: [-25, 14, 40, 48], femalebuststatue: [-6, 6, 5, 23], armorsuit: [-9, 10, 15, 75], stretcher: [-40, 40, 14, 12], crate_rus_misc1: [-6, 6, 11, 9], crate_russianrifle: [-8, 8, 23, 11] }
 interface Theme { wall: string[]; mid?: 'dining' | 'folding' | 'coffee' | 'rows' | 'beds' | 'crates' | 'cafe' | 'desks' | 'pews'; top: string[]; art: string[]; fill: number }
@@ -94,8 +97,10 @@ const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
 export function buildHouse(o: Obj, cull = true): House { const h = houseParts(o, cull); return o.d.caulk?.length ? { ...h, prims: caulked(h.prims, o.d.caulk) } : h }
 function houseParts(o: Obj, cull: boolean): House {
-  const H: House = { prims: [], doors: [], nodes: [], covers: [], props: [], lights: [] }
+  const H: House = { prims: [], doors: [], nodes: [], covers: [], props: [], lights: [], ruin: noRuin() }
   for (const u of units(o)) unit(o, u, H)
+  const Q = H.ruin.heaps, clear = (p: V3) => !Q.some(q => Math.abs(q.z - p[2]) < 40 && Math.hypot(q.x - p[0], q.y - p[1]) < q.r + 16); if (Q.length) { H.nodes = H.nodes.filter(clear); H.covers = H.covers.filter(c => clear(c.o)) }
+  H.prims.push(...H.ruin.prims); H.props.push(...H.ruin.props); H.lights.push(...H.ruin.lights)
   if (cull) hideInner(H.prims)
   return H
 }
@@ -109,7 +114,7 @@ export function hideInner(l: Brush[]) {
   }) })
 }
 function unit(o: Obj, u: Unit, H: House) {
-  const M = kit(o.d.style), W = u.w / 2, L = u.l / 2, N = u.fl, t = WALL_T, bunker = o.d.style === 'concrete', X = u.x, Y = u.y, dmg: number = o.d.damage ?? 0, R = rngOf((o.d.seed ?? 7) * 977 + (u.pre ? 31 : 0)), roof = o.d.roofsh || M.roof
+  const M0 = kit(o.d.style), burn: string = o.d.burn ?? 'none', M = burn === 'full' ? { ...M0, floor: BURNT } : M0, R2 = rng((o.d.seed ?? 7) * 1409 + (u.pre ? 17 : 0)), rmat = o.d.rubm || (/brick/.test(M0.out) ? 'brick' : /concrete|plaster/.test(M0.out) ? 'grey' : 'stone'), wins: V3[] = [], spots: V3[] = [], W = u.w / 2, L = u.l / 2, N = u.fl, t = WALL_T, bunker = o.d.style === 'concrete', X = u.x, Y = u.y, dmg: number = o.d.damage ?? 0, R = rngOf((o.d.seed ?? 7) * 977 + (u.pre ? 31 : 0)), roof = o.d.roofsh || M.roof
   let lvl = -1; const put = (b: Brush) => { b.lvl = lvl >= 0 ? lvl : Math.max(0, Math.floor((Math.min(...b.faces.flatMap(f => f.p.map(q => q[2]))) + 12) / FLOOR_H)); if (b.faces.length === 6 && b.faces.some(f => f.sh.includes('trim/wood@trim'))) { const q = b.verts(), e = (k: number) => Math.max(...q.map(v => v[k])) - Math.min(...q.map(v => v[k])); if (e(2) > 1.6 * Math.max(e(0), e(1))) for (const f of b.faces) if (f.sh.includes('trim/wood@trim')) f.t[2] = 90 } H.prims.push(b); return b }, B = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: Sides) => put(box(X + x0, Y + y0, z0, X + x1, Y + y1, z1, m))
   /** box on a wall: u along it, v from the outer face outwards */
   const flat = (s: number, u0: number, u1: number, v0: number, v1: number): [number, number, number, number] => s === 0 ? [u0, -L - v1, u1, -L - v0] : s === 1 ? [W + v0, u0, W + v1, u1] : s === 2 ? [u0, L + v0, u1, L + v1] : [-W - v1, u0, -W - v0, u1]
@@ -151,6 +156,7 @@ function unit(o: Obj, u: Unit, H: House) {
           if (door || gate) for (const e of [-1, 1]) { const a = c + e * (hw + 17); if (a < -len / 2 + 14 || a > len / 2 - 14) continue; H.covers.push({ o: at(s, a, -t - 18, z), yaw: face, cls: side(face, e) }); if (f === 0 && !shared) H.covers.push({ o: at(s, a, 19, z), yaw: (face + 180) % 360, cls: side((face + 180) % 360, e), out: true }) }
           else if (k !== 7) H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
         }
+        if (!door && !gate && !shared) { wins.push(at(s, c, 6, z + hi - 8)); if (burn !== 'none' && !bunker && (burn === 'full' || R2() < .5)) { const q = (a: number, h: number, i: number, j: number) => [...at(s, a, .7, z + h), i, j, 255, 255, 255, 255] as any, w = hw + 16; H.ruin.marks.push(new Patch(MARK, s === 0 || s === 3 ? [[q(c - w, hi + 8, 0, .5), q(c - w, FLOOR_H - 9, 0, 1)], [q(c + w, hi + 8, 1, .5), q(c + w, FLOOR_H - 9, 1, 1)]] : [[q(c + w, hi + 8, 0, .5), q(c + w, FLOOR_H - 9, 0, 1)], [q(c - w, hi + 8, 1, .5), q(c - w, FLOOR_H - 9, 1, 1)]], 8)) } }
         if (!door && !gate && !bunker) { // sash: bars only above eye level so soldiers can shoot out
           const v0 = -7, v1 = -5; sb(s, c - hw, c + hw, v0, v1, z + hi - 3, z + hi, M.trim); sb(s, c - hw, c - hw + 2, v0, v1, z + lo, z + hi, M.trim); sb(s, c + hw - 2, c + hw, v0, v1, z + lo, z + hi, M.trim); sb(s, c - hw, c + hw, v0, v1, z + hi - 24, z + hi - 22, M.trim); for (const e of k === 4 ? [-15, 15] : [0]) sb(s, c + e - 1, c + e + 1, v0, v1, z + hi - 22, z + hi - 3, M.trim)
           if (k === 4) sb(s, c - hw - 4, c + hw + 4, 0, 3.5, z + hi + 6, z + hi + 24, M.trim)
@@ -158,11 +164,16 @@ function unit(o: Obj, u: Unit, H: House) {
           if (k === 1 && o.d.shutters && bw / 2 > 50) for (const e of [-1, 1]) { const a = c + e * 28, q = sb(s, Math.min(a, a + e * 20), Math.max(a, a + e * 20), 0, 1.4, z + lo, z + hi, M.shut); if (q) q.fit = [20, 64] }
         }
         if (door || gate) {
+          const own = o.d.dset?.[key]?.kind || o.d.dkind
+          if (own === 'blocked' && !shared) { // rubble and beams in the doorway, nobody gets through
+            const p = at(s, c, -t / 2, z), wd = gate ? 74 : 52, a = at(s, c - hw, -t, 0), q = at(s, c + hw, 0, 0); pile(H.ruin, p[0], p[1], z, s % 2 ? 46 : wd, s % 2 ? wd : 46, 58 + R2() * 14, rmat, R2, { burnt: burn !== 'none', base: f ? 0 : 14 }); H.ruin.prims.push(plug(a, q, z, z + hi)); busy.push([f, ...rect(at(s, c - wd, -t, 0), at(s, c + wd, -t - 50, 0))])
+            for (const e of [-1, 1]) H.ruin.props.push({ model: burn !== 'none' ? 'wood_largebeam_burned' : 'wood_largebeam', p: at(s, c, e * 7 - t / 2, z + 60), ang: [e * 38, s % 2 ? 90 : 0, 0], scale: 1, solid: false }); continue
+          }
           const inside = at(s, c, -40 - t, z), out = at(s, c, 34, z), md = at(s, c, -t / 2, z); H.nodes.push(inside, md); if (f === 0 || shared) H.nodes.push(out)
           busy.push([f, ...rect(at(s, c - hw - 6, -t, 0), at(s, c + hw + 6, -t - 74, 0))])
           if (f === 0 && !shared && !bunker) sb(s, c - hw - 10, c + hw + 10, 4, 30, -24, -3, M.base)
           if (f > 0 && !shared) { sb(s, c - 52, c + 52, 0, 44, z - 8, z, { side: M.trim, top: M.floor }); for (const e of [-50, -25, 0, 25, 50]) sb(s, c + e - 1.5, c + e + 1.5, 40, 43, z, z + 38, M.trim); sb(s, c - 52, c + 52, 39, 44, z + 38, z + 41, M.trim); for (const e of [-1, 1]) { sb(s, c + e * 50.5 - 1.5, c + e * 50.5 + 1.5, 0, 40, z + 38, z + 41, M.trim); sb(s, c + e * 38 - 3, c + e * 38 + 3, 0, 36, z - 16, z - 8, M.trim) } H.nodes.push(at(s, c, 22, z)) }
-          const set = o.d.dset?.[key] ?? {}, kind = set.kind ?? (o.d.doors === false ? 'none' : o.d.dkind ?? 'open')
+          const set = o.d.dset?.[key] ?? {}, kind = set.kind || (o.d.doors === false ? 'none' : o.d.dkind ?? 'open')
           if (kind !== 'none' && !(shared && !set.kind)) for (const e of gate ? [-1, 1] : [1]) {
             const look = set.look || M.door, a = gate ? (e < 0 ? c - hw + 1 : c + .5) : c - hw + 1, bb = gate ? (e < 0 ? c - .5 : c + hw - 1) : c + hw - 1, cc = flat(s, a, bb, -7, -4), q = box(X + cc[0], Y + cc[1], z + 1, X + cc[2], Y + cc[3], z + hi - 1, look); q.fit = [bb - a, hi - 2]
             const hu = gate && e > 0 ? bb : a, dir = gate && e > 0 ? 180 : 0, h = at(s, hu, -5.5, z + 50); H.doors.push({ key: gate ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: at(s, (a + bb) / 2, -5.5, z), leaf: (s % 2 ? 90 : 0) + dir, kind, size: [at(s, a - 2, 14, z), at(s, bb + 2, -t - 14, z + hi)] })
@@ -201,13 +212,26 @@ function unit(o: Obj, u: Unit, H: House) {
     } else if (u.roof !== 'none' && u.roof !== 'flat' && !o.d.open && dmg < 2) B(I[0], I[1], z + FLOOR_H - 8, I[2], I[3], z + FLOOR_H, { side: M.ceil, bottom: M.ceil, top: CAULK })
     for (let x = -W + 60; x <= W - 60; x += 84) for (let y = -L + 60; y <= (stair ? sy0 - 34 : L - 60); y += 84) H.nodes.push([X + x, Y + y, z])
     if (f === N - 1 && dmg > 1) { const a = (corner[0] ? 1 : -1) * (W - 70), b = (corner[1] ? 1 : -1) * (L - 60); if (!stair || b < 0) { heap(X + a, Y + b, 44, z); busy.push([f, X + a - 50, Y + b - 50, X + a + 50, Y + b + 50]) } }
-    furnish(f, z, stair ? sy0 - 6 : L - t)
+    wreck(f, z, stair ? sy0 - 6 : L - t); furnish(f, z, stair ? sy0 - 6 : L - t)
   }
+  if (!u.pre || !o.d.annex?.w) burnOn(); else burnOn(true)
   lvl = 99; roofs()
 
-  function heap(x: number, y: number, r: number, z = 0) { // rubble
-    for (let i = 0; i < 4; i++) { const q = r * (1 - i * .24), h = 5 + R() * 3, a = R() * 1.5, k = 6, P: [number, number][] = Array.from({ length: k }, (_, j) => { const w = a + j / k * Math.PI * 2; return [x + Math.cos(w) * q, y + Math.sin(w) * q * .8] }); put(prism(P, z + (i ? i * 6 - 2 : z ? 0 : -14), z + i * 6 + h, { side: M.base, top: M.out })) }
+  /** heaps in the rooms and soot on the floors */
+  function wreck(f: number, z: number, y1: number) {
+    const n: number = o.d.rub ?? 0, xs = [-W + t, ...cuts, W - t], y0 = -L + t; if (!n && burn === 'none' && !o.d.hfire) return
+    for (let r = 0; r + 1 < xs.length; r++) {
+      const x0 = xs[r] + 6, x1 = xs[r + 1] - 6, tryAt = (m: number): V3 | null => { for (let i = 0; i < 24; i++) { const x = x0 + m + R2() * Math.max(0, x1 - x0 - 2 * m), y = y0 + m + R2() * Math.max(0, y1 - y0 - 2 * m), a = [X + x - m, Y + y - m, X + x + m, Y + y + m]; if (!busy.some(b => b[0] === f && a[0] < b[3] && a[2] > b[1] && a[1] < b[4] && a[3] > b[2])) return [X + x, Y + y, z] } return null }
+      for (let i = 0; i < n; i++) { const m = 30 + n * 4 + R2() * 8, p = tryAt(m); if (!p) continue; const h = 10 + n * 6 + R2() * 8; pile(H.ruin, p[0], p[1], z, m, m * .9, h, rmat, R2, { burnt: burn !== 'none' }); busy.push([f, p[0] - m, p[1] - m, p[0] + m, p[1] + m]); spots.push([p[0], p[1], z + h]) }
+      if (burn !== 'none') for (let i = 0; i < (burn === 'full' ? 3 : 2); i++) { const w = Math.min(150, x1 - x0, y1 - y0) * (.7 + R2() * .3), x = x0 + w / 2 + R2() * (x1 - x0 - w), y = y0 + w / 2 + R2() * (y1 - y0 - w); H.ruin.marks.push(floorMark(X + x, Y + y, z + .5 + i * .15 + r * .05, w, w)) }
+      if (o.d.hfire) { const p = tryAt(18); if (p) { spots.push(p); busy.push([f, p[0] - 18, p[1] - 18, p[0] + 18, p[1] + 18]) } }
+    }
   }
+  function burnOn(small = false) {
+    const n: number = o.d.hfire ?? 0; for (let i = 0; i < (small ? Math.min(1, n) : n) && spots.length; i++) { const p = spots[(i * 3 + Math.floor(R2() * 2)) % spots.length], k = i < spots.length ? 0 : 14; addFire(H.ruin, [p[0] + k * (R2() - .5), p[1] + k * (R2() - .5), p[2] + 2], o.d.hfk) }
+    if (!small && o.d.hsmoke && o.d.hsmoke !== 'none') { const top = u.roof === 'none' || dmg > 1; if (top) addSmoke(H.ruin, [X + (corner[0] ? 1 : -1) * W * .5, Y + (corner[1] ? 1 : -1) * L * .5, N * FLOOR_H - 20], o.d.hsmoke); const l = wins.filter(w => w[2] > (N - 1) * FLOOR_H); for (let i = 0; i < (top ? 1 : 2) && l.length; i++) { const [w] = l.splice(Math.floor(R2() * l.length), 1); H.ruin.fires.push({ p: w, fx: 'smoke/windowsmoke_col1', every: .3 }) } }
+  }
+  function heap(x: number, y: number, r: number, z = 0) { pile(H.ruin, x, y, z, r * 1.1, r * .95, r * .55, rmat, R2, { burnt: burn !== 'none', base: z ? 0 : 14 }) }
   function roofs() {
     const top = N * FLOOR_H, m0 = u.skip
     if (u.roof === 'none') return

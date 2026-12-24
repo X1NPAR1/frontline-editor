@@ -137,7 +137,7 @@
 {"id":"sewer_5","map":"sewer","box":[-306,-410,-426,922,330,360],"ground":-336,"name":["Büyük yapı 5","Large building 5"],"tags":["auto","ru"],"enter":false,"fix":[]},
 {"id":"sewer_6","map":"sewer","box":[1650,1157,-18,1878,1633,720],"ground":72,"name":["Çok katlı bina 6","Tall building 6"],"tags":["auto","ru"],"enter":false,"fix":[]},
 {"id":"sewer_9","map":"sewer","box":[3566,3254,38,4386,4538,1112],"ground":128,"name":["Büyük yapı 9","Large building 9"],"tags":["auto","ru"],"enter":true,"fix":[]},
-{"id":"pavlov_1","map":"pavlov","box":[-10362,9809,-120,-8870,10570,744],"ground":-27,"name":["Büyük yapı 1","Large building 1"],"tags":["auto","ru","broken"],"enter":true,"fix":[]},
+{"id":"pavlov_1","map":"pavlov","box":[-10362,9809,-120,-8870,10570,744],"ground":-27,"name":["Büyük yapı 1","Large building 1"],"tags":["auto","ru","broken"],"enter":true,"fix":[[2512,3],[2511,1],[2511,5],[2511,7],[2513,9]]},
 {"id":"pavlov_2","map":"pavlov","box":[-11346,5950,-163,-11062,6254,296],"ground":-73,"name":["İki katlı ev 2","Two-storey house 2"],"tags":["auto","ru"],"enter":true,"fix":[]},
 {"id":"pavlov_3","map":"pavlov","box":[-13194,9006,-107,-11630,9962,560],"ground":-17,"name":["Büyük yapı 3","Large building 3"],"tags":["auto","ru"],"enter":false,"fix":[]},
 {"id":"factory_1","map":"factory","box":[-778,3434,-378,-308,4786,232],"ground":-288,"name":["Çok katlı bina 1","Tall building 1"],"tags":["auto","ru"],"enter":true,"fix":[]},

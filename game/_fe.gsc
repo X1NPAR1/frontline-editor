@@ -125,8 +125,13 @@ start()
 	panes = getentarray ("fe_glass", "targetname");
 	for (pane = 0; pane < panes.size; pane++)
 		panes[pane] thread glass_pane();
-	level.playertank = spawn ("script_origin", (0, 0, -400));
-	level.tanks = [];
+	if (!isdefined (level.fe_whole) || level.fe_vehids.size)
+	{
+		if (!isdefined (level.playertank))
+			level.playertank = spawn ("script_origin", (0, 0, -400));
+		if (!isdefined (level.tanks))
+			level.tanks = [];
+	}
 	level.fe_t0 = gettime();
 	for (i = 0; i < level.fe_unitids.size; i++)
 	{
@@ -145,7 +150,8 @@ start()
 		things[i] hide();
 		things[i] notsolid();
 	}
-	level.player setnormalhealth (1);
+	if (!isdefined (level.fe_whole))
+		level.player setnormalhealth (1);
 	level.fe_health = level.player.health;
 	thread player_watch();
 	thread zone_effects();
@@ -3130,6 +3136,21 @@ a_quake (n, sec) { earthquake (n * 0.08, sec, level.player.origin, 4000); }
 
 a_toggle (o, on)
 {
+	own = false; // fires of a house or a rubble heap
+	for (i = 0; i < level.fe_fxids.size; i++)
+	{
+		f = level.fe_fx[level.fe_fxids[i]];
+		if (!isdefined (f.own) || f.own != o)
+			continue;
+		f.on = on;
+		own = true;
+	}
+	if (own)
+	{
+		if (isdefined (level.fe_noise[o + "_s"]))
+			noise_set (o + "_s", on);
+		return;
+	}
 	if (isdefined (level.fe_fx[o]))
 	{
 		level.fe_fx[o].on = on;

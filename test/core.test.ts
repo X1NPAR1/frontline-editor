@@ -87,3 +87,13 @@ test('every ready scene fits together', async () => {
     for (const o of O) ref(o.d, KINDS[o.t].fields); for (const e of E) { ref(e.on.a, EVENTS[e.on.t].f); for (const a of e.acts) ref(a.a, ACTS[a.t].f) }
   }
 })
+
+test('wreckage: sound pieces, blocked doors stay shut, nobody walks through a heap', () => {
+  const base = { style: 'brick', w: 512, l: 384, fl: 2, roof: 'none', use: 'home', rooms: 1, stairs: true, damage: 3, seed: 5 }, mk = (d: any) => buildHouse({ id: 'r', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: { ...base, ...d } } as any)
+  const h = mk({ rub: 3, burn: 'full', hfire: 4, hsmoke: 'heavy' }), H = h.ruin.heaps
+  assert.ok(H.length > 3 && h.ruin.marks.length > 3 && h.ruin.fires.filter(f => f.fx.startsWith('fire/')).length === 4)
+  for (const b of h.ruin.prims) { const v = b.verts(); assert.ok(v.length >= 4 && v.every(q => q.every(Number.isFinite))) }
+  assert.ok(!h.nodes.some(n => H.some(q => Math.abs(q.z - n[2]) < 40 && Math.hypot(q.x - n[0], q.y - n[1]) < q.r)))
+  const open = mk({}).doors.length, shut = mk({ dkind: 'blocked' }); assert.ok(open > 0 && shut.doors.length === 0 && shut.ruin.prims.some(b => b.faces[0].sh === 'common/clip'))
+  assert.equal(JSON.stringify(mk({}).props), JSON.stringify(mk({ rub: 0, burn: 'none', hfire: 0 }).props))
+})
