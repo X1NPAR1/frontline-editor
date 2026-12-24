@@ -1,0 +1,35 @@
+/** Settings of a drawn line: how long, how round, a ready shape, its points; and the small bar shown while drawing. */
+import { useState } from 'react'
+import { LINES } from '../core/schema.ts'
+import type { Obj } from '../core/schema.ts'
+import { isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
+import type { Shape } from '../core/lines.ts'
+import { linePts, roadJoints } from '../core/world.ts'
+import { Icon } from './icons.tsx'
+import { get, set, setD, useS, useT } from './store.ts'
+/** the game counts in inches */
+export const M = (u: number) => (u / 39.37).toFixed(u < 3937 ? 1 : 0)
+const SH: [Shape, [string, string], string][] = [['line', ['Düz', 'Straight'], 'M3 18L29 6'], ['arc', ['Yay', 'Arc'], 'M3 20Q16 -4 29 20'], ['s', ['S', 'S bend'], 'M3 18C14 18 12 6 16 12S20 4 29 6'], ['corner', ['Köşe', 'Corner'], 'M3 20V6H29'], ['ring', ['Daire', 'Ring'], 'M16 3a9 9 0 1 0 .1 0']]
+export function LineSet({ o }: { o: Obj }) {
+  const t = useT(), roads = useS(s => s.p.objs), P = o.d.pts as number[][], road = o.t === 'road', L = linePts(o), loop = !!o.d.closed || isLoop(P), len = lineLen(L, !!o.d.closed), [deg, sd] = useState(90), [draft, dr] = useState<string | null>(null)
+  const resize = (m: number) => { const k = m * 39.37 / (len || 1); if (!(k > .01 && k < 1000)) return; setD([o.id], { pts: P.map(q => [Math.round(q[0] * k * 10) / 10, Math.round(q[1] * k * 10) / 10, ...q.slice(2)]) }, 'len') }
+  const make = (k: Shape, d = deg, key = '') => { const s = shapePts(k, Math.max(64, len), d), pts = road && s.loop ? [...s.pts, s.pts[0]] : s.pts, a = Math.atan2(P[1]?.[1] - P[0]?.[1] || 0, P[1]?.[0] - P[0]?.[0] || 1), c = Math.cos(a), n = Math.sin(a); setD([o.id], { pts: key ? pts : pts.map(q => [q[0] * c - q[1] * n, q[0] * n + q[1] * c, ...q.slice(2)]), bend: s.bend || o.d.bend, shape: k, sdeg: d, ...(road ? {} : { closed: s.loop }) }, key) }
+  const turn = (d: number) => { sd(d); if (['arc', 's', 'corner'].includes(o.d.shape)) make(o.d.shape, d) }
+  const joint = road ? roadJoints(o, roads).filter(Boolean).length : 0
+  return <section className="lineset"><h3>{t(['Uzunluk ve biçim', 'Length and shape'])}</h3>
+    <label className="f"><span>{t(['Uzunluk', 'Length'])}</span><span className="in rng"><input type="range" min={1} max={150} step={.5} value={Math.min(150, len / 39.37)} onChange={e => resize(+e.target.value)} /><input className="num" type="number" min={1} step={1} aria-label={t(['Uzunluk, metre', 'Length in metres'])} value={draft ?? M(len)} onFocus={e => { dr(M(len)); e.target.select() }} onChange={e => dr(e.target.value)} onBlur={() => { if (draft && draft !== M(len)) resize(+draft); dr(null) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /><em>m</em></span></label>
+    <div className="shapes">{SH.map(q => <button key={q[0]} className={o.d.shape === q[0] ? 'on' : ''} onClick={() => make(q[0])}><svg viewBox="0 0 32 24"><path d={q[2]} /></svg>{t(q[1])}</button>)}</div>
+    {['arc', 's', 'corner'].includes(o.d.shape) && <label className="f"><span>{t(['Ne kadar dönsün', 'How far it turns'])}</span><span className="in rng"><input type="range" min={-330} max={330} step={5} value={o.d.sdeg ?? deg} onChange={e => turn(+e.target.value)} /><em>{o.d.sdeg ?? deg}°</em></span></label>}
+    <div className="ptrow">{P.map((q, i) => <button key={i} className={q[2] ? 'sq' : ''} title={t([`Nokta ${i + 1}: ${q[2] ? 'keskin köşe' : 'yumuşak'} (tıkla: değiştir)`, `Point ${i + 1}: ${q[2] ? 'sharp corner' : 'smooth'} (click to change)`])} disabled={!loop && (i === 0 || i === P.length - 1)} onClick={() => setD([o.id], { pts: P.map((v, j) => j === i ? v[2] ? [v[0], v[1]] : [v[0], v[1], 1] : v), shape: '', ...(o.d.bend ? {} : { bend: 100 }) })} />)}</div>
+    <p className="tip">{t(['Sarı noktayı sürükle: yerini değiştir. Aradaki küçük noktayı sürükle: yeni nokta. Noktaya çift tıkla: yumuşak ya da keskin. Sağ tıkla: sil.', 'Drag a yellow point to move it. Drag a small one between them to add a point. Double click a point: smooth or sharp. Right click: remove it.'])}</p>
+    {P.length > 6 && <button className="btn s" onClick={() => setD([o.id], { pts: simplify(P, 40), bend: 100, shape: '' })}><Icon n="branch" s={15} />{t(['Az noktayla yumuşat', 'Smooth with fewer points'])}</button>}
+    {road && <p className="tip">{joint ? t([`${joint} ucu başka bir yola bağlı; kavşak kendiliğinden kuruldu.`, `${joint} end(s) joined to another road; the junction is built by itself.`]) : t(['Bir ucu başka bir yola yaklaştır: kendiliğinden yapışır ve kavşak olur.', 'Bring an end near another road: it snaps on and becomes a junction.'])}</p>}
+  </section>
+}
+/** while a line is drawn */
+export function LineBar() {
+  const t = useT(), tool = useS(s => s.tool); if (tool.k !== 'line') return null
+  const bend = tool.d.bend ?? (tool.t === 'road' ? 100 : 0), n = tool.pts.length, put = (b: number) => set({ tool: { ...tool, d: { ...tool.d, bend: b } } })
+  return <div className="linebar"><b>{t(tool.t === 'road' ? ['Yol', 'Road'] : tool.t === 'border' ? ['Görünmez duvar', 'Invisible wall'] : LINES[tool.d.line]?.l ?? ['Duvar', 'Wall'])}</b><div className="seg"><button className={bend ? '' : 'on'} onClick={() => put(0)}>{t(['Köşeli', 'Corners'])}</button><button className={bend ? 'on' : ''} onClick={() => put(100)}>{t(['Kıvrımlı', 'Curved'])}</button></div>{bend > 0 && <label><input type="range" min={5} max={100} step={5} value={bend} aria-label={t(['Kıvrım', 'Bend'])} onChange={e => put(+e.target.value)} /></label>}<button className="btn s" disabled={!n} onClick={() => set({ tool: { ...tool, pts: tool.pts.slice(0, -1) } })}><Icon n="undo" s={15} />{t(['Son nokta', 'Last point'])}</button><button className="btn s pri" disabled={n < 2} onClick={() => (window as any).feScene?.endLine()}>{t(['Bitir', 'Finish'])}</button></div>
+}
+void get

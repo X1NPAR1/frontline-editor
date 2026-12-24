@@ -98,6 +98,19 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 **Tankı içeriden patlat** iki askeri tanka çıkarır. Ekip gizliyse kendisi çağırır; indikten sonra gidecekleri noktayı ve tankın kaç saniye sonra patlayacağını seçersin.
 
+## Duvar ve yol çizmek
+1. **Yapı › Duvar, blok** içinden bir duvar ya da **Zemin** içinden bir yol seç.
+2. Haritaya iki, üç nokta tıkla. Üstteki çubuktan **Kıvrımlı** dersen noktalardan yay gibi geçer, **Köşeli** dersen dümdüz gider. Basılı tutup sürüklersen kalem gibi çizer. Uzunluk imlecin yanında yazar.
+3. **Enter** ya da çift tık bitirir, **geri tuşu** son noktayı siler.
+
+Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
+- **Uzunluk:** metre olarak yaz ya da kaydır; biçim bozulmadan uzar, kısalır.
+- **Düz, Yay, S, Köşe, Daire:** aynı uzunlukta hazır biçim. **Ne kadar dönsün** yayın açısını verir.
+- **Kıvrım:** yumuşaklığın derecesi.
+- **Noktalar:** sarıyı sürükle: taşı. Aradaki mavi noktayı sürükle: yeni nokta. Çift tık: yumuşak ya da keskin köşe. Sağ tık: sil.
+
+**Birleşmeler kendiliğinden olur.** Ucu başka bir yola yaklaştırırsan yeşil halka çıkar ve yapışır; kavşağın ağzı genişler. Bir çizginin ucundan aynı türle devam edersen iki parça değil, tek çizgi olur. Başladığın noktaya dönersen duvar kapanır.
+
 ## Duvar, kapı, görünmez duvar
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
 - **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. **Patlayınca kapı** ayarı: uçup yerde kalır, menteşesinde savrulup açılır ya da parçalanır. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.

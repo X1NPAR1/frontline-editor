@@ -15,6 +15,7 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 
 ## What it does
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
+- **Walls and roads from a few points:** smooth bends, length in metres, ready arcs and rings, junctions that build themselves.
 - **Ruins:** damaged houses, rubble, burnt floors, blocked doors, fires and smoke that the scenario can light and put out.
 - **Original missions** open whole, with their soldiers, triggers, vehicles and scripts, or as an empty map for your own mission.
 - **Soldiers:** waypoints that lead to several others, a list of actions at each one, patrols, squads, reinforcements, automatic covers for either side.
@@ -56,6 +57,7 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta 20 kısa adımlık öğretici seninle küçük bir görev kurar; istediğin adımı ya da tümünü atlayabilirsin.
 
 - **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
+- **Birkaç noktayla duvar ve yol:** yumuşak kıvrım, metreyle uzunluk, hazır yay ve daire, kendiliğinden kurulan kavşak.
 - **Yıkıntı:** hasarlı evler, enkaz, yanık zemin, kapanmış kapılar, senaryonun yakıp söndürebildiği ateş ve duman.
 - **Orijinal görevler** askerleri, tetikleri, araçları ve betikleriyle bütün olarak ya da kendi görevin için boş harita olarak açılır.
 - **Askerler:** birden çok yere bağlanan yol noktaları, her noktada yapılacaklar listesi, devriye, ekip, takviye, iki taraf için otomatik siper.

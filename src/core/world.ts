@@ -4,6 +4,8 @@ import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfi
 import type { Prim, PVert, V3 } from './mapfile.ts'
 import { LINES } from './schema.ts'
 import type { Obj, Project, Vec } from './schema.ts'
+import { evenly, isLoop, nearest, simplify, smooth } from './lines.ts'
+import type { Pt, XY } from './lines.ts'
 
 export const CELL = 128
 /** ground textures that fade at their edge (vertex alpha) */
@@ -28,7 +30,11 @@ export function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s = 
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0 }
 
 /** Points of a drawn line in world space (stored relative to the object). */
-export const linePts = (o: Obj): [number, number][] => { const x = new Xf(o.yaw, [o.p[0], o.p[1], 0]); return ((o.d.pts ?? []) as [number, number][]).map(p => { const q = x.pt([p[0], p[1], 0]); return [q[0], q[1]] }) }
+/** the points as they were drawn, on the map */
+export const rawPts = (o: Obj): Pt[] => { const x = new Xf(o.yaw, [o.p[0], o.p[1], 0]); return ((o.d.pts ?? []) as Pt[]).map(p => { const q = x.pt([p[0], p[1], 0]); return p[2] ? [q[0], q[1], 1] : [q[0], q[1]] }) }
+/** the line as it is built: bends included */
+export const linePts = (o: Obj): XY[] => { const P = rawPts(o), k = o.d.bend ?? (o.t === 'road' ? 100 : 0); if (o.t === 'road') return P.length < 2 ? [] : k ? evenly(smooth(P, k), 64) : densify(P.map(p => [p[0], p[1]] as XY), 64); return P.length < 3 || !k ? P.map(p => [p[0], p[1]]) : simplify(smooth(P, k, !!o.d.closed), 2.5) }
+const curved = (o: Obj) => (o.d.pts?.length ?? 0) > 2 && (o.d.bend ?? 0) > 0
 export const houseSize = (o: Obj) => [o.d.w as number, o.d.l as number]
 function distToLine(x: number, y: number, P: [number, number][]) {
   let best = 1e9, bi = 0, bt = 0
@@ -47,7 +53,7 @@ export class Ground {
     const raw = Float64Array.from(T.h), at = (x: number, y: number) => this.sample(raw, x, y)
     for (const o of p.objs) if (o.t === 'road' && !o.hidden) {
       const P = linePts(o); if (P.length < 2) continue
-      const w = o.d.w / 2 + 40, hs = P.map((_, i) => { let s = 0, c = 0; for (let k = -1; k <= 1; k++) { const q = P[i + k]; if (q) { s += at(...q); c++ } } return s / c })
+      const w = o.d.w / 2 + 40, R = P.length > 8 ? 4 : 1, hs = P.map((_, i) => { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const q = P[i + k]; if (q) { s += at(...q); c++ } } return s / c })
       this.near(P, w + 220, (i, x, y) => { const [d, s, t] = distToLine(x, y, P), z = hs[s] + (hs[s + 1] - hs[s]) * t, k = clamp(1 - (d - w) / 220, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k) })
     }
     for (const o of p.objs) if ((o.t === 'house' || o.t === 'building') && !o.hidden) {
@@ -98,22 +104,32 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
 }
 /** resample a line so that no step is longer than s */
 export function densify(P: [number, number][], s: number) { const o: [number, number][] = [P[0]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / s)); for (let j = 1; j <= k; j++) o.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]) } return o }
-/** Catmull-Rom curve through the points */
-export function curve(P: [number, number][], s: number): [number, number][] {
-  if (P.length < 3) return densify(P, s)
-  const o: [number, number][] = [P[0]]
-  for (let i = 0; i + 1 < P.length; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], k = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / s)); for (let j = 1; j <= k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3)) as [number, number]) } }
-  return o
+export interface Joint { p: XY; side: boolean; w: number; P: XY[] }
+/** where the two ends of a road meet another road: on its side or at its end */
+export function roadJoints(o: Obj, roads: Obj[]): (Joint | null)[] {
+  const P = linePts(o); return [P[0], P[P.length - 1]].map(e => { let r: Joint | null = null, best = 1e9; if (P.length < 2 || isLoop(P)) return null; for (const q of roads) { if (q === o || q.id === o.id || q.hidden || q.t !== 'road') continue; const Q = linePts(q); if (Q.length < 2) continue; const n = nearest(e[0], e[1], Q); if (n.d > q.d.w / 2 + 70 || n.d >= best) continue; best = n.d; const tip = !isLoop(Q) && Math.min(Math.hypot(n.p[0] - Q[0][0], n.p[1] - Q[0][1]), Math.hypot(n.p[0] - Q[Q.length - 1][0], n.p[1] - Q[Q.length - 1][1])) < 40; r = { p: n.p, side: !tip, w: q.d.w, P: Q } } return r })
 }
-export function roadPatches(o: Obj, g: Ground): Patch[] {
-  const P0 = linePts(o); if (P0.length < 2) return []
+export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
+  let P = linePts(o); if (P.length < 2) return []
   g.from(o.p[2])
-  const m = LINEMAT[o.d.line] ?? LINEMAT.dirtroad, soft = o.d.line !== 'stoneroad', P = curve(P0, 64), w = o.d.w / 2, cols = soft ? [-1, -.62, -.2, .2, .62, 1] : [-1, -.6, -.2, .2, .6, 1], al = soft ? [0, 235, 255, 255, 235, 0] : [255, 255, 255, 255, 255, 255]
-  let L = 0; const rows: PVert[][] = P.map((p, i) => {
-    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l
+  const m = LINEMAT[o.d.line] ?? LINEMAT.dirtroad, soft = o.d.line !== 'stoneroad', w = o.d.w / 2, cols = soft ? [-1, -.62, -.2, .2, .62, 1] : [-1, -.6, -.2, .2, .6, 1], al = soft ? [0, 235, 255, 255, 235, 0] : [255, 255, 255, 255, 255, 255], roads = objs.filter(q => q.t === 'road' && !q.hidden), J = roadJoints(o, roads), loop = isLoop(P)
+  // the end runs on to the middle of the road it meets
+  const reach = (Q: XY[], q: Joint | null) => { if (!q) return Q; const e = Q[Q.length - 1], d = Math.hypot(q.p[0] - e[0], q.p[1] - e[1]); return d < 1 ? Q : [...(d < 72 && Q.length > 2 ? Q.slice(0, -1) : Q), q.p] }
+  P = reach(P, J[1]); P = reach([...P].reverse(), J[0]).reverse()
+  // earth ends at the kerb of a paved road
+  const paved = soft ? roads.filter(q => q.id !== o.id && q.d.line === 'stoneroad').map(q => ({ P: linePts(q), w: q.d.w / 2 })).filter(q => q.P.length > 1 && P.some(p => nearest(p[0], p[1], q.P).d < q.w + w + 64)) : []
+  P = densify(P, J.some(q => q?.side) || paved.length ? 24 : 64)
+  // a side road lies under the road it joins; roads that cross never lie in the same plane
+  const lift = 2.2 + (J.some(q => q?.side) ? 0 : .75) + (Math.max(0, roads.findIndex(q => q.id === o.id)) % 3) * .25
+  // the mouth of a side road grows wider
+  const mouth = (x: number, y: number) => { let k = 1; for (const q of J) if (q?.side) { const d = nearest(x, y, q.P).d - q.w / 2, r = Math.max(60, w * .9); if (d < r) k = Math.max(k, d < 0 ? 1 + .85 * Math.max(0, 1 + d / (q.w / 2)) : 1 + .85 * (1 - d / r) ** 2) } return k }
+  let L = 0; const N = P.length, rows: PVert[][] = P.map((p, i) => {
+    const a = i ? P[i - 1] : loop ? P[N - 2] : P[0], b = i < N - 1 ? P[i + 1] : loop ? P[1] : P[N - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l
     if (i) L += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1])
-    const end = soft && (i === 0 || i === P.length - 1) ? 0 : 1
-    return cols.map((c, k) => { const x = p[0] + nx * c * w, y = p[1] + ny * c * w; let z = g.at(x, y); for (const q of [-28, 28]) z = Math.max(z, g.at(x + nx * q, y + ny * q) - 2, g.at(x + ny * q, y - nx * q) - 2); return [x, y, z + 2.2, L / 256, c * w / 256, 255, 255, 255, al[k] * end] as PVert })
+    // full width in sharp corners too
+    const la = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, k = mouth(p[0], p[1]) * (i && i < N - 1 ? Math.min(1.5, 1 / Math.max(.5, Math.abs(((b[0] - p[0]) * ny - (b[1] - p[1]) * nx) / la))) : 1)
+    const end = soft && !loop && (i === 0 && !J[0] || i === N - 1 && !J[1]) ? 0 : 1
+    return cols.map((c, j) => { const x = p[0] + nx * c * w * k, y = p[1] + ny * c * w * k; let z = g.at(x, y); for (const q of [-28, 28]) z = Math.max(z, g.at(x + q, y) - 2, g.at(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, L / 256, c * w * k / 256, 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
   })
   const out: Patch[] = []; for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(m.top, rows.slice(i, i + 13), 8).up())
   return out
@@ -124,6 +140,7 @@ export function rowModels(o: Obj, g: Ground): Placed[] {
   const r = ROW[o.d.line]; if (!r) return []
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
+  if (curved(o)) P = evenly(P, r.step)
   const R = rng(hash(o.id)), out: Placed[] = []
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, (r.half ? Math.ceil : Math.round)(l / r.step)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
@@ -154,6 +171,18 @@ export function wallBrushes(o: Obj, g: Ground): Brush[] {
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
   const m = LINEMAT[o.d.line], w = L.w / 2, h = o.d.h, out: Brush[] = [], cap = ['stone', 'brick', 'concrete'].includes(o.d.line)
+  if (curved(o)) { // pieces of a bend meet in the middle of their corner, without posts
+    const D = densify(P, 128).filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1), N = D.length, loop = !!o.d.closed, dir = (i: number): XY => { const a = D[i], b = D[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
+    const cut = (i: number): { n: XY; sharp: boolean } => { const u = i ? dir(i - 1) : loop ? dir(N - 2) : dir(0), v = i < N - 1 ? dir(i) : loop ? dir(0) : dir(N - 2), x = u[0] + v[0], y = u[1] + v[1], l = Math.hypot(x, y); if (l < 1.2) return { n: [-v[1], v[0]], sharp: true }; const k = 2 / l; return { n: [-y / l * k, x / l * k], sharp: false } }
+    for (let i = 0; i + 1 < N; i++) {
+      const a = D[i], b = D[i + 1], na = cut(i), nb = cut(i + 1), u = dir(i), A: XY = na.sharp ? [-u[1], u[0]] : na.n, B: XY = nb.sharp ? [-u[1], u[0]] : nb.n, za = g.at(...a) + h, zb = g.at(...b) + h, z0 = Math.min(za, zb) - h - 24
+      const q = (e: number): XY[] => [[a[0] - A[0] * e, a[1] - A[1] * e], [b[0] - B[0] * e, b[1] - B[1] * e], [b[0] + B[0] * e, b[1] + B[1] * e], [a[0] + A[0] * e, a[1] + A[1] * e]]
+      if (cap) { out.push(prism(q(w), z0, [za - 5, zb - 5, zb - 5, za - 5], { side: m.side }, m.scale)); out.push(slab(q(w + 2), [za - 5, zb - 5, zb - 5, za - 5], 5, m.top)) }
+      else out.push(prism(q(w), z0, [za, zb, zb, za], { side: m.side, top: m.top }, m.scale))
+      for (const [c, on] of [[a, na.sharp || i === 0 && !loop], [b, i === N - 2 && !loop]] as [XY, boolean][]) if (on && o.d.line !== 'hedge') { const z = g.at(...c), e = w + (o.d.line === 'fence' ? 2 : 3); out.push(box(c[0] - e, c[1] - e, z - 24, c[0] + e, c[1] + e, z + h + 6, { side: m.side, top: m.top }, m.scale)) }
+    }
+    return out
+  }
   for (let i = 0; i + 1 < P.length; i++) {
     const D = densify([P[i], P[i + 1]], 128)
     for (let j = 0; j + 1 < D.length; j++) {

@@ -35,6 +35,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Araçtan inememe, yol bitince inme | geçti: yolda basınca inmedi, yol bitince “Araçtan in” yazısı çıktı ve indi |
 | Alarm bölgesi: atış, görülme, sakin nöbetçi, siren, silahsız başlangıç | geçti: nöbetçi yönünü koruyor, arkadan fark etmiyor, önden görünce ve ateş edilince saldırıyor; oyun silahsız başladı |
 | Patlayan kapı: uçup yerde kalma, savrulup açılma, yok olma | geçti, görüntü alındı |
+| Kıvrımlı duvar, çit, yol: 3 nokta, uzunluk, hazır biçim, yapışma, kavşak, yol geçişi | geçti: 5 birim testi, arayüzde denendi, oyunda altı duvar ve beş yolla görüntülendi |
 | Altyazı: oyunun kendi altyazısıyla, sesli, sessiz ve uzun metin | geçti: orijinal görevlerle aynı yer, yazı tipi ve satır bölme |
 | Eller doluyken silah verme | geçti: eldeki silah yere bırakılıyor (önceden oyun hatayla kapanıyordu) |
 | Oyunun 1185 konuşması: liste, ses, 3B hareket, haritaya kişi koyma, eşyayı konuşturma | geçti: liste ve önizleme arayüzde, ses + yüz + vücut hareketi oyunda denendi |

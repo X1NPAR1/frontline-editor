@@ -98,6 +98,19 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 **Blow up a tank from the hatch** sends two men onto a tank. Hidden men are called in by the action itself; you choose where they go after climbing off and how long the explosion waits.
 
+## Drawing walls and roads
+1. Pick a wall in **Build › Walls, blocks** or a road in **Ground**.
+2. Click two or three points on the map. **Curved** in the bar at the top runs through them like an arc, **Corners** goes straight. Hold and drag to draw as with a pen. The length is shown beside the pointer.
+3. **Enter** or a double click finishes, **Backspace** removes the last point.
+
+While it is selected the panel on the right has **Length and shape**:
+- **Length:** type it in metres or drag; the line grows without losing its shape.
+- **Straight, Arc, S bend, Corner, Ring:** a ready shape of the same length. **How far it turns** sets the angle.
+- **Bend:** how soft the line is.
+- **Points:** drag a yellow one to move it, drag a blue one between them to add a point, double click for a smooth or sharp corner, right click to remove.
+
+**Joints are made by themselves.** Bring an end near another road: a green ring appears, the end snaps on and the mouth of the junction grows wider. Going on from the end of a line of the same kind makes one line, not two. Return to the first point to close a wall.
+
 ## Walls, doors, invisible walls
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
 - On a door set to **Blown open with a planted bomb** the player plants a charge with F. **The door after the blast** flies off and stays on the ground, swings open on its hinges or is blown to pieces. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.

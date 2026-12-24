@@ -1,6 +1,7 @@
 /** Cover points that belong to an object: beside doors, behind windows, at corners, behind low walls, sandbags and crates.
  *  The same list is drawn in the editor and written to the map. */
 import { CELL, linePts, worldPos } from './world.ts'
+import { evenly } from './lines.ts'
 import type { Ground } from './world.ts'
 import { LINES } from './schema.ts'
 import type { L, Obj } from './schema.ts'
@@ -26,7 +27,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
   // stand beside each face of the corner, looking along the other face
   const corner = (sx: number, sy: number, W: number, D2: number, X = 0, Y = 0) => { if (W < 17 || D2 < 17) return; const a: [V3, number][] = [[[sx * (W - 15) + X, sy * (D2 + 17) + Y, 0], sy > 0 ? 270 : 90], [[sx * (W + 17) + X, sy * (D2 - 15) + Y, 0], sx > 0 ? 180 : 0]]; a.forEach(([q, yaw], i) => { const f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0]; put(-Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0 ? 'left' : 'right', q, yaw) }) }
   if (o.t === 'wall') {
-    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
+    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
     for (let i = 0; h && i + 1 < P.length; i++) {
       const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue
       const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, pw = (cls: string, s: number, sd: number, off = 19) => { const px = a[0] + dx * s - dy * sd * (half + off), py = a[1] + dy * s + dx * sd * (half + off); out.push({ cls: 'node_cover_' + cls, o: [px, py, g.at(px, py)], yaw: (yaw - sd * 90 + 720) % 360, side }) }
