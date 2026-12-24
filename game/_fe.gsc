@@ -12,6 +12,10 @@ tables()
 	level.fe_yaw = [];
 	level.fe_zone = [];
 	level.fe_use = [];
+	level.fe_took = [];
+	level.fe_down = [];
+	level.fe_big = [];
+	level.fe_burn = [];
 	level.fe_mg = [];
 	level.fe_fx = [];
 	level.fe_noise = [];
@@ -137,7 +141,12 @@ run_all()
 	for (i = 0; i < level.fe_unitids.size; i++)
 		thread unit_start (level.fe_u[level.fe_unitids[i]]);
 	for (i = 0; i < level.fe_vehids.size; i++)
-		thread unit_start (level.fe_v[level.fe_vehids[i]]);
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		thread unit_start (v);
+		if (isdefined (v.enter))
+			thread veh_enter (v);
+	}
 	for (i = 0; i < level.fe_reliefids.size; i++)
 		thread relief (level.fe_reliefids[i]);
 	for (i = 0; i < level.fe_events.size; i++)
@@ -2190,7 +2199,7 @@ doors()
 			if (distance (level.player.origin, d) < 84 && looks_at (d + (0, 0, 40)) > 0.5)
 				near = list[i];
 		}
-		if (isdefined (near) && level.player usebuttonpressed())
+		if (isdefined (near) && pressing())
 		{
 			if (!isdefined (near.fe_open))
 				near.fe_open = 0;
@@ -2206,7 +2215,7 @@ doors()
 			}
 			else if (!isdefined (near.fe_gone))
 				near thread door_set (!near.fe_open);
-			while (level.player usebuttonpressed())
+			while (pressing())
 				wait (0.05);
 		}
 		wait (0.05);
@@ -2293,6 +2302,15 @@ use_look (u)
 use_point (id)
 {
 	u = level.fe_use[id];
+	u.id = id;
+	u.stick = undefined;
+	if (u.obj != "")
+	{
+		list = getentarray ("fe_" + u.obj, "targetname");
+		for (i = 0; i < list.size; i++)
+			if (list[i].classname == "script_model")
+				u.stick = list[i];
+	}
 	if (u.model != "")
 	{
 		u.ent = spawn ("script_model", u.org);
@@ -2300,39 +2318,173 @@ use_point (id)
 		u.ent setmodel (u.model);
 		use_look (u);
 	}
+	if (u.mode == "shoot")
+	{
+		thread use_shot (u);
+		return;
+	}
+	if (u.mode == "defuse")
+		thread use_ticking (u);
 	while (1)
 	{
 		wait (0.05);
-		if (!u.on || distance (level.player.origin, u.org) > 90)
+		if (isdefined (u.over))
+			return;
+		if (isdefined (u.stick))
+			u.at = u.stick.origin + (0, 0, 20);
+		else
+			u.at = u.org;
+		if (!u.on || distance (level.player.origin, u.at) > u.reach)
 			continue;
-		if (looks_at (u.org) < 0.4 && distance (level.player.origin, u.org) > 40)
+		if (looks_at (u.at) < 0.4 && distance (level.player.origin, u.at) > 40)
 			continue;
-		use_hint (u, 1);
-		if (level.player usebuttonpressed() && u use_hold())
+		if (u.need != "" && !isdefined (level.fe_took[u.need]))
+		{
+			use_say (u, "need");
+			u thread hint_out();
+			continue;
+		}
+		use_say (u, u.mode);
+		if (pressing() && u use_hold())
 		{
 			use_hint (u, 0);
-			println ("FE USED ", id);
-			pulse ("used" + id);
-			if (u.mode == "take")
-			{
-				u.ent delete();
-				u.on = 0;
+			use_done (u);
+			if (!u.again || u.mode == "take" || u.mode == "bomb" || u.mode == "defuse")
 				return;
-			}
-			if (u.mode == "bomb")
-			{
-				u.on = 0;
-				bomb (u, id);
-				return;
-			}
-			while (level.player usebuttonpressed())
+			while (pressing())
 				wait (0.05);
 		}
-		if (!u.on || distance (level.player.origin, u.org) > 90)
+		if (!u.on || distance (level.player.origin, u.at) > u.reach)
 			use_hint (u, 0);
 		else
 			u thread hint_out();
 	}
+}
+
+// what happens when the player has done it
+use_done (u)
+{
+	id = u.id;
+	println ("FE USED ", id);
+	level.fe_took[id] = 1;
+	pulse ("used" + id);
+	if (u.snd != "")
+	{
+		o = spawn ("script_origin", u.org);
+		o playsound (u.snd);
+		o thread late_remove();
+	}
+	if (u.mode == "take")
+	{
+		if (isdefined (u.ent))
+			u.ent delete();
+		if (isdefined (u.stick))
+		{
+			list = getentarray ("fe_" + u.obj, "targetname");
+			for (i = 0; i < list.size; i++)
+			{
+				list[i] hide();
+				if (list[i].classname == "script_brushmodel")
+					list[i] notsolid();
+			}
+		}
+		u.on = 0;
+	}
+	if (u.mode == "bomb")
+	{
+		u.on = 0;
+		bomb (u, id);
+		return;
+	}
+	if (u.mode == "defuse")
+	{
+		u.over = 1;
+		u.on = 0;
+	}
+	use_change (u);
+	if (isdefined (u.acts))
+		level thread [[u.acts]] ();
+}
+
+// the thing at the point turns into its broken or switched look
+use_change (u)
+{
+	if (u.after == "")
+		return;
+	if (isdefined (u.stick))
+		u.stick setmodel (u.after);
+	else if (isdefined (u.ent))
+		u.ent setmodel (u.after);
+}
+
+// broken by bullets or a blast
+use_shot (u)
+{
+	trig = getentarray ("fe_shoot", "targetname");
+	t = undefined;
+	for (i = 0; i < trig.size; i++)
+		if (trig[i].target == "fe_shoot_" + u.id)
+			t = trig[i];
+	if (!isdefined (t))
+		return;
+	hits = 0;
+	while (hits < u.hits)
+	{
+		t waittill ("trigger", who);
+		if (u.on)
+			hits++;
+	}
+	playfx (level._effect["fe_spark"], u.org);
+	use_done (u);
+	if (u.dmg > 0 && u.blow)
+	{
+		boom (u.org, u.r, u.dmg);
+		use_targets (u);
+	}
+	t delete();
+}
+
+// a live charge: somebody has to stop it
+use_ticking (u)
+{
+	while (!u.on)
+		wait (0.1);
+	o = spawn ("script_origin", u.org);
+	o playloopsound ("fe_snd_tick");
+	end = gettime() + u.fuse * 1000;
+	clock = stopwatch (u.fuse);
+	while (gettime() < end && !isdefined (u.over))
+		wait (0.05);
+	clock destroy();
+	o stoploopsound();
+	o delete();
+	if (isdefined (u.over))
+		return;
+	u.over = 1;
+	u.on = 0;
+	use_hint (u, 0);
+	if (isdefined (u.ent))
+		u.ent delete();
+	blast (u);
+}
+
+stopwatch (sec)
+{
+	c = newhudelem();
+	c.x = 36;
+	c.y = 240;
+	c.alignx = "center";
+	c.aligny = "middle";
+	c setclock (sec, 60, "hudStopwatch", 64, 64);
+	return c;
+}
+
+use_say (u, what)
+{
+	if (isdefined (u.said) && u.said != what)
+		use_hint (u, 0);
+	u.said = what;
+	use_hint (u, 1);
 }
 
 hint_out()
@@ -2345,15 +2497,31 @@ hint_out()
 
 use_hold()
 {
-	if (self.mode != "bomb")
+	n = self.hold * 20;
+	if (n < 2)
 		return true;
-	for (i = 0; i < 40; i++)
+	back = newhudelem();
+	back.x = 260;
+	back.y = 326;
+	back.alpha = 0.5;
+	back.color = (0, 0, 0);
+	back setshader ("white", 120, 7);
+	bar = newhudelem();
+	bar.x = 261;
+	bar.y = 327;
+	bar.color = (0.95, 0.8, 0.35);
+	bar setshader ("white", 1, 5);
+	bar scaleovertime (self.hold, 118, 5);
+	ok = true;
+	for (i = 0; i < n && ok; i++)
 	{
-		if (!level.player usebuttonpressed() || distance (level.player.origin, self.org) > 100)
-			return false;
+		if (!pressing() || distance (level.player.origin, self.at) > self.reach + 12 || isdefined (self.over))
+			ok = false;
 		wait (0.05);
 	}
-	return true;
+	bar destroy();
+	back destroy();
+	return ok;
 }
 
 use_hint (u, on)
@@ -2372,31 +2540,259 @@ use_hint (u, on)
 	h.y = 300;
 	h.alignx = "center";
 	h.fontscale = 1.2;
-	h settext (level.fe_usetext[u.mode]);
+	if (u.said == "need")
+		h settext (level.fe_usetext["need"]);
+	else if (u.hint != "")
+		h settext (level.fe_full[u.hint]);
+	else
+		h settext (level.fe_usetext[u.mode]);
 	u.hud = h;
 }
 
 bomb (u, id)
 {
 	if (isdefined (u.ent))
-		u.ent setmodel ("xmodel/bomb");
+	{
+		if (u.pack != "")
+			u.ent setmodel (u.pack);
+	}
 	o = spawn ("script_origin", u.org);
+	o playsound ("fe_snd_plant");
 	o playloopsound ("fe_snd_tick");
+	clock = stopwatch (u.fuse);
 	wait (u.fuse);
+	clock destroy();
 	o stoploopsound();
 	o delete();
 	if (isdefined (u.ent))
 		u.ent delete();
-	boom (u.org + (0, 0, 10), 420, u.dmg);
-	if (u.kills != "")
+	blast (u);
+}
+
+blast (u)
+{
+	boom (u.org + (0, 0, 10), u.r, u.dmg);
+	use_targets (u);
+	pulse ("blown" + u.id);
+	println ("FE BLOWN ", u.id);
+	if (u.mode == "bomb" && isdefined (u.acts))
+		level thread [[u.acts]] ();
+}
+
+use_targets (u)
+{
+	for (i = 0; i < u.kills.size; i++)
+		level thread a_collapse (u.kills[i], u.how);
+}
+
+// ---------------------------------------------------------------------------- things that come down
+// how: auto, fall, fly, burn, wreck, topple, gone
+a_collapse (o, how)
+{
+	if (isdefined (level.fe_v[o]))
 	{
-		if (isdefined (level.fe_v[u.kills]))
-			level a_kill (u.kills);
-		else
-			level a_wreck (u.kills);
+		level a_kill (o);
+		return;
 	}
-	pulse ("blown" + id);
-	println ("FE BLOWN ", id);
+	list = getentarray ("fe_" + o, "targetname");
+	if (!list.size || isdefined (level.fe_down[o]))
+		return;
+	println ("FE DOWN ", o, " ", list.size);
+	big = level.fe_big[o];
+	if (how == "auto")
+	{
+		if (isdefined (big))
+			how = "fall";
+		else if (isdefined (level.fe_dead[o]))
+			how = "wreck";
+		else
+			how = "fly";
+	}
+	org = level.fe_org[o];
+	if (how == "burn")
+	{
+		level thread burning (o, org, big);
+		return;
+	}
+	level.fe_down[o] = 1;
+	if (how == "wreck")
+	{
+		level a_wreck (o);
+		return;
+	}
+	if (how == "topple" && !isdefined (big))
+	{
+		level a_topple (o);
+		return;
+	}
+	size = 120;
+	drop = 400;
+	if (isdefined (big))
+	{
+		size = big.r;
+		drop = big.h + 80;
+		collapse_dust (org, big);
+		radiusdamage (org + (0, 0, 40), size, 400, 60);
+		doors = getentarray ("fe_door_" + o, "targetname");
+		for (i = 0; i < doors.size; i++)
+		{
+			doors[i] notsolid();
+			doors[i] hide();
+			doors[i] connectpaths();
+		}
+		heap = getentarray ("fe_" + o + "_r", "targetname");
+		for (i = 0; i < heap.size; i++)
+		{
+			heap[i] show();
+			heap[i] solid();
+		}
+	}
+	else
+		boom (org + (0, 0, 20), 160, 60);
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i].classname == "script_brushmodel")
+			list[i] notsolid();
+		if (how == "gone")
+			list[i] hide();
+		else
+			list[i] thread piece_down (how, org, drop, size);
+	}
+}
+
+piece_down (how, org, drop, size)
+{
+	if (how == "fly")
+	{
+		out = vectornormalize (self.origin - org + (randomfloat (40) - 20, randomfloat (40) - 20, 30));
+		self rotatevelocity ((randomint (500) - 250, randomint (400) - 200, randomint (500) - 250), 3, 0, 0);
+		self movegravity ((out[0] * 260, out[1] * 260, 480 + randomint (260)), 3);
+		wait (3);
+	}
+	else
+	{
+		wait (randomfloat (0.5) + distance (self.origin, org) / (size * 3 + 1));
+		t = 1.1 + randomfloat (0.6);
+		self rotateto (self.angles + (randomint (36) - 18, randomint (16) - 8, randomint (36) - 18), t, t * 0.6, 0);
+		self moveto (self.origin - (0, 0, drop), t + 0.6, t * 0.9, 0);
+		wait (t + 0.6);
+	}
+	self hide();
+}
+
+collapse_dust (org, big)
+{
+	o = spawn ("script_origin", org);
+	o playsound ("fe_snd_fall");
+	o thread late_remove();
+	playfx (level._effect["fe_boom"], org + (0, 0, 60));
+	earthquake (0.45, 2.5, org, 2500);
+	for (x = -1; x <= 1; x = x + 1)
+		for (y = -1; y <= 1; y = y + 1)
+		{
+			px = x * big.w * 0.42;
+			py = y * big.l * 0.42;
+			playfx (level._effect["fe_dust"], org + (px * big.c - py * big.s, px * big.s + py * big.c, 40 + randomint (100)));
+		}
+}
+
+burning (o, org, big)
+{
+	level.fe_burn[o] = 1;
+	s = spawn ("script_origin", org + (0, 0, 40));
+	s playloopsound ("fe_snd_fire");
+	if (!isdefined (big))
+	{
+		while (level.fe_burn[o])
+		{
+			playfx (level._effect["fe_fire"], org + (0, 0, 10));
+			wait (0.35);
+		}
+		s delete();
+		return;
+	}
+	n = 0;
+	while (level.fe_burn[o])
+	{
+		// flames out of the four walls and through the roof
+		k = n % 8;
+		e = 0.25;
+		if (k >= 4)
+			e = -0.25;
+		k = k % 4;
+		if (k < 2)
+		{
+			px = e * big.w;
+			py = (k * 2 - 1) * (big.l * 0.5 + 6);
+		}
+		else
+		{
+			px = (k * 2 - 5) * (big.w * 0.5 + 6);
+			py = e * big.l;
+		}
+		z = 60;
+		if (big.h > 200 && n % 16 > 7)
+			z = 200;
+		playfx (level._effect["fe_fire"], org + (px * big.c - py * big.s, px * big.s + py * big.c, z));
+		if (n % 4 == 0)
+			playfx (level._effect["fe_fire"], org + (px * 0.4 * big.c, px * 0.4 * big.s, big.h + 30));
+		if (n % 8 == 0)
+			playfx (level._effect["fe_smoke"], org + (0, 0, big.h + 40));
+		n++;
+		wait (0.06);
+	}
+	s delete();
+}
+
+// the player gets in and out of a vehicle with F
+veh_enter (v)
+{
+	u = spawnstruct();
+	u.mode = "enter";
+	u.hint = "";
+	inside = false;
+	while (1)
+	{
+		wait (0.05);
+		t = v.ent;
+		if (!isdefined (t))
+			continue;
+		if (v.enter == "drive")
+		{
+			if (isdefined (v.fe_usable))
+				continue;
+			if (t.health > 0)
+				t makevehicleusable();
+			v.fe_usable = 1;
+			continue;
+		}
+		if (t.health <= 0)
+		{
+			use_hint (u, 0);
+			if (inside)
+				level a_ride (v.id, 0);
+			return;
+		}
+		if (!inside && distance (level.player.origin, t.origin) > v.near)
+			continue;
+		if (!inside)
+		{
+			use_say (u, "enter");
+			u thread hint_out();
+		}
+		if (!pressing())
+			continue;
+		use_hint (u, 0);
+		inside = !inside;
+		level a_ride (v.id, inside);
+		if (inside)
+		{
+			println ("FE ENTER ", v.id);
+			pulse ("entered" + v.id);
+		}
+		while (pressing())
+			wait (0.05);
+	}
 }
 
 // ---------------------------------------------------------------------------- events: true when the moment has come
@@ -2412,6 +2808,8 @@ e_leave (ev, u, z)
 		level.fe_seen[k] = 1;
 	return (n == 0 && isdefined (level.fe_seen[k]) && level.fe_seen[k] == 1);
 }
+
+e_enterveh (ev, v) { return fresh (ev, "entered" + v); }
 
 e_near (ev, u, p, d)
 {
@@ -3075,3 +3473,5 @@ cover_watch()
 		wait (3);
 	}
 }
+
+pressing() { return (level.player usebuttonpressed() || isdefined (level.fe_press)); }

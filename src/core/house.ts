@@ -91,10 +91,20 @@ export const USES: Record<string, { l: L; f: string[][] }> = { // rooms per floo
 const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
-export function buildHouse(o: Obj): House {
+export function buildHouse(o: Obj, cull = true): House {
   const H: House = { prims: [], doors: [], nodes: [], covers: [], props: [], lights: [] }
   for (const u of units(o)) unit(o, u, H)
+  if (cull) hideInner(H.prims)
   return H
+}
+/** Faces that lie wholly against another solid piece are never seen. Leaving them out keeps the map light: the engine takes 65536 corners per texture. */
+export function hideInner(l: Brush[]) {
+  const B = l.map(b => { const v = b.verts(); return { P: b.planes(), v, lo: [0, 1, 2].map(k => Math.min(...v.map(q => q[k]))), hi: [0, 1, 2].map(k => Math.max(...v.map(q => q[k]))), see: b.faces.some(f => /glass|window|masked|clip|trigger|water|curtain|lace/.test(f.sh)) } })
+  l.forEach((b, i) => { const me = B[i]; b.faces.forEach((f, k) => {
+    if (/^common/.test(f.sh)) return; const [n, d] = me.P[k], w = me.v.filter(q => Math.abs(q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - d) < .05).map(q => q.map((c, j) => c + n[j] * .06)); if (w.length < 3) return
+    const lo = [0, 1, 2].map(j => Math.min(...w.map(q => q[j]))), hi = [0, 1, 2].map(j => Math.max(...w.map(q => q[j])))
+    if (B.some((o, j) => j !== i && !o.see && o.lo[0] <= lo[0] + .1 && o.lo[1] <= lo[1] + .1 && o.lo[2] <= lo[2] + .1 && o.hi[0] >= hi[0] - .1 && o.hi[1] >= hi[1] - .1 && o.hi[2] >= hi[2] - .1 && w.every(q => o.P.every(([m, e]) => q[0] * m[0] + q[1] * m[1] + q[2] * m[2] - e < .03)))) f.sh = CAULK
+  }) })
 }
 function unit(o: Obj, u: Unit, H: House) {
   const M = kit(o.d.style), W = u.w / 2, L = u.l / 2, N = u.fl, t = WALL_T, bunker = o.d.style === 'concrete', X = u.x, Y = u.y, dmg: number = o.d.damage ?? 0, R = rngOf((o.d.seed ?? 7) * 977 + (u.pre ? 31 : 0)), roof = o.d.roofsh || M.roof

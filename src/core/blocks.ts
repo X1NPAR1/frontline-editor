@@ -1,6 +1,7 @@
 /** Scenario blocks. Every block calls the function of the same name in game/_fe.gsc: e_ events, c_ conditions, a_ actions.
  *  Labels use {field} so the interface can show a sentence like "Reis: say Move up!". */
 import type { Field, L } from './schema.ts'
+import { HOW } from './schema.ts'
 export interface Block { l: L; s: L; f: Field[]; cat: string; gen?: 'list' | 'code' | 'none'; self?: 'soldier' | 'vehicle' }
 const U = (l: L = ['Birlik', 'Unit'], veh = true): Field => ({ k: 'u', l, f: 'ref', to: veh ? ['self', 'soldier', 'vehicle', 'battle', 'team', 'player'] : ['self', 'soldier', 'battle', 'team'], def: '' })
 const V = (): Field => ({ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['self', 'vehicle'], def: '' })
@@ -26,7 +27,8 @@ export const EVENTS: Record<string, Block> = {
   hurt: { cat: 'unit', l: ['Vurulunca', 'Gets hit'], s: ['{u} vurulunca', 'When {u} is hit'], f: [WHO()] },
   spot: { cat: 'unit', l: ['Düşmanı fark edince', 'Spots an enemy'], s: ['{u} düşmanı fark edince', 'When {u} spots an enemy'], f: [U(['Birlik', 'Unit'], false)] },
   arrive: { cat: 'unit', l: ['Yol noktasına varınca', 'Reaches a waypoint'], s: ['{u} {w} noktasına varınca', 'When {u} reaches {w}'], f: [U(['Kim', 'Who']), { k: 'w', l: ['Nokta', 'Waypoint'], f: 'ref', to: ['wp', 'vwp'], def: '' }] },
-  used: { cat: 'thing', l: ['F tuşuna basılınca', 'F is pressed'], s: ['Oyuncu {o} noktasında F tuşuna basınca', 'When the player uses {o}'], f: [{ k: 'o', l: ['Kullanma noktası', 'Use point'], f: 'ref', to: ['use'], def: '' }] },
+  used: { cat: 'thing', l: ['Etkileşim yapılınca', 'Something is used'], s: ['Oyuncu {o} ile etkileşince', 'When the player uses {o}'], f: [{ k: 'o', l: ['Kullanma noktası', 'Use point'], f: 'ref', to: ['use'], def: '' }] },
+  enterveh: { cat: 'thing', l: ['Oyuncu araca binince', 'Player gets in'], s: ['Oyuncu {v} aracına binince', 'When the player gets in {v}'], f: [{ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['vehicle'], def: '' }] },
   blown: { cat: 'thing', l: ['Bomba patlayınca', 'Bomb goes off'], s: ['{o} bombası patlayınca', 'When the bomb at {o} explodes'], f: [{ k: 'o', l: ['Bomba noktası', 'Bomb point'], f: 'ref', to: ['use'], def: '' }] },
   signal: { cat: 'logic', l: ['Sinyal gelince', 'Signal arrives'], s: ['“{name}” sinyali gelince', 'On signal “{name}”'], f: [SIG] },
   count: { cat: 'logic', l: ['Sayaç şu değere gelince', 'Counter reaches'], s: ['{var} {op} {n} olunca', 'When {var} is {op} {n}'], f: [VAR, OP, N('n', ['Değer', 'Value'], 3, -9999)] },
@@ -116,6 +118,7 @@ export const ACTS: Record<string, Block> = {
   mortar: { cat: 'world', l: ['Havan ateşi', 'Mortar fire'], s: ['{p} çevresine {n} havan düşsün', '{n} shells around {p}'], f: [P(['Nereye', 'Around']), N('r', ['Alan', 'Area'], 700, 0, 6000), N('n', ['Mermi', 'Shells'], 10, 1, 500), N('gap', ['Aralık', 'Interval'], 1.5, .2, 60, 'sn', .1), N('dmg', ['Hasar (0: yalnız görüntü)', 'Damage (0: show only)'], 100, 0, 2000)] },
   tracer: { cat: 'world', l: ['Uzaktan ateş', 'Distant gunfire'], s: ['{p} noktasından {q} yönüne {n} mermi', '{n} rounds from {p} to {q}'], f: [P(['Nereden', 'From']), { ...P(['Nereye', 'To']), k: 'q' }, N('n', ['Mermi', 'Rounds'], 30, 1, 1000), N('gap', ['Aralık', 'Interval'], .12, .05, 5, 'sn', .01), ON(['Gerçek mermi (öldürür)', 'Real bullets (deadly)'])] },
   crowd: { cat: 'world', l: ['Kalabalık hücum', 'Mass charge'], s: ['{n} asker {p} noktasından {q} noktasına koşsun', '{n} men run from {p} to {q}'], f: [P(['Nereden', 'From']), { ...P(['Nereye', 'To']), k: 'q' }, { k: 'ai', l: ['Asker tipi', 'Soldier type'], f: 'ai', def: 'ally_russianarmy_mosin' }, N('n', ['Kaç kişi', 'How many'], 20, 1, 60), N('dead', ['Yolda vurulan', 'Shot on the way'], 40, 0, 100, '%')] },
+  collapse: { cat: 'world', l: ['Yık / havaya uçur / yak', 'Bring down / blow up / burn'], s: ['{o}: {how}', '{o}: {how}'], f: [{ k: 'o', l: ['Bina, duvar, eşya ya da araç', 'Building, wall, object or vehicle'], f: 'ref', to: ['thing', 'struct', 'vehicle'], def: '' }, HOW] },
   topple: { cat: 'world', l: ['Ağacı / direği devir', 'Topple a tree or pole'], s: ['{o} devrilsin', 'Topple {o}'], f: [{ k: 'o', l: ['Eşya', 'Object'], f: 'ref', to: ['thing'], def: '' }] },
   kick: { cat: 'unit', self: 'soldier', l: ['Kapıyı tekmeyle aç', 'Kick a door in'], s: ['{u}, {o} kapısını kırsın', '{u} kicks in {o}'], f: [U(['Kim', 'Who'], false), { k: 'o', l: ['Kapı', 'Door'], f: 'ref', to: ['door'], def: '' }] },
   dropgun: { cat: 'unit', l: ['Silahını bıraksın', 'Drop the weapon'], s: ['{u} silahsız kalsın', '{u} without a weapon'], f: [U(['Kim', 'Who'], false)] },

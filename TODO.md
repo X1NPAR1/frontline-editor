@@ -24,3 +24,4 @@
 - [ ] (kullanıcı 02:40) Çimen, ağaç, ot, çalı: tek tek + alana serpiştirme
 - [ ] (kullanıcı 02:50) Siperler: konan her bina, kum torbası, duvar, sandık için otomatik; kapı yanları dahil; haritada görünür; elle taşı/sil/ekle; yalnız Alman / yalnız dost / ikisi
 - [ ] (kullanıcı 02:55) Her durumdan ekran görüntüsü al ve kullanıcıya GÖNDER (SendUserFile): uygulama + oyun içi
+- [ ] (kullanıcı 02:58) Etkileşim: bomba türü (C4/TNT/büyük) + süre + patlayınca ne yıkılsın/uçsun/yansın; telsiz: F ile kullan / boz / ateş ederek kır; araca binme; etkileşince olacaklar seçilebilsin (noktada eylem listesi); orijinaldeki her etkileşim
