@@ -1,3 +1,29 @@
+# Kalan işler (24 Aralık 04:45'te duruldu)
+
+Sıra budur. GitHub yayını **en sonda**, hepsi bitip testler geçince.
+
+1. [ ] Orijinal görevi haritası + senaryosu + GSC'siyle açmak, betikleri editörde görüp değiştirmek (yöntem aşağıda)
+2. [ ] Çoklu araç takibi, kaza ve patlama sahneleri (kamyon + kübelwagen; orijinallerdekiler, Sainteaude'deki, yenileri)
+3. [ ] Araçla çit, tel ve kapı kırma; kapıyı patlatma ve olayla açma
+4. [ ] Oyunda dene: konvoy görüntüsü (yarım paletli doğmadı, asker sınırı mı bak), yamaç dokusu, kalemle duvar, tek tarafa yol yasağı, caulk, kasadakilerin ateş etmesi
+5. [ ] Duvar gelince mermi izi `FE DUVAR 1` verdi: `clip` mermiyi durdurmaz, oyuncu ve askerle dene
+6. [ ] Uçaksavar türü ve flak / radyo / ev savunma sahnelerini dene; blok testini yeni eylemlerle yinele
+7. [ ] 4 bozuk bina: chateau_5, ship_3, pavlov_1, berlin_6
+8. [ ] Kaydet, aç, .pk3 yap düğmelerini pencereden dene
+9. [ ] Öğreticinin 15 adımlı hâlini baştan sona dene; programın son hâline göre güncelle
+10. [ ] Kurulumdaki dil seçimini dene; `_gecici/fe/kurulum` deneme kurulumunu kendi kaldırıcısıyla kaldır
+11. [ ] Kılavuzları yeni özelliklerle güncelle, bütün testler, sonra GitHub (public) ve Release
+
+  Yöntem: harita özgün adıyla (`dawnville`) `fs_game` ile ayrı bir klasöre yazılır; böylece ses takma adları (loadspec), `level.script` ve `.str` metinleri çalışır, asıl dosyalara dokunulmaz.
+  1. `importBase` seçeneği "Orijinal görevi senaryosuyla aç": varlık listesi hiç ayıklanmaz, bizim nesneler üstüne eklenir (`writeBsp`).
+  2. Üretilen `main()` önce özgün betiğin `main()` fonksiyonunu çağırır, `_load` ikinci kez çağrılmaz, sonra `_fe::start`.
+  3. Betik sekmesi: özgün `<harita>.gsc`, `_anim`, `_fx` kullanıcının pk3'ünden okunur, düzenlenen metin projede `p.gsc` olarak saklanır.
+  4. Yol pişirme ve oynatma komutlarına `+set fs_game` eklenir; 27 haritada açılış + ilk dakika denenir.
+
+---
+
+# Eski liste
+
 # TODO
 
 ## Requested, in work
