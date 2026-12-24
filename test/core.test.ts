@@ -1,3 +1,4 @@
+import { buildingRuin } from '../src/core/ruin.ts'
 import { blockPrims } from '../src/core/extra.ts'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -96,4 +97,6 @@ test('wreckage: sound pieces, blocked doors stay shut, nobody walks through a he
   assert.ok(!h.nodes.some(n => H.some(q => Math.abs(q.z - n[2]) < 40 && Math.hypot(q.x - n[0], q.y - n[1]) < q.r)))
   const open = mk({}).doors.length, shut = mk({ dkind: 'blocked' }); assert.ok(open > 0 && shut.doors.length === 0 && shut.ruin.prims.some(b => b.faces[0].sh === 'common/clip'))
   assert.equal(JSON.stringify(mk({}).props), JSON.stringify(mk({ rub: 0, burn: 'none', hfire: 0 }).props))
+  const r = buildingRuin({ d: { rub: 2, burn: 'some', hfire: 2, hsmoke: 'heavy' } } as any, [-200, -200, 200, 200], [[0, 0, 0], [130, 0, 0], [-130, 40, 0], [0, 120, 136]])
+  assert.ok(r.heaps.length > 1 && r.fires.length === 3 && r.fires.every(f => f.p.every(Number.isFinite)))
 })

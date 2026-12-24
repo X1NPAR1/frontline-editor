@@ -34,7 +34,7 @@ Senaryo sayfasındaki **Hazır sahne** düğmesi büyük sahneleri kurar: büyü
 ## Duvar, kapı, görünmez duvar
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
-- **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse o taraf buradan yol almaz (motor tarafa göre katı duvar yapamaz, bu bir yol yasağıdır).
+- **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
 
 ## Yıkıntı, yangın, duman
 **Yapı › Yıkıntı** sekmesinde yıkık evler, enkaz yığınları, ateşler ve dumanlar durur. Her evde ve oyundan gelen hazır binalarda şu ayarlar vardır:

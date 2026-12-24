@@ -2116,6 +2116,37 @@ ban (id, i, org, r, h, team)
 	level.fe_ban[id] = list;
 }
 
+// bad places only make a way dear; this holds the men of that side at the line
+ban_guard (o)
+{
+	level endon ("fe_ban" + o);
+	b = level.fe_ban[o];
+	while (1)
+	{
+		ai = getaiarray (b[0].team);
+		for (k = 0; k < ai.size; k++)
+		{
+			a = ai[k];
+			if (!isalive (a) || isdefined (a.fe_veh))
+				continue;
+			in = false;
+			for (i = 0; i < b.size; i++)
+			{
+				d = a.origin - b[i].org;
+				if (d[2] < -40 || d[2] > b[i].h || distance ((d[0], d[1], 0), (0, 0, 0)) > b[i].r)
+					continue;
+				in = true;
+				break;
+			}
+			if (!in)
+				a.fe_free[o] = a.origin;
+			else if (isdefined (a.fe_free) && isdefined (a.fe_free[o]))
+				a teleport (a.fe_free[o]);
+		}
+		wait (0.05);
+	}
+}
+
 // pieces that break under a vehicle, and doors in its way
 crusher (v)
 {
@@ -2305,6 +2336,9 @@ a_wallon (o, on)
 			else
 				badplace_delete ("fe_ban" + o + "_" + i);
 		}
+		level notify ("fe_ban" + o);
+		if (on)
+			level thread ban_guard (o);
 		return;
 	}
 	list = things_of (o);

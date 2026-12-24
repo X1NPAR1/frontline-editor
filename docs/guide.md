@@ -34,7 +34,7 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 ## Walls, doors, invisible walls
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
 - Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
-- An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, that side finds no route through it. The engine has no wall that is solid for one side only, so this is a ban on the route.
+- An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, only the soldiers of that side are stopped at the line; the others walk through.
 
 ## Ruins, fires, smoke
 The tab **Buildings › Ruins** has ruined houses, rubble heaps, fires and smoke. Every house, and every ready building from the game, has these settings:
