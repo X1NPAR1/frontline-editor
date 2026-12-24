@@ -102,6 +102,9 @@ link (id, weight)
 // called after maps\_load::main(), before anything is spawned
 start()
 {
+	panes = getentarray ("fe_glass", "targetname");
+	for (pane = 0; pane < panes.size; pane++)
+		panes[pane] thread glass_pane();
 	level.playertank = spawn ("script_origin", (0, 0, -400));
 	level.tanks = [];
 	level.fe_t0 = gettime();
@@ -2437,6 +2440,20 @@ use_change (u)
 }
 
 // broken by bullets or a blast
+// guns, grenades and blasts reach a damage trigger under different names
+hit_by (what)
+{
+	while (isdefined (self))
+	{
+		self waittill (what);
+		if (isdefined (self.fe_last) && gettime() - self.fe_last < 40)
+			continue;
+		self.fe_last = gettime();
+		println ("FE HIT ", what);
+		self notify ("fe_hit");
+	}
+}
+
 use_shot (u)
 {
 	trig = getentarray ("fe_shoot", "targetname");
@@ -2445,11 +2462,17 @@ use_shot (u)
 		if (trig[i].target == "fe_shoot_" + u.id)
 			t = trig[i];
 	if (!isdefined (t))
+	{
+		println ("FE WARN shoot trigger ", u.id);
 		return;
+	}
 	hits = 0;
+	t enablegrenadetouchdamage();
+	t thread hit_by ("damage");
+	t thread hit_by ("trigger");
 	while (hits < u.hits)
 	{
-		t waittill ("trigger", who);
+		t waittill ("fe_hit");
 		if (u.on)
 			hits++;
 	}
@@ -3491,8 +3514,8 @@ cover_watch()
 				d = level.fe_covs[c].origin - org;
 				if (d[0] > 24 || d[0] < -24 || d[1] > 24 || d[1] < -24)
 					continue;
-				k = (k + 1) % 12;
-				badplace_cylinder ("fe_cov" + k, 4, org + (0, 0, -10), 24, 90, team);
+				k = (k + 1) % 24;
+				badplace_cylinder ("fe_cov" + k, 10, org + (0, 0, -10), 24, 90, team);
 				level.fe_covhits++;
 				break;
 			}
@@ -4108,6 +4131,7 @@ scene_role (u)
 		while (1)
 		{
 			self animscripted ("scenedone", org, ang, level.fe_anim[u.sc_loop[0]]);
+			wait (0.05);
 			self waittillmatch ("scenedone", "end");
 		}
 	}
@@ -4123,6 +4147,7 @@ scene_role (u)
 			self thread scene_fire (u, org);
 		self animscripted ("scenedone", org, ang, level.fe_anim[a]);
 		self.allowdeath = 1;
+		wait (0.05);
 		self waittillmatch ("scenedone", "end");
 		k++;
 		if (k >= u.sc_loop.size)
@@ -4140,6 +4165,7 @@ chute_hang (model, org, ang)
 			self animscripted ("hangdone", org, ang, %hanginggear_tree_idle);
 		else
 			self animscripted ("hangdone", org, ang, %hanginggear_church_idle);
+		wait (0.05);
 		self waittillmatch ("hangdone", "end");
 	}
 }
@@ -4273,8 +4299,8 @@ figure (f, org, yaw)
 {
 	if (f.start == "event")
 		level waittill ("fe_fig" + f.id);
-	else if (f.start != "begin" || f.delay > 0)
-		wait (0.05 + f.delay);
+	else
+		wait (0.2 + f.delay);
 	d = spawn ("script_model", ground_at (org + (0, 0, 30)));
 	d.angles = (0, yaw, 0);
 	d [[level.fe_char[f.ai]]]();
@@ -4284,9 +4310,39 @@ figure (f, org, yaw)
 	while (isdefined (d))
 	{
 		d animscripted ("figdone", o, d.angles, level.fe_anim[f.sc_loop[k]]);
+		if (f.dead)
+			return;
+		wait (0.05);
 		d waittillmatch ("figdone", "end");
 		k++;
 		if (k >= f.sc_loop.size)
 			k = 0;
 	}
+}
+
+// ---- a pane that breaks when it is shot, blown up or hit by a grenade
+glass_pane()
+{
+	list = getentarray (self.target, "targetname");
+	d = level.fe_glass[self.target];
+	self enablegrenadetouchdamage();
+	self thread hit_by ("damage");
+	self waittill ("fe_hit");
+	a = (0, d[1], 0);
+	r = anglestoright (a);
+	f = anglestoforward (a);
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i].classname != "script_brushmodel")
+			continue;
+		o = list[i].origin;
+		for (x = 12 - d[0] / 2; x < d[0] / 2; x = x + 24)
+			for (z = 12; z < d[2]; z = z + 24)
+				playfx (level._effect["fe_glass"], (o[0] + f[0] * x, o[1] + f[1] * x, o[2] + z), r);
+		list[i] hide();
+		list[i] notsolid();
+	}
+	println ("FE GLASS");
+	wait (0.1);
+	self delete();
 }
