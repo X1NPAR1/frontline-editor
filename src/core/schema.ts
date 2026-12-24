@@ -241,7 +241,7 @@ export const ENV: Field[] = [
   { k: 'fog', l: ['Sis mesafesi (0: yok)', 'Fog distance (0: off)'], f: 'range', def: 9000, min: 0, max: 30000, step: 250 }, { k: 'fogcolor', l: ['Sis rengi', 'Fog colour'], f: 'color', def: '#a5adb3' }, { k: 'ambient', l: ['Arka plan sesi', 'Background sound'], f: 'music', def: 'ambient_dawnville' }, { k: 'music', l: ['Başlangıç müziği', 'Opening music'], f: 'music', def: '', opt: true },
 ]
 export const PRESETS: { l: L; id: string; v: Record<string, any> }[] = [
-  { id: 'morning', l: ['Sabah', 'Morning'], v: { sky: 'sky/burnvilledawn', sun: 1.9, suncolor: '#ffbb6b', sunyaw: 230, sunpitch: 24, amb: .1, ambcolor: '#bfd6ff', fog: 11000, fogcolor: '#b5a68d' } },
+  { id: 'morning', l: ['Sabah', 'Morning'], v: { sky: 'sky/burnvilledawn', sun: 1.9, suncolor: '#ffbb6b', sunyaw: 230, sunpitch: 36, amb: .1, ambcolor: '#bfd6ff', fog: 11000, fogcolor: '#b5a68d' } },
   { id: 'noon', l: ['Öğle', 'Noon'], v: { sky: 'sky/carride', sun: 1.7, suncolor: '#ffe9c8', sunyaw: 55, sunpitch: 50, amb: .16, ambcolor: '#cfe6ff', fog: 16000, fogcolor: '#a9b9c6' } },
   { id: 'overcast', l: ['Kapalı', 'Overcast'], v: { sky: 'sky/brecourt', sun: .9, suncolor: '#d8dbe0', sunyaw: 45, sunpitch: 45, amb: .22, ambcolor: '#c9d0da', fog: 7000, fogcolor: '#8f979e' } },
   { id: 'night', l: ['Gece', 'Night'], v: { sky: 'sky/burnville', sun: .6, suncolor: '#c9d2ff', sunyaw: 160, sunpitch: 30, amb: .1, ambcolor: '#5a5a9e', fog: 9000, fogcolor: '#0c0d16' } },

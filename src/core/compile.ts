@@ -10,7 +10,7 @@ import type { Block } from './blocks.ts'
 import { isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
 import { lean } from './fit.ts'
-import { Ground, borderBrushes, linePts, rng, riverPrims, roadPatches, rowModels, solidTest, splitGround, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
+import { Ground, borderBrushes, linePts, rng, riverPrims, roadPatches, rowModels, farGround, farReach, solidTest, splitGround, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, units } from './house.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
@@ -160,14 +160,19 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
   world.push(...terrainPatches(p, g))
-  const H = g.half; let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low)
-  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(hi / 16) * 16 + 2600, step = Math.min(1024, H)
+  const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
+  // coarse light is enough out there: fine light would fill the light store of the engine
+  for (const q of land) { const n = `fe/far_${q.sh.split('/').pop()!.replace(/\W/g, '_')}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else continue; q.sh = n }
+  world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low)
+  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(hi / 16) * 16 + 2600, step = 2048
   if (!p.base) {
   const shell = (b: Brush) => { b.detail = false; world.push(b) }
   for (let a = -H; a < H; a += step) for (let b = -H; b < H; b += step) { const c = Math.min(H, a + step), d = Math.min(H, b + step); shell(box(a, b, zb - 16, c, d, zb, 'common/caulk')); shell(box(a, b, zt, c, d, zt + 16, { side: 'common/caulk', bottom: sky })) }
   for (let a = -H; a < H; a += step) { const c = Math.min(H, a + step); for (let z = zb; z < zt; z += 1024) { const e = Math.min(zt, z + 1024)
     shell(box(-H - 16, a, z, -H, c, e, { side: 'common/caulk', ends: ['common/caulk', sky, 'common/caulk', 'common/caulk'] })); shell(box(H, a, z, H + 16, c, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', 'common/caulk', sky] }))
     shell(box(a, -H - 16, z, c, -H, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', sky, 'common/caulk'] })); shell(box(a, H, z, c, H + 16, e, { side: 'common/caulk', ends: [sky, 'common/caulk', 'common/caulk', 'common/caulk'] })) } }
+  // nobody walks out of the field, though the land goes on
+  for (let a = -half; a < half; a += 1024) { const c = Math.min(half, a + 1024); for (const q of [box(-half - 16, a, zb, -half, c, zt, 'common/clip'), box(half, a, zb, half + 16, c, zt, 'common/clip'), box(a, -half - 16, zb, c, -half, zt, 'common/clip'), box(a, half, zb, c, half + 16, zt, 'common/clip')]) world.push(q) }
   }
   // ---- things
   const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
@@ -380,7 +385,7 @@ const flak = new Set<string>(); let chutes = false
   // ---- path nodes
   const hit = solidTest(blocks, B && (nodes.length || covers.length) ? B.solids() : []), taken = new Map<string, V3[]>(), key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
   const close = (o: V3, r: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of taken.get(key(o[0] + a * 128, o[1] + b * 128)) ?? []) if (Math.abs(q[2] - o[2]) < 60 && Math.hypot(q[0] - o[0], q[1] - o[1]) < r) return true; return false }
-  const add = (n: typeof nodes[0]) => { if (!p.base) if (Math.abs(n.o[0]) > H - 40 || Math.abs(n.o[1]) > H - 40) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
+  const add = (n: typeof nodes[0]) => { if (!p.base) if (Math.abs(n.o[0]) > half - 40 || Math.abs(n.o[1]) > half - 40) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
   let keep = B ? p.whole ? wholeEnts(B.bsp, live) : B.keep : []
   if (B) { // stock path points stay, except inside new solids; the engine allows 2048
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
@@ -396,7 +401,7 @@ const flak = new Set<string>(); let chutes = false
   for (const o of live) if (o.t === 'wp') for (const l of o.d.links ?? []) { const b = by.get(l.to); if (!b) continue; const d = Math.hypot(b.p[0] - o.p[0], b.p[1] - o.p[1]), k = Math.floor(d / 88); for (let i = 1; i < k; i++) { const x = o.p[0] + (b.p[0] - o.p[0]) * i / k, y = o.p[1] + (b.p[1] - o.p[1]) * i / k; g.from(o.p[2] + (b.p[2] - o.p[2]) * i / k); const z = g.at(x, y); if (!close([x, y, z], 56) && !hit(x, y, z, 17)) add({ cls: 'node_pathnode', o: [x, y, z], yaw: 0 }) } }
   const heat = (x: number, y: number) => { let b = 1e9; for (const q of hot) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) b = d } return Math.sqrt(b) }
   const steep = (x: number, y: number) => Math.max(Math.abs(g.at(x + 40, y) - g.at(x - 40, y)), Math.abs(g.at(x, y + 40) - g.at(x, y - 40))) > 80
-  const cand: [number, V3, number][] = []; const lim = p.base ? -1 : Math.min(H - 96, 12000); for (let x = -lim, i = 0; x < lim; x += 104, i++) for (let y = -lim, j = 0; y < lim; y += 104, j++) { const d = heat(x, y); if (d > 2600) continue; const far = d > 800 ? 208 : 104; if (far === 208 && (i % 2 || j % 2)) continue; cand.push([d, [x, y, g.at(x, y)], far === 208 ? 150 : 66]) }
+  const cand: [number, V3, number][] = []; const lim = p.base ? -1 : Math.min(half - 96, 12000); for (let x = -lim, i = 0; x < lim; x += 104, i++) for (let y = -lim, j = 0; y < lim; y += 104, j++) { const d = heat(x, y); if (d > 2600) continue; const far = d > 800 ? 208 : 104; if (far === 208 && (i % 2 || j % 2)) continue; cand.push([d, [x, y, g.at(x, y)], far === 208 ? 150 : 66]) }
   cand.sort((a, b) => a[0] - b[0]); for (const [, o, r] of cand) { if (out.length >= 1900) break; if (!close(o, r) && !steep(o[0], o[1]) && !hit(o[0], o[1], o[2], 18)) add({ cls: 'node_pathnode', o, yaw: 0 }) }
   if (B) { // make room for the new points: plain stock points next to them go first
     let over = keep.filter(k => /^node_/.test(k.classname)).length + out.length - 2040; if (over > 0) { const free = keep.map((k, i) => [k, i] as const).filter(([k]) => k.classname === 'node_pathnode' && !k.targetname && !k.target).map(([k, i]) => { const o = k.origin.split(' ').map(Number); return [Math.min(1e9, ...out.map(n => Math.hypot(n.o[0] - o[0], n.o[1] - o[1], n.o[2] - o[2]))), i] }).sort((a, b) => a[0] - b[0]).slice(0, over).map(q => q[1]), gone = new Set(free); keep = keep.filter((_, i) => !gone.has(i)) }
@@ -413,7 +418,7 @@ const flak = new Set<string>(); let chutes = false
       const ws = { ...(keep.find(k => k.classname === 'worldspawn') ?? { classname: 'worldspawn' }) }, inside = (k: Record<string, string>) => { const o = (k.origin ?? '').split(' ').map(Number); return o.length === 3 && o.every((v, i) => v > a[i] && v < b[i]) }
       helper = [{ k: ws, prims: [...room, ...world] }, { k: { classname: 'info_player_start', origin: S([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[2] - 100]) }, prims: [] }, ...keep.filter(k => k.classname === 'light' && inside(k)).map(k => ({ k, prims: [] })), ...ents.filter(q => q.prims.length || q.k.classname === 'light')]
     }
-  } else ents.unshift({ k: { classname: 'worldspawn', ambient: N(e.amb), _color: amb.join(' '), sunlight: N(e.sun), suncolor: sun.join(' '), sundirection: `-${N(e.sunpitch)} ${N(e.sunyaw)} 0`, sundiffusecolor: amb.map(v => N(v * .75)).join(' '), diffusefraction: '.5', northyaw: '90' }, prims: world })
+  } else ents.unshift({ k: { classname: 'worldspawn', ambient: N(e.amb), _color: amb.join(' '), sunlight: N(e.sun), suncolor: sun.join(' '), sundirection: `-${N(e.sunpitch)} ${N(e.sunyaw)} 0`, sundiffusecolor: amb.join(' '), diffusefraction: '.5', northyaw: '90' }, prims: world })
   // ---- scenario
   p.events.forEach(v => gen.push(`\tlevel.fe_ev["${v.id}"] = ::do_${v.id};`)); p.talks.forEach(t => gen.push(`\tlevel.fe_talk["${t.id}"] = ::talk_${t.id};`))
   for (const t of p.talks) G.fns.push(`talk_${t.id} ()\n{\n${t.lines.map(l => {
@@ -491,8 +496,7 @@ const flak = new Set<string>(); let chutes = false
   const corners = new Map<string, number>(), twins: Record<string, string> = {}, split = new Set<string>(), STEP = 18000
   for (const q of world) if (q instanceof Brush) { let ch = false; const fs = q.faces.map(f => { if (f.sh.startsWith('common')) return f; const n = (corners.get(f.sh) ?? 0) + 6, k = Math.floor(n / STEP); corners.set(f.sh, n); if (!k || B) return f
     const file = A.twin?.(f.sh); if (!file) return f; split.add(f.sh); const sh = `fe/${f.sh.split('/').pop()}_${k + 1}`; twins[sh] = file; ch = true; return { ...f, sh } }); if (ch) q.faces = fs }
-  const again: Record<string, string> = {}
-  splitGround(world.filter(q => q instanceof Patch) as Patch[], (sh, k) => { const n = `fe/${sh.split('/').pop()!.replace(/\W/g, '_')}_g${k}`, body = A.body?.(sh), file = body ? null : A.twin?.(sh); if (body) again[n] = body; else if (file) twins[n] = file; else return null; return n })
+  splitGround(world.filter(q => q instanceof Patch) as Patch[], (sh, k) => { const n = `fe/${sh.split('/').pop()!.replace(/\W/g, '_')}_g${k}`, body = again[sh] ?? A.body?.(sh), file = body ? null : A.twin?.(sh); if (body) again[n] = body; else if (file) twins[n] = file; else return null; return n })
   const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
   const gscs: Record<string, string> = {}; if (whole) { for (const [n, t] of Object.entries(p.gsc ?? {})) gscs[n] = t; const m = orig.match(/^[ \t]*main[ \t]*\([ \t]*\)\s*(?:\/\/[^\n]*\n\s*)?\{/m); if (!m) G.missing.add(`maps/${p.base}.gsc: main()`); else gscs[own] = orig.slice(0, m.index! + m[0].length) + '\r\n\tmaps\\fe_extra::pre ();\r\n' + orig.slice(m.index! + m[0].length) }
   return { glow, empty, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, again, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }

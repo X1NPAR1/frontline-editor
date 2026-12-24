@@ -1,7 +1,7 @@
 {
   "name": "frontline-editor",
   "productName": "Frontline Editor",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "No-code map and mission editor for Call of Duty (2003) single player",
   "author": "X1NPAR1",
   "license": "GPL-3.0-or-later",

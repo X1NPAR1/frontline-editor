@@ -4,7 +4,7 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 
 [Türkçe](#türkçe) · [Guide](docs/guide.md) · [Kılavuz](docs/kilavuz.md) · [What the original missions do and what covers it](docs/original-scripts.md) · [Test report](test-raporu.md)
 
-> **Version 0.1.1.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
+> **Version 0.1.2.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
 
 ![Start screen](docs/img/start.jpg)
 ![Ruins, fire and smoke](docs/img/ruins.jpg)
@@ -58,7 +58,7 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 
 **Call of Duty (2003)** tek oyunculu için kod yazmadan harita ve görev yapma programı. Bina, asker, araç ve yol noktalarını yerleştir, olayları bağla, Oyna'ya bas.
 
-> **Sürüm 0.1.1.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+> **Sürüm 0.1.2.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
 
 Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta 20 kısa adımlık öğretici seninle küçük bir görev kurar; istediğin adımı ya da tümünü atlayabilirsin.
 

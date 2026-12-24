@@ -192,6 +192,27 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
   }
   return out
 }
+/** how far the land goes on behind the edge of the playing field: until the fog has closed, as far as the compiler can take */
+export const farReach = (p: Project, half: number) => p.base ? 0 : Math.ceil(clamp((p.env.fog || 9000) - half * .5, 3072, 10240) / 1024) * 1024
+/** Ground outside the playing field, only to be looked at. Its inner edge has the corners of the field, further out it becomes level. */
+export function farGround(p: Project, g: Ground): Patch[] {
+  const far = farReach(p, g.half); if (!far) return []
+  const T = p.terrain, f = g.fine, n = f ? g.n2 : g.n, c = f ? g.cell2 : g.cell, h = f ?? g.h, H = g.half, m = n - 1, ring: [number, number][] = []
+  // fine steps only where a river crosses the edge: many thin strips are too much for the compiler
+  const M = f ? Math.ceil(m / 8) : 0, side = (at: (k: number) => [number, number]) => { for (let k = 0; k < m;) { const [i, j] = at(k + .5), thin = f && g.cut![Math.min(M - 1, Math.floor(j / 8)) * M + Math.min(M - 1, Math.floor(i / 8))]; ring.push(at(k)); k += f && !thin ? Ground.F : 1 } }
+  side(k => [k, 0]); side(k => [m, k]); side(k => [m - k, m]); side(k => [0, m - k])
+  const mean = ring.reduce((s, [i, j]) => s + h[j * n + i], 0) / ring.length, D = [0, 640, 1792, far / 2 + 512, far], out: Patch[] = []
+  const lay = (sh: string, lift: number, al: (i: number, j: number) => number, base = false) => {
+    for (let k = 0; k < ring.length; k += 8) {
+      const L = Array.from({ length: 9 }, (_, q) => ring[(k + q) % ring.length]).slice(0, Math.min(9, ring.length - k + 1)), a = L.map(([i, j]) => al(i, j)); if (!base && !a.some(v => v > 4)) continue
+      const R = (base ? D : D.slice(0, 3)).map((d, r) => L.map(([i, j], q) => { const x = (i * c - H) * (1 + d / H), y = (j * c - H) * (1 + d / H), t = clamp(d / 1792, 0, 1), z = h[j * n + i]; return [x, y, z + (mean - z) * t * t * (3 - 2 * t) + lift, x / 256, -y / 256, 255, 255, 255, base ? 255 : Math.round(a[q] * [1, .6, 0][r])] as PVert }))
+      out.push(new Patch(sh, R, 64).up())
+    }
+  }
+  lay(T.paint[0], 0, () => 255, true); T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + l * .25, (i, j) => g.sample(T.w[l], i * c - H, j * c - H)))
+  if (f) { let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + l++ * .25, (i, j) => w[j * n + i]) }
+  return out
+}
 /** resample a line so that no step is longer than s */
 export function densify(P: [number, number][], s: number) { const o: [number, number][] = [P[0]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / s)); for (let j = 1; j <= k; j++) o.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]) } return o }
 export interface Joint { p: XY; side: boolean; w: number; P: XY[] }
