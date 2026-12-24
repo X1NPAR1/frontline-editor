@@ -7927,7 +7927,35 @@ chute_mover (land, fall)
 {
 	f = anglestoforward (self.angles);
 	r = anglestoright (self.angles);
-	self moveto (land + (f[0] * 25 + r[0] * 15, f[1] * 25 + r[1] * 15, 0), fall);
+	to = land + (f[0] * 25 + r[0] * 15, f[1] * 25 + r[1] * 15, 0);
+	// a building in the way: over it first, then straight down
+	if (!chute_free (self.origin, to, r))
+	{
+		println ("FE CHUTE over");
+		self moveto ((to[0], to[1], to[2] + (self.origin[2] - to[2]) * 0.5), fall * 0.5);
+		self thread chute_fall (to, fall * 0.5);
+		return;
+	}
+	self moveto (to, fall);
+}
+
+chute_free (from, to, r)
+{
+	for (i = -1; i < 2; i++)
+	{
+		s = (r[0] * 50 * i, r[1] * 50 * i, 40);
+		t = bullettrace (from + s, to + s, false, undefined);
+		if (t["fraction"] < 1)
+			return false;
+	}
+	return true;
+}
+
+chute_fall (to, t)
+{
+	self endon ("death");
+	wait (t);
+	self moveto (to, t);
 }
 
 chute_player (id, land)

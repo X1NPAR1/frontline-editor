@@ -11,7 +11,7 @@ const R = path.join(import.meta.dirname, '..'), game = process.argv[2], A = new 
 const O = (t: string, x: number, y: number, yaw = 0, d: any = {}): Obj => { const o = newObj(p, t, [x, y, 0], yaw, d); p.objs.push(o); return o }
 const a = (t: string, x: any = {}, bg = false): Act => ({ t, a: { ...defaults(ACTS[t].f), ...x }, bg }), w = (sec: number) => a('wait', { sec, rnd: 0 }), code = (c: string) => a('code', { code: c }), shot = (n: string) => code(`println ("FE SHOT ${n}");\nwait (0.5);`)
 const U = 'ally_airborne_garand_82nd'
-O('player', 0, 0, 90, { chute: true }); O('house', 700, 900, 0, { w: 400, l: 320, fl: 2, rooms: 1, seed: 157 }); O('house', -900, 1500, 0, { w: 500, l: 400, fl: 1, rooms: 1, seed: 7 })
+O('player', 0, 0, 90, { chute: true }); O('house', 700, 900, 0, { w: 400, l: 320, fl: 2, rooms: 1, seed: 157 }); /* stands in the way of the player's fall */ O('house', 0, -330, 0, { w: 300, l: 260, fl: 3, rooms: 1, seed: 11 }); O('house', -900, 1500, 0, { w: 500, l: 400, fl: 1, rooms: 1, seed: 7 })
 O('soldier', 0, 500, 90, { ai: U, count: 4, chute: true, task: 'squad' })
 const f = O('point', -3500, 2600), t = O('point', 3500, 1200), l = [[300, 1500], [900, 1500]].map(q => O('point', q[0], q[1])), g = O('soldier', 600, 1500, 0, { ai: 'axis_wehrmacht_soldier_kar98k', count: 5, chute: true, start: 'event', born: 'any', cfrom: f.id, cto: t.id, cland: l.map(q => q.id), calm: true, task: 'hold' })
 // one who would come down on a roof
