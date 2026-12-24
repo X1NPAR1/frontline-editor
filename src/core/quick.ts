@@ -1,0 +1,139 @@
+/** Scenes put together on the map: "when this happens, he comes and does that". A scene is only a short description;
+ *  apply() turns it into ordinary events, so the scenario page and the game know nothing new. */
+import { ACTS } from './blocks.ts'
+import { newObj } from './defaults.ts'
+import { VEH, defaults } from './schema.ts'
+import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
+export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn'
+/** one question of the strip: which setting of the step it fills and how it is answered on the map */
+export interface Ask { k: string; q: L; m: AskMode }
+export interface StepKind { l: L; icon: string; for: 'none' | 'man' | 'veh'; ask: Ask[]; s: (n: (id: string) => string, a: Record<string, any>) => L; acts: (a: Record<string, any>, p: Project) => Act[]; easy?: boolean }
+const A = (t: string, a: Record<string, any> = {}, bg = false): Act => ({ t, a: { ...defaults(ACTS[t].f), ...a }, ...(bg ? { bg } : {}) })
+const until = (u: string, sec = 60) => A('until', { u, sec }), S = (tr: string, en: string): L => [tr, en]
+const loops = (p: Project, w: string) => { const seen = new Set<string>(), by = new Map(p.objs.map(o => [o.id, o])); let bad = false; const go = (i: string) => { if (bad || !i) return; if (seen.has(i)) { bad = true; return } seen.add(i); for (const l of by.get(i)?.d.links ?? []) go(l.to) }; go(w); return bad }
+const WHERE: Ask = { k: 'p', q: ['Nereye? Haritada bir yere tıkla.', 'Where? Click a place on the map.'], m: 'place' }
+export const STEPS: Record<string, StepKind> = {
+  come: { l: ['Asker gelsin', 'Soldiers come'], icon: 'soldier', for: 'none', easy: true, ask: [{ k: 'u', q: ['Nereden gelsin? Haritada bir yere tıkla.', 'Where does he come from? Click the map.'], m: 'man' }], s: (n, a) => S(`${n(a.u)} gelsin`, `${n(a.u)} comes`), acts: a => [A('spawn', { u: a.u }), until(a.u, 20)] },
+  car: { l: ['Araç gelsin', 'A vehicle comes'], icon: 'vehicle', for: 'none', easy: true, ask: [{ k: 'u', q: ['Nereden gelsin? Haritada bir yere tıkla.', 'Where does it come from? Click the map.'], m: 'veh' }, { k: 'to', q: ['Nereye kadar gitsin? Haritada bir yere tıkla.', 'How far does it drive? Click the map.'], m: 'to' }], s: (n, a) => S(`${n(a.u)} gelsin`, `${n(a.u)} comes`), acts: (a, p) => [A('spawn', { u: a.u }), until(a.u, loops(p, p.objs.find(o => o.id === a.u)?.d.route ?? '') ? 5 : 90)] },
+  go: { l: ['Bir yere gitsin', 'Goes somewhere'], icon: 'wp', for: 'man', easy: true, ask: [{ k: 'w', q: ['Nereye gitsin? Haritada bir yere tıkla.', 'Where does he go? Click the map.'], m: 'wp' }], s: (n, a) => S(`${n(a.u)} yerine gitsin`, `${n(a.u)} goes to his place`), acts: (a, p) => [A('go', { u: a.u, w: a.w }), until(a.u, loops(p, a.w) ? 5 : 60)] },
+  kick: { l: ['Kapıyı kırsın', 'Breaks a door in'], icon: 'door', for: 'man', easy: true, ask: [{ k: 'o', q: ['Hangi kapı? Parlayan kapılardan birine tıkla.', 'Which door? Click one of the shining doors.'], m: 'door' }], s: (n, a) => S(`${n(a.u)} kapıyı kırsın`, `${n(a.u)} breaks the door in`), acts: a => [A('kick', { u: a.u, o: a.o, call: true })] },
+  mg: { l: ["MG'nin başına geçsin", 'Takes a machine gun'], icon: 'mg', for: 'man', easy: true, ask: [{ k: 'm', q: ['Hangi MG? Parlayan bir MG’ye tıkla ya da boş yere tıklayıp yeni koy.', 'Which gun? Click a shining one, or an empty place for a new one.'], m: 'mg' }], s: (n, a) => S(`${n(a.u)} MG’nin başına geçsin`, `${n(a.u)} takes the machine gun`), acts: a => [A('mg', { u: a.u, m: a.m })] },
+  attack: { l: ['Saldırsın', 'Attacks'], icon: 'warn', for: 'man', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} saldırsın`, `${n(a.u)} attacks`), acts: (a, p) => [A('attack', { u: a.u, t: a.t || (String(p.objs.find(o => o.id === a.u)?.d.ai).startsWith('ally') ? '@axis' : '@player') })] },
+  guard: { l: ['Bir yeri korusun', 'Guards a place'], icon: 'zone', for: 'man', easy: true, ask: [{ ...WHERE, q: ['Nereyi korusun? Haritada bir yere tıkla.', 'What does he guard? Click the map.'] }], s: n => S('Orayı korusun', 'Guards the place'), acts: a => [A('defend', { u: a.u, p: a.p })] },
+  follow: { l: ['Beni izlesin', 'Follows me'], icon: 'pick', for: 'man', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} beni izlesin`, `${n(a.u)} follows me`), acts: a => [A('follow', { u: a.u })] },
+  say: { l: ['Konuşsun', 'Speaks'], icon: 'talk', for: 'man', easy: true, ask: [{ k: 'text', q: ['Ne desin?', 'What does he say?'], m: 'text' }], s: (n, a) => S(`${n(a.u)}: “${a.text ?? ''}”`, `${n(a.u)}: “${a.text ?? ''}”`), acts: a => [A('say', { u: a.u, text: a.text, snd: a.snd ?? '' })] },
+  nade: { l: ['Bomba atsın', 'Throws a grenade'], icon: 'fx', for: 'man', easy: true, ask: [WHERE], s: (n, a) => S(`${n(a.u)} bomba atsın`, `${n(a.u)} throws a grenade`), acts: a => [A('nade', { u: a.u, p: a.p })] },
+  hop: { l: ['Duvardan atlasın', 'Jumps a wall'], icon: 'up', for: 'man', easy: true, ask: [{ k: 'o', q: ['Hangi duvar ya da çit? Önüne tıkla.', 'Which wall or fence? Click in front of it.'], m: 'climb' }], s: (n, a) => S(`${n(a.u)} üstünden atlasın`, `${n(a.u)} jumps over`), acts: a => [A('hop', { u: a.u, o: a.o, call: false })] },
+  board: { l: ['Araca binsin', 'Gets in a truck'], icon: 'vehicle', for: 'man', easy: true, ask: [{ k: 'v', q: ['Hangi kamyon? Parlayan birine tıkla.', 'Which truck? Click a shining one.'], m: 'car' }], s: (n, a) => S(`${n(a.u)} kamyona binsin`, `${n(a.u)} gets in the truck`), acts: a => [A('board', { u: a.u, v: a.v })] },
+  unload: { l: ['Askerleri indirsin', 'Men get out'], icon: 'soldier', for: 'veh', easy: true, ask: [], s: () => S('Askerler insin', 'The men get out'), acts: a => [A('unload', { v: a.u })] },
+  fire: { l: ['Ateşe başlasın', 'Opens fire'], icon: 'fx', for: 'veh', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} ateşe başlasın`, `${n(a.u)} opens fire`), acts: a => [A('vfire', { v: a.u, on: true }), A('vmg', { v: a.u, on: true })] },
+  drive: { l: ['Yola devam etsin', 'Drives on'], icon: 'vwp', for: 'veh', ask: [], s: (n, a) => S(`${n(a.u)} yola devam etsin`, `${n(a.u)} drives on`), acts: a => [A('vgo', { v: a.u }), until(a.u, 90)] },
+  boom: { l: ['Patlama olsun', 'Something explodes'], icon: 'fx', for: 'none', easy: true, ask: [{ ...WHERE, q: ['Nerede patlasın? Haritada bir yere tıkla.', 'Where? Click the map.'] }], s: () => S('Patlama olsun', 'An explosion'), acts: a => [A('boom', { p: a.p })] },
+  blast: { l: ['Kapı patlasın', 'A door blows up'], icon: 'breach', for: 'none', easy: true, ask: [{ k: 'o', q: ['Hangi kapı? Parlayan kapılardan birine tıkla.', 'Which door? Click one of the shining doors.'], m: 'door' }], s: () => S('Kapı patlasın', 'The door blows up'), acts: a => [A('breakdoor', { o: a.o, how: 'blast' })] },
+  obj: { l: ['Görev verilsin', 'New objective'], icon: 'mission', for: 'none', easy: true, ask: [{ k: 'text', q: ['Görev ne? Örnek: Tankı yok et', 'What is the objective? For example: Destroy the tank'], m: 'text' }, { k: 'p', q: ['Hedef nerede? Haritada tıkla: tank, bomba yeri ya da bir yer.', 'Where is it? Click a tank, a bomb spot or a place.'], m: 'thing' }], s: (n, a) => S(`Görev: ${a.text ?? ''}`, `Objective: ${a.text ?? ''}`), acts: a => [A('obj', { n: a.n ?? 1, text: a.text, p: a.p })] },
+  objdone: { l: ['Görev tamamlansın', 'Objective done'], icon: 'check', for: 'none', easy: true, ask: [{ k: 'n', q: ['Hangi görev?', 'Which objective?'], m: 'objn' }], s: (n, a) => S(`${a.n}. görev tamam`, `Objective ${a.n} done`), acts: a => [A('objdone', { n: a.n })] },
+  text: { l: ['Ekranda yazı çıksın', 'Text on screen'], icon: 'info', for: 'none', easy: true, ask: [{ k: 'text', q: ['Ne yazsın?', 'What does it say?'], m: 'text' }], s: (n, a) => S(`Yazı: “${a.text ?? ''}”`, `Text: “${a.text ?? ''}”`), acts: a => [A('hint', { text: a.text })] },
+  wait: { l: ['Biraz beklensin', 'A short wait'], icon: 'time', for: 'none', easy: true, ask: [{ k: 'sec', q: ['Kaç saniye?', 'How many seconds?'], m: 'sec' }], s: (n, a) => S(`${a.sec} saniye beklensin`, `Wait ${a.sec} s`), acts: a => [A('wait', { sec: a.sec, rnd: 0 })] },
+  win: { l: ['Bölüm bitsin', 'Mission complete'], icon: 'flag', for: 'none', easy: true, ask: [], s: () => S('Bölüm bitsin', 'The mission is won'), acts: () => [A('win')] },
+}
+/** the steps offered next: what the one who came last can do, then what needs nobody */
+export const offer = (p: Project, sc: Scene): { who: string; own: string[]; free: string[] } => { const who = [...sc.steps].reverse().find(s => s.a.u)?.a.u ?? '', o = p.objs.find(q => q.id === who), f = o?.t === 'vehicle' ? 'veh' : o ? 'man' : ''; return { who, own: Object.keys(STEPS).filter(k => STEPS[k].for === f && fitsStep(k, o)), free: Object.keys(STEPS).filter(k => STEPS[k].for === 'none') } }
+export const fitsStep = (k: string, o?: Obj) => !o || !(k === 'unload' && !['truck', 'halftrack', 'kubel'].includes(o.d.veh) || k === 'fire' && !VEH[o.d.veh]?.gun && !VEH[o.d.veh]?.mg)
+export const doneStep = (s: Act) => { const K = STEPS[s.t]; return !!K && K.ask.every(q => s.a[q.k] !== undefined && s.a[q.k] !== '') }
+export const missing = (s: Act): Ask | undefined => STEPS[s.t]?.ask.find(q => s.a[q.k] === undefined || s.a[q.k] === '')
+
+/** the thing somebody clicks says what has to happen to it */
+export function whenOf(o: Obj, key = ''): Scene['when'] | null {
+  switch (o.t) { case 'zone': return { t: 'enter', a: { u: '@player', z: o.id, n: 1 } }; case 'soldier': case 'vehicle': return { t: 'dead', a: { u: o.id } }; case 'flak': return { t: 'blown', a: { o: o.id } }; case 'use': return { t: o.d.mode === 'bomb' ? 'blown' : 'used', a: { o: o.id } }; case 'item': return { t: 'used', a: { o: o.id } }; case 'house': case 'building': case 'part': return { t: 'dooropen', a: { o: key ? o.id + ':' + key : o.id } } } return null
+}
+export function needOf(o: Obj, key = ''): Cond | null { const w = whenOf(o, key); return !w || w.t === 'enter' ? null : { t: ({ dead: 'wiped', blown: 'wasblown', used: 'wasused', dooropen: 'wasopen' } as Record<string, string>)[w.t], a: w.a } }
+/** what the player reads who comes too early */
+export function warnOf(c: Cond, p: Project): L {
+  const o = p.objs.find(q => q.id === String(c.a.u ?? c.a.o ?? '').split(':')[0]), n = o?.name ?? ''
+  if (c.t === 'objis') { const t = objectives(p).find(q => q.n === c.a.n)?.text; return t ? S(`Önce görevi tamamla: ${t}`, `Finish this first: ${t}`) : S('Önce görevi tamamla.', 'Finish the objective first.') }
+  if (c.t === 'wiped') return o?.t === 'vehicle' ? VEH[o.d.veh]?.gun ? S('Önce tankı yok et.', 'Destroy the tank first.') : S('Önce aracı yok et.', 'Destroy the vehicle first.') : S('Önce düşmanları temizle.', 'Clear the enemies first.')
+  if (c.t === 'wasblown') return S('Önce bombayı patlat.', 'Blow it up first.'); if (c.t === 'wasopen') return S('Önce kapıyı aç.', 'Open the door first.'); if (c.t === 'wasused') return n ? S(`Önce şunu yap: ${n}`, `Do this first: ${n}`) : S('Önce gerekli şeyi yap ya da al.', 'Do or take what is needed first.')
+  return S('Daha zamanı değil.', 'Not yet.')
+}
+/** every objective the project gives, also inside other actions */
+export function objectives(p: Project): { n: number; text: string }[] { const o = new Map<number, string>(), walk = (l: Act[]) => l?.forEach(a => { if (a.t === 'obj' && !a.off && !o.has(a.a.n)) o.set(a.a.n, a.a.text ?? ''); if (Array.isArray(a.a.acts)) walk(a.a.acts) }); p.events.forEach(e => walk(e.acts)); p.objs.forEach(q => { if (Array.isArray(q.d.acts)) walk(q.d.acts) }); p.scenes?.forEach(s => walk(s.steps)); return [...o].map(([n, text]) => ({ n, text })).sort((a, b) => a.n - b.n) }
+export const freeObjective = (p: Project) => { const u = new Set(objectives(p).map(q => q.n)); let n = 1; while (u.has(n) && n < 15) n++; return n }
+
+const sig = (id: string) => 'sahne_' + id, STATE = new Set(['enter', 'near', 'dead', 'dooropen', 'left'])
+/** the events of one scene */
+export function eventsOf(sc: Scene, p: Project): Ev[] {
+  if (!sc.when.t) return []
+  const mk = (id: string, name: string, on: Ev['on'], acts: Act[], x: Partial<Ev> = {}): Ev => ({ id, name, on, repeat: false, enabled: true, delay: 0, any: false, conds: [], acts, x: 0, y: 0, scene: sc.id, ...x }), out: Ev[] = [], steps = sc.steps.filter(doneStep), acts: Act[] = [], here = new Set<string>()
+  if (sc.truce) { if (sc.when.t !== 'start') out.push(mk(sc.id + 'a', sc.name + ' · ateş yasağı', { t: 'start', a: {} }, [A('truce', { u: '', on: true, back: sc.truce.back })])); acts.push(A('truce', { u: '', on: false })) }
+  const by = new Map(p.objs.map(o => [o.id, o])), early = new Set(sc.steps.filter(s => ['come', 'car'].includes(s.t)).map(s => s.a.u))
+  for (const s of steps) {
+    const o = by.get(s.a.u); if (['come', 'car'].includes(s.t)) here.add(s.a.u); else if (o && o.d.start === 'event' && !here.has(o.id) && !early.has(o.id) && !cameElse(p, sc, o.id)) { acts.push(A('spawn', { u: o.id }), until(o.id, 20)); here.add(o.id) }
+    const L = STEPS[s.t].acts(s.a, p); acts.push(...(s.bg ? L.filter(a => a.t !== 'until').map(a => a.t === 'spawn' ? a : { ...a, bg: true }) : L))
+  }
+  if (p.scenes?.some(q => q.when.t === 'signal' && q.when.a.name === sig(sc.id) || q.need.some(c => c.t === 'wassig' && c.a.name === sig(sc.id)))) acts.push(A('signal', { name: sig(sc.id) }))
+  if (acts.length) out.push(mk(sc.id, sc.name, sc.when, acts, { conds: sc.need, ...(sc.need.length && !STATE.has(sc.when.t) ? { keep: true } : {}) }))
+  if (sc.need.length && sc.warn.trim() && sc.when.t === 'enter') out.push(mk(sc.id + 'w', sc.name + ' · uyarı', sc.when, [A('hint', { text: sc.warn })], { repeat: true, any: true, conds: sc.need.map(c => ({ ...c, not: !c.not })) }))
+  return out
+}
+const cameElse = (p: Project, sc: Scene, u: string) => p.events.some(e => e.scene !== sc.id && JSON.stringify(e.acts).includes(`"t":"spawn","a":{"u":"${u}"`)) || !!p.scenes?.some(q => q.id !== sc.id && q.steps.some(s => ['come', 'car'].includes(s.t) && s.a.u === u))
+export const afterScene = (id: string): Scene['when'] => ({ t: 'signal', a: { name: sig(id) } })
+export const sceneOf = (name: string) => name.replace(/^sahne_/, '')
+
+/** settings a scene needs from the things it uses */
+function wants(sc: Scene, p: Project): { o: string; k: string; b: any }[] { const r: { o: string; k: string; b: any }[] = [], by = new Map(p.objs.map(o => [o.id, o])); for (const s of sc.steps) { if (['come', 'car'].includes(s.t) && s.a.u) r.push({ o: s.a.u, k: 'start', b: 'event' }); if (s.t === 'mg' && s.a.m && by.get(s.a.m)?.d.manned) r.push({ o: s.a.m, k: 'manned', b: false }) } return r }
+const eq = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b)
+/** writes all scenes into the events again; what the user made by hand stays as it is */
+export function apply(p: Project): Project {
+  let objs = p.objs; const put = (id: string, k: string, v: any) => { objs = objs.map(o => o.id === id && !eq(o.d[k], v) ? { ...o, d: { ...o.d, [k]: v } } : o) }
+  for (const s of p.scenes ?? []) for (const w of [...s.was].reverse()) if (eq(objs.find(o => o.id === w.o)?.d[w.k], w.b)) put(w.o, w.k, w.a)
+  const ids = new Set(objs.map(o => o.id)), scenes = (p.scenes ?? []).map(s => { const was = wants(s, { ...p, objs }).filter(w => ids.has(w.o) && !eq(objs.find(o => o.id === w.o)!.d[w.k], w.b)).map(w => { const a = objs.find(o => o.id === w.o)!.d[w.k]; put(w.o, w.k, w.b); return { ...w, a } }); return { ...s, was } })
+  const q = { ...p, objs, scenes }, made = new Map(scenes.map(s => [s.id, eventsOf(s, q)])), left = new Set(scenes.map(s => s.id)), events: Ev[] = []
+  for (const e of p.events) { if (!e.scene) { events.push(e); continue } if (left.delete(e.scene)) events.push(...made.get(e.scene)!.map(n => { const old = p.events.find(x => x.id === n.id); return old ? { ...n, x: old.x, y: old.y, group: old.group, enabled: old.enabled } : n })) }
+  for (const id of left) events.push(...made.get(id)!); return { ...q, events }
+}
+export const newScene = (p: Project, name: string): Scene => ({ id: 'q' + p.next++, name, when: { t: '', a: {} }, need: [], warn: '', truce: null, steps: [], made: [], was: [] })
+export const putScene = (p: Project, sc: Scene): Project => apply({ ...p, scenes: (p.scenes ?? []).some(s => s.id === sc.id) ? p.scenes!.map(s => s.id === sc.id ? sc : s) : [...(p.scenes ?? []), sc] })
+/** takes a scene away with the things it had put on the map, unless something else uses them */
+export function dropScene(p: Project, id: string): Project {
+  const s = p.scenes?.find(q => q.id === id); if (!s) return p
+  let q = apply({ ...p, scenes: p.scenes!.map(x => x.id === id ? { ...x, steps: [], when: { t: '', a: {} }, need: [], truce: null } : x.need.some(c => c.t === 'wassig' && c.a.name === sig(id)) ? { ...x, need: x.need.filter(c => c.a.name !== sig(id)) } : x) }); q = { ...q, scenes: q.scenes!.filter(x => x.id !== id), events: q.events.filter(e => e.scene !== id) }
+  let gone = new Set(s.made); for (let i = 0; i < 4; i++) { const rest = JSON.stringify([q.events, q.scenes, q.talks, q.objs.filter(o => !gone.has(o.id)).map(o => o.d)]), next = new Set([...gone].filter(k => !rest.includes(`"${k}"`) && !rest.includes(`"${k}:`))); if (next.size === gone.size) break; gone = next }
+  return { ...q, objs: q.objs.filter(o => !gone.has(o.id)) }
+}
+/** an event changed by hand no longer belongs to its scene: it becomes an ordinary one */
+export const freeScene = (p: Project, id: string): Project => ({ ...p, scenes: p.scenes?.filter(s => s.id !== id), events: p.events.map(e => e.scene === id ? (({ scene: _s, ...x }) => x)(e) : e) })
+/** when things are deleted the steps that need them go too */
+export function mend(p: Project): Project {
+  if (!p.scenes?.length) return p; const ids = new Set(p.objs.map(o => o.id)), ok = (v: any) => typeof v !== 'string' || !v || v.startsWith('@') || ids.has(v.split(':')[0]); let ch = false
+  const scenes = p.scenes.map(s => { const steps = s.steps.filter(x => ['u', 'o', 'm', 'w', 'v', 'p'].every(k => ok(x.a[k]) && (x.a[k] !== '' || k === 't'))), need = s.need.filter(c => ok(c.a.u) && ok(c.a.o) && c.a.u !== '' && c.a.o !== ''), w = s.when.a, when = s.when.t && (!ok(w.z) || !ok(w.u) || !ok(w.o) || w.z === '' || w.o === '' || w.u === '') ? { t: '', a: {} } : s.when; if (steps.length !== s.steps.length || need.length !== s.need.length || when !== s.when) { ch = true; return { ...s, steps, need, when } } return s })
+  return ch ? apply({ ...p, scenes }) : p
+}
+
+const GER = 'axis_wehrmacht_soldier_kar98k', USA = 'ally_airborne_garand_82nd'
+export const TEAMS: { id: string; l: L; ai: string }[] = [{ id: 'axis', l: ['Alman', 'German'], ai: GER }, { id: 'us', l: ['Amerikan', 'American'], ai: USA }, { id: 'uk', l: ['İngiliz', 'British'], ai: 'ally_british_enfield' }, { id: 'ru', l: ['Rus', 'Russian'], ai: 'ally_russianarmy_mosin' }]
+export const CARS: { id: string; l: L; d: Record<string, any> }[] = [{ id: 'truck', l: ['Kamyon', 'Truck'], d: { veh: 'truck', men: [GER, GER, GER, GER, GER, GER, '', '', ''] } }, { id: 'halftrack', l: ['Yarım paletli', 'Halftrack'], d: { veh: 'halftrack' } }, { id: 'tiger', l: ['Tiger tankı', 'Tiger tank'], d: { veh: 'tiger', hp: 1500 } }, { id: 'panzer', l: ['Panzer', 'Panzer'], d: { veh: 'panzer', hp: 1200 } }, { id: 't34', l: ['T-34 (Rus)', 'T-34 (Russian)'], d: { veh: 't34' } }]
+/** what an answered question puts on the map */
+export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: string; who?: string } = {}): Obj[] {
+  const who = p.objs.find(q => q.id === o.who), face = (q?: Obj) => q ? Math.round(Math.atan2(at[1] - q.p[1], at[0] - q.p[0]) * 180 / Math.PI) : 0, pl = p.objs.find(q => q.t === 'player')
+  switch (m) {
+    case 'zone': return [newObj(p, 'zone', at, 0, { w: 320, l: 320 })]
+    case 'man': return [newObj(p, 'soldier', at, (face(pl) + 180) % 360, { ai: o.ai ?? GER, count: 1, start: 'event', born: 'any' })]
+    case 'veh': return [newObj(p, 'vehicle', at, (face(pl) + 180 + 360) % 360, { ...CARS.find(c => c.id === (o.car ?? 'truck'))!.d, start: 'event', born: 'any' })]
+    case 'mg': return [newObj(p, 'mg', at, (face(pl) + 180) % 360, { manned: false })]
+    case 'wp': return [newObj(p, 'wp', at, face(who))]
+    case 'place': case 'thing': return [newObj(p, 'point', at, 0)]
+    case 'climb': return [newObj(p, 'climb', at, face(who))]
+    case 'to': { if (!who) return []; const z = VEH[who.d.veh]?.air ? 900 : 0, yaw = face(who), a = newObj(p, 'vwp', [who.p[0], who.p[1], who.p[2] + z], yaw), b = newObj(p, 'vwp', [at[0], at[1], at[2] + z], yaw); a.d.links = [{ to: b.id, w: 1 }]; return [a, b] }
+  } return []
+}
+/** ready recipes: the strip only asks what is missing */
+export interface Recipe { id: string; l: L; s: L; icon: string; when: 'zone' | 'thing'; whenQ?: L; truce?: boolean; steps: { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L; same?: boolean }[] }
+export const RECIPES: Recipe[] = [
+  { id: 'breach', icon: 'door', l: ['Kapı kırma baskını', 'Door raid'], s: ['Sen gelince asker gelir, seçtiğin kapıyı kırar ve içeri dalar.', 'When you arrive a soldier comes, breaks your door in and storms the house.'], when: 'zone', steps: [{ t: 'come', team: 'us' }, { t: 'kick' }, { t: 'attack' }] },
+  { id: 'mgtrap', icon: 'mg', l: ['MG pususu', 'Machine gun trap'], s: ['Kimse ateş etmez. Sen gelince bir Alman koşup MG’nin başına geçer.', 'All is quiet. When you arrive a German runs to a machine gun.'], when: 'zone', truce: true, steps: [{ t: 'come', team: 'axis' }, { t: 'mg' }] },
+  { id: 'quiet', icon: 'time', l: ['Sessiz bekleyiş, sonra çatışma', 'Silence, then a fight'], s: ['Herkes bekler. Sen bölgeye girince ateş başlar.', 'Everybody waits. The shooting starts when you enter.'], when: 'zone', truce: true, steps: [{ t: 'text', text: ['Ateş serbest!', 'Open fire!'] }] },
+  { id: 'truck', icon: 'vehicle', l: ['Kamyonla takviye', 'Truck with men'], s: ['Sen gelince kamyon gelir, askerler iner ve saldırır.', 'When you arrive a truck comes, the men get out and attack.'], when: 'zone', steps: [{ t: 'car', car: 'truck' }] },
+  { id: 'talkgo', icon: 'talk', l: ['Konuş, sonra yürü', 'Talk, then walk'], s: ['Asker bir şey söyler, sonra gösterdiğin yere yürür.', 'A soldier says something and walks to the place you show.'], when: 'zone', steps: [{ t: 'come', team: 'us' }, { t: 'say', text: ['Beni izle!', 'Follow me!'] }, { t: 'go' }] },
+  { id: 'tank', icon: 'vehicle', l: ['Tank gelsin', 'A tank comes'], s: ['Sen gelince Tiger gelir, yerine varınca ateşe başlar.', 'When you arrive a Tiger comes and opens fire at its place.'], when: 'zone', steps: [{ t: 'car', car: 'tiger' }, { t: 'fire' }] },
+  { id: 'blast', icon: 'breach', l: ['Kapıyı patlat', 'Blow a door'], s: ['Sen gelince seçtiğin kapı havaya uçar.', 'The door you choose blows up when you arrive.'], when: 'zone', steps: [{ t: 'blast' }] },
+]

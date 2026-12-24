@@ -8,14 +8,19 @@ export type RefTo = 'unit' | 'soldier' | 'vehicle' | 'wp' | 'vwp' | 'zone' | 'po
 export type Vec = [number, number, number]
 export interface Act { t: string; a: Record<string, any>; bg?: boolean; off?: boolean }
 export interface Cond { t: string; a: Record<string, any>; not?: boolean }
-export interface Ev { id: string; name: string; on: { t: string; a: Record<string, any> }; repeat: boolean; enabled: boolean; delay: number; any: boolean; conds: Cond[]; acts: Act[]; x: number; y: number; group?: string }
+export interface Ev { id: string; name: string; on: { t: string; a: Record<string, any> }; repeat: boolean; enabled: boolean; delay: number; any: boolean; conds: Cond[]; acts: Act[]; x: number; y: number; group?: string; /** the conditions may come true later: it waits for them */ keep?: boolean; /** made by a scene */ scene?: string }
 export interface Obj { id: string; t: string; name: string; p: Vec; yaw: number; d: Record<string, any>; hidden?: boolean; locked?: boolean; layer?: string; stock?: boolean }
 export interface TalkLine { who: string; sound: string; text: string; anim: string; look: string; pause: number; secs: number; face?: string }
 export interface Talk { id: string; name: string; lines: TalkLine[] }
 export interface Terrain { slope?: string; slopeA?: number; n: number; cell: number; h: number[]; paint: string[]; w: number[][] }
+/** a scene as it is told on the map: when, only if, then one step after the other */
+export interface Scene {
+  id: string; name: string; when: { t: string; a: Record<string, any> }; need: Cond[]; /** text for the player who comes too early */ warn: string; /** nobody fires before it starts */ truce: { back: boolean } | null
+  steps: Act[]; /** things the scene has put on the map */ made: string[]; /** settings it has changed: value before and after */ was: { o: string; k: string; a: any; b: any }[]
+}
 export interface Project { /** language of the texts the program itself puts in the game */ lang?: 'tr' | 'en';
   format: 1; base?: string; /** the original mission with its own scripts */ whole?: boolean; /** scripts the user changed, by path (maps/dawnville.gsc) */ gsc?: Record<string, string>; map: string; title: string; author: string; seed: number
-  terrain: Terrain; objs: Obj[]; events: Ev[]; talks: Talk[]; vars: { id: string; name: string; v: number }[]
+  terrain: Terrain; objs: Obj[]; events: Ev[]; talks: Talk[]; /** scenes put together on the map, see quick.ts */ scenes?: Scene[]; vars: { id: string; name: string; v: number }[]
   env: Record<string, any>; start: Record<string, any>; next: number
 }
 export interface Kind { l: L; icon: string; color: string; tool: string; fields: Field[]; poly?: boolean; size?: boolean; desc: L }

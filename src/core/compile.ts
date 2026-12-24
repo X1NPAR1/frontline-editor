@@ -150,7 +150,7 @@ class Gsc {
   }
   fn(list: Act[], name?: string) { const n = name ?? 'part_' + ++this.fnN; const body = this.acts(list); this.fns.push(`${n} ()\n{\n${body}}\n`); return n }
 }
-const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple'])
+const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple', 'until', 'mg', 'board'])
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
 
 export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string } = {}): Built {
@@ -432,7 +432,7 @@ const flak = new Set<string>(); let chutes = false
     const c = v.conds.map(q => `${q.not ? '!' : ''}(who ${G.call('c', CONDS, q.t, q.a)})`).join(v.any ? ' || ' : ' && '), ex = G.call('e', EVENTS, v.on.t, v.on.a, `"${v.id}"`), who = usesSelf(v.acts) ? 'who' : 'level'
     G.fn(v.acts, 'do_' + v.id)
     const I = v.conds.length ? '\t\t\t' : '\t\t', body = (v.delay > 0 ? `${I}wait (${N(v.delay)});\n` : '') + `${I}maps\\_fe::ev_ran ("${v.id}");\n` + (opt.trace ? `${I}println ("FE RUN e_${v.on.t}${v.conds.map(q => ' c_' + q.t).join('')}");\n` : '') + `${who === 'who' ? `${I}who = maps\\_fe::actor (who);\n` : ''}${I}${who} do_${v.id} ();\n` + (v.repeat ? `${I}while (${ex})\n${I}\twait (0.2);\n` : `${I}return;\n`)
-    return `// ${plain(v.name)}\nwhen_${v.id} ()\n{\n\twhile (1)\n\t{\n\t\twhile (!maps\\_fe::ev_on ("${v.id}") || !${ex})\n\t\t\twait (0.1);\n\t\twho = maps\\_fe::who();\n` + (c ? `\t\tif (${c})\n\t\t{\n${body}\t\t}\n` : body) + '\t\twait (0.1);\n\t}\n}\n'
+    return `// ${plain(v.name)}\nwhen_${v.id} ()\n{\n\twhile (1)\n\t{\n\t\twhile (!maps\\_fe::ev_on ("${v.id}") || !${ex})\n\t\t\twait (0.1);\n\t\twho = maps\\_fe::who();\n` + (c && v.keep ? `\t\twhile (!(${c}))\n\t\t\twait (0.2);\n${body.replace(/^\t/gm, '')}` : c ? `\t\tif (${c})\n\t\t{\n${body}\t\t}\n` : body) + '\t\twait (0.1);\n\t}\n}\n'
   }
   // ---- script file
   const st = p.start, slot = (w: string) => /^(colt|luger)$/i.test(w) ? 1 : /grenade|frag/i.test(w) ? 2 : 0, room = [2, 1, 1], give: string[] = [...new Set<string>(st.weapons ?? ['m1garand', 'colt', 'fraggrenade'])].filter(w => room[slot(w)]-- > 0); /* the game stops when a slot is full */ give.forEach(w => G.weapons.add(w))

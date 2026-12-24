@@ -779,6 +779,7 @@ circle_hit()
 newtask()
 {
 	self notify ("fe_newtask");
+	self.fe_to = undefined;
 	self.fe_busy = undefined;
 	self gait ("run");
 	if (!self.fe_unit.calm && !isdefined (self.fe_hold))
@@ -1400,8 +1401,7 @@ man_gun (m)
 	back = g.origin - (f[0] * 40, f[1] * 40, 0);
 	self.goalradius = 16;
 	self setgoalpos (back);
-	for (i = 0; i < 60 && distance ((self.origin[0], self.origin[1], 0), (back[0], back[1], 0)) > 60; i++)
-		wait (0.25);
+	self arrive (back);
 	g setmode ("auto_ai");
 	self useturret (g);
 	println ("FE MG ", self.fe, " ", m);
@@ -1480,6 +1480,154 @@ a_calm (u, on)
 		if (isdefined (list[i].fe_unit))
 			list[i].fe_unit.calm = !on;
 	}
+}
+
+// nobody of them fires until it is lifted, not even men who come later; "" is everybody
+a_truce (u, on, back)
+{
+	level notify ("fe_truce" + u);
+	println ("FE TRUCE ", u, " ", on);
+	if (on)
+	{
+		level thread truce_keep (u, back);
+		return;
+	}
+	list = truce_men (u);
+	for (i = 0; i < list.size; i++)
+		list[i] truce_end();
+	list = truce_cars (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].fe_kept))
+			continue;
+		list[i].fe_gun = list[i].fe_kept;
+		if (isdefined (list[i].mgturret))
+			list[i] maps\_tankgun::mgon();
+		list[i].fe_kept = undefined;
+	}
+}
+
+truce_men (u)
+{
+	if (u == "")
+		return getaiarray ("axis", "allies");
+	return level ents (u);
+}
+
+truce_cars (u)
+{
+	out = [];
+	for (i = 0; i < level.fe_vehids.size; i++)
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		if (isdefined (v.ent) && !v.lost && isdefined (v.ready) && (u == "" || v.id == u || isdefined (v.tags[u]) || "@" + v.team == u))
+			out[out.size] = v.ent;
+	}
+	return out;
+}
+
+truce_keep (u, back)
+{
+	level endon ("fe_truce" + u);
+	while (1)
+	{
+		list = truce_men (u);
+		for (i = 0; i < list.size; i++)
+		{
+			g = list[i];
+			if (!issentient (g) || !isalive (g) || g == level.player || isdefined (g.fe_angry))
+				continue;
+			if (!isdefined (g.fe_quiet))
+			{
+				g.fe_quiet = 1;
+				if (back)
+					g thread truce_hit (u);
+			}
+			g.pacifist = true;
+		}
+		list = truce_cars (u);
+		for (i = 0; i < list.size; i++)
+		{
+			if (!isdefined (list[i].fe_kept))
+			{
+				list[i].fe_kept = 0;
+				if (isdefined (list[i].mgturret))
+					list[i] maps\_tankgun::mgoff();
+			}
+			if (list[i].fe_gun)
+				list[i].fe_kept = list[i].fe_gun;
+			list[i].fe_gun = 0;
+		}
+		wait (0.1);
+	}
+}
+
+truce_end()
+{
+	self.fe_quiet = undefined;
+	self.pacifist = false;
+	if (isdefined (self.fe_unit) && self.fe_unit.calm)
+		self.pacifist = true;
+	self notify ("fe_truceover");
+}
+
+// who is shot at calls his side to arms
+truce_hit (u)
+{
+	self endon ("death");
+	self endon ("fe_truceover");
+	self waittill ("damage");
+	team = self.team;
+	list = truce_men (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!issentient (list[i]) || list[i] == level.player || list[i].team != team)
+			continue;
+		list[i].fe_angry = 1;
+		if (list[i] != self)
+			list[i] truce_end();
+	}
+	self truce_end();
+}
+
+// goes on when they have come and done what they were told, or when the time is over
+a_until (u, sec)
+{
+	end = gettime() + sec * 1000;
+	wait (0.1);
+	while (gettime() < end && working (u))
+		wait (0.1);
+	if (gettime() >= end)
+		println ("FE UNTIL late ", u);
+	else
+		println ("FE UNTIL ", u);
+}
+
+working (u)
+{
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if ((q.id == u || isdefined (q.tags[u])) && isdefined (q.came) && isdefined (q.coming) && q.coming > 0)
+			return true;
+	}
+	for (i = 0; i < level.fe_vehids.size; i++)
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		if (v.id != u && !isdefined (v.tags[u]))
+			continue;
+		if (v.lost || !isdefined (v.came))
+			continue;
+		if (!isdefined (v.ready))
+			return true;
+		if (isdefined (v.ent) && v.route != "" && !isdefined (v.ent.fe_parked) && !v.ent.fe_hold)
+			return true;
+	}
+	list = level ents (u);
+	for (i = 0; i < list.size; i++)
+		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy)))
+			return true;
+	return false;
 }
 
 // one behaviour of a unit on or off, also for men who come later
@@ -5333,6 +5481,12 @@ c_sees (u, t)
 }
 
 c_countis (v, op, n) { return cmp (getvar (v), op, n); }
+c_wiped (u) { return e_dead ("", u); }
+c_wasused (o) { return isdefined (level.fe_pulse["used" + o]); }
+c_wasblown (o) { return isdefined (level.fe_pulse["blown" + o]); }
+c_wasopen (o) { return e_dooropen ("", o); }
+c_wastalk (t) { return isdefined (level.fe_pulse["talk" + t]); }
+c_wassig (name) { return isdefined (level.fe_pulse["sig" + name]); }
 c_done (e) { return isdefined (level.fe_done[e]); }
 c_chance (n) { return randomint (100) < n; }
 c_skill (op, n) { return cmp (getcvarint ("g_gameskill"), op, n); }
@@ -5822,7 +5976,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 			p = floor_at (mid + (n[0] * 26 + along[0] * out, n[1] * 26 + along[1] * out, 20));
 			men[i] thread stack_up (p, mid);
 		}
-		for (t = 0; t < 120; t++)
+		for (t = 0; t < 300; t++)
 		{
 			busy = 0;
 			for (i = 0; i < men.size; i++)
@@ -5839,7 +5993,13 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 		guy setgoalpos (spot);
 		guy arrive (spot);
 	}
-	if (isalive (guy))
+	if (isalive (guy) && distance (guy.origin, spot) > 160)
+	{
+		// he cannot get there: the door gives way all the same, so the mission goes on
+		println ("FE KICK stuck ", distance (guy.origin, spot));
+		best thread door_kicked (undefined);
+	}
+	else if (isalive (guy))
 	{
 		println ("FE KICK ", guy.fe, " cover ", men.size);
 		ang = vectortoangles ((0 - n[0], 0 - n[1], 0));
@@ -5882,7 +6042,7 @@ room_beside (mid, n, along, s)
 arrive (p)
 {
 	still = 0;
-	for (t = 0; t < 110 && still < 5; t++)
+	for (t = 0; t < 600 && still < 5; t++)
 	{
 		was = self.origin;
 		wait (0.1);
@@ -5891,10 +6051,13 @@ arrive (p)
 		d = distance ((self.origin[0], self.origin[1], 0), (p[0], p[1], 0));
 		if (d < 24)
 			return;
-		if (d < 90 && distance (was, self.origin) < 1)
+		// close by he gives up soon, on the way only after five seconds without a step
+		if (distance (was, self.origin) >= 1)
+			still = 0;
+		else if (d < 90)
 			still++;
 		else
-			still = 0;
+			still += 0.1;
 	}
 }
 
