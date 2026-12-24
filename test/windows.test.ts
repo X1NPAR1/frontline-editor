@@ -12,7 +12,7 @@ test('an opening in a wall is found with its size', () => { const w = findWindow
 test('a doorway is no window', () => assert.equal(findWindows(wall(-26, 26, 0, 104)).filter(q => q.yaw === 0 && !q.door).length, 0))
 test('a painted window is found', () => { const w = findWindows([...wall(0, 0.5, 199, 199.5), box(0, 60, 40, .5, 100, 110, 'x/glass_nosight@window1c')]).filter(q => q.yaw === 0); assert.equal(w.length, 1); assert.equal(w[0].hole, 0) })
 test('pane and shutters stay in or beside the opening', () => {
-  const q = { key: 'a', p: [0, 0, 40] as [number, number, number], yaw: 0, w: 48, h: 64, hole: 12 }, s = size(dress(q, { pane: 'wood', shut: 'closed' })); assert.ok(s[2] >= -24.1 && s[3] <= 24.1 && s[4] >= 39.9 && s[5] <= 104.1, s.join())
+  const q = { key: 'a', p: [0, 0, 40] as [number, number, number], yaw: 0, w: 48, h: 64, hole: 12 }, s = size(dress(q, { pane: 'wood', shut: 'closed' })); assert.ok(s[2] <= -25.9 && s[2] >= -26.1 && s[3] >= 25.9 && s[3] <= 26.1 && s[4] >= 37.9 && s[5] <= 106.1, 'the pane goes 2 under the frame: ' + s.join())
   const o = dress(q, { shut: 'open' }); assert.equal(o.length, 2); for (const b of o) { const e = size([b]); assert.ok(e[3] < -24 || e[2] > 24) } assert.equal(dress(q, { shut: 'none' }).length, 0); assert.equal(dress(q, {}).length, 0)
 })
 test('all windows at once, then one of its own', () => {

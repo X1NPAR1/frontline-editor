@@ -1894,7 +1894,7 @@ veh_spawn (v)
 	{
 		// a Tiger keeps its gun to look at, silent
 		if (v.mod == "tiger")
-			t.fe_topmg = t.mgturret;
+			t.fe_hullmg = t.mgturret;
 		else
 			t.mgturret delete();
 		t.mgturret = undefined;
@@ -1972,28 +1972,18 @@ setup_tiger (t)
 	t.treaddist = 16;
 	t thread maps\_tiger::init_noattack();
 	t thread maps\_treads::main();
-	// in the hull of the Tiger the gun is hidden by the front plate: it is only shown there, the one that fires stands on the turret and turns with it
-	s = spawn ("script_model", t.origin);
-	s setmodel ("xmodel/vehicle_tank_panzeriv_machinegun");
-	s linkto (t, "tag_turret2", (6, 0, 0), (0, 0, 0));
-	t.fe_hullmg = s;
-	m = spawnturret ("misc_turret", (0, 0, 0), "mg42_tiger_tank");
-	m setmodel ("xmodel/mg42_bipod");
-	m linkto (t, "tag_turret", (14, -24, 43), (0, 0, 0));
-	m.angles = t.angles;
-	m thread maps\_mg42::burst_fire_unmanned();
-	m maketurretunusable();
-	t.mgturret = m;
+	// one gun in the front of the hull, as in the original missions. The plate of the Tiger is thicker: 6 forward and it stands out as far as on a Panzer IV
+	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
+	t.mgturret unlink();
+	t.mgturret linkto (t, "tag_turret2", (6, 0, 0), (0, 0, 0));
 	t maps\_tankgun::mgoff();
 }
 
-// the guns of a Tiger go with it
+// a silent gun goes with its Tiger
 tiger_bare()
 {
 	if (isdefined (self.fe_hullmg))
 		self.fe_hullmg delete();
-	if (isdefined (self.fe_topmg))
-		self.fe_topmg delete();
 }
 
 setup_panzeriv (t)

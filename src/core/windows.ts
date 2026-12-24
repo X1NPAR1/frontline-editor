@@ -71,7 +71,8 @@ export const shutTight = (q: WinSpot, s: WinSet) => q.hole === 0 && !q.thru || !
 export function dress(q: WinSpot, s: WinSet, trim = ''): Brush[] {
   const R: Brush[] = [], w = q.w / 2, X = new Xf(q.yaw - 90, q.p), add = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, sh: string, whole = true) => { if (x1 - x0 < .5) return; const b = box(x0, y0, z0, x1, y1, z1, sh); if (whole) b.fit = [x1 - x0, z1 - z0]; R.push(b.moved(X)) }
   const pane = PANES.find(x => x.id === s.pane), leaf = LEAVES.find(x => x.id === s.leaf) ?? LEAVES[0], face = q.hole ? 0 : .8 // a picture on the wall is covered from outside
-  if (pane) add(-w, w, q.hole ? -3 : -1, q.hole ? -1 : .8, 0, q.h, pane.sh)
+  // in a real hole the pane goes a little under the frame, or the sky shows through the crack
+  const u = q.hole ? 2 : 0; if (pane) add(-w - u, w + u, q.hole ? -3 : -1, q.hole ? -1 : .8, -u, q.h + u, pane.sh)
   if (trim) { const o = 3; add(-w - 5, -w, -1, 2, 0, q.h, trim, false); add(w, w + 5, -1, 2, 0, q.h, trim, false); add(-w - 8, w + 8, -1, o, q.h, q.h + 7, trim, false); add(-w - 8, w + 8, -1, o + 1, -5, 0, trim, false) }
   if (s.shut === 'closed') { if (leaf.pair) add(-w, w, face, face + 1.6, 0, q.h, leaf.sh); else { add(-w, -.2, face, face + 1.6, 0, q.h, leaf.sh); add(.2, w, face, face + 1.6, 0, q.h, leaf.sh) } }
   if (s.shut === 'open') { const l = Math.min(w, 34), g = trim ? 5 : 2; add(-w - g - l, -w - g, 0, 1.4, 0, q.h, leaf.sh); add(w + g, w + g + l, 0, 1.4, 0, q.h, leaf.sh) }
