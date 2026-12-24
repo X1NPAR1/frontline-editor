@@ -76,3 +76,9 @@ input[type=range]{flex:1;width:60px;appearance:none;background:none;height:20px}
 .seat span{font-size:11px;line-height:1.2;text-align:center}
 .seat.none{border-style:dashed;opacity:.65}
 .seat:hover{border-color:#f5b83d;opacity:1}
+
+.keys{display:grid;gap:4px;width:100%}
+.keys>button,.krow>button:first-child{flex:1;text-align:left;padding:5px 9px;border:1px solid var(--line,#333b42);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.krow{display:flex;align-items:center;gap:6px}.krow input{width:64px}
+.keys>button.on,.krow.on>button:first-child{border-color:#f5b83d;color:#f5b83d}
+.gizhelp{position:absolute;pointer-events:none}

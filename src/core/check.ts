@@ -6,7 +6,7 @@ import { tagsOf, KINDS, VEH, defaults } from './schema.ts'
 import type { Act, Field, L, Obj, Project } from './schema.ts'
 import { Ground, linePts, solidTest, wallBrushes, worldPos } from './world.ts'
 import { buildHouse } from './house.ts'
-import { Xf } from './mapfile.ts'
+import { Xf, stretchBox } from './mapfile.ts'
 export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string }
 export function check(p: Project, A: Assets, b?: Built): Issue[] {
   const o: Issue[] = [], ids = new Map(p.objs.map(q => [q.id, q])), groups = new Set(p.objs.flatMap(q => tagsOf(q.d))), live = p.objs.filter(q => !q.hidden), nm = (q: Obj) => q.name || KINDS[q.t].l[0] + ' ' + q.id, nme = (q: Obj) => q.name || KINDS[q.t].l[1] + ' ' + q.id
@@ -20,7 +20,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (f.f === 'long' && v && needsPlain(v)) add('info', `${where[0]}: oyun yazı tipinde ğ, ş, ı, İ yok; g, s, i olarak yazılacak.`, `${where[1]}: the game font has no ğ ş ı İ; plain letters are used.`, x) } }
   const acts = (l: Act[], where: [string, string], x: Partial<Issue>) => { for (const a of l) if (!a.off && ACTS[a.t]) fields(ACTS[a.t].f, a.a, [`${where[0]} › ${ACTS[a.t].l[0]}`, `${where[1]} › ${ACTS[a.t].l[1]}`], x) }
   const pl = live.filter(q => q.t === 'player'); if (!pl.length) add('error', 'Oyuncu başlangıcı yok. Asker sekmesinden koy.', 'There is no player start. Place one from the Soldiers tab.'); if (pl.length > 1) add('warn', 'Birden çok oyuncu başlangıcı var, ilki kullanılır.', 'More than one player start; the first is used.', { obj: pl[1].id })
-  const g = new Ground(p, q => (A.building(q.d.b)?.box ?? null) as any), H = g.half, solids = live.flatMap(q => q.t === 'wall' ? wallBrushes(q, g) : q.t === 'house' ? (() => { const a = worldPos(g, q), x = new Xf(q.yaw, [a[0], a[1], a[2] + 6]); return buildHouse(q).prims.map(b => b.moved(x)) })() : []), hit = solidTest(solids)
+  const g = new Ground(p, q => stretchBox(A.building(q.d.b)?.box, q.d)), H = g.half, solids = live.flatMap(q => q.t === 'wall' ? wallBrushes(q, g) : q.t === 'house' ? (() => { const a = worldPos(g, q), x = new Xf(q.yaw, [a[0], a[1], a[2] + 6]); return buildHouse(q).prims.map(b => b.moved(x)) })() : []), hit = solidTest(solids)
   let men = 0
   for (const q of live) {
     const w: [string, string] = [nm(q), nme(q)], x = { obj: q.id }, k = KINDS[q.t]; fields(k.fields, q.d, w, x)

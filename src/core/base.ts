@@ -120,7 +120,7 @@ export function writeBsp(b: Bsp, ents: Ent[], add: Bsp | null): Uint8Array {
     })
     const join = (l: Uint8Array[]) => new Uint8Array(Buffer.concat(l)); cat(3, join(S)); cat(4, join(B)); cat(6, join(T)); cat(27, join(M))
     if (n0 + add.shaders.length > 32000) throw new Error('too many materials')
-    if (any0) list.splice(1, 0, { classname: 'script_brushmodel', model: '*' + md0, targetname: 'fe_solid', spawnflags: '1' }) // before the path points, which drop onto it
+    if (any0) list.splice(1, 0, { classname: 'script_brushmodel', model: '*' + md0, targetname: 'fe_solid' }) // before the path points, which drop onto it
     for (const e of add.ents) if (e.model?.startsWith('*')) list.push({ ...e, model: '*' + (md0 + +e.model.slice(1)) })
   }
   L[29] = Buffer.from(entText(list), 'latin1')

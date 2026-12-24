@@ -57,6 +57,14 @@ export class Brush {
       return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)] }
     })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; return b
   }
+  /** made longer, wider or higher; pictures stretch with it */
+  scaled(k: V3): Brush {
+    const m = (v: V3): V3 => [v[0] * k[0], v[1] * k[1], v[2] * k[2]], b = new Brush(this.faces.map(f => {
+      const q = f.p.map(m) as [V3, V3, V3]; if (/^(common|sky)\//.test(f.sh)) return { p: q, sh: f.sh, t: [...f.t] }
+      const [n] = planeOf(f.p), [U, V, ou, ov] = uvVectors(n, f.t), [n2, d2] = planeOf(q), on = (A: V3): V3 => { const w: V3 = [A[0] / k[0], A[1] / k[1], A[2] / k[2]], h = dot(w, n2); return [w[0] - n2[0] * h, w[1] - n2[1] * h, w[2] - n2[2] * h] }, U2 = on(U), V2 = on(V)
+      return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)] }
+    })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; return b
+  }
   verts(): V3[] { return cornersOf(this.planes()) }
   text(i: number) {
     const det = this.detail ? 134217728 : 0
@@ -69,6 +77,7 @@ export class Patch {
   /** make the visible side point up */
   up() { const a = this.rows[0][0], b = this.rows[1][0], c = this.rows[0][1]; if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0) this.rows.reverse(); return this }
   moved(x: Xf) { return new Patch(this.sh, this.rows.map(r => r.map(v => [...x.pt([v[0], v[1], v[2]]), ...v.slice(3)] as PVert)), this.res) }
+  scaled(k: V3) { return new Patch(this.sh, this.rows.map(r => r.map(v => [v[0] * k[0], v[1] * k[1], v[2] * k[2], ...v.slice(3)] as PVert)), this.res) }
   text(i: number) {
     return `// brush ${i}\r\n{\r\npatchTerrainDef3\r\n{\r\n${this.sh}\r\n( ${this.rows.length} ${this.rows[0].length} 0 0 0 0 ${this.res} )\r\n(\r\n` +
       this.rows.map(r => '( ' + r.map(v => '( ' + v.map(num).join(' ') + ' 0 )').join(' ') + ' )').join('\r\n') + '\r\n)\r\n}\r\n}\r\n'
@@ -103,3 +112,12 @@ export function prism(poly: [number, number][], z0: number, zt: number | number[
   return convex(o)
 }
 export const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: Sides, scale = .25) => prism([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1, m, scale)
+
+export const stretchOf = (d: any): V3 => [d.sx ?? 1, d.sy ?? 1, d.sz ?? 1]
+export const stretchBox = <T extends ArrayLike<number> | null | undefined>(b: T, d: any) => b ? [b[0] * (d.sx ?? 1), b[1] * (d.sy ?? 1), b[2] * (d.sx ?? 1), b[3] * (d.sy ?? 1)] as [number, number, number, number] : null
+/** a ready building with the measures the user pulled it to; furniture keeps its size but moves along */
+export function stretch<B extends { prims: Prim[]; ents: Ent[]; nodes: { o: V3 }[]; box: number[] }>(b: B, d: any): B {
+  const k = stretchOf(d); if (k.every(v => v === 1)) return b
+  const m = (v: V3): V3 => [v[0] * k[0], v[1] * k[1], v[2] * k[2]]
+  return { ...b, prims: b.prims.map(p => p.scaled(k)), ents: b.ents.map(e => ({ k: e.k.origin ? { ...e.k, origin: m(e.k.origin.split(' ').map(Number) as V3).map(v => Math.round(v * 100) / 100).join(' ') } : e.k, prims: e.prims.map(p => p.scaled(k)) })), nodes: b.nodes.map(n => ({ ...n, o: m(n.o) })), box: stretchBox(b.box, d)! }
+}

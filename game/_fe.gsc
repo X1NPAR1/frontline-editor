@@ -39,7 +39,11 @@ tables()
 	level.fe_usetext = [];
 	level.fe_unitids = [];
 	level.fe_vehids = [];
-	level.fe_cap = 40;
+	level.fe_cap = 29;
+	level.fe_births = 0;
+	level.fe_key = [];
+	level.fe_keyway = [];
+	level.fe_keysoft = [];
 	level.fe_last = level;
 }
 
@@ -72,6 +76,9 @@ veh (id)
 	v.born = 0;
 	v.tags = [];
 	v.sp = [];
+	v.chase = 0;
+	v.flip = 0;
+	v.rshoot = 0;
 	v.spn = [];
 	v.tag = [];
 	v.off = [];
@@ -407,10 +414,11 @@ spawn_one (sp)
 	for (i = 0; i < 100; i++)
 	{
 		ai = getaiarray ("axis", "allies");
-		if (ai.size < level.fe_cap)
+		if (ai.size + level.fe_births < level.fe_cap)
 			break;
 		wait (0.5);
 	}
+	level.fe_births++;
 	guy = undefined;
 	for (i = 0; i < 6; i++)
 	{
@@ -421,6 +429,7 @@ spawn_one (sp)
 		guy = undefined;
 		wait (0.25);
 	}
+	level.fe_births--;
 	if (!isdefined (guy))
 	{
 		println ("FE WARN no spawn ", self.id);
@@ -1627,6 +1636,8 @@ veh_death (v)
 	println ("FE DEAD ", v.id);
 	if (isdefined (self.fe_snd))
 		self.fe_snd delete();
+	if (isdefined (self.fe_flipped))
+		return;
 	playfx (level._effect["fe_boom"], self.origin + (0, 0, 40));
 	self playsound ("fe_snd_boom");
 	earthquake (0.3, 1.5, self.origin, 1500);
@@ -1723,6 +1734,260 @@ convoy_keep (v)
 		self thread get_out();
 }
 
+// hunts the vehicle ahead: fast from afar, then holds its distance, never stops while the other one drives
+chase_keep (v)
+{
+	self endon ("death");
+	self endon ("fe_parkednow");
+	near = 0;
+	while (1)
+	{
+		wait (0.1);
+		l = level.fe_v[v.lead];
+		if (!isdefined (l) || l.lost || !isdefined (l.ent) || isdefined (l.ent.fe_parked))
+			break;
+		self.fe_yield = 1;
+		d = distance (l.ent.origin, self.origin);
+		m = l.speed;
+		if (isdefined (l.ent.fe_want))
+			m = l.ent.fe_want;
+		if (d < v.space * 0.8)
+			self setspeed (m * 0.6, 14);
+		else if (d < v.space * 1.1)
+			self setspeed (m, 12);
+		else if (d < v.space * 1.8)
+			self setspeed (m * 1.35, 12);
+		else
+			self setspeed (m * 1.8 + 6, 24);
+		if (!near && d < v.space * 1.5)
+		{
+			near = 1;
+			println ("FE CHASE ", v.id);
+			pulse ("chase" + v.id);
+		}
+	}
+	self.fe_yield = undefined;
+	self setspeed (0, 14);
+	self wait_stop();
+	self.fe_parked = 1;
+	self engine (0);
+	if (isdefined (self.fe_loaded))
+		self thread get_out();
+}
+
+// the men in the back stand up and fight while the vehicle drives
+riders_shoot (v)
+{
+	self endon ("death");
+	wait (1.5);
+	for (i = 0; i < self.fe_crew.size; i++)
+	{
+		g = self.fe_crew[i];
+		if (!isalive (g) || !isdefined (g.exittag) || g.exittag == "tag_driver" || g.fe_seat == 0)
+			continue;
+		tag = g.exittag;
+		g notify ("stop_loop");
+		g notify ("fe_standup");
+		g stopanimscripted();
+		g.pacifist = false;
+		g.ignoreme = false;
+		g.goalradius = 32;
+		g allowedstances ("stand", "crouch");
+		g thread rider_hold (self, tag);
+	}
+}
+
+rider_hold (t, tag)
+{
+	self endon ("death");
+	self unlink();
+	self linkto (t, tag, (0, 0, 0), (0, 0, 0));
+	self setgoalpos (self.origin);
+	println ("FE RIDER ", tag);
+	while (isdefined (t.fe_loaded) && !isdefined (self.fe_out))
+	{
+		wait (0.5);
+		self setgoalpos (self.origin);
+	}
+}
+
+flip_watch (v)
+{
+	self endon ("death");
+	wait (1);
+	g = undefined;
+	for (i = 0; i < self.fe_crew.size; i++)
+		if (isdefined (self.fe_crew[i]) && self.fe_crew[i].fe_seat == 0)
+			g = self.fe_crew[i];
+	if (!isdefined (g))
+		return;
+	g.allowdeath = 1;
+	while (isalive (g))
+		wait (0.1);
+	if (isdefined (self.fe_loaded) && !isdefined (self.fe_parked))
+		level thread a_flip (v.id);
+}
+
+floor_at (p)
+{
+	t = bullettrace (p + (0, 0, 160), p - (0, 0, 600), false, undefined);
+	return t["position"];
+}
+
+// skids to the right, takes off, turns over and lies burning across the road
+a_flip (id)
+{
+	v = level.fe_v[id];
+	if (!isdefined (v) || !isdefined (v.ent) || v.lost || isdefined (v.ent.fe_flipped))
+		return;
+	t = v.ent;
+	t.fe_flipped = 1;
+	yaw = t.angles[1];
+	f = anglestoforward ((0, yaw, 0));
+	r = anglestoright ((0, yaw, 0));
+	from = t.origin;
+	println ("FE FLIP ", id);
+	m = spawn ("script_model", from);
+	m setmodel (v.model);
+	m.angles = t.angles;
+	if (isdefined (t.mgturret))
+		t.mgturret delete();
+	if (isdefined (t.fe_shield))
+		t.fe_shield delete();
+	if (isdefined (t.fe_snd))
+		t.fe_snd delete();
+	men = t.fe_crew;
+	for (i = 0; i < men.size; i++)
+	{
+		if (!isalive (men[i]) || isdefined (men[i].fe_out))
+			continue;
+		men[i] unlink();
+		men[i] linkto (m);
+	}
+	t hide();
+	t notsolid();
+	t setspeed (0, 200);
+	m playsound ("car_roll");
+	a = floor_at (from + maps\_utility::vectormultiply (f, 230) + maps\_utility::vectormultiply (r, 85)) + (0, 0, 6);
+	m moveto (a, 0.6);
+	m rotatevelocity ((0, -38, 14), 0.6);
+	wait (0.55);
+	b = floor_at (from + maps\_utility::vectormultiply (f, 560)) + (0, 0, 44);
+	m rotatevelocity ((0, 72, 260), 1.6);
+	m moveto (maps\_utility::vectormultiply (a + b, 0.5) + (0, 0, 120), 0.75, 0, 0.35);
+	wait (0.75);
+	m moveto (b, 0.8, 0.45, 0);
+	wait (0.8);
+	m.angles = (0, yaw + 90, 90);
+	if (v.dead != "")
+		m setmodel (v.dead);
+	boom (b, 260, 200);
+	m thread smoke_on();
+	for (i = 0; i < men.size; i++)
+	{
+		if (!isalive (men[i]) || isdefined (men[i].fe_out))
+			continue;
+		men[i] unlink();
+		men[i].allowdeath = 1;
+		men[i] dodamage (men[i].health + 100000, b);
+	}
+	t.health = 1;
+	t notify ("death");
+	wait (0.1);
+	if (isdefined (t))
+		t setorigin_safe ((0, 0, -4000));
+}
+
+setorigin_safe (p)
+{
+	self hide();
+	self notsolid();
+}
+
+// ---------------------------------------------------------------------------- motions made of frames
+key (id, i, org, ang, sec)
+{
+	k = spawnstruct();
+	k.org = org;
+	k.ang = ang;
+	k.sec = sec;
+	if (!isdefined (level.fe_key[id]))
+		level.fe_key[id] = spawnstruct();
+	if (i == 0)
+		level.fe_key[id].k = [];
+	level.fe_key[id].k[i] = k;
+}
+
+a_play (id, on)
+{
+	level notify ("fe_keys" + id);
+	if (!on || !isdefined (level.fe_key[id]))
+		return;
+	level thread play_keys (id);
+	if (level.fe_keyway[id] == "once")
+		level waittill ("fe_keysdone" + id);
+}
+
+play_keys (id)
+{
+	level endon ("fe_keys" + id);
+	wait (0.05);
+	k = level.fe_key[id].k;
+	println ("FE KEYS ", id, " ", k.size);
+	way = level.fe_keyway[id];
+	while (1)
+	{
+		for (i = 1; i < k.size; i++)
+			key_go (id, k[i], k[i].sec);
+		level notify ("fe_keysdone" + id);
+		pulse ("keys" + id);
+		if (way == "once")
+			break;
+		if (way == "swing")
+		{
+			for (i = k.size - 2; i >= 0; i--)
+				key_go (id, k[i], k[i + 1].sec);
+		}
+		else
+			key_go (id, k[0], 0.05);
+	}
+	println ("FE KEYSEND ", id);
+}
+
+key_go (id, k, sec)
+{
+	e = 0;
+	if (level.fe_keysoft[id] && sec > 0.2)
+		e = sec * 0.3;
+	list = getentarray ("fe_" + id, "targetname");
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] moveto (k.org, sec, e, e);
+		list[i] rotateto (k.ang, sec, e, e);
+	}
+	level.fe_org[id] = k.org;
+	wait (sec);
+}
+
+a_attach (o, v, on)
+{
+	list = getentarray ("fe_" + o, "targetname");
+	t = undefined;
+	if (on)
+	{
+		who = self ents (v);
+		if (who.size)
+			t = who[0];
+	}
+	level notify ("fe_keys" + o);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] unlink();
+		if (isdefined (t))
+			list[i] linkto (t);
+	}
+}
+
 drive (v, id)
 {
 	self endon ("death");
@@ -1731,7 +1996,16 @@ drive (v, id)
 	self startpath();
 	self go_speed (level.fe_wp[id].speed);
 	if (v.lead != "" && isdefined (level.fe_v[v.lead]))
-		self thread convoy_keep (v);
+	{
+		if (v.chase)
+			self thread chase_keep (v);
+		else
+			self thread convoy_keep (v);
+	}
+	if (v.rshoot)
+		self thread riders_shoot (v);
+	if (v.flip)
+		self thread flip_watch (v);
 	first = 1;
 	while (1)
 	{

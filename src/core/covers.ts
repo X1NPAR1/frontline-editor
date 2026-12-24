@@ -38,7 +38,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
   else if (o.t === 'house') {
     at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of buildHouse(o).covers) { const w = x2.pt(c.o); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
     for (const u of units(o)) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (u.skip !== (sx < 0 ? 3 : 1) && u.skip !== (sy < 0 ? 0 : 2)) corner(sx, sy, u.w / 2, u.l / 2, u.x, u.y)
-  } else if (o.t === 'building') { at[2] += o.d.dz ?? 1; const x2 = new Xf(o.yaw, at); for (const n of D.building(o.d.b) ?? []) if (/cover|conceal/.test(n.cls)) out.push({ cls: n.cls, o: x2.pt(n.o), yaw: n.yaw + o.yaw, side }) }
+  } else if (o.t === 'building') { at[2] += o.d.dz ?? 1; const x2 = new Xf(o.yaw, at); for (const n of D.building(o.d.b) ?? []) if (/cover|conceal/.test(n.cls)) out.push({ cls: n.cls, o: x2.pt([n.o[0] * (o.d.sx ?? 1), n.o[1] * (o.d.sy ?? 1), n.o[2] * (o.d.sz ?? 1)]), yaw: n.yaw + o.yaw, side }) }
   // two points on the same spot help nobody
   return out.filter((c, i) => !out.slice(0, i).some(q => Math.abs(q.o[2] - c.o[2]) < 60 && Math.hypot(q.o[0] - c.o[0], q.o[1] - c.o[1]) < 30))
 }
