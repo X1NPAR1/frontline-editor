@@ -86,6 +86,7 @@ class Gsc {
     let o = ''
     for (const a of list ?? []) {
       if (a.off) continue
+      if (a.bg && ['loop', 'pick', 'code'].includes(a.t)) { o += `${ind}self thread ${this.fn([{ ...a, bg: false }])} ();\n`; continue }
       if (a.t === 'loop') { const f = this.fn(a.a.acts); o += this.tr('a_loop', ind) + `${ind}for (i = 0; i < ${Math.max(1, Math.round(a.a.n))}; i++)\n${ind}{\n${ind}\tself ${f} ();\n${ind}\twait (0.05);\n${ind}}\n`; continue }
       if (a.t === 'pick') { const l = (a.a.acts ?? []).filter((q: Act) => !q.off); if (!l.length) continue; o += this.tr('a_pick', ind) + `${ind}r = randomint (${l.length});\n`; l.forEach((q: Act, i: number) => { o += `${ind}if (r == ${i})\n${ind}\tself ${this.fn([q])} ();\n` }); continue }
       if (a.t === 'code') { const code = plain(a.a.code ?? '').replaceAll("'", '"'); o += this.tr('a_code', ind) + code.split('\n').map(l => ind + l).join('\n') + '\n'; continue }

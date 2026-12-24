@@ -1158,7 +1158,19 @@ a_mg (u, m)
 	if (!list.size)
 		return;
 	list[0] newtask_soft (self);
-	list[0] man_gun (m);
+	g = list[0];
+	g.fe_manned = undefined;
+	g thread man_gun_run (m);
+	// an endon in a called function would end the event when the man dies on his way
+	while (isalive (g) && !isdefined (g.fe_manned))
+		wait (0.1);
+}
+
+man_gun_run (m)
+{
+	self endon ("death");
+	self man_gun (m);
+	self.fe_manned = 1;
 }
 
 newtask_soft (who)
@@ -2691,13 +2703,26 @@ a_vtarget (v, p)
 		list[i].fe_target = p;
 }
 
+shot_run (o)
+{
+	self endon ("death");
+	self shot (o, 0, 1);
+	self.fe_shotdone = 1;
+}
+
 a_vshot (v, p)
 {
 	o = spawn ("script_origin", self place (p));
 	list = self ents (v);
 	for (i = 0; i < list.size; i++)
 		if (list[i].fe_v.gun)
-			list[i] shot (o, 0, 1);
+		{
+			k = list[i];
+			k.fe_shotdone = undefined;
+			k thread shot_run (o);
+			for (j = 0; j < 80 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotdone); j++)
+				wait (0.1);
+		}
 	wait (0.5);
 	o delete();
 }

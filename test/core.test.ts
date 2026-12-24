@@ -100,3 +100,9 @@ test('wreckage: sound pieces, blocked doors stay shut, nobody walks through a he
   const r = buildingRuin({ d: { rub: 2, burn: 'some', hfire: 2, hsmoke: 'heavy' } } as any, [-200, -200, 200, 200], [[0, 0, 0], [130, 0, 0], [-130, 40, 0], [0, 120, 136]])
   assert.ok(r.heaps.length > 1 && r.fires.length === 3 && r.fires.every(f => f.p.every(Number.isFinite)))
 })
+
+test('“at the same time” holds for loops, picks and own code', () => {
+  const p = newProject('bg', 1); newObj(p, 'player', [0, 0, 0], 0); const e = newEvent(p, 'start', {})
+  for (const [t, a] of [['loop', { n: 2, acts: [] }], ['pick', { acts: [{ t: 'win', a: {} }] }], ['code', { code: 'wait (1);' }]] as const) e.acts.push({ t, a: { ...defaults(ACTS[t].f), ...a }, bg: true } as any)
+  p.events.push(e); const g = build(p, A).gsc; sound(g); assert.equal((g.match(/self thread \w+ \(\);/g) ?? []).length, 3)
+})
