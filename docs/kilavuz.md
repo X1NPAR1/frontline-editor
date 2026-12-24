@@ -51,7 +51,7 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
 - **Binince inebilsin mi:** yolun sonuna kadar inemez (hazır ayar), hiç inemez ya da istediği an iner. “Araçtan inme izni” eylemi görev sırasında değiştirir.
-- **Enkazı iten tank:** eşyada **Araç dayanınca** ayarını aç ve eşyayı aracın yoluna koy. Kenara döner ya da aracın önünde sürüklenir. Dawnville’deki sahne “Enkazı iten Tiger” adıyla hazır gelir.
+- **Enkazı iten tank:** eşyada **Araç dayanınca** ayarını aç ve eşyayı aracın yoluna enine, biraz yana kaydırarak koy. Araç bir ucundan iter, eşya kapı gibi kenara döner ya da aracın önünde sürüklenir. Dawnville’deki sahne “Enkazı iten Tiger” adıyla hazır gelir.
 - **Şoför ölünce:** yoluna devam eder, takla atar, dönerek yanar, yoldan çıkar, havaya uçar ya da durur.
 - **Panzerfaustçu:** yaklaşınca arkadaki asker nişan alır. Süre dolmadan vurulmazsa öndeki araç patlar.
 - **Patlayamaz** açıksa araç hasar almaz.
