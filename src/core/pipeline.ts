@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
-import { build, glowModel, tableName } from './compile.ts'
+import { build, glowModel, tableName, quietName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import { GLOWS } from './schema.ts'
@@ -55,6 +55,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   const w = tableName(p), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.whole ? w : p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
+  for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
   if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }

@@ -31,11 +31,13 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Oyunun kendi etkileşim yazısı ve el simgesi (telsiz, bomba, patlayıcı, silah) | geçti, görüntü alındı |
 | + ve − düğmeleri, tuşlar, “hepsini göster”: 3D, üstten ve dörtlü görünüm | geçti, fareyle denendi |
 | Oyuncu bakarken doğmama: kendi yeri, gizli yer, seçilen nokta, süreli, takviye, kamyon | geçti: bakarken bekleyen 0 kişi doğdu, dönünce hepsi geldi |
-| Aracın yoldaki enkazı itmesi: kenara dönme ve sürüklenme | ENKAZSONUC |
+| Aracın yoldaki enkazı itmesi: kenara dönme ve sürüklenme | geçti: Foley ile Parker konuştu, Tiger geldi, enkazı döndürüp yoldan attı |
 | Araçtan inememe, yol bitince inme | geçti: yolda basınca inmedi, yol bitince “Araçtan in” yazısı çıktı ve indi |
 | Alarm bölgesi: atış, görülme, sakin nöbetçi, siren, silahsız başlangıç | geçti: nöbetçi yönünü koruyor, arkadan fark etmiyor, önden görünce ve ateş edilince saldırıyor; oyun silahsız başladı |
 | Patlayan kapı: uçup yerde kalma, savrulup açılma, yok olma | geçti, görüntü alındı |
-| Oyunun 1185 konuşması: liste, ses, 3B hareket, haritaya kişi koyma, eşyayı konuşturma | KONUSSONUC |
+| Altyazı: oyunun kendi altyazısıyla, sesli, sessiz ve uzun metin | geçti: orijinal görevlerle aynı yer, yazı tipi ve satır bölme |
+| Eller doluyken silah verme | geçti: eldeki silah yere bırakılıyor (önceden oyun hatayla kapanıyordu) |
+| Oyunun 1185 konuşması: liste, ses, 3B hareket, haritaya kişi koyma, eşyayı konuşturma | geçti: liste ve önizleme arayüzde, ses + yüz + vücut hareketi oyunda denendi |
 | Yıkıntı: ateş, duman, is, yanık zemin, enkaz, kapanmış kapı, senaryoyla yakma | geçti, görüntü alındı |
 | Yamaç dokusu, kalemle çizilen duvar, açılıp kapanan duvar | geçti |
 | Tek tarafa kapalı duvar | geçti: Alman çizgide kaldı, dost geçti (tek deneme) |

@@ -3197,58 +3197,15 @@ a_leave (v, how)
 }
 
 // ---------------------------------------------------------------------------- speech, sound, text
-subtitle (key, sec)
-{
-	level notify ("fe_newsub");
-	level endon ("fe_newsub");
-	clear_sub();
-	lines = level.fe_line[key];
-	if (!isdefined (lines))
-		return;
-	for (i = 0; i < lines.size; i++)
-	{
-		h = newhudelem();
-		h.x = 320;
-		h.y = 412 - (lines.size - 1 - i) * 17;
-		h.alignx = "center";
-		h.aligny = "middle";
-		h.fontscale = 1.2;
-		h.color = (1, 1, 0.86);
-		h settext (lines[i]);
-		level.fe_sub[i] = h;
-	}
-	wait (sec);
-	clear_sub();
-}
-
-clear_sub()
-{
-	if (isdefined (level.fe_sub))
-		for (i = 0; i < level.fe_sub.size; i++)
-			if (isdefined (level.fe_sub[i]))
-				level.fe_sub[i] destroy();
-	level.fe_sub = [];
-}
-
-sub_time (key, sec)
-{
-	if (sec > 0)
-		return sec;
-	n = 1;
-	if (isdefined (level.fe_line[key]))
-		n = level.fe_line[key].size;
-	return 1.5 + n * 1.8;
-}
-
-a_say (u, snd, key, sec, face)
+// the game draws the subtitles itself, the text is in the sound table (column "subtitle").
+// quiet: a silent sound that only carries a text
+a_say (u, snd, quiet, sec, face)
 {
 	list = self ents (u);
 	who = undefined;
 	if (list.size)
 		who = list[0];
 	level.fe_saying = undefined;
-	if (key != "")
-		level thread subtitle (key, sub_time (key, sec) + 8 * (snd != "" && sec <= 0));
 	if (snd != "")
 	{
 		if (isdefined (who) && who != level.player && issentient (who))
@@ -3274,13 +3231,11 @@ a_say (u, snd, key, sec, face)
 			wait (0.1);
 	}
 	else
-		wait (sub_time (key, sec));
-	if (key != "" && snd != "")
 	{
-		level notify ("fe_newsub");
-		clear_sub();
+		a_sub (quiet);
+		wait (sec);
 	}
-	println ("FE SAID ", snd, " ", key);
+	println ("FE SAID ", snd, quiet);
 }
 
 said_wait()
@@ -3308,7 +3263,21 @@ plain_sound (snd)
 	o delete();
 }
 
-a_sub (key, sec) { level thread subtitle (key, sec); }
+a_sub (quiet)
+{
+	if (quiet == "")
+		return;
+	println ("FE SUB ", quiet);
+	level thread sub_play (quiet);
+}
+
+sub_play (quiet)
+{
+	o = spawn ("script_origin", level.player.origin + (0, 0, 60));
+	o playsound (quiet, "fe_done");
+	o waittill ("fe_done");
+	o delete();
+}
 
 a_talk (id)
 {
@@ -3524,6 +3493,8 @@ hands_free() { return level.player getweaponslotweapon ("primary") == "none" || 
 
 rack_give (w, ammo, clip)
 {
+	if (!level.player hasweapon (w))
+		make_room (w);
 	level.player giveweapon (w);
 	slot = "";
 	if (level.player getweaponslotweapon ("primary") == w)
@@ -3811,9 +3782,42 @@ a_lose (key)
 
 a_give (w)
 {
-	level.player giveweapon (w);
+	if (!level.player hasweapon (w))
+	{
+		make_room (w);
+		level.player giveweapon (w);
+	}
 	level.player givemaxammo (w);
 	level.player switchtoweapon (w);
+}
+
+// the game stops with an error when a weapon is given and its slot is full:
+// the one in the player's hands is laid on the ground first, he can pick it up again
+make_room (w)
+{
+	slot = "";
+	if (w == "colt" || w == "luger")
+		slot = "pistol";
+	else if (w == "fraggrenade" || w == "stielhandgranate" || w == "Stielhandgranate" || w == "mk1britishfrag" || w == "MK1britishfrag" || w == "rgd-33russianfrag" || w == "RGD-33russianfrag")
+		slot = "grenade";
+	if (slot != "")
+	{
+		old = level.player getweaponslotweapon (slot);
+		if (old != "none")
+			level.player takeweapon (old);
+		return;
+	}
+	if (hands_free())
+		return;
+	held = rack_slot();
+	level.player takeweapon (held.weapon);
+	f = anglestoforward ((0, level.player.angles[1], 0));
+	from = level.player.origin + (0, 0, 40);
+	t = bullettrace (from, from + maps\_utility::vectorScale (f, 50), false, level.player);
+	org = from + maps\_utility::vectorScale (f, 50 * t["fraction"] - 8);
+	t = bullettrace (org, org - (0, 0, 300), false, level.player);
+	spawn ("weapon_" + held.weapon, t["position"] + (0, 0, 6));
+	println ("FE LAID ", held.weapon);
 }
 
 a_strip() { level.player takeallweapons(); }

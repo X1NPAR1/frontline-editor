@@ -49,7 +49,7 @@ export function glowModel(b: Uint8Array, skin: string): Uint8Array {
   const out = [Buffer.from(b.subarray(0, o))]; for (let l = 0; l < lods; l++) { const k = v.getUint16(o, true); o += 2; for (let i = 0; i < k; i++) str(); const c = Buffer.alloc(2); c.writeUInt16LE(k); out.push(c, Buffer.from((skin + '.dds\0').repeat(k), 'latin1')) }
   return Buffer.concat(out)
 }
-export interface Built { glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[] }
+export interface Built { glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
   ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'],
@@ -64,6 +64,7 @@ export const plain = (s: string) => s.replace(/\t/g, ' ').replace(/[^\n\x20-\x7e
 export const needsPlain = (s: string) => /[ğĞşŞıİ]/.test(s)
 /** where the player rides: feet, relative to the vehicle */
 function seatAt(v: string, w: string): number[] { const b = VEH[v].box, z = v === 'truck' ? 44 : v === 'halftrack' ? 30 : v === 'kubel' || v === 'bmw' ? 14 : b[5]; const back = b[0] + 40, mid = v === 'truck' ? -70 : (b[0] + b[3]) / 2 - 20; return w === 'cab' ? v === 'truck' ? [22, -20, 26] : [5, -14, z] : w === 'back' ? [back, 0, z] : w === 'left' ? [mid, 24, z] : w === 'right' ? [mid, -24, z] : [v === 'truck' ? -30 : 0, 0, z] }
+export const quietName = (sec: number) => `quiet_${Math.round(sec * 10)}.wav`
 export function wrap(s: string, w = 72) { const o: string[] = []; for (const par of plain(s).split('\n')) { let l = ''; for (const q of par.split(/\s+/)) { if (l && (l + ' ' + q).length > w) { o.push(l); l = q } else l = l ? l + ' ' + q : q } if (l) o.push(l) } return o.slice(0, 5) }
 export const mapName = (s: string) => { const n = plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^[^a-z]+/, '').slice(0, 24).replace(/_+$/, ''); return n || 'gorev' }
 const N = (v: number) => String(Math.round(v * 100) / 100), S = (v: V3) => v.map(N).join(' ')
@@ -85,6 +86,11 @@ class Gsc {
   constructor(p: Project, A: Assets, g: Ground, trace: boolean) { this.p = p; this.A = A; this.g = g; this.trace = trace; this.word = tableName(p).toUpperCase().slice(0, 20) }
   text(s: string) { if (!s?.trim()) return '""'; const k = this.texts.get(s); if (k) return `"${k}"`; const id = 't' + (this.texts.size + 1); this.texts.set(s, id); return `"${id}"` }
   sound(a: string) { if (!a) return '""'; if (a.startsWith('wav:')) { this.wavs.add(a.slice(4)); return `"fe_${a.slice(4).replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')}"` } if (!this.A.alias(a)) this.missing.add('ses: ' + a); this.aliases.add(a); return `"fe_${a}"` }
+  /** subtitles are drawn by the game itself, as in the original missions: the text belongs to a row of the sound table. A text without a voice gets a silent sound of its length. */
+  spoken = new Map<string, { id: string; a: string; text: string; sec: number }>()
+  voice(a: string, text: string, sec: number) { if (!text?.trim()) return this.sound(a); if (a) this.sound(a); const t = a ? 0 : Math.min(60, Math.max(1, Math.round((sec > 0 ? sec : 1.5 + wrap(text).length * 1.8) * 2) / 2)), k = `${a}|${t}|${text}`; let q = this.spoken.get(k); if (!q) this.spoken.set(k, q = { id: 's' + (this.spoken.size + 1), a, text, sec: t }); return `"fe_${q.id}"` }
+  /** the arguments of a spoken line: with a voice, or silent for some seconds */
+  say(who: string, snd: string, text: string, sec: number, face: string) { const v = this.voice(snd, text, sec), t = [...this.spoken.values()].find(q => `"fe_${q.id}"` === v); return `${who}, ${snd ? v : '""'}, ${snd ? '""' : v}, ${N(snd ? sec || 0 : t?.sec ?? sec ?? 0)}, ${face}` }
   /** music and background sound: the game stops with an error when such a sound has a place in the world (voices, shots), so every one gets a copy without */
   back = new Map<string, string>()
   background(a: string) { if (!a) return '""'; if (!a.startsWith('wav:') && !this.A.alias(a)) this.missing.add('ses: ' + a); const k = 'fe_bg_' + a.replace(/^wav:/, '').replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_'); this.back.set(k, a); return `"${k}"` }
@@ -107,7 +113,7 @@ class Gsc {
       default: return `"${plain(String(v ?? '')).replace(/\\/g, '')}"`
     }
   }
-  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
+  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
   owns = 0
   tr(s: string, ind: string) { return this.trace ? `${ind}println ("FE RUN ${s}");\n` : '' }
   acts(list: Act[], ind = '\t'): string {
@@ -382,7 +388,7 @@ const flak = new Set<string>(); let chutes = false
     const w = `"${String(l.who || '@self').replace(/^#/, '')}"`; let o = ''
     if (l.look) o += `\tself thread maps\\_fe::a_look (${w}, "${l.look}", ${Math.max(2, l.secs || 3)});\n`
     if (l.anim) { G.anims.add(l.anim); if (!A.hasAnim(l.anim)) G.missing.add('animasyon: ' + l.anim); o += `\tself thread maps\\_fe::a_anim (${w}, "${l.anim}", 0);\n` }
-    return o + `\tself maps\\_fe::a_say (${w}, ${G.sound(l.sound)}, ${G.text(l.text)}, ${N(l.secs || 0)}, ${G.val({ k: 'face', l: ['', ''], f: 'anim' } as any, l.face)});\n` + (l.pause ? `\twait (${N(l.pause)});\n` : '')
+    return o + `\tself maps\\_fe::a_say (${G.say(w, l.sound, l.text, l.secs || 0, G.val({ k: 'face', l: ['', ''], f: 'anim' } as any, l.face))});\n` + (l.pause ? `\twait (${N(l.pause)});\n` : '')
   }).join('')}}\n`)
   const evs = p.events.map(v => evCode(v))
   function evCode(v: Ev) {
@@ -392,7 +398,7 @@ const flak = new Set<string>(); let chutes = false
     return `// ${plain(v.name)}\nwhen_${v.id} ()\n{\n\twhile (1)\n\t{\n\t\twhile (!maps\\_fe::ev_on ("${v.id}") || !${ex})\n\t\t\twait (0.1);\n\t\twho = maps\\_fe::who();\n` + (c ? `\t\tif (${c})\n\t\t{\n${body}\t\t}\n` : body) + '\t\twait (0.1);\n\t}\n}\n'
   }
   // ---- script file
-  const st = p.start, give: string[] = st.weapons ?? ['m1garand', 'colt', 'fraggrenade']; give.forEach(w => G.weapons.add(w))
+  const st = p.start, slot = (w: string) => /^(colt|luger)$/i.test(w) ? 1 : /grenade|frag/i.test(w) ? 2 : 0, room = [2, 1, 1], give: string[] = [...new Set<string>(st.weapons ?? ['m1garand', 'colt', 'fraggrenade'])].filter(w => room[slot(w)]-- > 0); /* the game stops when a slot is full */ give.forEach(w => G.weapons.add(w))
   if (G.used.has('rocket') || p.objs.some(o => o.t === 'vehicle' && o.d.pf)) { G.models.add('weapon_panzerfaust_rocket'); G.models.add('weapon_panzerfaust'); pre.push('\tlevel._effect["fe_trail"] = loadfx ("fx/smoke/smoke_panzerfaust.efx");') }
   if (G.used.has('tankhunt')) for (const a of ['tigertank_runup_gunguy', 'tigertank_waitloop_gunguy', 'tigertank_hatchopencloseandrun_gunguy', 'tigertank_runup_grenadeguy', 'tigertank_hatchopencloseandrun_grenadeguy']) G.anims.add(a)
   if (G.used.has('skyflak')) pre.push('\tlevel._effect["fe_flak"] = loadfx ("fx/atmosphere/flash2flak_slow.efx");', '\tlevel._effect["fe_aatr"] = loadfx ("fx/atmosphere/antiair_tracers.efx");'); if (G.used.has('airraid')) pre.push('\tlevel._effect["fe_strafe"] = loadfx ("fx/impacts/stukastrafe_dirt.efx");'); if (G.used.has('blink')) pre.push('\tlevel._effect["fe_dot"] = loadfx ("fx/misc/morsecode_dot_ship.efx");', '\tlevel._effect["fe_dash"] = loadfx ("fx/misc/morsecode_dash_ship.efx");'); if (G.used.has('search')) G.models.add('searchlight_large_off')
@@ -438,7 +444,7 @@ const flak = new Set<string>(); let chutes = false
   if (whole) L.push('go ()', '{', '\twhile (!isdefined (level.player))', '\t\twait (0.05);', '\twait (0.05);', '\tlevel.fe_whole = true;', '\tmaps\\_fe::start();', '\tlevel thread maps\\_fe::doors();', '}', '')
   const gsc = L.join('\n') + '\n' + evs.join('\n') + '\n' + G.fns.join('\n') + [...flak].map(gunCode).join('')
   // ---- sounds: own names, no level restriction
-  const cols = 'name,sequence,file,vol_min,vol_max,pitch_min,pitch_max,dist_min,dist_max,channel,type,probability,loop,masterslave,loadspec,subtitle', rows = [cols], copy = (nm: string, a: string) => { const seen = new Set<string>(); for (const r of a.split(' ').flatMap(q => A.alias(q) ?? [])) { const c = r.split(','); while (c.length < 16) c.push(''); const f = c[2].toLowerCase(); if (seen.has(f)) continue; seen.add(f); c[1] = String(seen.size); c[0] = nm; c[14] = p.map; c[15] = ''; rows.push(c.slice(0, 16).join(',')) } }
+  const cols = 'name,sequence,file,vol_min,vol_max,pitch_min,pitch_max,dist_min,dist_max,channel,type,probability,loop,masterslave,loadspec,subtitle', rows = [cols], copy = (nm: string, a: string, sub = '') => { const seen = new Set<string>(); for (const r of a.split(' ').flatMap(q => A.alias(q) ?? [])) { const c = r.split(','); while (c.length < 16) c.push(''); const f = c[2].toLowerCase(); if (seen.has(f)) continue; seen.add(f); c[1] = String(seen.size); c[0] = nm; c[14] = p.map; c[15] = sub; rows.push(c.slice(0, 16).join(',')) } }
   for (const a of [...(flak.has('panzer') ? ['flakpanzer_loop', 'flakpanzer_loop_null', 'flakpanzer_loop_fast', 'flakpanzer_loop_fast_null', 'flakpanzer_cooldown'] : []), ...(flak.has('vier') ? ['flak_singleshot'] : [])]) copy(a, a) // the game keeps these for its own maps
   for (const [n, a] of Object.entries(LINESTOCK)) copy(n, a); for (const a of G.aliases) copy('fe_' + a, a); for (const [k, q] of G.placed) { const i = rows.length; copy(k, q.a); for (let j = i; j < rows.length; j++) { const c = rows[j].split(','), v = Math.min(1, (Number(c[3]) || 1) * q.vol / 100).toFixed(2); c[3] = c[4] = v; c[7] = String(Math.round(q.range * .12)); c[8] = String(Math.round(q.range)); c[9] = 'auto'; if (/stream/i.test(c[10]) && !q.loop) c[10] = 'streamed'; c[12] = q.loop ? 'looping' : ''; rows[j] = c.join(',') } }
   for (const [k, a] of G.back) {
@@ -446,6 +452,8 @@ const flak = new Set<string>(); let chutes = false
     const i = rows.length; copy(k, a); for (let j = i; j < rows.length; j++) { const c = rows[j].split(','); if (!['local', 'music'].includes(c[9])) { c[9] = 'local'; c[7] = c[8] = '' } c[10] = 'streamed'; rows[j] = c.join(',') }
   }
   for (const w of G.wavs) rows.push(`fe_${w.replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')},,fe/${w.toLowerCase()},1,,1,,200,3000,voice,,,,,${p.map},`)
+  const quiet = new Set<number>()
+  for (const q of G.spoken.values()) { const R = q.id.toUpperCase(), sub = `${W}_${R}`, nm = 'fe_' + q.id; strs.push([R, plain(q.text).replace(/\s*\n\s*/g, ' ')]); if (q.a.startsWith('wav:')) rows.push(`${nm},,fe/${q.a.slice(4).toLowerCase()},1,,1,,200,3000,voice,,,,,${p.map},${sub}`); else if (q.a) copy(nm, q.a, sub); else { quiet.add(q.sec); rows.push(`${nm},,fe/${quietName(q.sec)},1,,1,,5000,100000,voice,,,,,${p.map},${sub}`) } }
   const str = ['VERSION             "1"', 'CONFIG              "fe.cfg"', `FILENOTES           "${p.map}"`, '', ...strs.flatMap(([a, b]) => [`REFERENCE           ${a}`, `LANG_ENGLISH        "${b}"`, '']), 'ENDMARKER', ''].join('\r\n')
   // the engine takes 65536 corners per texture: a texture used very often goes on under a second name (the same picture, copied from the user's own game)
   const corners = new Map<string, number>(), twins: Record<string, string> = {}, split = new Set<string>(), STEP = 18000
@@ -453,7 +461,7 @@ const flak = new Set<string>(); let chutes = false
     const file = A.twin?.(f.sh); if (!file) return f; split.add(f.sh); const sh = `fe/${f.sh.split('/').pop()}_${k + 1}`; twins[sh] = file; ch = true; return { ...f, sh } }); if (ch) q.faces = fs }
   const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
   const gscs: Record<string, string> = {}; if (whole) { for (const [n, t] of Object.entries(p.gsc ?? {})) gscs[n] = t; const m = orig.match(/^[ \t]*main[ \t]*\([ \t]*\)\s*(?:\/\/[^\n]*\n\s*)?\{/m); if (!m) G.missing.add(`maps/${p.base}.gsc: main()`); else gscs[own] = orig.slice(0, m.index! + m[0].length) + '\r\n\tmaps\\fe_extra::pre ();\r\n' + orig.slice(m.index! + m[0].length) }
-  return { glow, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+  return { glow, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
 }
 /** put one whole picture on the two big faces */
 function stretch(b: Brush, fit: [number, number], px: [number, number]) {
