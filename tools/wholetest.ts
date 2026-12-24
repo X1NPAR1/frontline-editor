@@ -13,6 +13,9 @@ for (const { m } of BASEMAPS) {
   const c = Math.cos(s.yaw * Math.PI / 180), q = Math.sin(s.yaw * Math.PI / 180), at = (f: number, l: number): [number, number, number] => [s.p[0] + c * f - q * l, s.p[1] + q * f + c * l, s.p[2]]
   const e = newEvent(p, 'time', { sec: 5 }); e.acts.push({ t: 'title', a: { text: 'Frontline Editor' } }, { t: 'onotify', a: { name: 'fe hello' } }); const k = newEvent(p, 'onote', { name: 'fe hello' }); k.acts.push({ t: 'signal', a: { name: 'ok' } }); p.events.push(e, k)
   if (process.env.ADD) p.objs.push(newObj(p, 'wall', at(200, -120), s.yaw, { line: 'stone', pts: [[0, 0], [300, 0]] }), newObj(p, 'soldier', at(200, 60), s.yaw + 180, { ai: 'ally_airborne_garand_82nd', count: 2, task: 'squad' }))
+  if (process.env.WATER) { // a stream laid on the ground of the mission, before the player
+    p.objs.push(newObj(p, 'river', at(0, 0), s.yaw, { pts: [[160, -260], [330, 0], [260, 280]], w: 180 })); const w = newEvent(p, 'time', { sec: 6 }); w.acts.push({ t: 'code', a: { code: 'println ("FE SHOT su");' } }); p.events.push(w)
+  }
   if (process.env.ADD) { // reach into the original: its triggers, spawners, notifies and flags
     const near = (f: (k: any) => boolean) => p.objs.filter(o => o.t === 'ent' && f(o.d.keys0)).sort((a, b) => Math.hypot(a.p[0] - s.p[0], a.p[1] - s.p[1]) - Math.hypot(b.p[0] - s.p[0], b.p[1] - s.p[1]))[0]
     const tr = near(k => k.classname === 'trigger_multiple' && !k.targetname) ?? near(k => /^trigger_(multiple|once)/.test(k.classname)), sp = near(k => k.classname.startsWith('actor_') && (Number(k.spawnflags) & 1) === 1)

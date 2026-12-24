@@ -150,3 +150,15 @@ test('pulsing copies, stars and jobs over walls', async () => {
   assert.match(b.str, /"Ek: Yok et"/); assert.equal(b.glow.length, 2); assert.match(b.gsc, /glow_def \("\w+", "xmodel\/fe_glow_yellow_10_ammo_panzerfaust_box1", 1\)/); assert.match(b.gsc, new RegExp(`fe_climb\\["${climb.id}"\\]`)); assert.match(b.map, new RegExp(`"targetname" "fe_${item.id}"`))
   const f = (n: number) => { const q = Buffer.alloc(4); q.writeFloatLE(n); return q }, z = (x: string) => Buffer.from(x + '\0', 'latin1'), src = new Uint8Array(Buffer.concat([Buffer.from([14, 0]), ...[-1, -1, 0, 1, 1, 2].map(f), f(0), z('box0'), f(300), z('box1'), f(0), z(''), Buffer.alloc(4), Buffer.from([1, 0, 0, 0, 2, 0, 0, 0]), Buffer.alloc(2 * 48 + 36), Buffer.from([2, 0]), z('wood@a.dds'), z('b.dds'), Buffer.from([1, 0]), z('c.dds')])), was = parseXModel(src), now = parseXModel(glowModel(src, 'fe_glow_yellow_10')); assert.deepEqual(now.lods.map(l => l.name), was.lods.map(l => l.name)); assert.ok(now.lods.every((l, i) => l.skins.length === was.lods[i].skins.length && l.skins.every(k => k === 'fe_glow_yellow_10.dds')))
 })
+
+test('covers of one side share bad places without touching the others', async () => {
+  const { coverGroups } = await import('../src/core/compile.ts'), a = (x: number, y: number, side: string) => ({ o: [x, y, 0] as [number, number, number], side })
+  const row = [0, 64, 128, 192, 256, 320].map(x => a(x, 0, 'axis')), g = coverGroups(row, row); assert.ok(g.length <= 2, String(g.length)); for (const c of row) assert.ok(g.some(q => Math.hypot(q.o[0] - c.o[0], q.o[1] - c.o[1]) <= q.r + .01))
+  const both = [...row, a(96, 40, 'both')], h = coverGroups(row, both); for (const q of h) assert.ok(Math.hypot(q.o[0] - 96, q.o[1] - 40) >= q.r + 30, 'reaches a free cover')
+})
+
+test('a one-sided wall is watched along its whole length', async () => {
+  const { evenLine } = await import('../src/core/compile.ts'), ring = Array.from({ length: 61 }, (_, i) => [Math.cos(i / 30 * Math.PI) * 900, Math.sin(i / 30 * Math.PI) * 900] as [number, number]), e = evenLine(ring, 32)
+  assert.equal(e.length, 33); assert.ok(Math.hypot(e[32][0] - 900, e[32][1]) < .01); for (const q of e) assert.ok(Math.abs(Math.hypot(...q) - 900) < 6)
+  assert.deepEqual(evenLine([[0, 0], [100, 0]], 1), [[0, 0], [100, 0]])
+})

@@ -2355,32 +2355,76 @@ ban (id, i, org, r, h, team)
 	level.fe_ban[id] = list;
 }
 
-// bad places only make a way dear; this holds the men of that side at the line
+// the line of a one-sided wall, piece by piece
+ban_line (id, i, a, b)
+{
+	if (i == 0)
+		level.fe_banline[id] = [];
+	q = spawnstruct();
+	q.a = a;
+	q.b = b;
+	list = level.fe_banline[id];
+	list[i] = q;
+	level.fe_banline[id] = list;
+}
+
+// bad places only make a way dear; this holds the men of that side at the line: who steps over it is put back
 ban_guard (o)
 {
 	level endon ("fe_ban" + o);
 	b = level.fe_ban[o];
+	line = level.fe_banline[o];
+	lo = line[0].a;
+	hi = line[0].a;
+	for (i = 0; i < line.size; i++)
+	{
+		p = line[i].b;
+		if (p[0] < lo[0])
+			lo = (p[0], lo[1], 0);
+		if (p[1] < lo[1])
+			lo = (lo[0], p[1], 0);
+		if (p[0] > hi[0])
+			hi = (p[0], hi[1], 0);
+		if (p[1] > hi[1])
+			hi = (hi[0], p[1], 0);
+	}
 	while (1)
 	{
 		ai = getaiarray (b[0].team);
 		for (k = 0; k < ai.size; k++)
 		{
 			a = ai[k];
-			if (!isalive (a) || isdefined (a.fe_veh))
+			if (!isalive (a))
 				continue;
-			in = false;
-			for (i = 0; i < b.size; i++)
+			p = a.origin;
+			if (!isdefined (a.fe_free) || !isdefined (a.fe_free[o]) || isdefined (a.fe_veh) || p[0] < lo[0] - 200 || p[0] > hi[0] + 200 || p[1] < lo[1] - 200 || p[1] > hi[1] + 200)
 			{
-				d = a.origin - b[i].org;
-				if (d[2] < -40 || d[2] > b[i].h || distance ((d[0], d[1], 0), (0, 0, 0)) > b[i].r)
-					continue;
-				in = true;
-				break;
+				a.fe_free[o] = p;
+				continue;
 			}
-			if (!in)
-				a.fe_free[o] = a.origin;
-			else if (isdefined (a.fe_free) && isdefined (a.fe_free[o]))
-				a teleport (a.fe_free[o]);
+			q = a.fe_free[o];
+			over = false;
+			for (i = 0; i < line.size && !over; i++)
+			{
+				u = line[i].a;
+				v = line[i].b;
+				if (p[2] < u[2] - 60 || p[2] > u[2] + b[0].h)
+					continue;
+				// both ends of his step on different sides of the line, and both ends of the line on different sides of his step
+				s1 = (v[0] - u[0]) * (q[1] - u[1]) - (v[1] - u[1]) * (q[0] - u[0]);
+				s2 = (v[0] - u[0]) * (p[1] - u[1]) - (v[1] - u[1]) * (p[0] - u[0]);
+				if ((s1 > 0) == (s2 > 0))
+					continue;
+				s1 = (p[0] - q[0]) * (u[1] - q[1]) - (p[1] - q[1]) * (u[0] - q[0]);
+				s2 = (p[0] - q[0]) * (v[1] - q[1]) - (p[1] - q[1]) * (v[0] - q[0]);
+				if ((s1 > 0) == (s2 > 0))
+					continue;
+				over = true;
+			}
+			if (over)
+				a teleport (q);
+			else
+				a.fe_free[o] = p;
 		}
 		wait (0.05);
 	}
@@ -2793,10 +2837,21 @@ a_wallon (o, on)
 		b = level.fe_ban[o];
 		for (i = 0; i < b.size; i++)
 		{
-			if (on)
+			// only a hint for the way; the line itself is held by ban_guard. The engine stops the game at 33 bad places
+			if (!isdefined (level.fe_bans))
+				level.fe_bans = 0;
+			if (on && !isdefined (b[i].put) && level.fe_bans < 7)
+			{
 				badplace_cylinder ("fe_ban" + o + "_" + i, -1, b[i].org, b[i].r, b[i].h, b[i].team);
-			else
+				b[i].put = 1;
+				level.fe_bans++;
+			}
+			else if (!on && isdefined (b[i].put))
+			{
 				badplace_delete ("fe_ban" + o + "_" + i);
+				b[i].put = undefined;
+				level.fe_bans--;
+			}
 		}
 		level notify ("fe_ban" + o);
 		if (on)
@@ -6374,7 +6429,7 @@ a_relief (o, on)
 }
 
 // ---- cover points only one side may use: the other side sees a bad place there
-cover_side (org, not)
+cover_side (org, not, r)
 {
 	if (!isdefined (level.fe_covs))
 	{
@@ -6385,38 +6440,91 @@ cover_side (org, not)
 	c = spawnstruct();
 	c.origin = org;
 	c.not = not;
+	c.r = r;
 	level.fe_covs[level.fe_covs.size] = c;
 }
 
-// nodes have no side in this engine: a man who picked a cover of the other side is scared off it, nobody else is disturbed
+// nodes have no side in this engine, so a bad place for one team lies on each cover of the other side.
+// The engine holds 32 bad places at once; 20 are used here, on the covers that have a man of the wrong side nearest.
 cover_watch()
 {
-	wait (0.5);
-	k = 0;
+	wait (0.1);
+	c = level.fe_covs;
+	if (c.size <= 20)
+	{
+		for (i = 0; i < c.size; i++)
+			badplace_cylinder ("fe_cov" + i, -1, c[i].origin + (0, 0, -10), c[i].r, 90, c[i].not);
+		return;
+	}
+	for (i = 0; i < c.size; i++)
+		c[i].slot = -1;
+	used = [];
+	for (i = 0; i < 20; i++)
+		used[i] = -1;
 	while (1)
 	{
-		ai = getaiarray ("axis", "allies");
-		for (i = 0; i < ai.size; i++)
+		ai["axis"] = getaiarray ("axis");
+		ai["allies"] = getaiarray ("allies");
+		best = [];
+		far = [];
+		for (i = 0; i < c.size; i++)
 		{
-			wait (0.05);
-			if (!isdefined (ai[i]) || !isalive (ai[i]) || !isdefined (ai[i].node))
-				continue;
-			org = ai[i].node.origin;
-			team = ai[i].team;
-			for (c = 0; c < level.fe_covs.size; c++)
+			if (i % 12 == 11)
+				wait (0.05);
+			near = 1200;
+			men = ai[c[i].not];
+			for (k = 0; k < men.size; k++)
 			{
-				if (level.fe_covs[c].not != team)
+				if (!isdefined (men[k]) || !isalive (men[k]))
 					continue;
-				d = level.fe_covs[c].origin - org;
-				if (d[0] > 24 || d[0] < -24 || d[1] > 24 || d[1] < -24)
-					continue;
-				k = (k + 1) % 24;
-				badplace_cylinder ("fe_cov" + k, 10, org + (0, 0, -10), 24, 90, team);
-				level.fe_covhits++;
-				break;
+				d = distance (men[k].origin, c[i].origin);
+				if (isdefined (men[k].node) && distance (men[k].node.origin, c[i].origin) < c[i].r)
+					d = 0;
+				if (d < near)
+					near = d;
 			}
+			if (near >= 1200)
+				continue;
+			// the twenty nearest stay in the list
+			w = best.size;
+			if (w == 20)
+			{
+				w = 0;
+				for (k = 1; k < 20; k++)
+					if (far[k] > far[w])
+						w = k;
+				if (far[w] <= near)
+					continue;
+			}
+			best[w] = i;
+			far[w] = near;
 		}
-		wait (0.1);
+		for (i = 0; i < c.size; i++)
+			c[i].want = false;
+		for (i = 0; i < best.size; i++)
+			c[best[i]].want = true;
+		for (i = 0; i < 20; i++)
+		{
+			if (used[i] < 0 || c[used[i]].want)
+				continue;
+			badplace_delete ("fe_cov" + i);
+			c[used[i]].slot = -1;
+			used[i] = -1;
+		}
+		for (i = 0; i < best.size; i++)
+		{
+			q = c[best[i]];
+			if (q.slot >= 0)
+				continue;
+			for (k = 0; k < 20 && used[k] >= 0; k++)
+				q.slot = -1;
+			if (k == 20)
+				break;
+			used[k] = best[i];
+			q.slot = k;
+			badplace_cylinder ("fe_cov" + k, -1, q.origin + (0, 0, -10), q.r, 90, q.not);
+		}
+		wait (0.5);
 	}
 }
 
@@ -7260,6 +7368,13 @@ a_drag (u, w, p)
 {
 	a = self ents (u);
 	b = self ents (w);
+	// at the start of the mission the two may not stand on the map yet
+	for (i = 0; i < 50 && (!a.size || !b.size); i++)
+	{
+		wait (0.1);
+		a = self ents (u);
+		b = self ents (w);
+	}
 	if (!a.size || !b.size)
 		return;
 	man = a[0];
@@ -7292,7 +7407,7 @@ a_drag (u, w, p)
 	hurt animscripted ("dragdone", org, ang, %wounded_dragged_start);
 	man.allowdeath = 1;
 	hurt.allowdeath = 1;
-	man waittillmatch ("dragdone", "end");
+	man drag_step (hurt);
 	step = getcycleoriginoffset (ang, %wounded_dragger_cycle);
 	for (i = 0; i < 80 && isalive (man) && isalive (hurt); i++)
 	{
@@ -7302,7 +7417,7 @@ a_drag (u, w, p)
 		hurt animscripted ("dragdone", org, ang, %wounded_dragged_cycle);
 		man.allowdeath = 1;
 		hurt.allowdeath = 1;
-		man waittillmatch ("dragdone", "end");
+		man drag_step (hurt);
 		org = org + (step[0], step[1], 0);
 		g = ground_at (org + (0, 0, 40));
 		if (g[2] - org[2] < 60 && org[2] - g[2] < 60)
@@ -7314,13 +7429,33 @@ a_drag (u, w, p)
 	hurt notify ("fe_dragend");
 	man animscripted ("dragdone", org, ang, %wounded_dragger_end);
 	hurt animscripted ("dragdone", org, ang, %wounded_dragged_end);
-	man waittillmatch ("dragdone", "end");
+	man drag_step (hurt);
+	if (!isalive (man) || !isalive (hurt))
+		return;
 	man animscripts\shared::putguninhand ("right");
 	man.deathanim = undefined;
 	man newtask();
 	man thread task (man.fe_unit);
 	hurt thread drag_rest (org, ang);
 	println ("FE DRAGGED ", i);
+}
+
+// one part of the motion; ends as well when one of the two dies, so that the scenario goes on
+drag_step (hurt)
+{
+	self.fe_step = undefined;
+	self thread drag_flag();
+	for (t = 0; t < 15 && isalive (self) && isalive (hurt) && !isdefined (self.fe_step); t = t + 0.05)
+		wait (0.05);
+}
+
+drag_flag()
+{
+	self endon ("death");
+	self notify ("fe_dragflag");
+	self endon ("fe_dragflag");
+	self waittillmatch ("dragdone", "end");
+	self.fe_step = 1;
 }
 
 waittill_any_sec (sec)

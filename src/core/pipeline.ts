@@ -90,6 +90,6 @@ export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fa
   const warn = r.out.split(/[\r\n]+/).filter(l => /MAX_|not found|degenerate|duplicate plane|bad (brush|side)|couldn't|error/i.test(l)).slice(0, 20)
   log('vis', '', .25); r = await run(path.join(bin, 'q3map.exe'), ['-vis', ...(quality === 'fast' ? ['-fast'] : []), base + '.map'], bin, s => log('vis', s, .3), signal); if (r.code !== 0) throw new BuildError('vis', tail(r.out))
   log('light', '', .4); r = await run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-sundiffusesamples', quality === 'fast' ? '4' : ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6', base + '.bsp'], bin, s => log('light', s, .55), signal)
-  const b = new Bsp(fs.readFileSync(base + '.bsp')); if (r.code !== 0 || !b.lump[1].len) throw new BuildError('light', tail(r.out))
+  const b = new Bsp(fs.readFileSync(base + '.bsp')); if (r.code !== 0 || !b.lump[1].len && !p.base) throw new BuildError('light', tail(r.out))
   return { warn, hidden, soups: b.soups.length, indexes: b.soups.reduce((s, q) => s + q.ni, 0), light: b.lump[1].len }
 }

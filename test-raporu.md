@@ -6,7 +6,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 50/50 |
+| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 52/52 |
 | Örnek görev baştan sona, otomatik oyuncuyla | geçti, 0 betik hatası, bölüm sonu görüldü |
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |
 | 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | geçti, betik hatası 0 |
@@ -15,7 +15,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Hazır sahneler: kovalama, kaza, kaçış, kapı kırma, uçaksavar, telsiz, ev | geçti, görüntü alındı |
 | 33 canlı sahne (havan, nöbetçi, yaralı, sıhhiye, paraşüt) | 32'si görüntüde doğrulandı; kuleden sarkan paraşütçü kamera açısının dışında kaldı |
 | Tank avcıları, ekip halkası, projektör, uçak saldırısı | geçti |
-| Yaralı taşıma | başlıyor; taşımanın bitişi test süresine sığmadı |
+| Yaralı taşıma | geçti: yaralı seçilen yere kadar çekildi; taşıyan yolda ölürse senaryo artık takılmıyor |
 | Araç kazaları: takla, dönme, yoldan çıkma, patlama, durma; araçla kırılan çit | geçti, görüntü alındı |
 | Kapı: tekme, omuz, patlatma | geçti, görüntü alındı |
 | Panzerfaustçu | geçti: arkadaki kamyondan ateş etti, öndeki takla atıp patladı |
@@ -37,7 +37,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Patlayan kapı: uçup yerde kalma, savrulup açılma, yok olma | geçti, görüntü alındı |
 | Nesneyi gövdesinden tutup taşıma, zemine oturma | geçti: kutu üstü, ev döşemesi, tepe, havadan indirme ve geri alma ölçüldü |
 | Yokuşa oturma: tank, ev ve eşyanın sürüklenirken zemine göre dönmesi | geçti: arayüzde ve oyunda görüntülendi |
-| Nehir, dere, kanal: kalem, nokta, düz; kol; kıyı ve yatak | geçti: arayüzde denendi; oyunda askerler dereden geçti, ek yeri görünmedi. Orijinal haritada serilen su oyunda denenmedi |
+| Nehir, dere, kanal: kalem, nokta, düz; kol; kıyı ve yatak | geçti: arayüzde denendi; oyunda askerler dereden geçti, ek yeri görünmedi. Orijinal haritada (Dawnville) serilen su da oyunda görüntülendi |
 | Büyük ve engebeli arazi (129x128 kareye kadar) | geçti: eskiden derleyici çöküyordu. Nedeni bir dokunun 10.900 üçgeni aşmasıydı; zemin artık parçalara bölünüyor |
 | Kırılacak yer: kalemle çizme, hazır delik, taşıma, boy, evle birlikte dönme, silme, geri alma | geçti, fareyle denendi |
 | Kırılacak yer oyunda: tank atışı, mermi, patlama, yalnız olay | geçti: üçü kırıldı, “kırılmasın” olan durdu ama olayı çalıştı; üç Alman delikten geçti |
@@ -48,17 +48,18 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Oyunun 1185 konuşması: liste, ses, 3B hareket, haritaya kişi koyma, eşyayı konuşturma | geçti: liste ve önizleme arayüzde, ses + yüz + vücut hareketi oyunda denendi |
 | Yıkıntı: ateş, duman, is, yanık zemin, enkaz, kapanmış kapı, senaryoyla yakma | geçti, görüntü alındı |
 | Yamaç dokusu, kalemle çizilen duvar, açılıp kapanan duvar | geçti |
-| Tek tarafa kapalı duvar | geçti: Alman çizgide kaldı, dost geçti (tek deneme) |
-| Siper tarafı (yalnız Alman / yalnız dost) | kısmen: askerler kendi siperini tercih ediyor, ara sıra karşı tarafınkini de kullanıyor |
+| Tek tarafa kapalı duvar | geçti: 4 uzun duvar, 24 asker, art arda iki tur; o taraftan 0/24 geçti, öbür taraftan 24/24 geçti (önceki sürümde sızıntı vardı) |
+| Siper tarafı (yalnız Alman / yalnız dost) | geçti: 48 siperlik düzende yanlış siperde bulunma 206 ölçümde 76’dan 1’e indi; 8 ve 24 siperlik düzende 0 |
 | Etkileşimler: alma, basılı tutma, bomba kurma ve sökme, araca binme, yıkma, yakma | geçti |
 | 60 döşeli bina, dıştan ve içten | geçti; sığınağın yeni lambası bir daha görülmedi |
 | Oyunun haritalarından 192 hazır bina | 192’si de tek tek derlendi, hepsi geçti; sağlam kesilemeyen 3 parça listeden çıkarıldı (chateau_5, berlin_6, ship_3) |
 | Arayüz: Türkçe ve İngilizce, tutamaklar, geri al, arama, caulk, kaydet, aç, .pk3, .map | geçti, konsolda hata yok |
+| Elle konan siper: oyunun kullandığı 9 tür | geçti: dokuzu da derlendi ve oyunda hatasız yüklendi |
 | Kurulum dosyası | sessiz kurulum, ilk açılış sihirbazı ve kaldırma geçti; kurulumun dil penceresi elle denenmedi |
 
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
-- Bir orijinal görevde oyunun kendi betiği ara sıra "friendly chain" hatası verebilir. Orijinal bir askeri görevin beklediği andan önce çağırmak da bunu yapabilir (Berlin testinde 3 denemede 1).
+- Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.
 - Kurulum dosyası imzasızdır, Windows uyarı gösterebilir.
 - Oynanış hissi ve kullanım kolaylığı otomatik testle ölçülemez.
 - Call of Duty 1.5 ile denenmedi.

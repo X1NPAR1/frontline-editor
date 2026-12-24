@@ -52,6 +52,20 @@ export function glowModel(b: Uint8Array, skin: string): Uint8Array {
   const out = [Buffer.from(b.subarray(0, o))]; for (let l = 0; l < lods; l++) { const k = v.getUint16(o, true); o += 2; for (let i = 0; i < k; i++) str(); const c = Buffer.alloc(2); c.writeUInt16LE(k); out.push(c, Buffer.from((skin + '.dds\0').repeat(k), 'latin1')) }
   return Buffer.concat(out)
 }
+/** n equal pieces along a line, first and last point kept */
+export function evenLine(Q: [number, number][], n: number): [number, number][] {
+  const at = [0]; for (let i = 1; i < Q.length; i++) at.push(at[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); const len = at[at.length - 1]
+  return Array.from({ length: n + 1 }, (_, k) => { const s = len * k / n; let i = 1; while (i < Q.length - 1 && at[i] < s) i++; const t = Math.min(1, Math.max(0, (s - at[i - 1]) / (at[i] - at[i - 1] || 1))); return [Q[i - 1][0] + (Q[i][0] - Q[i - 1][0]) * t, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * t] })
+}
+/** covers of one side that stand together share one bad place (the engine holds 32); a group never reaches a cover of another kind */
+export function coverGroups(list: { o: V3; side: string }[], all: { o: V3; side: string }[], max = 110) {
+  const out: { o: V3; side: string; r: number; m: V3[] }[] = [], ring = (m: V3[]) => { const o = [0, 1, 2].map(i => (Math.min(...m.map(q => q[i])) + Math.max(...m.map(q => q[i]))) / 2) as V3; return { o, r: Math.max(...m.map(q => Math.hypot(q[0] - o[0], q[1] - o[1]))) } }
+  for (const c of list) {
+    const g = out.find(g => { if (g.side !== c.side || Math.abs(g.o[2] - c.o[2]) > 24) return false; const m = [...g.m, c.o], q = ring(m); return q.r <= max && !all.some(a => a.side !== c.side && Math.abs(a.o[2] - q.o[2]) < 90 && Math.hypot(a.o[0] - q.o[0], a.o[1] - q.o[1]) < q.r + 30 + 16) })
+    if (g) { g.m.push(c.o); Object.assign(g, ring(g.m)) } else out.push({ o: c.o, side: c.side, r: 0, m: [c.o] })
+  }
+  return out
+}
 export interface Built { glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; /** breakable parts with no wall behind them */ empty: string[]; /** second names of textures with a shader */ again: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
@@ -218,7 +232,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
       case 'river': world.push(...riverPrims(o, g)); break
       case 'road': world.push(...roadPatches(o, g, live)); break
-      case 'border': { const w = borderBrushes(o, g), one = o.d.who === 'axis' || o.d.who === 'allies'; if (one) { const L = linePts(o), Q = o.d.closed && L.length > 2 ? [...L, L[0]] : L, len = Q.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]), 0), D = densify(Q, Math.max(90, len / 12)).slice(0, 14), r = Math.round(Math.max(56, len / 24 + 10)); D.forEach((q, i) => moves.push(`\tmaps\\_fe::ban ("${o.id}", ${i}, (${N(q[0])}, ${N(q[1])}, ${N(g.at(q[0], q[1]) - 20)}), ${r}, ${N(o.d.h ?? 340)}, "${o.d.who}");`)); moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", ${o.d.off ? 0 : 1});`) } else if (o.d.off || usedBy.has(o.id)) { E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1 }, w); if (o.d.off) moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", 0);`) } else world.push(...w); break }
+      case 'border': { const w = borderBrushes(o, g), one = o.d.who === 'axis' || o.d.who === 'allies'; if (one) { const L = linePts(o), Q = o.d.closed && L.length > 2 ? [...L, L[0]] : L, len = Q.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]), 0), D = evenLine(Q, Math.max(1, Math.min(12, Math.round(len / 90)))), E2 = evenLine(Q, Math.max(1, Math.min(32, Math.round(len / 60)))), r = Math.round(Math.max(56, len / 24 + 10)); D.forEach((q, i) => moves.push(`\tmaps\\_fe::ban ("${o.id}", ${i}, (${N(q[0])}, ${N(q[1])}, ${N(g.at(q[0], q[1]) - 20)}), ${r}, ${N(o.d.h ?? 340)}, "${o.d.who}");`)); E2.slice(1).forEach((q, i) => moves.push(`\tmaps\\_fe::ban_line ("${o.id}", ${i}, ${[E2[i], q].map(v => `(${N(v[0])}, ${N(v[1])}, ${N(g.at(v[0], v[1]))})`).join(', ')});`)); moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", ${o.d.off ? 0 : 1});`) } else if (o.d.off || usedBy.has(o.id)) { E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1 }, w); if (o.d.off) moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", 0);`) } else world.push(...w); break }
       case 'block': { if (o.d.shove) shoveIt(o, at, o.yaw, [-o.d.w / 2, -o.d.l / 2], [o.d.w / 2, o.d.l / 2]); const x = new Xf(o.yaw, at), pr = blockPrims(o).map(b => b.moved(x)); if (o.d.live || o.d.glass || usedBy.has(o.id)) { const c = at.map(Math.round) as V3; if (o.d.glass) { E('trigger_damage', null, 0, { targetname: 'fe_glass', target: 'fe_' + o.id }, [box(-o.d.w / 2 - 4, -o.d.l / 2 - 4, 0, o.d.w / 2 + 4, o.d.l / 2 + 4, o.d.h + 2, 'common/trigger').moved(x)]); glass.push(o) } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) }, [...pr, box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')]) } else world.push(...pr); blocks.push(...pr); break }
       case 'water': { const x = new Xf(o.yaw, at); world.push(...waterPrims(o).map(b => b.moved(x))); break }
       case 'ladder': { const x = new Xf(o.yaw, at), [c, ...r] = ladderPrims(o).map(b => b.moved(x)); c.detail = true; world.push(c, ...r); blocks.push(c); break }
@@ -266,7 +280,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       }
       case 'mg': E('misc_mg42', [at[0], at[1], at[2]], o.yaw, { targetname: 'fe_' + o.id, weaponinfo: 'mg42_bipod_' + o.d.h, model: 'xmodel/mg42_bipod', convergencetime: 2, leftarc: o.d.arc, rightarc: o.d.arc, toparc: 25, bottomarc: 25, accuracy: .3, aiSpread: 2, playerSpread: 1 }); break
       case 'wp': nodes.push({ cls: 'node_pathnode', o: at, yaw: o.yaw, name: 'fe_' + o.id }); break
-      case 'cover': covers.push({ cls: o.d.cov === 'conceal' ? 'node_concealment_crouch' : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw, side: o.d.side }); break
+      case 'cover': covers.push({ cls: String(o.d.cov).startsWith('conceal') ? 'node_concealment_' + (String(o.d.cov).slice(8) || 'crouch') : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw, side: o.d.side }); break
     }
     if (COVKINDS.includes(o.t)) for (const q of coversOf(o, g, { model: n => A.model(n), building: id => A.building(id)?.nodes ?? null })) covers.push(q)
   }
@@ -372,7 +386,9 @@ const flak = new Set<string>(); let chutes = false
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
-  let nc = 0; for (const n of covers) if (nc < 600 && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; if (n.side === 'allies' || n.side === 'axis') gen.push(`\tmaps\\_fe::cover_side ((${n.o.map(N).join(', ')}), "${n.side === 'axis' ? 'allies' : 'axis'}");`) }
+  const sided: { o: V3; side: string }[] = [], placed: { o: V3; side: string }[] = []
+  let nc = 0; for (const n of covers) if (nc < 600 && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; const c = { o: n.o, side: String(n.side ?? 'both') }; placed.push(c); if (c.side === 'allies' || c.side === 'axis') sided.push(c) }
+  for (const c of coverGroups(sided, placed)) gen.push(`\tmaps\\_fe::cover_side ((${c.o.map(N).join(', ')}), "${c.side === 'axis' ? 'allies' : 'axis'}", ${Math.ceil(c.r + 30)});`)
   for (const n of nodes) if (!n.name && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   // where people walk, fight or live
   const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))
