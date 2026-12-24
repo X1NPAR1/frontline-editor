@@ -9,7 +9,7 @@ import type { Block } from './blocks.ts'
 import { isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
 import { lean } from './fit.ts'
-import { Ground, borderBrushes, linePts, rng, roadPatches, rowModels, solidTest, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
+import { Ground, borderBrushes, linePts, rng, riverPrims, roadPatches, rowModels, solidTest, splitGround, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, units } from './house.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
@@ -27,6 +27,7 @@ export interface Assets { /** the body near the ground: back, right, front, left
   animTree?(name: string): string | null
   /** picture file of a plain texture that may go under a second name */
   twin?(shader: string): string | null
+  body?(shader: string): string | null
   /** script that dresses a soldier of this type */
   character?(ai: string): string | null
   /** entities of an original map that stay as they are, and its floors */
@@ -50,7 +51,7 @@ export function glowModel(b: Uint8Array, skin: string): Uint8Array {
   const out = [Buffer.from(b.subarray(0, o))]; for (let l = 0; l < lods; l++) { const k = v.getUint16(o, true); o += 2; for (let i = 0; i < k; i++) str(); const c = Buffer.alloc(2); c.writeUInt16LE(k); out.push(c, Buffer.from((skin + '.dds\0').repeat(k), 'latin1')) }
   return Buffer.concat(out)
 }
-export interface Built { glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
+export interface Built { glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; /** second names of textures with a shader */ again: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
   ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'],
@@ -144,7 +145,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
   world.push(...terrainPatches(p, g))
-  const H = g.half; let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) }
+  const H = g.half; let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low)
   const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(hi / 16) * 16 + 2600, step = Math.min(1024, H)
   if (!p.base) {
   const shell = (b: Brush) => { b.detail = false; world.push(b) }
@@ -214,6 +215,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
           doorCode.push(`\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`); break
         }
         const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
+      case 'river': world.push(...riverPrims(o, g)); break
       case 'road': world.push(...roadPatches(o, g, live)); break
       case 'border': { const w = borderBrushes(o, g), one = o.d.who === 'axis' || o.d.who === 'allies'; if (one) { const L = linePts(o), Q = o.d.closed && L.length > 2 ? [...L, L[0]] : L, len = Q.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]), 0), D = densify(Q, Math.max(90, len / 12)).slice(0, 14), r = Math.round(Math.max(56, len / 24 + 10)); D.forEach((q, i) => moves.push(`\tmaps\\_fe::ban ("${o.id}", ${i}, (${N(q[0])}, ${N(q[1])}, ${N(g.at(q[0], q[1]) - 20)}), ${r}, ${N(o.d.h ?? 340)}, "${o.d.who}");`)); moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", ${o.d.off ? 0 : 1});`) } else if (o.d.off || usedBy.has(o.id)) { E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1 }, w); if (o.d.off) moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", 0);`) } else world.push(...w); break }
       case 'block': { if (o.d.shove) shoveIt(o, at, o.yaw, [-o.d.w / 2, -o.d.l / 2], [o.d.w / 2, o.d.l / 2]); const x = new Xf(o.yaw, at), pr = blockPrims(o).map(b => b.moved(x)); if (o.d.live || o.d.glass || usedBy.has(o.id)) { const c = at.map(Math.round) as V3; if (o.d.glass) { E('trigger_damage', null, 0, { targetname: 'fe_glass', target: 'fe_' + o.id }, [box(-o.d.w / 2 - 4, -o.d.l / 2 - 4, 0, o.d.w / 2 + 4, o.d.l / 2 + 4, o.d.h + 2, 'common/trigger').moved(x)]); glass.push(o) } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) }, [...pr, box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')]) } else world.push(...pr); blocks.push(...pr); break }
@@ -358,8 +360,8 @@ const flak = new Set<string>(); let chutes = false
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
-  let nc = 0; for (const n of covers) if (nc < 600 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; if (n.side === 'allies' || n.side === 'axis') gen.push(`\tmaps\\_fe::cover_side ((${n.o.map(N).join(', ')}), "${n.side === 'axis' ? 'allies' : 'axis'}");`) }
-  for (const n of nodes) if (!n.name && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
+  let nc = 0; for (const n of covers) if (nc < 600 && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; if (n.side === 'allies' || n.side === 'axis') gen.push(`\tmaps\\_fe::cover_side ((${n.o.map(N).join(', ')}), "${n.side === 'axis' ? 'allies' : 'axis'}");`) }
+  for (const n of nodes) if (!n.name && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   // where people walk, fight or live
   const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))
   // along the links between waypoints
@@ -461,9 +463,11 @@ const flak = new Set<string>(); let chutes = false
   const corners = new Map<string, number>(), twins: Record<string, string> = {}, split = new Set<string>(), STEP = 18000
   for (const q of world) if (q instanceof Brush) { let ch = false; const fs = q.faces.map(f => { if (f.sh.startsWith('common')) return f; const n = (corners.get(f.sh) ?? 0) + 6, k = Math.floor(n / STEP); corners.set(f.sh, n); if (!k || B) return f
     const file = A.twin?.(f.sh); if (!file) return f; split.add(f.sh); const sh = `fe/${f.sh.split('/').pop()}_${k + 1}`; twins[sh] = file; ch = true; return { ...f, sh } }); if (ch) q.faces = fs }
+  const again: Record<string, string> = {}
+  splitGround(world.filter(q => q instanceof Patch) as Patch[], (sh, k) => { const n = `fe/${sh.split('/').pop()!.replace(/\W/g, '_')}_g${k}`, body = A.body?.(sh), file = body ? null : A.twin?.(sh); if (body) again[n] = body; else if (file) twins[n] = file; else return null; return n })
   const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
   const gscs: Record<string, string> = {}; if (whole) { for (const [n, t] of Object.entries(p.gsc ?? {})) gscs[n] = t; const m = orig.match(/^[ \t]*main[ \t]*\([ \t]*\)\s*(?:\/\/[^\n]*\n\s*)?\{/m); if (!m) G.missing.add(`maps/${p.base}.gsc: main()`); else gscs[own] = orig.slice(0, m.index! + m[0].length) + '\r\n\tmaps\\fe_extra::pre ();\r\n' + orig.slice(m.index! + m[0].length) }
-  return { glow, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+  return { glow, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, again, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
 }
 /** put one whole picture on the two big faces */
 function stretch(b: Brush, fit: [number, number], px: [number, number]) {

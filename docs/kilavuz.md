@@ -101,6 +101,8 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 ## Taşımak
 Askeri, aracı, eşyayı ya da binayı gövdesinden tut ve sürükle; oklara gerek yok. İmlecin altındaki zemine, evin döşemesine ya da kasanın üstüne oturur, havada kalmaz. Bir şeyi bilerek yukarıda tutmak istersen sürüklerken **Shift**’e bas. Oklar tek yönde, küpler boyutta, halkalar dönüşte ince ayar içindir.
 
+**Yokuşta kendisi ayarlanır:** araç, sandık ve silah bırakıldığı yamacın ya da rampanın eğimine yatar; döndürünce ya da araziyi sonradan değiştirince de doğru kalır. Ağaç, direk ve çit dik durur. Başka türlü istersen sağda **Diğer ayarlar › Yokuşta** seçeneğini değiştir ya da kırmızı ve yeşil halkayla elle eğ.
+
 ## Duvar ve yol çizmek
 1. **Yapı › Duvar, blok** içinden bir duvar ya da **Zemin** içinden bir yol seç.
 2. Haritaya iki, üç nokta tıkla. Üstteki çubuktan **Kıvrımlı** dersen noktalardan yay gibi geçer, **Köşeli** dersen dümdüz gider. Basılı tutup sürüklersen kalem gibi çizer. Uzunluk imlecin yanında yazar.
@@ -113,6 +115,13 @@ Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 - **Noktalar:** sarıyı sürükle: taşı. Aradaki mavi noktayı sürükle: yeni nokta. Çift tık: yumuşak ya da keskin köşe. Sağ tık: sil.
 
 **Birleşmeler kendiliğinden olur.** Ucu başka bir yola yaklaştırırsan yeşil halka çıkar ve yapışır; kavşağın ağzı genişler. Bir çizginin ucundan aynı türle devam edersen iki parça değil, tek çizgi olur. Başladığın noktaya dönersen duvar kapanır.
+
+## Nehir, dere, kanal çizmek
+**Zemin › Nehir çiz** içinden birini seç, yol gibi çiz: tıklayarak, basılı tutup kalemle, dümdüz ya da kıvrımlı. Yatağını ve kıyısını araziye kendisi kazar; sağdan genişlik, derinlik, kıyının yumuşaklığı, suyun kıyıdan ne kadar aşağıda duracağı ve yatağın dokusu ayarlanır.
+- **Su yüzeyi:** yokuş aşağı akar ya da baştan sona aynı yükseklikte durur.
+- **Kol:** bir ucu başka bir nehrin içine götür, suları aynı yükseklikte birleşir.
+- 44 birime kadar derin suda askerler yürüyerek geçer; daha derin yere kendiliğinden yol noktası konmaz.
+- Orijinal haritalarda zemin değişmediği için su yalnız yüzeye serilir, yatak kazılmaz.
 
 ## Duvar, kapı, görünmez duvar
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.

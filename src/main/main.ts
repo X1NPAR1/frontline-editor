@@ -110,7 +110,7 @@ if (!process.env.FE_DATA && !app.requestSingleInstanceLock()) app.quit()
 const quiet = !!process.env.FE_QUIET
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null); for (const [k, f] of Object.entries(H)) ipcMain.handle(k, async (_e, ...a) => f(...a))
-  win = new BrowserWindow({ width: 1600, height: 940, minWidth: 1180, minHeight: 700, show: false, backgroundColor: '#14171a', title: 'Frontline Editor', icon: path.join(res, 'build/icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: !quiet }, ...(quiet ? { x: -3000, y: 0, skipTaskbar: true, focusable: false } : {}) })
+  win = new BrowserWindow({ width: 1600, height: 940, minWidth: 1180, minHeight: 700, show: false, backgroundColor: '#14171a', title: 'Frontline Editor', icon: path.join(res, 'build/icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: !quiet }, ...(quiet ? { x: Number(process.env.FE_X ?? -3000), y: 0, skipTaskbar: true, focusable: false } : {}) })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault())
   win.once('ready-to-show', () => { if (quiet) win.showInactive(); else { win.maximize(); win.show() } }); win.loadFile(path.join(__dirname, 'index.html'))
   let sure = false; win.on('close', e => { if (sure) return; e.preventDefault(); send('closing', 0) }); ipcMain.on('close-ok', () => { sure = true; win.close() })

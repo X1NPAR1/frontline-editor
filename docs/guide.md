@@ -101,6 +101,8 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 ## Moving things
 Take a soldier, vehicle, object or building by its body and drag it; the arrows are not needed. It stands on the ground, on the floor of a house or on top of a crate under the pointer and never hangs in the air. Hold **Shift** while dragging to keep its height. The arrows, cubes and rings are for fine work: one direction, size and turning.
 
+**On a slope it sets itself:** vehicles, crates and weapons lie along the hill or ramp they are dropped on, also after you turn them or reshape the ground. Trees, posts and fences stay upright. To change that use **More settings › On a slope** on the right, or tilt it by hand with the red and green rings.
+
 ## Drawing walls and roads
 1. Pick a wall in **Build › Walls, blocks** or a road in **Ground**.
 2. Click two or three points on the map. **Curved** in the bar at the top runs through them like an arc, **Corners** goes straight. Hold and drag to draw as with a pen. The length is shown beside the pointer.
@@ -113,6 +115,13 @@ While it is selected the panel on the right has **Length and shape**:
 - **Points:** drag a yellow one to move it, drag a blue one between them to add a point, double click for a smooth or sharp corner, right click to remove.
 
 **Joints are made by themselves.** Bring an end near another road: a green ring appears, the end snaps on and the mouth of the junction grows wider. Going on from the end of a line of the same kind makes one line, not two. Return to the first point to close a wall.
+
+## Drawing rivers, streams and canals
+Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or like with a pen, straight or curved. It digs its bed and banks into the ground by itself. On the right you set the width, the depth, how gentle the bank is, how far the water lies below it and the look of the bed.
+- **Water surface:** runs downhill, or stays at the same height all along.
+- **Branch:** bring one end into another river and the water meets at the same height.
+- Soldiers wade through water up to 44 units deep; deeper places get no automatic path points.
+- The ground of original maps cannot change, so there the water only lies on the surface and no bed is dug.
 
 ## Walls, doors, invisible walls
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.

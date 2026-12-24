@@ -33,7 +33,9 @@ export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.l
 /** the points as they were drawn, on the map */
 export const rawPts = (o: Obj): Pt[] => { const x = new Xf(o.yaw, [o.p[0], o.p[1], 0]); return ((o.d.pts ?? []) as Pt[]).map(p => { const q = x.pt([p[0], p[1], 0]); return p[2] ? [q[0], q[1], 1] : [q[0], q[1]] }) }
 /** the line as it is built: bends included */
-export const linePts = (o: Obj): XY[] => { const P = rawPts(o), k = o.d.bend ?? (o.t === 'road' ? 100 : 0); if (o.t === 'road') return P.length < 2 ? [] : k ? evenly(smooth(P, k), 64) : densify(P.map(p => [p[0], p[1]] as XY), 64); return P.length < 3 || !k ? P.map(p => [p[0], p[1]]) : simplify(smooth(P, k, !!o.d.closed), 2.5) }
+/** roads and rivers: even steps, round by default */
+export const flows = (t: string) => t === 'road' || t === 'river'
+export const linePts = (o: Obj): XY[] => { const P = rawPts(o), k = o.d.bend ?? (flows(o.t) ? 100 : 0); if (flows(o.t)) return P.length < 2 ? [] : k ? evenly(smooth(P, k), 64) : densify(P.map(p => [p[0], p[1]] as XY), 64); return P.length < 3 || !k ? P.map(p => [p[0], p[1]]) : simplify(smooth(P, k, !!o.d.closed), 2.5) }
 const curved = (o: Obj) => (o.d.pts?.length ?? 0) > 2 && (o.d.bend ?? 0) > 0
 export const houseSize = (o: Obj) => [o.d.w as number, o.d.l as number]
 function distToLine(x: number, y: number, P: [number, number][]) {
@@ -61,24 +63,101 @@ export class Ground {
       const a = -o.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = at(o.p[0], o.p[1]), R = Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])) + 400
       this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])), k = clamp(1 - (d - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k) })
     }
+    this.dig(p)
   }
   near(P: [number, number][], r: number, f: (i: number, x: number, y: number) => void) {
     const xs = P.map(p => p[0]), ys = P.map(p => p[1]), g = (v: number) => clamp(Math.round((v + this.half) / this.cell), 0, this.n - 1)
     for (let a = g(Math.min(...xs) - r); a <= g(Math.max(...xs) + r); a++) for (let b = g(Math.min(...ys) - r); b <= g(Math.max(...ys) + r); b++) f(b * this.n + a, a * this.cell - this.half, b * this.cell - this.half)
   }
   /** height on the triangles the game draws */
-  sample(h: ArrayLike<number>, x: number, y: number) {
-    const n = this.n, u = clamp((x + this.half) / this.cell, 0, n - 1.0001), v = clamp((y + this.half) / this.cell, 0, n - 1.0001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, H = (p: number, q: number) => h[q * n + p]
+  sample(h: ArrayLike<number>, x: number, y: number, n = this.n, cell = this.cell) {
+    const u = clamp((x + this.half) / cell, 0, n - 1.0001), v = clamp((y + this.half) / cell, 0, n - 1.0001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, H = (p: number, q: number) => h[q * n + p]
     const h00 = H(i, j), h10 = H(i + 1, j), h01 = H(i, j + 1), h11 = H(i + 1, j + 1)
     return a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b)
   }
-  at(x: number, y: number) { return this.floor ? this.floor.at(x, y, this.ref) ?? (this.ref < 1e8 ? this.ref - 72 : 0) : this.sample(this.h, x, y) }
+  // ---- rivers: a finer net (F parts of a cell) where they dig
+  static F = 4
+  rivers: Course[] = []; fine: Float64Array | null = null; n2 = 0; cell2 = 0; low = 0; surf: Float32Array | null = null
+  /** squares of 8 fine cells that differ from the coarse ground */
+  cut: Uint8Array | null = null; beds = new Map<string, Float32Array>()
+  dig(p: Project) {
+    this.low = Infinity; for (const h of this.h) this.low = Math.min(this.low, h); const R = p.objs.filter(o => o.t === 'river' && !o.hidden && linePts(o).length > 1); if (!R.length) return
+    const F = Ground.F, n = this.n2 = (this.n - 1) * F + 1, c = this.cell2 = this.cell / F, X = (i: number) => i * c - this.half, h = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = this.sample(this.h, X(i), X(j))
+    const surf = this.surf = new Float32Array(n * n).fill(-1e9), m = (n - 1) / 8, cut = this.cut = new Uint8Array(Math.ceil(m) ** 2), M = Math.ceil(m), raw = Float64Array.from(h), G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1)
+    for (const o of R) {
+      const q = course(o, this, this.rivers), { P, S, half } = q, bank = o.d.bank ?? 120, r = half + bank, D = new Float32Array(n * n).fill(1e9), Z = new Float32Array(n * n), hit: number[] = []
+      for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; for (let i = G(Math.min(a[0], b[0]) - r); i <= G(Math.max(a[0], b[0]) + r); i++) for (let j = G(Math.min(a[1], b[1]) - r); j <= G(Math.max(a[1], b[1]) + r); j++) { const x = X(i), y = X(j), t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), I = j * n + i; if (d > r || d >= D[I]) continue; if (D[I] === 1e9) hit.push(I); D[I] = d; Z[I] = S[k] + (S[k + 1] - S[k]) * t } }
+      const bed = o.d.bed ?? 'fe/ground_stones', B = bed ? this.beds.get(bed) ?? this.beds.set(bed, new Float32Array(n * n)).get(bed)! : null, soft = Math.min(bank, 70)
+      for (const I of hit) {
+        const d = D[I], s = Z[I]; let z: number; if (d < half) { const t = Math.min(1, (half - d) / (half * .6)); z = s - o.d.deep * t * (2 - t) + (((Math.imul(I + 7, 2654435761) >>> 16) % 1000) / 1000 - .5) * Math.min(7, o.d.deep * .14) * t /* a bed is never flat; q3map also breaks on long flat strips */; surf[I] = Math.max(surf[I], s) } else { const t = 1 - (d - half) / bank; z = s + (raw[I] - s) * (1 - t * t) }
+        h[I] = Math.min(h[I], z); if (raw[I] < s && d < r) h[I] = Math.max(h[I], d < half ? -1e9 : Math.min(z, s + 4)); this.low = Math.min(this.low, h[I]); if (B) B[I] = Math.max(B[I], 255 * clamp(d < half ? 1 : 1 - (d - half) / soft, 0, 1))
+        if (Math.abs(h[I] - raw[I]) > .01 || B && B[I] > 4) { const i = I % n, j = (I - i) / n; for (const a of i % 8 ? [i >> 3] : [(i >> 3) - 1, i >> 3]) for (const b of j % 8 ? [j >> 3] : [(j >> 3) - 1, j >> 3]) if (a >= 0 && b >= 0 && a < M && b < M) cut[b * M + a] = 1 }
+      }
+      this.rivers.push(q)
+    }
+    this.fine = h
+  }
+  /** how deep the river is here, 0 on dry land */
+  deep(x: number, y: number) { if (!this.surf || !this.fine) return 0; const i = clamp(Math.round((x + this.half) / this.cell2), 0, this.n2 - 1), j = clamp(Math.round((y + this.half) / this.cell2), 0, this.n2 - 1), I = j * this.n2 + i; return Math.max(0, this.surf[I] - this.fine[I]) }
+  at(x: number, y: number) { return !this.floor && this.fine ? this.sample(this.fine, x, y, this.n2, this.cell2) : this.floor ? this.floor.at(x, y, this.ref) ?? (this.ref < 1e8 ? this.ref - 72 : 0) : this.sample(this.h, x, y) }
   /** look for floors around this height (only matters on original maps) */
   from(z: number) { this.ref = z + 72; return this }
   max(x: number, y: number, r: number) { return Math.max(this.at(x, y), this.at(x - r, y - r), this.at(x + r, y - r), this.at(x - r, y + r), this.at(x + r, y + r)) }
 }
+export interface Course { o: Obj; P: XY[]; S: number[]; half: number; ends: [boolean, boolean] }
+/** the line of a river and the height of its water */
+export function course(o: Obj, g: Ground, before: Course[] = []): Course {
+  const P = linePts(o), N = P.length, half = o.d.w / 2, loop = isLoop(P), W = 4, ends: [boolean, boolean] = [false, false]
+  if (g.floor) { g.from(o.p[2]); return { o, P, S: P.map(p => g.at(p[0], p[1]) + 3), half, ends } }
+  const low = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; return Math.min(...[-1, 0, 1].map(k => g.sample(g.h, p[0] + x * k * (half + 30), p[1] + y * k * (half + 30)))) })
+  const win = (L: number[], f: (q: number[]) => number) => L.map((_, i) => f(L.slice(Math.max(0, i - W), i + W + 1))), drop = o.d.drop ?? 20
+  let S = win(win(low, q => Math.min(...q)), q => q.reduce((a, b) => a + b, 0) / q.length).map(v => v - drop)
+  if (o.d.level === 'flat' || loop) { const m = Math.min(...S); S = S.map(() => m) } else if (S[0] >= S[N - 1]) for (let i = 1; i < N; i++) S[i] = Math.min(S[i], S[i - 1]); else for (let i = N - 2; i >= 0; i--) S[i] = Math.min(S[i], S[i + 1])
+  S = S.map(v => v + (o.p[2] || 0))
+  // where it runs into another river both have the same water
+  ;[0, N - 1].forEach((e, k) => { for (const q of before) { const m = nearest(P[e][0], P[e][1], q.P); if (loop || m.d > q.half + 40) continue; ends[k] = true; const z = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t, r = Math.min(N - 1, 12); for (let j = 0; j <= r; j++) { const i = k ? e - j : j, t = j / Math.max(1, r); S[i] = z + (S[i] - z) * t } break } })
+  return { o, P, S, half, ends }
+}
+/** the water of a river: what one sees, and the body one wades in */
+export function riverPrims(o: Obj, g: Ground, shown = false): Prim[] {
+  const q = g.rivers.find(r => r.o.id === o.id) ?? course(o, g); let { P, S } = q; const { half } = q; if (P.length < 2) return []
+  const out: Prim[] = [], over = g.floor ? 0 : Math.min(40, (o.d.bank ?? 120) * .45), loop = isLoop(P), far = half + over
+  if (!loop && !g.floor) { const add = (a: XY, b: XY): XY => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, L = g.half - 1; return [clamp(a[0] + (a[0] - b[0]) / l * far, -L, L), clamp(a[1] + (a[1] - b[1]) / l * far, -L, L)] }; if (!q.ends[0]) { P = [add(P[0], P[1]), ...P]; S = [S[0], ...S] } if (!q.ends[1]) { const n = P.length; P = [...P, add(P[n - 1], P[n - 2])]; S = [...S, S[n - 1]] } }
+  // a branch ends at the edge of the river it runs into
+  q.ends.forEach((e, k) => { if (!e) return; const tip = k ? P[P.length - 1] : P[0], m = g.rivers.find(r => r !== q && nearest(tip[0], tip[1], r.P).d <= r.half + 40); if (!m) return; const D = densify(P, 16); S = D.map(v => { const n = nearest(v[0], v[1], P); return S[n.i] + ((S[n.i + 1] ?? S[n.i]) - S[n.i]) * n.t }); P = D; const inside = (v: XY) => nearest(v[0], v[1], m.P).d < m.half - 24; while (P.length > 2 && inside(k ? P[P.length - 1] : P[0])) { P = k ? P.slice(0, -1) : P.slice(1); S = k ? S.slice(0, -1) : S.slice(1) } })
+  const N = P.length, cols = Math.max(2, Math.min(8, Math.ceil(far * 2 / 256) + 1)), side = P.map((p, i) => { const a = i ? P[i - 1] : loop ? P[N - 2] : p, b = i < N - 1 ? P[i + 1] : loop ? P[1] : p, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as XY })
+  let L = 0; const rows = P.map((p, i) => { if (i) L += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); return Array.from({ length: cols }, (_, j) => { const c = (j / (cols - 1) * 2 - 1) * far, x = p[0] + side[i][0] * c, y = p[1] + side[i][1] * c; return [x, y, g.floor ? g.at(x, y) + 3 : S[i], L / 256, c / 256, 255, 255, 255, 255] as PVert }) })
+  for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(o.d.tex, rows.slice(i, i + 13), 8).up())
+  if (g.floor || shown) return out
+  // straight and level stretches are one body
+  const keep = [0]; for (let i = 1; i < N - 1; i++) { const a = keep[keep.length - 1], l = Math.hypot(P[i + 1][0] - P[a][0], P[i + 1][1] - P[a][1]) || 1; let bad = i - a >= 16; for (let k = a + 1; k <= i && !bad; k++) { const t = Math.hypot(P[k][0] - P[a][0], P[k][1] - P[a][1]) / l; bad = Math.abs((P[k][0] - P[a][0]) * (P[i + 1][1] - P[a][1]) - (P[k][1] - P[a][1]) * (P[i + 1][0] - P[a][0])) / l > 6 || Math.abs(S[k] - S[a] - (S[i + 1] - S[a]) * t) > 2 } if (bad) keep.push(i) } keep.push(N - 1)
+  for (let k = 0; k + 1 < keep.length; k++) {
+    const i = keep[k], j = keep[k + 1], a = P[i], b = P[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 8) continue
+    const e = (p: XY, s: XY, c: number): XY => [Math.round(p[0] + s[0] * c), Math.round(p[1] + s[1] * c)], C = hull([e(a, side[i], -far), e(b, side[j], -far), e(b, side[j], far), e(a, side[i], far)]); if (C.length < 3) continue
+    const z = (v: XY) => S[i] - 1 + (S[j] - S[i]) * ((v[0] - a[0]) * (b[0] - a[0]) + (v[1] - a[1]) * (b[1] - a[1])) / l / l
+    out.push(prism(C, Math.floor(Math.min(S[i], S[j]) - o.d.deep - 24), Math.abs(S[i] - S[j]) < .5 ? Math.min(S[i], S[j]) - 1 : C.map(z), 'common/water'))
+  }
+  return out
+}
+/** convex outline, counter clockwise, without points that lie on a side */
+function hull(P: XY[]): XY[] { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L: XY[]) => { const o: XY[] = []; for (const p of L) { while (o.length > 1) { const a = o[o.length - 2], b = o[o.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 24) break; o.pop() } o.push(p) } o.pop(); return o }; return [...half(Q), ...half(Q.reverse())] }
 export const worldPos = (g: Ground, o: { p: Vec }): V3 => g.floor ? [o.p[0], o.p[1], o.p[2]] : [o.p[0], o.p[1], g.at(o.p[0], o.p[1]) + o.p[2]]
 
+/** q3map numbers the corners of one surface with 16 bits and joins everything of one texture: ground of more than about 10900 triangles breaks it.
+ *  Parts of a texture that is used too often get names of their own; `name` makes them. Returns nothing, renames in place. */
+export function splitGround(P: Patch[], name: (sh: string, k: number) => string | null, max = 8000) {
+  const by = new Map<string, { q: Patch; n: number; c: XY }[]>()
+  for (const q of P) { const a = q.rows[0][0], z = q.rows.at(-1)!.at(-1)!; (by.get(q.sh) ?? by.set(q.sh, []).get(q.sh)!).push({ q, n: (q.rows.length - 1) * (q.rows[0].length - 1) * 2, c: [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2] }) }
+  for (const [sh, L] of by) {
+    let k = 0
+    const cut = (l: typeof L) => {
+      const sum = l.reduce((s, x) => s + x.n, 0)
+      if (sum > max && l.length > 1) { const w = [0, 1].map(i => Math.max(...l.map(x => x.c[i])) - Math.min(...l.map(x => x.c[i]))), ax = w[0] >= w[1] ? 0 : 1; l.sort((a, b) => a.c[ax] - b.c[ax] || a.c[1 - ax] - b.c[1 - ax]); let s = 0, m = 0; while (m < l.length - 1 && s + l[m].n <= sum / 2) s += l[m++].n; m = Math.max(1, m); cut(l.slice(0, m)); cut(l.slice(m)); return }
+      const n = k++ ? name(sh, k) : null; if (n) for (const x of l) x.q.sh = n
+    }
+    cut(L)
+  }
+}
 export function terrainPatches(p: Project, g: Ground): Patch[] {
   if (p.base) return []
   const out: Patch[] = [], T = p.terrain, n = g.n, S = 8, X = (i: number) => i * g.cell - g.half
@@ -87,7 +166,18 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
     for (let i = a; i <= Math.min(a + S, n - 1); i++) { const r: PVert[] = []; for (let j = b; j <= Math.min(b + S, n - 1); j++) { const k = j * n + i; r.push([X(i), X(j), g.h[k] + lift, X(i) / sc, -X(j) / sc, 255, 255, 255, al(k)]) } rows.push(r) }
     out.push(new Patch(sh, rows, 8).up())
   }
+  // beside and in a river the ground has a finer net; its other squares there only repeat the coarse one
+  const F = Ground.F, f = g.fine, N2 = g.n2, M = f ? Math.ceil((N2 - 1) / 8) : 0, Y = (i: number) => i * g.cell2 - g.half
+  const small = (u: number, v: number) => {
+    const cutHere = !!g.cut![v * M + u], st = cutHere ? 1 : F, I: number[] = [], J: number[] = []; for (let k = 0; k <= 8; k += st) { if (u * 8 + k < N2) I.push(u * 8 + k); if (v * 8 + k < N2) J.push(v * 8 + k) } if (I.length < 2 || J.length < 2) return
+    const lay = (sh: string, lift: number, al: (i: number, j: number) => number, must = false) => { let any = must; const rows = I.map(i => J.map(j => { const a = Math.round(al(i, j)); if (a > 4) any = true; return [Y(i), Y(j), f![j * N2 + i] + lift, Y(i) / 256, -Y(j) / 256, 255, 255, 255, a] as PVert })); if (any) out.push(new Patch(sh, rows, 8).up()) }
+    lay(T.paint[0], 0, () => 255, true)
+    if (T.slope) { const lim = T.slopeA ?? 25, h = (i: number, j: number) => f![clamp(j, 0, N2 - 1) * N2 + clamp(i, 0, N2 - 1)]; lay(T.slope, .25, (i, j) => { const c = h(i, j), d = Math.max(Math.abs(h(i + st, j) - c), Math.abs(c - h(i - st, j)), Math.abs(h(i, j + st) - c), Math.abs(c - h(i, j - st))) / (g.cell2 * st); return 255 * clamp((Math.atan(d) * 180 / Math.PI - lim + 7) / 10, 0, 1) }) }
+    T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + l * .25, (i, j) => g.sample(T.w[l], Y(i), Y(j))))
+    let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + l++ * .25, (i, j) => w[j * N2 + i])
+  }
   for (let a = 0; a < n - 1; a += S) for (let b = 0; b < n - 1; b += S) {
+    if (f) { let any = false; for (let u = 0; u < F && !any; u++) for (let v = 0; v < F; v++) if (g.cut![(b * F / 8 + v) * M + a * F / 8 + u]) { any = true; break } if (any) { for (let u = 0; u < F; u++) for (let v = 0; v < F; v++) if (a * F / 8 + u < M && b * F / 8 + v < M) small(a * F / 8 + u, b * F / 8 + v); continue } }
     patch(T.paint[0], a, b, 0, () => 255, 256)
     if (T.slope) { // steep ground gets its own look
       const lim = T.slopeA ?? 25, st = (k: number) => { const i = k % n, j = (k - i) / n, h = (x: number, y: number) => g.h[Math.max(0, Math.min(n - 1, y)) * n + Math.max(0, Math.min(n - 1, x))], d = Math.max(Math.abs(h(i + 1, j) - g.h[k]), Math.abs(g.h[k] - h(i - 1, j)), Math.abs(h(i, j + 1) - g.h[k]), Math.abs(g.h[k] - h(i, j - 1))) / g.cell, q = Math.atan(d) * 180 / Math.PI; return Math.round(255 * Math.max(0, Math.min(1, (q - lim + 7) / 10))) }
@@ -157,7 +247,7 @@ export function climbSnap(o: Obj, objs: Obj[], fwd: number): [number, number, nu
 /** sows an area; keeps clear of buildings, roads, walls and water */
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): Placed[] {
   const P = PLANTS[o.d.mix] ?? PLANTS.meadow, R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = P.gap * 100 / Math.max(10, o.d.dens ?? 100), reach = Math.hypot(W2, D) + 900, sum = P.m.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
-  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 })).filter(q => q.P.length > 1)
+  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 + (q.t === 'river' ? 20 : 0) })).filter(q => q.P.length > 1)
   for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) {
     let r = R() * sum, m = P.m[0]; for (const q of P.m) { r -= q[1]; if (r <= 0) { m = q; break } } const jx = (R() - .5) * step * .95, jy = (R() - .5) * step * .95, turn = R() * 360, sc = .82 + R() * .4, u = x + jx, v = y + jy; if (out.length >= 900) return out
     if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const [px, py] = X.pt([u, v, 0]), pad = m[2] ? Math.max(24, m[2] * .55) : 10

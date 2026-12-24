@@ -1,4 +1,4 @@
-import { OWNDECAL, OWNMAT } from './world.ts'
+import { OWNDECAL, OWNMAT, ownShaders } from './world.ts'
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
 import { HEROES } from './schema.ts'
 import { speeches } from './speech.ts'
@@ -25,7 +25,7 @@ const MCAT: [RegExp, string][] = [[/^shadow_|_animrig|^viewmodel|^fx|^tag_|^play
 export const modelCat = (n: string) => MCAT.find(c => c[0].test(n))?.[1] ?? 'other'
 
 export class Game implements Assets {
-  fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); defs: BuildingDef[]; idx?: Index
+  fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); private bodies = new Map<string, string>(); defs: BuildingDef[]; idx?: Index
   constructor(dir: string, defs: BuildingDef[] = []) { this.dir = dir; this.fs = new Vfs(dir, { stockOnly: true }); this.defs = defs; this.readShaders(); this.readSounds() }
   private readShaders() {
     for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
@@ -33,6 +33,7 @@ export class Game implements Assets {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0
       while (true) { const a = t.indexOf('{', i); if (a < 0) break; const name = t.slice(i, a).trim().split(/\s+/).pop()!; let d = 1, e = a + 1; while (d && e < t.length) { if (t[e] === '{') d++; else if (t[e] === '}') d--; e++ } const b = t.slice(a, e); i = e
         const img = [...b.matchAll(/(?:clampmap[xy]?|map|animmap\s+[\d.]+)\s+([\w@/.\-]+)/gi)].map(m => m[1]).find(m => !m.startsWith('$') && m !== 'clamp') ?? b.match(/qer_editorimage\s+(\S+)/i)?.[1]
+        if (name) this.bodies.set(name.toLowerCase().replaceAll('\\', '/'), b)
         if (name) this.shaders.set(name.toLowerCase().replaceAll('\\', '/'), { img: img ?? '', alpha: /alphafunc/i.test(b), blend: /blendfunc\s+(blend|gl_src_alpha)/i.test(b), add: /blendfunc\s+(add|gl_one\s+gl_one)/i.test(b), two: /cull\s+(none|disable|twosided)/i.test(b), env: b.match(/skyparms\s+(env\/\S+)/i)?.[1].toLowerCase() }) }
     }
   }
@@ -65,6 +66,8 @@ export class Game implements Assets {
     for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_clamp|foliage_detail|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
     return null
   }
+  /** how a texture with a shader of its own is drawn, to give the same look a second name */
+  body(sh: string) { const n = 'textures/' + sh.toLowerCase(); if (!this.bodies.has(n)) for (const m of ownShaders().matchAll(/^(textures\/\S+)\s*(\{[^]*?\n\})/gm)) this.bodies.set(m[1], m[2]); return this.bodies.get(n) ?? null }
   twin(sh: string) { const n = sh.toLowerCase(); return this.shaders.has(n) || this.shaders.has('textures/' + n) ? null : this.image(n)?.file ?? null }
   /** the six pictures of a sky: rt bk lf ft up dn */
   sky(sh: string) { const e = this.shaders.get('textures/' + sh)?.env; if (!e) return null; return ['rt', 'bk', 'lf', 'ft', 'up', 'dn'].map(s => { const f = ['.tga', '.dds', '.jpg'].map(x => `${e}_${s}${x}`).find(x => this.fs.has(x)); if (!f || f.endsWith('.jpg')) return null; const p = f.endsWith('.dds') ? decodeDDS(this.fs.read(f)!) : decodeTGA(this.fs.read(f)!); return p }) }
