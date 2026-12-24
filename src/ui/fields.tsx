@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ACTS, ACT_CATS } from '../core/blocks.ts'
 import type { Block } from '../core/blocks.ts'
-import { tagsOf, KINDS, defaults, SEATS, menOf } from '../core/schema.ts'
+import { tagsOf, KINDS, defaults, CREWS, crewOf, SEATS, menOf } from '../core/schema.ts'
 import type { Act, Field, Obj } from '../core/schema.ts'
 import { ITEMS, WEAPONS, needsPlain } from '../core/compile.ts'
 import { ActorPlayer, getAnim, thumb } from './assets3d.ts'
@@ -73,9 +73,9 @@ function Keys({ L, v, on }: { L: ReactNode; v: any[]; on: (v: any) => void }) {
 }
 /** every place of a vehicle with the soldier who sits there */
 function Seats({ L, all, on }: { L: ReactNode; all: any; on: (v: any) => void }) {
-  const t = useT(), ix = useS(s => s.ix), [open, so] = useState(-1), S = SEATS[all.veh] ?? [], M = menOf(all), n = M.filter(Boolean).length, put = (i: number, a: string) => { on(i === 99 ? M.map(() => a) : M.map((q, k) => k === i ? a : q)); so(-1) }
+  const t = useT(), ix = useS(s => s.ix), [open, so] = useState(-1), gun = !all.veh, S: { l: [string, string] }[] = (gun ? CREWS[all.gun ?? 'panzer'] : SEATS[all.veh]) ?? [], M = gun ? crewOf(all) : menOf(all), n = M.filter(Boolean).length, put = (i: number, a: string) => { on(i === 99 ? M.map(() => a) : M.map((q, k) => k === i ? a : q)); so(-1) }
   return <div className="f col">{L}<div className="seats">{S.map((q, i) => { const a = ix?.ai.find(x => x.id === M[i]); return <button key={i} className={'seat' + (a ? '' : ' none')} onClick={() => so(i)} title={a ? t(a.name) : t(['Boş', 'Empty'])}>{a ? <Thumb k={'a:' + aiKey(a)} /> : <i><Icon n="plus" s={18} /></i>}<span>{t(q.l)}</span></button> })}</div>
-    <div className="chips wrap"><button onClick={() => so(99)}>{t(['Hepsine aynı asker', 'Same soldier everywhere'])}</button><button onClick={() => on(M.map(() => ''))}>{t(['Hepsini boşalt', 'Empty all'])}</button></div><small className="note">{t([`${n} kişi binecek.`, `${n} on board.`])}{all.veh === 'halftrack' && !M[1] && all.mg !== false ? ' ' + t(['Tüfekçi yoksa makineli ateş etmez.', 'Without a gunner the machine gun stays silent.']) : ''}</small>
+    <div className="chips wrap"><button onClick={() => so(99)}>{t(['Hepsine aynı asker', 'Same soldier everywhere'])}</button><button onClick={() => on(M.map(() => ''))}>{t(['Hepsini boşalt', 'Empty all'])}</button></div><small className="note">{gun ? n ? t([`Topun başında ${n} kişi.`, `${n} on the gun.`]) : t(['Mürettebatsız top.', 'Unmanned gun.']) : t([`${n} kişi binecek.`, `${n} on board.`])}{all.veh === 'halftrack' && !M[1] && all.mg !== false ? ' ' + t(['Tüfekçi yoksa makineli ateş etmez.', 'Without a gunner the machine gun stays silent.']) : ''}</small>
     {open >= 0 && <Pop title={open === 99 ? t(['Bütün yerlere kim otursun', 'Who takes every place']) : t(S[open]?.l) } close={() => so(-1)}>{open !== 99 && <button className="btn" onClick={() => put(open, '')}><Icon n="x" />{t(['Boş bırak', 'Leave empty'])}</button>}<AiGrid cols={6} v={open === 99 ? '' : M[open]} on={a => put(open, a)} /></Pop>}</div>
 }
 

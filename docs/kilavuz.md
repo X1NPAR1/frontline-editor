@@ -31,8 +31,29 @@ Senaryo sayfasındaki **Hazır sahne** düğmesi büyük sahneleri kurar: büyü
 - **Patlayamaz** açıksa araç hasar almaz.
 - Oyuncu araca F ile ya da yaklaşınca biner; oturacağı yeri sen seçersin.
 
+## Uçaksavarlar
+
+Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardır.
+
+- **Mürettebat:** her yere istediğin Almanı koy ya da boş bırak. **Mürettebat ne yapsın** ayarı göğe ateş, seçtiğin hedefe ateş ya da bekleme olur. Flak tankı yalnız göğe ateş eder.
+- **Oyuncu kullanabilsin:** 88’liğin ve dörtlünün başına F ile geçilir. Mürettebatı varsa önce ölmesi ya da topu bırakması gerekir. “88’lik, oyuncu için boş” kartı hazır gelir.
+- **Topun canı** ve **Neyle zarar görsün** topun ne kadar dayanacağını belirler. F ile bomba kurulması ayrıca açılıp kapanır.
+- Topu bırakan mürettebat bir noktayı savunur, oyuncuya saldırır ya da bir yolu izler.
+- Senaryoda **Topa emir ver** ateşi başlatır, keser, hedef gösterir, topu kilitler ya da patlatır. Olaylar: “flak yok olunca”, “Mürettebat topu bırakınca”, “Oyuncu topa geçince”.
+
+## Başlangıç yazısı, kararma ve geri sayım
+
+- **Siyah ekranda başlangıç yazısı** orijinal görevlerdeki açılışı yapar: her satır ayrı yazılır, sonra ekran açılır. Eylem ancak ekran açılınca biter; altına yazdığın eylem o anda başlar.
+- **Ekranı karart / aç** sonrasında bir şey başlatmak için **Kararma / açılma bitince** olayını kullan.
+- **Geri sayım başlat** sayacı sağ ortaya (Ingram’ı kurtarma görevindeki gibi) ya da sağ üste koyar. **Süre dolunca** görev başarısız olabilir ya da “Geri sayım bitince” olayı çalışır. **Şu olay yaşanırsa sayaç dursun** alanına yapılması gereken işin olayını seçersen iş süresinde yapılınca sayaç kalkar ve “İş, geri sayım bitmeden yapılınca” olayı çalışır.
+
+## Tank ekibi
+
+**Tankı içeriden patlat** iki askeri tanka çıkarır. Ekip gizliyse kendisi çağırır; indikten sonra gidecekleri noktayı ve tankın kaç saniye sonra patlayacağını seçersin.
+
 ## Duvar, kapı, görünmez duvar
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
+- **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
 - **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
 

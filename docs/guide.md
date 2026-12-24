@@ -31,8 +31,29 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - **Cannot explode** makes a vehicle take no damage.
 - The player gets in with F or by coming close, and sits where you say.
 
+## Flak guns
+
+A flak panzer, an 88 mm gun and a four-barrelled gun are below the vehicles.
+
+- **Crew:** put any German in each place or leave it empty. **Job of the crew** is firing at the sky, firing at a target you choose, or waiting. The flak panzer only fires at the sky.
+- **The player can use it:** the 88 and the four-barrelled gun are taken with F. A crew has to be dead or gone first. The card “88, free for the player” comes without a crew.
+- **Health of the gun** and **What damages it** set how much it takes. Planting a bomb with F is a separate switch.
+- A crew that leaves its gun defends a point, attacks the player or follows a route.
+- In the scenario **Order a flak gun** starts and stops the fire, names a target, locks the gun or blows it up. Events: “flak destroyed”, “A crew leaves its gun”, “Player takes a gun”.
+
+## Opening text, fades and the countdown
+
+- **Opening text on a black screen** gives the start of the original missions: one row for each line, then the screen opens. The action ends when the screen is clear, so the next action starts at that moment.
+- To start something after **Fade out / in**, use the event **A fade is over**.
+- **Start a countdown** puts the clock at the right middle (as in the mission that rescues Ingram) or at the top right. **When the time is over** the mission can fail, or the event “Countdown ends” runs. With **Stop when this event happens** you name the event of the job: done in time, the clock goes away and “Done before the countdown ended” runs.
+
+## Tank hunters
+
+**Blow up a tank from the hatch** sends two men onto a tank. Hidden men are called in by the action itself; you choose where they go after climbing off and how long the explosion waits.
+
 ## Walls, doors, invisible walls
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
+- On a door set to **Blown open with a planted bomb** the player plants a charge with F. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.
 - Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
 - An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, only the soldiers of that side are stopped at the line; the others walk through.
 

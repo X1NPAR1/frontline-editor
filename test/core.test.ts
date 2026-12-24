@@ -16,6 +16,7 @@ import { PRESET_HOUSES } from '../src/core/presets.ts'
 import { badNodes, dropFromText } from '../src/core/repair.ts'
 import { KINDS, LINES, defaults } from '../src/core/schema.ts'
 import type { Field, Obj } from '../src/core/schema.ts'
+import { CREWS, GUNS } from '../src/core/schema.ts'
 import { Vfs, zip } from '../src/core/vfs.ts'
 import { Ground, rowModels } from '../src/core/world.ts'
 
@@ -27,7 +28,7 @@ function sound(gsc: string) {
   const q = text(gsc); for (const [a, b] of ['{}', '()', '[]']) assert.equal(q.split(a).length, q.split(b).length, 'unbalanced ' + a)
   assert.doesNotMatch(q, /undefined;|NaN|\[object/)
   for (const m of gsc.matchAll(/maps\\_fe::(\w+)/g)) assert.ok(known.has(m[1].toLowerCase()), 'runtime lacks ' + m[1])
-  const own = [...q.replace(/\r/g, '').matchAll(/^(\w+)[ \t]*\(\)\s*\n\{/gm)].map(m => m[1]); assert.equal(new Set(own).size, own.length, 'a function is defined twice')
+  const own = [...q.replace(/\r/g, '').matchAll(/^(\w+)[ \t]*\([\w, ]*\)\s*\n\{/gm)].map(m => m[1]); assert.equal(new Set(own).size, own.length, 'a function is defined twice')
   for (const m of q.matchAll(/::(\w+);/g)) assert.ok(own.includes(m[1]) || known.has(m[1].toLowerCase()) || /main/.test(m[1]), 'no function ' + m[1])
 }
 /** one object of every kind to point at */
@@ -117,4 +118,27 @@ test('a voice picked as background sound becomes one without a place', () => {
 test('a tool that dies without a word runs again, one that names its error does not', async () => {
   const f = path.join(os.tmpdir(), `fe_run_${process.pid}`), go = (say: string) => run(process.execPath, ['-e', `const fs = require('fs'); const n = fs.existsSync(${JSON.stringify(f)}) ? 1 : 0; fs.writeFileSync(${JSON.stringify(f)}, ''); console.log(n ? 'done' : '${say}'); process.exit(n ? 0 : 3)`], os.tmpdir(), () => { })
   try { assert.deepEqual([(await go('writing')).code, fs.rmSync(f), (await go('ERROR: bad brush')).code], [0, undefined, 3]) } finally { fs.rmSync(f, { force: true }) }
+})
+
+test('a door with a bomb keeps its own fuse and knows its other wing', () => {
+  const h = PRESET_HOUSES.find(q => q.id === 'us_stable')!, p = newProject('kapi', 33); newObj(p, 'player', [0, 0, 0], 0); const o = newObj(p, 'house', [0, 0, 0], 0, { ...h.d, dset: { '0-0-2': { kind: 'bomb', dfuse: 5 } } }); p.objs.push(o)
+  const e = newEvent(p, 'start', {}); e.acts.push({ t: 'breakdoor', a: { o: o.id, how: 'charge' } }); p.events.push(e); const g = build(p, A).gsc.replaceAll('\r', ''); sound(g)
+  const d = g.split('d = spawnstruct();').find(q => q.includes(`fe_door["fe_d_${o.id}:0-0-2l"]`))!; assert.match(d, /kind = "bomb"/); assert.match(d, /fuse = 5;/); assert.ok(d.includes(`mate = "fe_d_${o.id}:0-0-2r"`)); assert.match(g, /explosivepack_objective/); assert.match(g, /precacheshader ..hudStopwatch/)
+})
+
+test('an event about one man does not end with him', () => {
+  const p = newProject('biz', 33); newObj(p, 'player', [0, 0, 0], 0); const e = newEvent(p, 'start', {}); e.acts.push({ t: 'kill', a: { u: '@self' } }, { t: 'code', a: { code: 'self.x = 1;' } }); p.events.push(e); const g = build(p, A).gsc.replaceAll('\r', ''); sound(g)
+  assert.match(g, /who = maps\\_fe::actor \(who\);\n\s+who do_/); assert.match(g, /fe_me own_1 \(\);/)
+})
+test('flak guns: every kind, with and without a crew', () => {
+  for (const gun of Object.keys(GUNS)) for (const men of [undefined, CREWS[gun].map(() => '')]) for (const job of ['sky', 'target', 'hold']) {
+    const p = newProject('Flak', 33), o = newObj(p, 'flak', [0, 0, 0], 30, { gun, men, job, hp: 700 }), e = newEvent(p, 'dead', { u: o.id }); p.objs.push(o); e.acts = [{ t: 'gun', a: { o: o.id, job: 'blow', t: '' } }, { t: 'go', a: { u: o.id, w: '', pace: '' } }]; p.events.push(e); const b = build(p, A); sound(b.gsc)
+    assert.match(b.gsc, /g\.hp = 700;/); assert.match(b.gsc, new RegExp(`g\\.crew = ${men ? 0 : CREWS[gun].length};`)); assert.match(b.gsc, new RegExp(`g\\.usable = ${GUNS[gun].use ? 1 : 0};`)); assert.equal((b.map.match(/"classname" "actor_/g) ?? []).length, men ? 0 : CREWS[gun].length); assert.doesNotMatch(b.gsc, /_panzer::main|_flak::main/)
+  }
+})
+test('one empty place on a gun keeps the others in their own place', () => { const p = newProject('Flak', 33), o = newObj(p, 'flak', [0, 0, 0], 0, { gun: 'f88', men: ['axis_wehrmacht_soldier_mp40', '', 'axis_wehrmacht_soldier_mp40', ''] }); p.objs.push(o); const s = build(p, A).gsc; assert.match(s, /g\.seat\[0\] = 0;/); assert.match(s, /g\.seat\[1\] = 2;/); assert.match(s, /g\.crew = 2;/) })
+test('opening text, countdown and the event that stops it', () => {
+  const p = newProject('Baslangic', 33), job = newEvent(p, 'signal', { name: 'is' }), e = newEvent(p, 'start', defaults(EVENTS.start.f)); job.acts = [{ t: 'heal', a: {} }]
+  e.acts = [{ t: 'intro', a: { ...defaults(ACTS.intro.f), text: 'Birinci\nIkinci' } }, { t: 'timer', a: { ...defaults(ACTS.timer.f), sec: 30, text: 'Kalan: ', fail: 'lose', ltext: 'Gec kaldin', until: job.id } }]; p.events.push(job, e); const s = build(p, A).gsc; sound(s)
+  assert.match(s, new RegExp(`a_timer \\(30, "t\\d+", "right", "lose", "t\\d+", "${job.id}"\\)`)); assert.match(s, /fe_line\["t\d+"\]\[1\]/); assert.match(s, /fe_quote\["t\d+"\] = "@/); assert.match(s, /maps\\_fe::a_black \(1, 0\);/)
 })

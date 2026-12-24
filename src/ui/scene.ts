@@ -14,7 +14,7 @@ import { stretchBox, stretchOf } from '../core/mapfile.ts'
 import { toBatches } from '../core/tris.ts'
 import { newObj } from '../core/defaults.ts'
 import { ITEMS, WEAPONS } from '../core/compile.ts'
-import { KINDS, LINES, VEH, SEATS, menOf } from '../core/schema.ts'
+import { crewOf, GUNS, KINDS, LINES, VEH, SEATS, menOf } from '../core/schema.ts'
 import type { Obj, Project, Vec } from '../core/schema.ts'
 import { Floor, NOFLOOR } from '../core/base.ts'
 import { call } from './store.ts'
@@ -203,7 +203,11 @@ export class Scene {
     else if (o.t === 'road') g.add(batchGroup(toBatches(roadPatches(o, this.g)), true, 8))
     else if (o.t === 'border') { const P = linePts(o); if (o.d.closed && P.length > 2) P.push(P[0]); const pos: number[] = []; for (let i = 0; i + 1 < P.length; i++) { const n = Math.max(1, Math.ceil(Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]) / 128)); for (let k = 0; k < n; k++) { const q = (t: number): XY => [P[i][0] + (P[i + 1][0] - P[i][0]) * t, P[i][1] + (P[i + 1][1] - P[i][1]) * t], a = q(k / n), b = q((k + 1) / n), za = this.g.at(...a), zb = this.g.at(...b); pos.push(a[0], a[1], za, b[0], b[1], zb, b[0], b[1], zb + 120, a[0], a[1], za, b[0], b[1], zb + 120, a[0], a[1], za + 120) } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.add(new THREE.Mesh(G, glow(K.color, .22))) }
     else if (o.t === 'zone' || o.t === 'battle') { const c = o.t === 'battle' || o.d.fx === 'none' ? K.color : '#ff5252', b = new THREE.BoxGeometry(o.d.w, o.d.l, o.d.h), m = new THREE.Mesh(b, glow(c, .12)), e = new THREE.LineSegments(new THREE.EdgesGeometry(b), lineMat(c)); m.position.z = e.position.z = o.d.h / 2; g.add(m, e); tag(o.d.h + 14) }
-    else if (o.t === 'flak') { add(modelGroup('vehicle_tank_flakpanzer')); add(modelGroup('bomb_objective_incomplete'), x => { x.position.set(-113, 55, 51); x.rotation.y = 44 * rad }); arrow(170); for (const y of [-45, 0, 45]) add(actorGroup(this.aiModels('axis_wehrmacht_soldier_mp40')), x => { x.position.set(195, y, 0) }) }
+    else if (o.t === 'flak') {
+      const k: string = o.d.gun ?? 'panzer', q = GUNS[k], sky = (o.d.job ?? 'sky') === 'sky' ? 'antiair' : 'antitank', an = k === 'panzer' ? ['flakpanzer_gunner_fire_a', 'flakpanzer_leftloader_fire_a', 'flakpanzer_rightloader_fire_a'] : k === 'f88' ? ['flak88_passer_idle', 'flak88_loader_idle_' + sky, 'flak88_ejecter_idle_' + sky, 'flak88_leader_idle'] : ['bmw_driver_idle']
+      add(modelGroup(q.model)); if (o.d.bomb !== false) add(modelGroup(k === 'panzer' ? 'bomb_objective_incomplete' : 'explosivepack_objective'), x => { x.position.set(...(q.bomb as [number, number, number])); if (k === 'panzer') x.rotation.y = 44 * rad })
+      crewOf(o.d).forEach((a, i) => { if (a) add(actorGroup(this.aiModels(a).filter(m => !m.startsWith('gun:')), an[i]), x => { if (k === 'vier') x.position.set(-42, 0, 4) }) }); arrow(170); tag(q.box[5] + 40)
+    }
     else if (o.t === 'live') { const S = SCN.find(q => q.id === o.d.scn); dot(); arrow(50); for (const r of S?.roles ?? []) add(actorGroup(this.aiModels(o.d.ai && o.d.ai.split('_')[0] === r.ai.split('_')[0] ? o.d.ai : r.ai).filter(q => !r.bare || !q.startsWith('gun:')), r.loop[0])); for (const m of S?.props ?? []) add(modelGroup(m)); tag(96) }
     else if (o.t === 'mg') { add(modelGroup('mg42_bipod')); arrow(70); dot() ; if (o.d.manned) add(actorGroup(this.aiModels(o.d.ai ?? 'axis_wehrmacht_soldier_mg42')), x => { x.position.x = -48 }) }
     else if (o.t === 'item') { const w = WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]; dot(); if (w) add(modelGroup(w), x => { x.position.z = 8; if (w.startsWith('weapon')) x.rotation.x = Math.PI / 2 }); tag(40) }
