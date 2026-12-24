@@ -26,3 +26,10 @@
 - [ ] (kullanıcı 02:55) Her durumdan ekran görüntüsü al ve kullanıcıya GÖNDER (SendUserFile): uygulama + oyun içi
 - [ ] (kullanıcı 02:58) Etkileşim: bomba türü (C4/TNT/büyük) + süre + patlayınca ne yıkılsın/uçsun/yansın; telsiz: F ile kullan / boz / ateş ederek kır; araca binme; etkileşince olacaklar seçilebilsin (noktada eylem listesi); orijinaldeki her etkileşim
 - [ ] (kullanıcı 03:19) BÜTÜN orijinal haritaların GSC'lerini oku, her birinin ne yaptığını anla, HEPSİNİ editöre ekle (ör. komutanın ekiple halka oluşturması). Döküm: docs/original-scripts.md
+
+## Son istekler (24 Aralık 04:28)
+- [ ] Alman askeri "oyuncuya saldırmasın" ayarı (yalnız dostlarla çatışsın), sonra olayla silinebilsin
+- [ ] Oyuncuyu araca bindirme: yaklaşınca / F ile; oturacağı yer seçilsin
+- [ ] Alman binaları sekmesi
+- [ ] Işık, gölge ve flare için basit ayarlar (hazır ışık havası, gölge kalitesi, tahmini süre)
+- [ ] İlk açılışta adım adım tanıtım: örnek harita yaptır, derlet, tahmini süreyi ve yapılan işi göster

@@ -79,6 +79,11 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
   }
   for (let a = 0; a < n - 1; a += S) for (let b = 0; b < n - 1; b += S) {
     patch(T.paint[0], a, b, 0, () => 255, 256)
+    if (T.slope) { // steep ground gets its own look
+      const lim = T.slopeA ?? 25, st = (k: number) => { const i = k % n, j = (k - i) / n, h = (x: number, y: number) => g.h[Math.max(0, Math.min(n - 1, y)) * n + Math.max(0, Math.min(n - 1, x))], d = Math.max(Math.abs(h(i + 1, j) - g.h[k]), Math.abs(g.h[k] - h(i - 1, j)), Math.abs(h(i, j + 1) - g.h[k]), Math.abs(g.h[k] - h(i, j - 1))) / g.cell, q = Math.atan(d) * 180 / Math.PI; return Math.round(255 * Math.max(0, Math.min(1, (q - lim + 7) / 10))) }
+      let any = false; for (let i = a; i <= Math.min(a + S, n - 1) && !any; i++) for (let j = b; j <= Math.min(b + S, n - 1); j++) if (st(j * n + i) > 4) { any = true; break }
+      if (any) patch(T.slope, a, b, .25, st, 256)
+    }
     T.paint.slice(1).forEach((sh, l) => {
       const w = T.w[l]; let any = false
       for (let i = a; i <= Math.min(a + S, n - 1) && !any; i++) for (let j = b; j <= Math.min(b + S, n - 1); j++) if (w[j * n + i] > 4) { any = true; break }
@@ -167,8 +172,9 @@ export function slab(q: [number, number][], z: number[], t: number, sh: string, 
 export function borderBrushes(o: Obj, g: Ground): Brush[] {
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
-  const out: Brush[] = [], D = P.length > 1 ? densify(P, 256) : []
-  for (let i = 0; i + 1 < D.length; i++) { const [a, b] = [D[i], D[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) continue; const nx = -(b[1] - a[1]) / l * 6, ny = (b[0] - a[0]) / l * 6, ex = (b[0] - a[0]) / l * 4, ey = (b[1] - a[1]) / l * 4, z0 = Math.min(g.at(...a), g.at(...b)) - 40, z1 = Math.max(g.at(...a), g.at(...b)) + (o.d.h ?? 340)
+  const out: Brush[] = [], D = P.length > 1 ? densify(P, 192) : []
+  if (o.d.who === 'axis' || o.d.who === 'allies') return out
+  for (let i = 0; i + 1 < D.length; i++) { const [a, b] = [D[i], D[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) continue; const nx = -(b[1] - a[1]) / l * 6, ny = (b[0] - a[0]) / l * 6, ex = (b[0] - a[0]) / l * 4, ey = (b[1] - a[1]) / l * 4, Z = [0, .17, .33, .5, .67, .83, 1].map(t => g.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)), z0 = Math.min(...Z) - 64, z1 = Math.max(...Z) + (o.d.h ?? 340)
     out.push(prism([[a[0] - ex - nx, a[1] - ey - ny], [b[0] + ex - nx, b[1] + ey - ny], [b[0] + ex + nx, b[1] + ey + ny], [a[0] - ex + nx, a[1] - ey + ny]], z0, z1, o.d.who === 'ai' ? 'common/clipmonster' : o.d.who === 'all' ? 'common/clip' : o.d.who === 'bullets' ? 'common/clip_nosight' : 'common/clipplayer')) }
   return out
 }

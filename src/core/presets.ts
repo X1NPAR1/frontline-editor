@@ -1,9 +1,29 @@
 /** Sixty buildings in the look of the three campaigns. Each one is only a set of options for the generator, so everything stays editable. */
 import type { L } from './schema.ts'
-export interface Preset { id: string; side: 'us' | 'uk' | 'ru'; l: L; d: Record<string, any> }
+export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de'; l: L; d: Record<string, any> }
 const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...x } })
 const front = (n: number, k: number, o: Record<string, number> = {}) => { const b: Record<string, number> = {}; for (let i = 0; i < n; i++) b[`0-0-${i}`] = k; return { bays: { ...b, ...o } } }
 // American campaign: Normandy and the Ardennes
+add('de', 'de_farm', 'Alman çiftlik evi', 'German farmhouse', 'white', 544, 352, 2, 'hip', 'home', { rooms: 2, annex: { side: 1, w: 224, l: 240, fl: 1, roof: 'gable' } })
+add('de', 'de_town', 'Alman kasaba evi', 'German town house', 'white', 368, 336, 3, 'gable', 'home', { pitch: 1 })
+add('de', 'de_tavern', 'Birahane', 'Beer hall', 'white', 576, 400, 2, 'hip', 'cafe', { rooms: 0 })
+add('de', 'de_shop', 'Alman dükkânı', 'German shop', 'brick', 400, 320, 3, 'gable', 'shop', {})
+add('de', 'de_hq', 'Karargâh', 'Headquarters', 'redbrick', 704, 416, 2, 'hip', 'office', { rooms: 3 })
+add('de', 'de_barracks', 'Alman kışlası', 'German barracks', 'wood', 800, 288, 1, 'gable', 'barracks', { rooms: 2, chimney: false })
+add('de', 'de_camp', 'Kamp barakası', 'Camp hut', 'wood', 576, 240, 1, 'gable', 'barracks', { rooms: 0 })
+add('de', 'de_bunker', 'Beton sığınak', 'Concrete bunker', 'concrete', 384, 320, 1, 'flat', 'barracks', { shutters: false, chimney: false })
+add('de', 'de_post', 'Komuta sığınağı', 'Command bunker', 'concrete', 544, 416, 1, 'flat', 'office', { rooms: 2, shutters: false, chimney: false })
+add('de', 'de_tower', 'Uçaksavar kulesi', 'Flak tower', 'concrete', 352, 352, 4, 'flat', 'store', { rooms: 0, shutters: false, chimney: false })
+add('de', 'de_depot', 'Mühimmat deposu', 'Ammunition depot', 'concrete', 640, 384, 1, 'flat', 'store', { rooms: 1, shutters: false, chimney: false })
+add('de', 'de_works', 'Silah fabrikası', 'Arms factory', 'redbrick', 880, 512, 2, 'shed', 'workshop', { rooms: 1, shutters: false })
+add('de', 'de_garage', 'Tank garajı', 'Tank garage', 'brick', 704, 448, 1, 'flat', 'workshop', { rooms: 0, shutters: false, chimney: false })
+add('de', 'de_station', 'İstasyon binası', 'Railway station', 'redbrick', 768, 352, 2, 'hip', 'office', { rooms: 2 })
+add('de', 'de_school', 'Alman okulu', 'German school', 'redbrick', 736, 416, 2, 'hip', 'school', { rooms: 3 })
+add('de', 'de_hospital', 'Askerî hastane', 'Military hospital', 'white', 800, 416, 2, 'hip', 'hospital', { rooms: 3 })
+add('de', 'de_manor', 'Subay konağı', 'Officers\' manor', 'white', 704, 448, 2, 'hip', 'manor', { rooms: 3 })
+add('de', 'de_flat', 'Şehir apartmanı', 'City apartment block', 'brick', 512, 384, 4, 'parapet', 'home', { rooms: 2 })
+add('de', 'de_ruin', 'Bombalanmış apartman', 'Bombed apartment block', 'brick', 512, 384, 3, 'none', 'home', { damage: 3, chimney: false })
+add('de', 'de_barn', 'Alman ahırı', 'German barn', 'wood', 560, 400, 1, 'gable', 'store', { rooms: 0, chimney: false })
 add('us', 'us_farm', 'Çiftlik evi', 'Farmhouse', 'stone', 512, 336, 2, 'gable', 'home', { rooms: 2, annex: { side: 1, w: 224, l: 240, fl: 1, roof: 'gable' } })
 add('us', 'us_cottage', 'Köy evi', 'Cottage', 'village', 384, 288, 1, 'gable', 'home', { pitch: 1 })
 add('us', 'us_village', 'İki katlı köy evi', 'Village house', 'white', 400, 320, 2, 'gable', 'home')

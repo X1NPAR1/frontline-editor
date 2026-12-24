@@ -42,6 +42,7 @@ tables()
 	level.fe_cap = 29;
 	level.fe_births = 0;
 	level.fe_key = [];
+	level.fe_ban = [];
 	level.fe_keyway = [];
 	level.fe_keysoft = [];
 	level.fe_last = level;
@@ -473,6 +474,8 @@ dress (u)
 		self.name = u.uname;
 	if (u.calm)
 		self.pacifist = true;
+	if (isdefined (u.spare))
+		self thread spare_player();
 	if (u.god)
 		self thread maps\_utility::magic_bullet_shield();
 	self thread guy_death (u);
@@ -1969,6 +1972,51 @@ key_go (id, k, sec)
 	wait (sec);
 }
 
+ban (id, i, org, r, h, team)
+{
+	if (i == 0)
+		level.fe_ban[id] = [];
+	b = spawnstruct();
+	b.org = org;
+	b.r = r;
+	b.h = h;
+	b.team = team;
+	list = level.fe_ban[id];
+	list[i] = b;
+	level.fe_ban[id] = list;
+}
+
+a_wallon (o, on)
+{
+	println ("FE WALL ", o, " ", on);
+	if (isdefined (level.fe_ban) && isdefined (level.fe_ban[o]))
+	{
+		b = level.fe_ban[o];
+		for (i = 0; i < b.size; i++)
+		{
+			if (on)
+				badplace_cylinder ("fe_ban" + o + "_" + i, -1, b[i].org, b[i].r, b[i].h, b[i].team);
+			else
+				badplace_delete ("fe_ban" + o + "_" + i);
+		}
+		return;
+	}
+	list = getentarray ("fe_" + o, "targetname");
+	for (i = 0; i < list.size; i++)
+	{
+		if (on)
+		{
+			list[i] solid();
+			list[i] disconnectpaths();
+		}
+		else
+		{
+			list[i] connectpaths();
+			list[i] notsolid();
+		}
+	}
+}
+
 a_attach (o, v, on)
 {
 	list = getentarray ("fe_" + o, "targetname");
@@ -2363,6 +2411,56 @@ a_board (u, v)
 	t.fe_loaded = 1;
 }
 
+anglestoup_of (a)
+{
+	f = anglestoforward (a);
+	r = anglestoright (a);
+	return (r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]);
+}
+
+// fights everybody but the player
+spare_player()
+{
+	self endon ("death");
+	acc = self.accuracy;
+	quiet = 0;
+	while (1)
+	{
+		wait (0.15);
+		best = undefined;
+		d = 4000;
+		foe = "allies";
+		if (self.team == "allies")
+			foe = "axis";
+		list = getaiarray (foe);
+		for (i = 0; i < list.size; i++)
+		{
+			n = distance (list[i].origin, self.origin);
+			if (isalive (list[i]) && n < d)
+			{
+				d = n;
+				best = list[i];
+			}
+		}
+		if (!isdefined (best))
+		{
+			self.pacifist = true;
+			quiet = 1;
+			continue;
+		}
+		if (quiet)
+		{
+			self.pacifist = false;
+			quiet = 0;
+		}
+		self.favoriteenemy = best;
+		if (isdefined (self.enemy) && self.enemy == level.player)
+			self.accuracy = 0;
+		else
+			self.accuracy = acc;
+	}
+}
+
 a_ride (v, on)
 {
 	t = level.fe_v[v].ent;
@@ -2370,12 +2468,29 @@ a_ride (v, on)
 		return;
 	if (on)
 	{
+		if (isdefined (level.fe_v[v].pseat))
+		{
+			o = level.fe_v[v].pseat;
+			f = anglestoforward (t.angles);
+			r = anglestoright (t.angles);
+			u = anglestoup_of (t.angles);
+			s = spawn ("script_origin", t.origin + maps\_utility::vectormultiply (f, o[0]) - maps\_utility::vectormultiply (r, o[1]) + maps\_utility::vectormultiply (u, o[2]));
+			s.angles = t.angles;
+			s linkto (t);
+			t.fe_pseat = s;
+			level.player setorigin (s.origin);
+			level.player playerlinkto (s);
+			println ("FE PSEAT ", v, " ", o);
+			return;
+		}
 		level.player setorigin (t gettagorigin ("tag_player"));
 		level.player playerlinkto (t, "tag_player", (0.1, 0.6, 0.9));
 	}
 	else
 	{
 		level.player unlink();
+		if (isdefined (t.fe_pseat))
+			t.fe_pseat delete();
 		r = maps\_utility::vectormultiply (anglestoright (t.angles), 90);
 		level.player setorigin (t.origin + r + (0, 0, 20));
 	}
@@ -3436,10 +3551,14 @@ veh_enter (v)
 			use_say (u, "enter");
 			u thread hint_out();
 		}
-		if (!pressing())
+		if (!inside && isdefined (v.auto) && isdefined (v.rode))
+			if (!pressing())
+				continue;
+		if ((inside || !isdefined (v.auto)) && !pressing())
 			continue;
 		use_hint (u, 0);
 		inside = !inside;
+		v.rode = 1;
 		level a_ride (v.id, inside);
 		if (inside)
 		{

@@ -55,14 +55,14 @@ export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, qu
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const base = path.join(d.game, 'Main', 'maps', p.map), bin = d.tools, tail = (s: string) => s.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)
   for (const e of ['.bsp', '.prt', '.lin']) fs.rmSync(base + e, { force: true })
-  const bsp = () => run(path.join(bin, 'q3map.exe'), ['-samplesize', quality === 'full' ? '16' : '32', base + '.map'], bin, s => log('bsp', s, .1), signal)
+  const bsp = () => run(path.join(bin, 'q3map.exe'), ['-samplesize', quality === 'full' ? ({ soft: '24', sharp: '8' } as Record<string, string>)[p.env.shq] ?? '16' : '32', base + '.map'], bin, s => log('bsp', s, .1), signal)
   log('bsp', '', 0); let r = await bsp(), hidden = 0
   for (let m; hidden < 60 && (m = r.out.match(/Degenerate triangle.*ref pos = \((\S+) (\S+) (\S+)\)/)) && hideFace(built, [+m[1], +m[2], +m[3]]); hidden++) { fs.writeFileSync(base + '.map', mapText(built.ents), 'latin1'); r = await bsp() }
   fs.writeFileSync(base + '.q3map.log', r.out)
   if (fs.existsSync(base + '.lin') || /leaked/i.test(r.out)) throw new BuildError('leak', tail(r.out)); if (r.code !== 0 || !fs.existsSync(base + '.bsp')) throw new BuildError('bsp', tail(r.out))
   const warn = r.out.split(/[\r\n]+/).filter(l => /MAX_|not found|degenerate|duplicate plane|bad (brush|side)|couldn't|error/i.test(l)).slice(0, 20)
   log('vis', '', .25); r = await run(path.join(bin, 'q3map.exe'), ['-vis', ...(quality === 'fast' ? ['-fast'] : []), base + '.map'], bin, s => log('vis', s, .3), signal); if (r.code !== 0) throw new BuildError('vis', tail(r.out))
-  log('light', '', .4); r = await run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-sundiffusesamples', quality === 'fast' ? '4' : '6', base + '.bsp'], bin, s => log('light', s, .55), signal)
+  log('light', '', .4); r = await run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-sundiffusesamples', quality === 'fast' ? '4' : ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6', base + '.bsp'], bin, s => log('light', s, .55), signal)
   const b = new Bsp(fs.readFileSync(base + '.bsp')); if (r.code !== 0 || !b.lump[1].len) throw new BuildError('light', tail(r.out))
   return { warn, hidden, soups: b.soups.length, indexes: b.soups.reduce((s, q) => s + q.ni, 0), light: b.lump[1].len }
 }
