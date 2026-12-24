@@ -47,7 +47,7 @@ export const missing = (s: Act): Ask | undefined => STEPS[s.t]?.ask.find(q => s.
 
 /** the thing somebody clicks says what has to happen to it */
 export function whenOf(o: Obj, key = ''): Scene['when'] | null {
-  switch (o.t) { case 'zone': return { t: 'enter', a: { u: '@player', z: o.id, n: 1 } }; case 'soldier': case 'vehicle': return { t: 'dead', a: { u: o.id } }; case 'flak': return { t: 'blown', a: { o: o.id } }; case 'use': return { t: o.d.mode === 'bomb' ? 'blown' : 'used', a: { o: o.id } }; case 'item': return { t: 'used', a: { o: o.id } }; case 'house': case 'building': case 'part': return { t: 'dooropen', a: { o: key ? o.id + ':' + key : o.id } } } return null
+  switch (o.t) { case 'zone': return { t: 'enter', a: { u: '@player', z: o.id, n: 1 } }; case 'soldier': case 'vehicle': return { t: 'dead', a: { u: o.id } }; case 'flak': return { t: 'blown', a: { o: o.id } }; case 'use': return { t: o.d.mode === 'bomb' ? 'blown' : 'used', a: { o: o.id } }; case 'item': return { t: 'used', a: { o: o.id } }; case 'house': case 'building': case 'part': case 'door': return { t: 'dooropen', a: { o: key ? o.id + ':' + key : o.id } } } return null
 }
 export function needOf(o: Obj, key = ''): Cond | null { const w = whenOf(o, key); return !w || w.t === 'enter' ? null : { t: ({ dead: 'wiped', blown: 'wasblown', used: 'wasused', dooropen: 'wasopen' } as Record<string, string>)[w.t], a: w.a } }
 /** what the player reads who comes too early */

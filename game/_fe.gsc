@@ -691,6 +691,7 @@ dress (u)
 	}
 	if (isdefined (u.sight))
 		self.maxsightdistsqrd = u.sight * u.sight;
+	self thread fog_sight();
 	if (isdefined (u.still))
 		self.goalradius = 8;
 	if (isdefined (u.first))
@@ -1797,6 +1798,7 @@ a_remove (u)
 			list[i].fe_v.lost = 1;
 			if (isdefined (list[i].mgturret))
 				list[i].mgturret delete();
+			list[i] tiger_bare();
 			if (isdefined (list[i].fe_snd))
 				list[i].fe_snd delete();
 			for (k = 0; k < list[i].fe_crew.size; k++)
@@ -1876,7 +1878,11 @@ veh_spawn (v)
 		setup_halftrack_mg (t);
 	if (!v.mg && isdefined (t.mgturret))
 	{
-		t.mgturret delete();
+		// a Tiger keeps its gun to look at, silent
+		if (v.mod == "tiger")
+			t.fe_topmg = t.mgturret;
+		else
+			t.mgturret delete();
 		t.mgturret = undefined;
 	}
 	wait (0.05);
@@ -1952,8 +1958,28 @@ setup_tiger (t)
 	t.treaddist = 16;
 	t thread maps\_tiger::init_noattack();
 	t thread maps\_treads::main();
-	t maps\_tankgun::mginit ("mg42_tiger_tank");
+	// in the hull of the Tiger the gun is hidden by the front plate: it is only shown there, the one that fires stands on the turret and turns with it
+	s = spawn ("script_model", t.origin);
+	s setmodel ("xmodel/vehicle_tank_panzeriv_machinegun");
+	s linkto (t, "tag_turret2", (6, 0, 0), (0, 0, 0));
+	t.fe_hullmg = s;
+	m = spawnturret ("misc_turret", (0, 0, 0), "mg42_tiger_tank");
+	m setmodel ("xmodel/mg42_bipod");
+	m linkto (t, "tag_turret", (14, -24, 43), (0, 0, 0));
+	m.angles = t.angles;
+	m thread maps\_mg42::burst_fire_unmanned();
+	m maketurretunusable();
+	t.mgturret = m;
 	t maps\_tankgun::mgoff();
+}
+
+// the guns of a Tiger go with it
+tiger_bare()
+{
+	if (isdefined (self.fe_hullmg))
+		self.fe_hullmg delete();
+	if (isdefined (self.fe_topmg))
+		self.fe_topmg delete();
 }
 
 setup_panzeriv (t)
@@ -2137,6 +2163,7 @@ veh_death (v)
 		self.mgturret delete();
 		self.mgturret = undefined;
 	}
+	self tiger_bare();
 	if (isdefined (self.fe_oldmg))
 		self.fe_oldmg delete();
 	if (isdefined (self.fe_shield))
@@ -2359,6 +2386,7 @@ a_flip (id, how)
 	m.angles = t.angles;
 	if (isdefined (t.mgturret))
 		t.mgturret delete();
+	t tiger_bare();
 	if (isdefined (t.fe_shield))
 		t.fe_shield delete();
 	if (isdefined (t.fe_snd))
@@ -3291,6 +3319,8 @@ gun_loop (v)
 		list = self ents (self.fe_target);
 		org = undefined;
 		best = 7000;
+		if (level.fe_fog * 0.8 < best)
+			best = level.fe_fog * 0.8;
 		foe = undefined;
 		for (i = 0; i < list.size; i++)
 		{
@@ -4942,7 +4972,29 @@ looks_at (org)
 	return f[0] * v[0] + f[1] * v[1];
 }
 
-a_fog (n, sec) { setcullfog (0, n, level.fe_fogc[0], level.fe_fogc[1], level.fe_fogc[2], sec); }
+// nobody shoots through fog the player cannot see through
+fog_sight()
+{
+	self endon ("death");
+	was = 60000;
+	while (1)
+	{
+		if (isdefined (level.fe_fog) && level.fe_fog != was && !isdefined (self.fe_sight) && self.maxsightdistsqrd > 100)
+		{
+			if (!isdefined (self.fe_clear))
+				self.fe_clear = self.maxsightdistsqrd;
+			was = level.fe_fog;
+			far = was * 0.8;
+			if (was >= 6000 || far * far > self.fe_clear)
+				self.maxsightdistsqrd = self.fe_clear;
+			else
+				self.maxsightdistsqrd = far * far;
+		}
+		wait (1);
+	}
+}
+
+a_fog (n, sec) { level.fe_fog = n; setcullfog (0, n, level.fe_fogc[0], level.fe_fogc[1], level.fe_fogc[2], sec); }
 
 fx_loop (id)
 {

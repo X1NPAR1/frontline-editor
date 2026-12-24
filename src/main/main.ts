@@ -1,3 +1,4 @@
+import { RELEASES, Updater } from './update.ts'
 import { badNodes, dropNodes } from '../core/repair.ts'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
 import fs from 'node:fs'
@@ -23,10 +24,11 @@ app.setPath('userData', path.join(home, 'profile')); app.setPath('sessionData', 
 const P = (...a: string[]) => { const f = path.join(home, ...a); fs.mkdirSync(path.dirname(f), { recursive: true }); return f }
 const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
-interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** every setting is shown */ expert?: boolean }
+interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean }
 /** the language chosen in the installer */
 const firstLang = (): 'tr' | 'en' => { try { return fs.readFileSync(path.join(path.dirname(process.execPath), 'lang.txt'), 'utf8').trim() === 'en' ? 'en' : 'tr' } catch { return 'tr' } }
 let S: Settings = { lang: firstLang(), game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }
+const up = new Updater(P('update', 'x').slice(0, -2), s => { if (win) send('update', s) }, !app.isPackaged && process.env.FE_UPDATE_API ? { api: process.env.FE_UPDATE_API, now: process.env.FE_NOW ?? app.getVersion() } : undefined); let gone = false
 const saveS = () => saveSafe(P('settings.json'), JSON.stringify(S, null, 1))
 let game: Game | null = null, win: BrowserWindow, cur: AbortController | null = null, play: ChildProcess | null = null
 const defs = () => readJ<any[]>(path.join(res, 'catalog/buildings.json'), []).filter(b => !b.tags.includes('broken'))
@@ -69,7 +71,13 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
     return { ok: true, r, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
   } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e) } } finally { cur = null }
 }
+const auto = () => S.autoUpdate !== false && (up.st.can && (packed || !!up.test))
+/** the installer closes the program: never while a map is built or the game runs */
+const upRun = (again: boolean) => { if (gone || cur || play && play.exitCode === null && !play.killed) return false; saveS(); gone = up.run(again); if (gone && again && !up.test) setTimeout(() => app.exit(0), 300); return gone }
 const H: Record<string, (...a: any[]) => any> = {
+  upState: () => up.st, upLook: () => up.look(), upLoad: () => up.load(), upRun: () => upRun(true), upPage: () => shell.openExternal(RELEASES),
+  /** once at every start */
+  upStart: async () => { if (!auto()) return up.st; const s = await up.look(); return s.s === 'found' && !s.tried ? up.load() : s },
   settings: (n?: Partial<Settings>) => { if (n) { S = { ...S, ...n }; saveS() } return S },
   checkGame: (d: string) => checkGame(d), findGames: () => findGames(),
   pickFolder: async () => (await dialog.showOpenDialog(win, { properties: ['openDirectory'] })).filePaths[0] ?? '',
@@ -117,3 +125,5 @@ app.whenReady().then(() => {
   if (!packed) win.webContents.on('before-input-event', (_e, i) => { if (i.key === 'F12' && i.type === 'keyDown') win.webContents.toggleDevTools() })
 })
 app.on('window-all-closed', () => app.quit())
+// a version that was fetched while somebody worked is put in place when the program is closed
+app.on('will-quit', () => { if (auto() && up.st.s === 'ready') upRun(false) })

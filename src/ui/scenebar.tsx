@@ -1,4 +1,5 @@
 /** The scene strip: a scene is put together by answering short questions on the map. */
+import { DoorPick } from './doorset.tsx'
 import { useEffect, useState } from 'react'
 import { SCENES } from '../core/setpieces.ts'
 import { READYCATS, addReady } from '../core/ready.ts'
@@ -97,7 +98,7 @@ export function order(who: string, t: string, a: Record<string, any>, add: Obj[]
 /** the orders that make sense for what was clicked */
 export function ordersFor(o: Obj, hit: Obj | undefined, key: string, at: Vec): { l: L; icon: string; go: () => void }[] {
   if (o.t !== 'soldier') return []; const mk = (m: AskMode) => { const p = { ...get().p }; return { O: answer(p, m, at, { who: o.id }), n: p.next } }, R: { l: L; icon: string; go: () => void }[] = [], add = (l: L, icon: string, go: () => void) => R.push({ l, icon, go })
-  if (key && hit) add(['Bu kapıyı kırsın', 'Break this door in'], 'door', () => order(o.id, 'kick', { o: hit.id + ':' + key })); if (hit?.t === 'part' && hit.d.door) add(['Bu kapıyı kırsın', 'Break this door in'], 'door', () => order(o.id, 'kick', { o: hit.id }))
+  if (key && hit) add(['Bu kapıyı kırsın', 'Break this door in'], 'door', () => { (window as any).feScene?.fillGap(hit.id, key); order(o.id, 'kick', { o: hit.id + ':' + key }) }); if (hit?.t === 'door' || hit?.t === 'part' && hit.d.door) add(['Bu kapıyı kırsın', 'Break this door in'], 'door', () => order(o.id, 'kick', { o: hit.id }))
   if (hit?.t === 'mg') add(['Bu MG’nin başına geçsin', 'Take this machine gun'], 'mg', () => order(o.id, 'mg', { m: hit.id })); if (hit?.t === 'vehicle' && hit.d.veh === 'truck') add(['Bu kamyona binsin', 'Get in this truck'], 'vehicle', () => order(o.id, 'board', { v: hit.id }))
   if (hit?.t === 'vehicle' && ['tiger', 'panzer', 't34', 'tigercamo', 'panzercamo'].includes(hit.d.veh)) add(['Bu tanka çıkıp patlatsın…', 'Climb this tank and blow it up…'], 'breach', () => order(o.id, 'hunt', { v: hit.id })); if (hit?.t === 'soldier' && hit.id !== o.id && String(hit.d.ai).slice(0, 4) !== String(o.d.ai).slice(0, 4)) add(['Buna saldırsın', 'Attack him'], 'warn', () => order(o.id, 'attack', { t: hit.id })); if (hit?.t === 'player' && String(o.d.ai).startsWith('axis')) add(['Oyuncuya saldırsın', 'Attack the player'], 'warn', () => order(o.id, 'attack', { t: '@player' }))
   if (hit?.t === 'wall') add(['Üstünden atlasın', 'Jump over it'], 'up', () => { const { O, n } = mk('climb'); order(o.id, 'hop', { o: O[0].id }, O, n) })
@@ -122,6 +123,7 @@ function Answer({ ask }: { ask: Ask }) {
   if (ask.m === 'text') return <form className="ansf" onSubmit={e => { e.preventDefault(); if (v.trim()) fillNow(v.trim()) }}><input autoFocus value={v} maxLength={140} onChange={e => sv(e.target.value)} placeholder={t(['Buraya yaz', 'Type here'])} aria-label={t(ask.q)} /><button className="btn go" disabled={!v.trim()}>{t(['Tamam', 'OK'])}</button></form>
   if (ask.m === 'sec') return <div className="ansf">{[2, 5, 10, 20, 30].map(n => <button key={n} className="btn" onClick={() => fillNow(n)}>{n} {t(['saniye', 'seconds'])}</button>)}</div>
   if (ask.m === 'objn') { const O = objectives(p); return <div className="ansf">{O.map(o => <button key={o.n} className="btn" onClick={() => fillNow(o.n)}>{o.n}. {o.text}</button>)}{!O.length && <p className="dim">{t(['Henüz görev yok. Önce “Görev verilsin” adımını ekle.', 'There is no objective yet. Add “New objective” first.'])}</p>}</div> }
+  if (ask.m === 'door') return <DoorPick />
   return null
 }
 

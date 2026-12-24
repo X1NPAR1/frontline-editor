@@ -32,6 +32,7 @@ export const EASY: Record<string, Q[]> = {
   brk: [q('by', 'Ne kırsın?', 'What breaks it?'), q('hits', 'Kaç mermide kırılsın?', 'How many bullets?')],
   border: [q('who', 'Kimi durdursun?', 'Who does it stop?'), q('off', 'Senaryo açana kadar kapalı', 'Off until the scenario turns it on')],
   block: [q('shape', 'Hangi şekil?', 'Which shape?'), q('look', 'Görünsün mü?', 'Is it seen?'), q('tex', 'Neyden yapılmış?', 'Made of what?'), q('h', 'Ne kadar yüksek?', 'How high?', { steps: S3(32, 64, 160, HIGH) }), q('glass', 'Cam gibi kırılsın', 'Breaks like glass')],
+  door: [q('dkind', 'Kapı nasıl?', 'What is the door like?'), q('flip', 'Öbür yana açılsın', 'Opens the other way')],
   water: [q('tex', 'Nasıl bir su?', 'What kind of water?'), q('deep', 'Ne kadar derin?', 'How deep?')], ladder: [q('h', 'Ne kadar yüksek?', 'How high?')], climb: [q('how', 'Nasıl geçsin?', 'How does he get over?'), q('both', 'İki yönlü', 'Both ways')], spawnpt: [],
   battle: [q('ai', 'Kim gelsin?', 'Who comes?'), q('count', 'Her seferde kaç kişi?', 'How many at a time?'), q('loops', 'Kaç kez gelsinler?', 'How many waves?'), q('from', 'Nereden gelsinler?', 'Where from?'), q('to', 'Nereye gitsinler?', 'Where to?'), q('help', 'Araç da gelsin mi?', 'Vehicles too?')],
   live: [q('scn', 'Hangi sahne?', 'Which scene?'), q('start', 'Ne zaman gelsin?', 'When does it come?'), q('delay', 'Kaç saniye sonra?', 'After how many seconds?'), q('god', 'Ölmesinler', 'Cannot die')],

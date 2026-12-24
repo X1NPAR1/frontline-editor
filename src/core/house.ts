@@ -36,7 +36,7 @@ export const FLOOR_H = 136, WALL_T = 12
 export const bays = (len: number) => Math.max(1, Math.floor((len - 40) / 112))
 /** parts of a wall */
 export const BAYS: { id: number; l: L }[] = [{ id: 0, l: ['Duvar', 'Wall'] }, { id: 1, l: ['Pencere', 'Window'] }, { id: 2, l: ['Kapı', 'Door'] }, { id: 4, l: ['Vitrin', 'Shop window'] }, { id: 5, l: ['Kapalı kepenk', 'Closed shutters'] }, { id: 6, l: ['Geniş kapı', 'Wide gate'] }, { id: 7, l: ['Tahtalı pencere', 'Boarded window'] }, { id: 3, l: ['Yıkık', 'Broken'] }]
-export const DOORS: [string, L][] = [['open', ['F ile açılır', 'Opens with F']], ['kick', ['Tekmeyle açılır', 'Kicked open']], ['break', ['Ateşle ya da patlamayla kırılır', 'Breaks when shot or blown up']], ['bomb', ['Bomba kurulup patlatılır', 'Blown open with a planted bomb']], ['locked', ['Kilitli (senaryo açar)', 'Locked (scenario opens it)']], ['none', ['Kapısız boşluk', 'No door']]]
+export const DOORS: [string, L][] = [['open', ['F ile açılır', 'Opens with F']], ['kick', ['Tekmeyle açılır', 'Kicked open']], ['break', ['Ateşle ya da patlamayla kırılır', 'Breaks when shot or blown up']], ['both', ['F ile açılır, ateşle de kırılır', 'Opens with F and breaks when shot']], ['bomb', ['Bomba kurulup patlatılır', 'Blown open with a planted bomb']], ['locked', ['Kilitli (senaryo açar)', 'Locked (scenario opens it)']], ['none', ['Kapısız boşluk', 'No door']]]
 export const DOORLOOKS: string[] = [...['barndoor1', 'door_4stnplaster', 'door_paned', 'grndoor_win', 'wooddoor1', 'wooddoor4', 'woodendoor1', 'woodendoor1_green', 'woodendoor1_burned', 'trenchdoor'].map(q => ND + q), 'industrial/metal@armoreddoor1', 'industrial/metal@bunkerdoor1', 'industrial/wood@factorydoor', 'global_use/wood@door1ver2', 'global_use/wood@shedoor_outer', 'denmark/doors/metal@hoteldenmark_doorext1a', 'denmark/doors/wood@harbor_warehousedoor1', 'belgium/doors/wood@winterdoor_rustic1', 'belgium/doors/wood@winterdoor_broke1', 'belgium/doors/metal@hdsnowy_doorext1a', 'austria/doors/metal@celldoor', 'austria/doors/metal@chateau_heavydoor', 'austria/doors/wood@chateau_exteriordoor', 'austria/doors/wood@chateau_dngndoor1', 'reichstag/wood@reichstag_door1', 'reichstag/wood@reichstag_door2']
 
 export interface Annex { side: number; w: number; l: number; fl: number; roof: string; off?: number }
@@ -64,7 +64,7 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
   return fl === 0 && side === 3 && bay === 0 && o.d.stairs && o.d.fl > 1 ? 2 : bay % 2 ? 1 : 0
 }
 export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3] }
-export interface House { prims: Brush[]; doors: Door[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin }
+export interface House { prims: Brush[]; doors: Door[]; /** doorways without a door */ gaps: { key: string; size: [V3, V3] }[]; nodes: V3[]; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin }
 /** furniture: back, front, half width, height */
 const F: Record<string, [number, number, number, number]> = { armoir: [-8, 10, 24, 73], bed_bunk: [-40, 40, 18, 73], bookshelveshort: [-7, 7, 18, 76], bookshelvetall: [-8, 8, 18, 84], bookshelvewide: [-8, 8, 42, 85], chair_office: [-16, 16, 16, 52], chair_utility: [-12, 12, 11, 37], chinacabinet: [-10, 10, 14, 86], clockgrandfathertall: [-9, 3, 7, 88], couch: [-19, 16, 46, 46], desk_rolltop: [-12, 12, 29, 39], dresser: [-19, 11, 32, 46], fullbed: [-52, 52, 42, 52], highbackarmchair: [-23, 23, 23, 52], longdiningtable: [-25, 25, 58, 35], plainchair: [-16, 16, 13, 46], plainrefrigerator: [0, 26, 20, 74], preparingtable: [-9, 25, 41, 38], sink: [-14, 14, 18, 47], sink_industrial: [-20, 20, 64, 47], smallcoffeetable: [-21, 21, 21, 24], smallfoldingtable: [-28, 28, 37, 31], stove: [-13, 13, 31, 72], toilet: [-25, 13, 13, 42], tub: [-39, 39, 21, 32], walltable1: [-8, 15, 29, 36], walltable2: [-8, 15, 29, 36], crate_misc1: [-14, 14, 24, 27], crate_misc2: [-13, 13, 13, 26], crate_champagne1: [-7, 7, 13, 15], barrel_black1: [-14, 14, 14, 44], barrel_tan: [-14, 14, 14, 44], barrel_grey: [-14, 14, 14, 44], ship_locker1: [0, 31, 22, 31], couch_victorian: [-25, 14, 40, 48], femalebuststatue: [-6, 6, 5, 23], armorsuit: [-9, 10, 15, 75], stretcher: [-40, 40, 14, 12], crate_rus_misc1: [-6, 6, 11, 9], crate_russianrifle: [-8, 8, 23, 11] }
 interface Theme { wall: string[]; mid?: 'dining' | 'folding' | 'coffee' | 'rows' | 'beds' | 'crates' | 'cafe' | 'desks' | 'pews'; top: string[]; art: string[]; fill: number }
@@ -97,7 +97,7 @@ const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
 export function buildHouse(o: Obj, cull = true): House { const h = houseParts(o, cull); return o.d.caulk?.length ? { ...h, prims: caulked(h.prims, o.d.caulk) } : h }
 function houseParts(o: Obj, cull: boolean): House {
-  const H: House = { prims: [], doors: [], nodes: [], covers: [], props: [], lights: [], ruin: noRuin() }
+  const H: House = { prims: [], doors: [], gaps: [], nodes: [], covers: [], props: [], lights: [], ruin: noRuin() }
   for (const u of units(o)) unit(o, u, H)
   const Q = H.ruin.heaps, clear = (p: V3) => !Q.some(q => Math.abs(q.z - p[2]) < 40 && Math.hypot(q.x - p[0], q.y - p[1]) < q.r + 16); if (Q.length) { H.nodes = H.nodes.filter(clear); H.covers = H.covers.filter(c => clear(c.o)) }
   H.prims.push(...H.ruin.prims); H.props.push(...H.ruin.props); H.lights.push(...H.ruin.lights)
@@ -174,7 +174,8 @@ function unit(o: Obj, u: Unit, H: House) {
           if (f === 0 && !shared && !bunker) sb(s, c - hw - 10, c + hw + 10, 4, 30, -24, -3, M.base)
           if (f > 0 && !shared) { sb(s, c - 52, c + 52, 0, 44, z - 8, z, { side: M.trim, top: M.floor }); for (const e of [-50, -25, 0, 25, 50]) sb(s, c + e - 1.5, c + e + 1.5, 40, 43, z, z + 38, M.trim); sb(s, c - 52, c + 52, 39, 44, z + 38, z + 41, M.trim); for (const e of [-1, 1]) { sb(s, c + e * 50.5 - 1.5, c + e * 50.5 + 1.5, 0, 40, z + 38, z + 41, M.trim); sb(s, c + e * 38 - 3, c + e * 38 + 3, 0, 36, z - 16, z - 8, M.trim) } H.nodes.push(at(s, c, 22, z)) }
           const set = o.d.dset?.[key] ?? {}, kind = set.kind || (o.d.doors === false ? 'none' : o.d.dkind ?? 'open')
-          if (kind !== 'none' && !(shared && !set.kind)) for (const e of gate ? [-1, 1] : [1]) {
+          if (kind === 'none' || shared && !set.kind) H.gaps.push({ key, size: [at(s, c - hw, 14, z), at(s, c + hw, -t - 14, z + hi)] })
+          else for (const e of gate ? [-1, 1] : [1]) {
             const look = set.look || M.door, a = gate ? (e < 0 ? c - hw + 1 : c + .5) : c - hw + 1, bb = gate ? (e < 0 ? c - .5 : c + hw - 1) : c + hw - 1, cc = flat(s, a, bb, -7, -4), q = box(X + cc[0], Y + cc[1], z + 1, X + cc[2], Y + cc[3], z + hi - 1, look); q.fit = [bb - a, hi - 2]
             const hu = gate && e > 0 ? bb : a, dir = gate && e > 0 ? 180 : 0, h = at(s, hu, -5.5, z + 50); H.doors.push({ key: gate ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: at(s, (a + bb) / 2, -5.5, z), leaf: (s % 2 ? 90 : 0) + dir, kind, size: [at(s, a - 2, 14, z), at(s, bb + 2, -t - 14, z + hi)] })
           }
@@ -186,11 +187,14 @@ function unit(o: Obj, u: Unit, H: House) {
       if (u.skip === (a < 0 ? 3 : 1) || u.skip === (b < 0 ? 0 : 2)) continue; if (dmg && f === N - 1 && (a > 0) === !!corner[0] && (b > 0) === !!corner[1]) continue
       for (let i = 0, zz = z + (f ? 0 : 15); zz < z + FLOOR_H - 8; i++, zz += 20) { const p = i % 2 ? 20 : 13, q = i % 2 ? 13 : 20, x0 = a < 0 ? -W - 1.3 : W - p, y0 = b < 0 ? -L - 1.3 : L - q; B(x0, y0, zz + .6, x0 + p + 1.3, b < 0 ? -L + 10 : L + 1.3, Math.min(zz + 19.4, z + FLOOR_H - 8), M.corner); B(a < 0 ? -W - 1.3 : W - 10, y0, zz + .6, a < 0 ? -W + 10 : W + 1.3, y0 + q + 1.3, Math.min(zz + 19.4, z + FLOOR_H - 8), M.corner) }
     }
-    // inner walls with an open doorway
-    for (const x of cuts) {
+    // inner walls with a doorway: open, or with a door of its own
+    for (const [j, x] of cuts.entries()) {
       const g1 = stair ? sy0 - 4 : Math.min(L - t - 30, 30), g0 = g1 - 56, m = (y0: number, y1: number, z0: number, z1: number) => { if (y1 - y0 > 1) B(x - 4, y0, z + z0, x + 4, y1, z + z1, { side: M.trim, ends: [M.trim, M.inn[(roomAt(x + 1) + f) % M.inn.length], M.trim, M.inn[(roomAt(x - 1) + f) % M.inn.length]] }) }, inS = x > sx0 - 30 && x < sx1 + 60
       m(-L + t, g0, 0, FLOOR_H - 10); m(g0, g1, 104, FLOOR_H - 10); if (!stair) m(g1, L - t, 0, FLOOR_H - 10); else if (!inS) { m(g1, L - t, 104, FLOOR_H - 10) }
       for (const [a, b] of [[g0 - 5, g0], [g1, g1 + 4]]) B(x - 5, a, z, x + 5, b, z + 104, M.trim); B(x - 5, g0 - 5, z + 104, x + 5, g1 + 4, z + 110, M.trim)
+      { const key = `i-${f}-${j}`, set = o.d.dset?.[key] ?? {}, size: [V3, V3] = [[X + x - 14, Y + g0, z], [X + x + 14, Y + g1, z + 104]]
+        if (!set.kind || set.kind === 'none' || set.kind === 'blocked') H.gaps.push({ key, size })
+        else { const q = box(X + x - 1.5, Y + g0 + 1, z + 1, X + x + 1.5, Y + g1 - 1, z + 103, set.look || M.door); q.fit = [g1 - g0 - 2, 102]; H.doors.push({ key, prims: [q], hinge: [X + x, Y + g0 + 1, z + 50], mid: [X + x, Y + (g0 + g1) / 2, z], leaf: 90, kind: set.kind, size }) } }
       H.nodes.push([X + x, Y + (g0 + g1) / 2, z], [X + x - 40, Y + (g0 + g1) / 2, z], [X + x + 40, Y + (g0 + g1) / 2, z]); busy.push([f, X + x - 70, Y + g0 - 4, X + x + 70, Y + g1 + 8])
     }
     // the floor above and the stairs
@@ -311,10 +315,13 @@ function unit(o: Obj, u: Unit, H: House) {
     }
   }
 }
-const seen = new WeakMap<object, Door[]>()
-/** doors of a building with a readable name, for the lists in the scenario */
-export function doorsOf(o: Obj): { key: string; l: L; kind: string }[] {
-  let D = seen.get(o.d); if (!D) seen.set(o.d, D = buildHouse(o).doors); const S: L[] = [['Ön', 'Front'], ['Sağ', 'Right'], ['Arka', 'Back'], ['Sol', 'Left']]
-  return D.map(d => { const m = d.key.match(/^(a?)(\d)-(\d+)-(\d+)([lr]?)$/)!, f = +m[3], s = S[+m[2]], e = m[5] ? (m[5] === 'l' ? [' sol kanat', ' left leaf'] : [' sağ kanat', ' right leaf']) : ['', '']; return { key: d.key, kind: d.kind, l: [`${m[1] ? 'Ek bina, ' : ''}${s[0]} kapı ${+m[4] + 1}${f ? `, ${f}. kat` : ''}${e[0]}`, `${m[1] ? 'Extension, ' : ''}${s[1]} door ${+m[4] + 1}${f ? `, floor ${f}` : ''}${e[1]}`] } })
+const seen = new WeakMap<object, { key: string; kind: string; gap?: boolean }[]>()
+/** doors of a building with a readable name, for the lists in the scenario; empty doorways are marked as gaps */
+export function doorsOf(o: Obj): { key: string; l: L; kind: string; gap?: boolean }[] {
+  let D = seen.get(o.d); if (!D) { const h = buildHouse(o); seen.set(o.d, D = [...h.doors.map(d => ({ key: d.key, kind: d.kind })), ...h.gaps.map(d => ({ key: d.key, kind: 'none', gap: true }))]) } const S: L[] = [['Ön', 'Front'], ['Sağ', 'Right'], ['Arka', 'Back'], ['Sol', 'Left']]
+  // one door on a side has no number: "Front door"; several are counted from the left
+  const read = (key: string) => { const n = key.match(/^i-(\d+)-(\d+)$/); if (n) return { g: 'i' + n[1], b: +n[2], f: +n[1], a: '', s: ['İç', 'Inner'], e: '' }; const m = key.match(/^(a?)(\d)-(\d+)-(\d+)([lr]?)$/)!; return { g: m[1] + m[2] + '-' + m[3], b: +m[4], f: +m[3], a: m[1], s: S[+m[2]], e: m[5] } }, R = D.map(d => read(d.key)), all = new Map<string, number[]>()
+  for (const r of R) { const l = all.get(r.g) ?? all.set(r.g, []).get(r.g)!; if (!l.includes(r.b)) l.push(r.b) } for (const l of all.values()) l.sort((a, b) => a - b)
+  return D.map((d, i) => { const r = R[i], l = all.get(r.g)!, n = l.length > 1 ? ' ' + (l.indexOf(r.b) + 1) : ''; return { ...d, l: [`${r.a ? 'Ek bina, ' + r.s[0].toLocaleLowerCase('tr') : r.s[0]} kapı${n}${r.f ? `, ${r.f}. kat` : ''}${r.e ? r.e === 'l' ? ' sol kanat' : ' sağ kanat' : ''}`, `${r.a ? 'Extension, ' + r.s[1].toLowerCase() : r.s[1]} door${n}${r.f ? `, floor ${r.f}` : ''}${r.e ? r.e === 'l' ? ' left leaf' : ' right leaf' : ''}`] as L } })
 }
 const rect = (a: V3, b: V3) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]
