@@ -30,5 +30,55 @@
     "three": "^0.188.0",
     "typescript": "^7.1.2",
     "zustand": "^5.1.1"
+  },
+  "homepage": "https://github.com/X1NPAR1/frontline-editor",
+  "build": {
+    "appId": "io.github.x1npar1.frontline-editor",
+    "productName": "Frontline Editor",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "!dist/*.map",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "catalog",
+        "to": "catalog"
+      },
+      {
+        "from": "game",
+        "to": "game"
+      },
+      {
+        "from": "samples",
+        "to": "samples"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "build/icon.png"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "include": "build/installer.nsh",
+      "artifactName": "FrontlineEditor-Setup-${version}.${ext}",
+      "shortcutName": "Frontline Editor"
+    }
   }
 }

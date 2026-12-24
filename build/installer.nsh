@@ -1,0 +1,42 @@
+; Offers a disk other than C first, and never deletes the user's work (the "data" folder) on update or removal.
+!macro customInit
+  ${ifNot} ${isUpdated}
+    ReadRegStr $R8 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+    ${if} $R8 == ""
+      System::Call 'kernel32::GetDriveType(t "D:\") i .r0'
+      ${if} $0 == 3
+        StrCpy $INSTDIR "D:\Frontline Editor"
+      ${else}
+        System::Call 'kernel32::GetDriveType(t "E:\") i .r0'
+        ${if} $0 == 3
+          StrCpy $INSTDIR "E:\Frontline Editor"
+        ${else}
+          System::Call 'kernel32::GetDriveType(t "F:\") i .r0'
+          ${if} $0 == 3
+            StrCpy $INSTDIR "F:\Frontline Editor"
+          ${endif}
+        ${endif}
+      ${endif}
+    ${endif}
+  ${endif}
+!macroend
+!macro customRemoveFiles
+  SetOutPath $TEMP
+  FindFirst $R0 $R1 "$INSTDIR\*.*"
+  fe_loop:
+    StrCmp $R1 "" fe_done
+    StrCmp $R1 "." fe_next
+    StrCmp $R1 ".." fe_next
+    StrCmp $R1 "data" fe_next
+    IfFileExists "$INSTDIR\$R1\*.*" 0 fe_file
+      RMDir /r "$INSTDIR\$R1"
+      Goto fe_next
+    fe_file:
+      Delete "$INSTDIR\$R1"
+    fe_next:
+    FindNext $R0 $R1
+    Goto fe_loop
+  fe_done:
+  FindClose $R0
+  RMDir "$INSTDIR"
+!macroend

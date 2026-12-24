@@ -14,7 +14,7 @@ import { dropFromText } from '../src/core/repair.ts'
 import { KINDS, LINES, defaults } from '../src/core/schema.ts'
 import type { Field, Obj } from '../src/core/schema.ts'
 import { Vfs, zip } from '../src/core/vfs.ts'
-import { Ground } from '../src/core/world.ts'
+import { Ground, rowModels } from '../src/core/world.ts'
 
 /** a stand-in for the game: every name exists */
 const A: Assets = { model: () => ({ mins: [-20, -20, 0], maxs: [20, 20, 40], coll: true }), alias: n => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, character: () => 'x' }
@@ -53,3 +53,7 @@ test('cover points: both sides of doors, side setting, switch', () => {
 test('a saved project opens unchanged', () => { const { p } = world(); p.events.push(newEvent(p, 'time', { sec: 5 })); const q = JSON.parse(JSON.stringify(p)); assert.deepEqual(q, p); assert.equal(build(q, A).gsc, build(p, A).gsc); assert.equal(build(q, A).map, build(p, A).map) })
 test('packages are written and read back', () => { const d = fs.mkdtempSync(path.join(process.env.FE_TMP ?? os.tmpdir(), 'fe')), m = path.join(d, 'Main'); fs.mkdirSync(m); const big = Buffer.alloc(70000, 'abc'); fs.writeFileSync(path.join(m, 'pak0.pk3'), zip([{ name: 'maps/a.gsc', data: Buffer.from('main() {}') }, { name: 'maps/b.txt', data: big }])); const v = new Vfs(d); assert.equal(v.text('maps/a.gsc'), 'main() {}'); assert.ok(v.read('maps/b.txt')!.equals(big)); assert.equal(v.read('maps/none'), null); fs.rmSync(d, { recursive: true, force: true }) })
 test('path points the game rejects are taken out, jumps in pairs', () => { const n = (c: string, o: string, x = '') => `{\n"classname" "${c}"\n"origin" "${o}"\n${x}}\n`, t = n('node_pathnode', '0 0 24') + n('node_pathnode', '100 0 24') + n('node_negotiation_begin', '200 0 24', '"target" "j"\n') + n('node_negotiation_end', '300 0 24', '"targetname" "j"\n') + n('light', '0 0 24'), r = dropFromText(t, [{ x: 100, y: 0, z: 24, dup: false }, { x: 200, y: 0, z: 24, dup: false }]); assert.equal(r.n, 3); assert.match(r.text, /light/); assert.match(r.text, /"0 0 24"/) })
+test('sandbags lie along their line and give cover on both sides', () => {
+  const p = newProject('t', 33), o = newObj(p, 'wall', [0, 0, 0]); o.d = { ...o.d, line: 'sandbag', pts: [[0, 0], [0, 400]] }; const g = new Ground(p), m = rowModels(o, g)
+  for (const q of m) assert.equal(((q.ang[1] % 180) + 180) % 180, 0); assert.ok(m[0].p[1] >= 90 && m[m.length - 1].p[1] <= 310); const c = coversOf(o, g, { model: () => null, building: () => null }); assert.ok(c.some(q => q.o[0] > 0) && c.some(q => q.o[0] < 0)); for (const q of c) assert.ok(Math.abs(q.o[0]) > 25)
+})
