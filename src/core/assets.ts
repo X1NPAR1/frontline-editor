@@ -51,6 +51,13 @@ export class Game implements Assets {
   }
   model(n: string) { let m = this.models.get(n); if (m === undefined) { const b = this.fs.read('xmodel/' + n); try { const q = b && parseXModel(b); m = q ? { mins: q.mins, maxs: q.maxs, coll: q.collTris > 0 } : null; if (m && (m.maxs[0] - m.mins[0] < 1 || [0, 1, 2].every(k => Math.abs(m!.maxs[k] + m!.mins[k]) < .1 && Math.abs(m!.maxs[k] - m!.maxs[0]) < .1))) { // many models only store a sphere: measure the mesh
       const g = loadModel(n, x => this.fs.read(x)); const lo: any = [1e9, 1e9, 1e9], hi: any = [-1e9, -1e9, -1e9]; for (const s of g.surfs) for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]) } if (hi[0] > lo[0]) { m.mins = lo; m.maxs = hi } } } catch { m = null } this.models.set(n, m!) } return m! }
+  private hulls = new Map<string, number[]>()
+  /** the body of a model near the ground, without a gun barrel that sticks out: back, right, front, left */
+  hull(n: string): number[] | null {
+    let h = this.hulls.get(n); if (h) return h; const m = this.model(n); if (!m) return null; h = [m.mins[0], m.mins[1], m.maxs[0], m.maxs[1]]
+    try { const q = [1e9, 1e9, -1e9, -1e9], top = m.mins[2] + (m.maxs[2] - m.mins[2]) * .4; for (const s of this.load(n).surfs) for (let i = 0; i < s.pos.length; i += 3) if (s.pos[i + 2] <= top) { q[0] = Math.min(q[0], s.pos[i]); q[1] = Math.min(q[1], s.pos[i + 1]); q[2] = Math.max(q[2], s.pos[i]); q[3] = Math.max(q[3], s.pos[i + 1]) } if (q[2] - q[0] > (h[2] - h[0]) * .3 && q[3] - q[1] > (h[3] - h[1]) * .3) h = q } catch { /* the whole box */ }
+    this.hulls.set(n, h); return h
+  }
   load(n: string, lod = 0): XModel { return loadModel(n, x => this.fs.read(x), lod) }
   /** picture file for a map shader or a model skin */
   image(sh: string): { file: string; alpha: number; two: boolean } | null {

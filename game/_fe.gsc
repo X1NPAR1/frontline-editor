@@ -2354,41 +2354,81 @@ crusher (v)
 shover (v)
 {
 	self endon ("death");
+	last = self.origin;
 	while (!isdefined (self.fe_flipped))
 	{
 		wait (0.05);
-		if (self getspeedmph() < 1)
+		step = self.origin - last;
+		last = self.origin;
+		if (distance (step, (0, 0, 0)) < 0.2)
 			continue;
 		f = anglestoforward (self.angles);
-		r = anglestoright (self.angles);
 		for (i = 0; i < level.fe_shoveids.size; i++)
 		{
 			s = level.fe_shove[level.fe_shoveids[i]];
-			if (isdefined (s.done) || distance (self.origin, s.org) > v.nose + s.w + s.l)
+			if (isdefined (s.busy) || distance (self.origin, s.org) > v.front + v.back + s.w + s.l)
 				continue;
-			for (k = -1; k <= 1; k++)
-			{
-				p = self.origin + maps\_utility::vectormultiply (f, v.nose) + maps\_utility::vectormultiply (r, k * v.half);
-				d = p - s.org;
-				x = d[0] * s.c + d[1] * s.s;
-				y = d[1] * s.c - d[0] * s.s;
-				if (x > (0 - s.w) - 6 && x < s.w + 6 && y > (0 - s.l) - 6 && y < s.l + 6)
-				{
-					s.done = 1;
-					level thread shove (level.fe_shoveids[i], s, self, f, r);
-					break;
-				}
-			}
+			// touched by the front, not brushed by the side
+			if (push_need (self, v, step, s, f) <= 0)
+				continue;
+			d = s.org - self.origin;
+			if (d[0] * f[0] + d[1] * f[1] < 0)
+				continue;
+			s.busy = 1;
+			level thread shove (level.fe_shoveids[i], s, self, v);
 		}
 	}
 }
 
-shove (id, s, tank, f, r)
+positive (x)
+{
+	if (x < 0)
+		return 0 - x;
+	return x;
+}
+
+// how far the thing has to move along u until its body and the body of the vehicle no longer overlap, 0 when they do not
+push_need (tank, v, step, s, u)
+{
+	f = anglestoforward (tank.angles);
+	r = anglestoright (tank.angles);
+	m = tank.origin + step + maps\_utility::vectormultiply (f, (v.front - v.back) * 0.5);
+	hl = (v.front + v.back) * 0.5;
+	d = s.org - m;
+	ax[0] = f;
+	ax[1] = r;
+	ax[2] = (s.c, s.s, 0);
+	ax[3] = (0 - s.s, s.c, 0);
+	best = 100000;
+	for (i = 0; i < 4; i++)
+	{
+		n = ax[i];
+		reach = hl * positive (f[0] * n[0] + f[1] * n[1]) + v.half * positive (r[0] * n[0] + r[1] * n[1]);
+		reach = reach + s.w * positive (ax[2][0] * n[0] + ax[2][1] * n[1]) + s.l * positive (ax[3][0] * n[0] + ax[3][1] * n[1]);
+		at = d[0] * n[0] + d[1] * n[1];
+		if (at >= reach || at <= 0 - reach)
+			return 0;
+		k = u[0] * n[0] + u[1] * n[1];
+		if (k > 0.05)
+			t = (reach - at) / k;
+		else if (k < -0.05)
+			t = (reach + at) / (0 - k);
+		else
+			continue;
+		if (t < best)
+			best = t;
+	}
+	return best;
+}
+
+// the thing gives way exactly as far as the vehicle comes: it is never moved through it
+shove (id, s, tank, v)
 {
 	list = things_of (id);
 	println ("FE SHOVE ", id, " ", list.size);
 	pulse ("crushfe_" + id);
-	// which side of the way the thing stands on: it swings to that side
+	r = anglestoright (tank.angles);
+	// which side of the way the thing stands on: it goes to that side
 	d = s.org - tank.origin;
 	side = 1;
 	if (d[0] * r[0] + d[1] * r[1] < 0)
@@ -2397,42 +2437,17 @@ shove (id, s, tank, f, r)
 		side = 1;
 	if (s.side == "left")
 		side = -1;
-	mph = tank getspeedmph();
-	if (mph < 3)
-		mph = 3;
 	arm = s.w;
 	if (s.l > arm)
 		arm = s.l;
-	pivot = s.org;
-	sec = s.sec;
-	if (s.how == "turn")
+	most = s.deg;
+	rate = 0.8;
+	if (s.how != "turn")
 	{
-		// the end that is farthest from the way stays, the other end gives way
-		best = -100000;
-		for (i = 0; i < 4; i++)
-		{
-			x = s.w * 0.8;
-			y = s.l * 0.8;
-			if (i == 1 || i == 2)
-				x = 0 - x;
-			if (i > 1)
-				y = 0 - y;
-			c = s.org + (x * s.c - y * s.s, x * s.s + y * s.c, 0);
-			q = ((c[0] - tank.origin[0]) * r[0] + (c[1] - tank.origin[1]) * r[1]) * side + (c[0] * f[0] + c[1] * f[1]) * 0.01;
-			if (q > best)
-			{
-				best = q;
-				pivot = c;
-			}
-		}
-		if (sec <= 0)
-			sec = arm * 2.2 / (mph * 17.6);
+		most = s.deg * 0.4;
+		rate = 0.25;
 	}
-	else if (sec <= 0)
-		sec = s.dist / (mph * 17.6);
-	if (sec < 1)
-		sec = 1;
-	h = spawn ("script_origin", pivot);
+	h = spawn ("script_origin", s.org);
 	h.angles = (0, 0, 0);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2441,32 +2456,81 @@ shove (id, s, tank, f, r)
 		list[i] linkto (h);
 	}
 	h playsound ("fe_snd_break");
-	h thread shove_dust (s, sec);
-	if (s.how == "turn")
-		h rotateyaw ((0 - side) * s.deg, sec, 0, sec * 0.16);
-	else
+	h thread shove_dust();
+	c0 = s.c;
+	s0 = s.s;
+	ang = 0;
+	gone = 0;
+	still = 0;
+	idle = 0;
+	hurt = 0;
+	last = tank.origin;
+	while (isdefined (tank) && still < 0.8 && idle < 3)
 	{
-		h moveto (pivot + maps\_utility::vectormultiply (f, s.dist) + maps\_utility::vectormultiply (r, side * s.dist * 0.25), sec, 0, sec * 0.2);
-		h rotateyaw ((0 - side) * s.deg * 0.4, sec, 0, sec * 0.2);
-	}
-	end = gettime() + sec * 1000;
-	while (gettime() < end)
-	{
+		step = tank.origin - last;
+		last = tank.origin;
+		adv = distance (step, (0, 0, 0));
+		h.fe_moving = undefined;
+		if (adv < 0.2)
+			idle = idle + 0.05;
+		else
+		{
+			idle = 0;
+			f = anglestoforward (tank.angles);
+			r = anglestoright (tank.angles);
+			phi = 8;
+			if (s.how == "turn")
+			{
+				phi = 45;
+				if (most > 0)
+					phi = 15 + 30 * ang / most;
+			}
+			else if (gone > s.dist)
+				phi = 45;
+			u = maps\_utility::vectormultiply (f, cos (phi)) + maps\_utility::vectormultiply (r, side * sin (phi));
+			if (push_need (tank, v, step, s, u) > 0)
+			{
+				still = 0;
+				h.fe_moving = 1;
+				turn = adv * rate * 57.3 / arm;
+				if (turn > 4)
+					turn = 4;
+				if (ang + turn > most)
+					turn = most - ang;
+				ang = ang + turn;
+				yaw = (0 - side) * ang;
+				s.c = c0 * cos (yaw) - s0 * sin (yaw);
+				s.s = s0 * cos (yaw) + c0 * sin (yaw);
+				t = push_need (tank, v, step, s, u) + 0.5;
+				gone = gone + t;
+				s.org = s.org + maps\_utility::vectormultiply (u, t) + (0, 0, step[2]);
+				h moveto (s.org, 0.05);
+				h rotateto ((0, yaw, 0), 0.05);
+			}
+			else
+				still = still + 0.05;
+		}
 		// whoever stands in between is hurt
-		if (isdefined (tank) && distance (level.player.origin, h.origin) < arm * 2 && level.player istouching_any (list))
+		hurt++;
+		if (hurt % 2 == 0 && isdefined (h.fe_moving) && distance (level.player.origin, h.origin) < arm * 2 && level.player istouching_any (list))
 			level.player dodamage (12, h.origin);
-		wait (0.1);
+		wait (0.05);
 	}
 	for (i = 0; i < list.size; i++)
 	{
+		if (!isdefined (list[i]))
+			continue;
 		list[i] unlink();
 		if (list[i].classname == "script_brushmodel")
 			list[i] disconnectpaths();
 	}
 	h notify ("fe_still");
 	h delete();
-	println ("FE SHOVED ", id);
-	pulse ("shoved" + id);
+	println ("FE SHOVED ", id, " deg ", ang, " way ", gone);
+	s.busy = undefined;
+	if (!isdefined (s.told))
+		pulse ("shoved" + id);
+	s.told = 1;
 }
 
 istouching_any (list)
@@ -2477,12 +2541,13 @@ istouching_any (list)
 	return false;
 }
 
-shove_dust (s, sec)
+shove_dust()
 {
 	self endon ("fe_still");
-	for (t = 0; t < sec; t = t + 0.7)
+	while (1)
 	{
-		earthquake (0.18, 0.8, s.org, 700);
+		if (isdefined (self.fe_moving))
+			earthquake (0.18, 0.8, self.origin, 700);
 		wait (0.7);
 	}
 }

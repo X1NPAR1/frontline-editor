@@ -31,7 +31,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Oyunun kendi etkileşim yazısı ve el simgesi (telsiz, bomba, patlayıcı, silah) | geçti, görüntü alındı |
 | + ve − düğmeleri, tuşlar, “hepsini göster”: 3D, üstten ve dörtlü görünüm | geçti, fareyle denendi |
 | Oyuncu bakarken doğmama: kendi yeri, gizli yer, seçilen nokta, süreli, takviye, kamyon | geçti: bakarken bekleyen 0 kişi doğdu, dönünce hepsi geldi |
-| Aracın yoldaki enkazı itmesi: kenara dönme ve sürüklenme | geçti: Foley ile Parker konuştu, Tiger geldi, enkazı döndürüp yoldan attı |
+| Aracın yoldaki enkazı itmesi: kenara dönme ve sürüklenme | geçti: Foley ile Parker konuştu, Tiger geldi, enkazı değdiği kadar itip yoldan çıkardı, gövdeler iç içe girmiyor |
 | Araçtan inememe, yol bitince inme | geçti: yolda basınca inmedi, yol bitince “Araçtan in” yazısı çıktı ve indi |
 | Alarm bölgesi: atış, görülme, sakin nöbetçi, siren, silahsız başlangıç | geçti: nöbetçi yönünü koruyor, arkadan fark etmiyor, önden görünce ve ateş edilince saldırıyor; oyun silahsız başladı |
 | Patlayan kapı: uçup yerde kalma, savrulup açılma, yok olma | geçti, görüntü alındı |

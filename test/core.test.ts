@@ -21,7 +21,7 @@ import { Vfs, zip } from '../src/core/vfs.ts'
 import { Ground, rowModels } from '../src/core/world.ts'
 
 /** a stand-in for the game: every name exists */
-const A: Assets = { model: () => ({ mins: [-20, -20, 0], maxs: [20, 20, 40], coll: true }), alias: n => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, character: () => 'x' }
+const A: Assets = { model: () => ({ mins: [-20, -20, 0], maxs: [20, 20, 40], coll: true }), alias: n => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, hull: () => [-30, -30, 30, 30], character: () => 'x' }
 const RT = fs.readFileSync(path.join(import.meta.dirname, '../game/_fe.gsc'), 'latin1'), known = new Set([...RT.replace(/\r/g, '').matchAll(/^(\w+)[ \t]*\([^\n;]*\)/gm)].map(m => m[1].toLowerCase()))
 const text = (s: string) => s.replace(/"(\\.|[^"\\\n])*"/g, '""').replace(/\/\/.*$/gm, '')
 function sound(gsc: string) {

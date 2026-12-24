@@ -42,6 +42,8 @@ Place an **Alarm area** from the Zones tab. Choose how far it reaches and who is
 
 ## Speech: Foley, Price and the others
 On the Dialogue page **Speech of the game** lists every line of the game by person: Captain Foley 1, 2, 3… Click a line to hear it, read it and see its movement in 3D. **+** adds it to the dialogue. The text comes in the language of your game.
+The game draws the subtitles itself, so their place, font and line breaks are those of the original missions. A player who turns subtitles off in the game options does not see yours either; use **Message on screen** or an **objective** for a text he must not miss.
+
 - Select a soldier, vehicle, radio or object on the map and press **Make it speak**: it says the chosen lines when you come near. Change the moment on the Scenario page.
 - Anybody can say any line: change **Speaker** in the row of the dialogue.
 

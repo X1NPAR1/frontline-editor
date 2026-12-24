@@ -42,6 +42,8 @@ Bölge sekmesinden **Alarm bölgesi** koy. Çevresini ve kimlerin alarma geçece
 
 ## Konuşmalar: Foley, Price ve ötekiler
 Konuşma sayfasında **Oyundaki konuşmalar** düğmesi oyunun bütün repliklerini kişi kişi listeler: Yüzbaşı Foley 1, 2, 3… Repliğe tıklayınca sesi çalar, ne dediği yazar, hareketi 3B görünür. **+** onu konuşmaya ekler. Metin senin oyununun dilinde gelir.
+Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal görevlerle aynıdır. Oyuncu oyunun ayarlarından altyazıyı kapatırsa seninkiler de kapanır; mutlaka görülmesi gereken yazıyı **Ortada yazı** ya da **Görev** ile ver.
+
 - Haritadaki asker, araç, telsiz ya da eşyayı seçip **Konuştur** dersen, yanına gelince seçtiğin replikleri söyler. Ne zaman söyleyeceğini Senaryo sayfasından değiştirirsin.
 - Bir repliği başka birine de söyletebilirsin: konuşma satırındaki **Konuşan** kutusunu değiştir.
 
