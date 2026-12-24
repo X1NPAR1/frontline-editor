@@ -1,0 +1,18 @@
+/** The ready scene of Dawnville: Foley and Parker talk, the Tiger pushes the wreck, seen from above. node tools/wrecktest.ts <game> */
+import fs from 'node:fs'
+import path from 'node:path'
+import { Game } from '../src/core/assets.ts'
+import { check } from '../src/core/check.ts'
+import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
+import { ACTS, EVENTS } from '../src/core/blocks.ts'
+import { compileMap, writeSources } from '../src/core/pipeline.ts'
+import { defaults } from '../src/core/schema.ts'
+import { SCENES, layScene } from '../src/core/setpieces.ts'
+const R = path.join(import.meta.dirname, '..'), game = process.argv[2], A = new Game(game, JSON.parse(fs.readFileSync(path.join(R, 'catalog/buildings.json'), 'utf8'))), p = newProject('Enkaz', 65); p.map = 'fe_enkaz'
+p.objs.push(newObj(p, 'player', [0, -500, 0], 90)); { const { O, E, K } = layScene(p, SCENES.find(s => s.id === 'wreck')!, 0, 0, a => a); p.objs.push(...O); p.events.push(...E); p.talks.push(...K) }
+// a second talk with a line of the library that has a face and a movement of its own
+const f = p.objs.find(o => o.d.hero === 'foley')!, S = A.index().speech.find(s => s.who === 'foley' && s.anim && s.face)!; console.log(S); p.talks[0].lines.push({ who: f.id, sound: S.snd, text: S.text, anim: S.anim, face: S.face, look: '', pause: .3, secs: 0 })
+const code = (c: string) => ({ t: 'code', a: { code: c } }), e = newEvent(p, 'start', defaults(EVENTS.start.f), 'kamera'), w = (sec: number) => ({ t: 'wait', a: { ...defaults(ACTS.wait.f), sec } }), shot = (n: string) => code(`println ("FE SHOT ${n}");\nwait (0.35);`)
+e.acts = [w(2), code('maps\\_fe::a_god ("@player", 1);\nlevel.player setorigin ((0, -330, 8));\nlevel.player setplayerangles ((3, 90, 0));'), w(2), shot('w_1'), w(5), shot('w_2'), w(3), shot('w_3'), code('while (!isdefined (level.fe_v["' + p.objs.find(o => o.name === 'Tiger')!.id + '"].ent))\n\twait (0.1);\nk = spawn ("script_origin", (500, 150, 800));\nlevel.player setorigin (k.origin);\nlevel.player playerlinkto (k);\nlevel.player setplayerangles ((50, 10, 0));'), ...[4, 3, 1.5, 1.5, 1.5, 1.5, 2, 3].flatMap((s, i) => [w(s), shot('w_u' + i)]), { t: 'win', a: defaults(ACTS.win.f) }] as any; p.events.push(e)
+console.log(check(p, A).filter(i => i.lv !== 'info').map(i => i.m[0]))
+const dirs = { game, tools: game + '/Tools/bin', runtime: path.join(R, 'game/_fe.gsc') }, q = writeSources(p, A, dirs, { trace: true }); console.log(q.stats, q.missing); if (process.env.DRY) process.exit(); const x: any = await compileMap(p, q, dirs, 'fast', () => { }); console.log(x.warn ?? '')

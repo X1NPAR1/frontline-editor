@@ -11,7 +11,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |
 | 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | geçti, betik hatası 0 |
 | Orijinal görevde bizim duvar, asker ve olaylar; orijinal tetik, asker ve haber çağırma (Dawnville) | geçti |
-| Senaryo blokları: 119 eylem, 28 olay, 11 koşul | hepsi oyunda en az bir kez çalıştı (birkaç test haritasında) |
+| Senaryo blokları: 121 eylem, 31 olay, 12 koşul | hepsi oyunda en az bir kez çalıştı (birkaç test haritasında) |
 | Hazır sahneler: kovalama, kaza, kaçış, kapı kırma, uçaksavar, telsiz, ev | geçti, görüntü alındı |
 | 33 canlı sahne (havan, nöbetçi, yaralı, sıhhiye, paraşüt) | 32'si görüntüde doğrulandı; kuleden sarkan paraşütçü kamera açısının dışında kaldı |
 | Tank avcıları, ekip halkası, projektör, uçak saldırısı | geçti |
@@ -30,6 +30,12 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Duvara yaslanan silah, elindekiyle yer değiştirme, geri alma | geçti: M1 Garand 3/77 mermiyle bırakıldı, aynı mermiyle geri alındı; görüntü alındı |
 | Oyunun kendi etkileşim yazısı ve el simgesi (telsiz, bomba, patlayıcı, silah) | geçti, görüntü alındı |
 | + ve − düğmeleri, tuşlar, “hepsini göster”: 3D, üstten ve dörtlü görünüm | geçti, fareyle denendi |
+| Oyuncu bakarken doğmama: kendi yeri, gizli yer, seçilen nokta, süreli, takviye, kamyon | geçti: bakarken bekleyen 0 kişi doğdu, dönünce hepsi geldi |
+| Aracın yoldaki enkazı itmesi: kenara dönme ve sürüklenme | ENKAZSONUC |
+| Araçtan inememe, yol bitince inme | geçti: yolda basınca inmedi, yol bitince “Araçtan in” yazısı çıktı ve indi |
+| Alarm bölgesi: atış, görülme, sakin nöbetçi, siren, silahsız başlangıç | geçti: nöbetçi yönünü koruyor, arkadan fark etmiyor, önden görünce ve ateş edilince saldırıyor; oyun silahsız başladı |
+| Patlayan kapı: uçup yerde kalma, savrulup açılma, yok olma | geçti, görüntü alındı |
+| Oyunun 1185 konuşması: liste, ses, 3B hareket, haritaya kişi koyma, eşyayı konuşturma | KONUSSONUC |
 | Yıkıntı: ateş, duman, is, yanık zemin, enkaz, kapanmış kapı, senaryoyla yakma | geçti, görüntü alındı |
 | Yamaç dokusu, kalemle çizilen duvar, açılıp kapanan duvar | geçti |
 | Tek tarafa kapalı duvar | geçti: Alman çizgide kaldı, dost geçti (tek deneme) |

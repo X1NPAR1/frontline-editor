@@ -23,10 +23,13 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 - **Scenario:** when → only if → then, as a list or a flow chart. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
 - **Objectives:** stars on the compass that follow a moving tank, optional objectives, objects that pulse yellow, weapons that lean on a wall and change places with the one in hand.
 - **Assaults:** a soldier breaks a door in while others wait in cover beside it, a bomb takes only the door you chose, men jump over a wall and fight, move on or disappear.
+- **Stealth:** alarm areas that react to your shots or to being seen, guards who stay calm until then, a start without weapons.
+- **Fair spawns:** later soldiers appear only where you are not looking: on their spot, at a hidden place nearby or at one of your points.
+- **Speech of the whole game:** every line of Foley, Price and the others by person, with text, sound and movement. Any soldier, radio or vehicle can say it.
 - **Scenes of the original missions:** mortar team, wounded, medics, a squad gathering round its leader, air raids, parachutes.
 
 ## What you need
-- Your own copy of Call of Duty (2003), version 1.3 or 1.5
+- Your own copy of Call of Duty (2003), version 1.3 (1.5 has not been tested yet)
 - The official CoD Tools (`q3map.exe`, `flare.exe`); the first-run wizard helps you get them
 
 This repository contains **no files of the game or of the CoD Tools**. Everything is read from your own installation.
@@ -61,6 +64,9 @@ Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk a
 - **Senaryo:** ne olunca → hangi şartla → ne yapılsın. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
 - **Görevler:** hareket eden tankı izleyen pusula yıldızı, isteğe bağlı görevler, sarı yanıp sönen eşyalar, duvara yaslanan ve elindeki silahla yer değiştiren silahlar.
 - **Baskın:** bir asker kapıyı kırarken ötekiler yanında siper alır, bomba yalnız seçtiğin kapıyı uçurur, askerler duvardan atlayıp savaşır, ilerler ya da kaybolur.
+- **Gizlilik:** ateş edersen ya da görülürsen çalışan alarm bölgeleri, o ana kadar sakin duran nöbetçiler, silahsız başlangıç.
+- **Gözünün önünde doğmayan askerler:** sonradan gelenler yalnız bakmadığın yerde belirir: kendi yerinde, yakındaki gizli bir yerde ya da seçtiğin noktalarda.
+- **Oyunun bütün konuşmaları:** Foley, Price ve ötekilerin her repliği kişi kişi; metni, sesi ve hareketiyle. İstediğin asker, telsiz ya da araç söyler.
 - **Orijinal görevlerin sahneleri:** havan ekibi, yaralılar, sıhhiye, komutanın etrafında toplanan ekip, uçak saldırısı, paraşüt.
 
-**Gerekenler:** kendi Call of Duty (2003) kurulumun (1.3 ya da 1.5) ve resmî CoD Tools. Depoda oyun ya da CoD Tools dosyası yoktur. Kullanım için [kılavuza](docs/kilavuz.md) bak.
+**Gerekenler:** kendi Call of Duty (2003) kurulumun (sürüm 1.3; 1.5 henüz denenmedi) ve resmî CoD Tools. Depoda oyun ya da CoD Tools dosyası yoktur. Kullanım için [kılavuza](docs/kilavuz.md) bak.

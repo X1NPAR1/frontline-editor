@@ -3,7 +3,7 @@
 Make Call of Duty (2003) single player maps without writing code.
 
 ## What you need
-- Your own copy of Call of Duty (2003), version 1.3 or 1.5. The program contains no game files; models, textures, sounds and buildings are read from your game.
+- Your own copy of Call of Duty (2003), version 1.3 (1.5 has not been tested yet). The program contains no game files; models, textures, sounds and buildings are read from your game.
 - The official **CoD Tools** (`q3map.exe`, `flare.exe`). If they are missing, the first-run wizard opens the download page or lets you pick the file you downloaded.
 
 ## Your first mission in five steps

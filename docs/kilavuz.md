@@ -3,7 +3,7 @@
 Call of Duty (2003) tek oyunculu haritalarını kod yazmadan yapmak için.
 
 ## Neye ihtiyacın var
-- Kendi Call of Duty (2003) kurulumun, sürüm 1.3 ya da 1.5. Program hiçbir oyun dosyası içermez; modeller, dokular, sesler ve binalar senin oyunundan okunur.
+- Kendi Call of Duty (2003) kurulumun, sürüm 1.3 (1.5 henüz denenmedi). Program hiçbir oyun dosyası içermez; modeller, dokular, sesler ve binalar senin oyunundan okunur.
 - Resmî **CoD Tools** (`q3map.exe`, `flare.exe`). Yoksa ilk açılışta sihirbaz indirme sayfasını açar ya da indirdiğin dosyayı seçtirir.
 
 ## İlk görev, beş adımda

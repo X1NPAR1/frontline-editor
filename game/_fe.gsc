@@ -657,6 +657,7 @@ spawn_one (sp)
 dress (u)
 {
 	self.fe = u.id;
+	self.fe_yaw = self.angles[1];
 	self.fe_unit = u;
 	self.fe_alive = 1;
 	self.health = u.hp;
@@ -4951,7 +4952,17 @@ alarm (id)
 				{
 					list[i].fe_sight = list[i].maxsightdistsqrd;
 					list[i].maxsightdistsqrd = 1;
+					list[i].fe_was = list[i].origin;
 				}
+				// he keeps looking the way he was placed, or the way he walks
+				if (distance (list[i].origin, list[i].fe_was) > 3)
+				{
+					list[i] orientmode ("face default");
+					list[i].fe_yaw = list[i].angles[1];
+				}
+				else if (isdefined (list[i].fe_yaw))
+					list[i] orientmode ("face angle", list[i].fe_yaw);
+				list[i].fe_was = list[i].origin;
 			}
 		why = "";
 		if (isdefined (level.fe_shotn) && level.fe_shotn != n)
@@ -4967,7 +4978,7 @@ alarm (id)
 			if (a.hurt && isdefined (g.fe_hp) && g.health < g.fe_hp)
 				why = "hurt";
 			g.fe_hp = g.health;
-			if (a.see > 0 && distance (g.origin, level.player.origin) < a.see && in_front (g, level.player.origin) && g cansee (level.player))
+			if (a.see > 0 && distance (g.origin, level.player.origin) < a.see && in_front (g, level.player.origin) && eye_to_eye (g))
 				look = true;
 		}
 		if (look)
@@ -4979,6 +4990,12 @@ alarm (id)
 		if (why != "")
 			level thread alarm_on (id, why);
 	}
+}
+
+eye_to_eye (g)
+{
+	t = bullettrace (g.origin + (0, 0, 62), level.player geteye(), false, g);
+	return t["fraction"] > 0.98;
 }
 
 in_front (g, org)
@@ -5016,6 +5033,7 @@ alarm_on (id, why)
 			g.fe_unit.calm = 0;
 		if (isdefined (g.fe_sight))
 			g.maxsightdistsqrd = g.fe_sight;
+		g orientmode ("face default");
 		g newtask();
 		g.pacifist = false;
 		g.ignoreme = false;
