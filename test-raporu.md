@@ -6,7 +6,7 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 49/49 |
+| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 50/50 |
 | Örnek görev baştan sona, otomatik oyuncuyla | geçti, 0 betik hatası, bölüm sonu görüldü |
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |
 | 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | geçti, betik hatası 0 |
