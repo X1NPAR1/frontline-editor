@@ -6472,9 +6472,9 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 		guy.allowdeath = 1;
 		wait (0.65);
 		if (how == "smash")
-			best thread door_smash (guy.origin);
+			best thread door_smash (at); // he may have been shot in this moment: never ask the dead for their place
 		else
-			best thread door_kicked (guy.origin);
+			best thread door_kicked (at);
 		wait (0.8);
 	}
 	else
