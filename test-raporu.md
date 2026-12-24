@@ -58,6 +58,24 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Elle konan siper: oyunun kullandığı 9 tür | geçti: dokuzu da derlendi ve oyunda hatasız yüklendi |
 | Kurulum dosyası | sessiz kurulum, ilk açılış sihirbazı ve kaldırma geçti; kurulumun dil penceresi elle denenmedi |
 
+## 0.2.0
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 206/206 |
+| Öğretici: Türkçe ve İngilizce 74 adımın hepsi | geçti, konsolda hata yok, kullanıcının projesi geri geliyor |
+| Akış şeması: bağla, uç değiştir, kopar, sil, geri al | geçti |
+| Görünüş: Türkçe ve İngilizce, 1280x720 ve 1920x1080 | geçti, taşan ya da kesilen yazı bulunmadı |
+| Paraşütçüler: iniş yeri, araya giren ev, uçağın yönü | geçti, herkes hedefe yaklaşık yarım birim yakına indi |
+| Tiger’ın makineli tüfeği | geçti: gövdenin önünde, Panzer IV ile aynı yerde |
+| Camlar, panjurlar, içine girilemeyen binalar | geçti; cam ile çerçeve arasındaki boşluk giderildi |
+| Kapıyı kıran asker yolda ölünce en yakının devralması | geçti |
+| Kapı kırılana kadar ölmesin; baştan ölmez olan asker sonra da ölmez | geçti |
+| Kırılabilir kapı: üç mermi, senaryonun patlaması | geçti; önceden kırılmıyordu |
+| Tank avcıları sahnesi | geçti, art arda üç tur |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

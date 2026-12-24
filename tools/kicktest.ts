@@ -20,7 +20,7 @@ const e = newEvent(p, 'start', defaults(EVENTS.start.f), 'dene'), T = (n: string
 e.acts = [w(3), a('god', { u: '@player', on: true }), code('level.player takeallweapons();')]
 const m1 = man(X[0], -400), m2 = man(X[1], -400), m3 = man(X[2], -400), m4 = man(X[3], -400, { god: true }), m5 = man(X[4], -400, { ai: K })
 T('yolda', door[0], m1, hit(m1, door[0], 200, '1000'), [man(X[0] - 120, -520), man(X[0] + 300, -900)])
-T('tekmede', door[1], m2, hit(m2, door[1], 62, '1000', .9), [man(X[1] - 120, -520)])
+T('tekmede', door[1], m2, hit(m2, door[1], 54, '1000', .35), [man(X[1] - 120, -520)])
 T('odunc', door[2], m3, hit(m3, door[2], 200, '1000'), [], { safe: true })
 T('kahraman', door[3], m4, hit(m4, door[3], 200, '1000'), [], { safe: true })
 T('yalniz', door[4], m5, hit(m5, door[4], 200, '1000'), [])
