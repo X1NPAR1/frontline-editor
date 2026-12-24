@@ -21,8 +21,39 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 ## Ready scenes
 **Scenes** in the Soldiers tab places scenes of the original missions with one click: a mortar team, guards playing chess, wounded men, medics, a paratrooper hanging in a tree. Set **Broken off when the player is this near** and the men are startled and start to fight.
 
-## Changing an original map
-Pick an original map on the start screen. It opens as it is and you add soldiers, events and buildings. The result is saved under a new name; the files of the game are not changed.
+**Ready scene** on the Scenario page lays out whole scenes: a long chase, a crash on the road, escape from an ambush, a breach, a convoy, a Tiger ambush, a flak tank, a bomb job. A scene is made of ordinary objects and events, so you can change every part of it afterwards.
+
+## Vehicles: seats, convoys, chases, crashes
+- **Who is inside:** pick a soldier for each seat or leave it empty. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
+- **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
+- **When the driver dies:** drive on, flip over, spin and burn, leave the road, blow up, or stop.
+- **Panzerfaust man:** when close enough, the man in the back takes aim. If nobody shoots him in time, the vehicle ahead blows up.
+- **Cannot explode** makes a vehicle take no damage.
+- The player gets in with F or by coming close, and sits where you say.
+
+## Walls, doors, invisible walls
+- **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
+- Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
+- An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, that side finds no route through it. The engine has no wall that is solid for one side only, so this is a ban on the route.
+
+## Motion
+Select a prop, press **Add a frame**, drag it to its new place with the coloured arrows and turn it with the rings. Watch it with Play. The action **Play a motion** starts it in the mission.
+
+## Ground and caulk
+- **Slopes** turns steep ground into rock, stony earth, gravel or old stone by itself.
+- **K** opens the caulk brush. Faces you click or drag over are not drawn in the game but stay solid.
+
+## Changing an original mission
+**Edit an original mission** on the start screen opens any of the 27 missions, in one of two ways:
+
+- **The whole mission:** soldiers, triggers, vehicles, scenes and scripts come along. Click an entity to see all its keys, what it is linked to and the script lines that use it.
+- **Only the map:** buildings and light stay, and you fill it with your own mission.
+
+The **Scripts** page opens the `.gsc` files of the mission. Search, jump from the function list, edit; **Restore original** undoes your changes. It names the line of a bracket that was never closed.
+
+Your own scenario can join in with the original: *An original trigger fires*, *The original script notifies*, *Spawn an original soldier*, *Set an original flag*, *Notify the original script*.
+
+The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
 
 ## Shortcuts
 | Key | Action |
@@ -32,7 +63,10 @@ Pick an original map on the start screen. It opens as it is and you add soldiers
 | Ctrl+O | Open |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | H | Open / close roofs |
-| K | Show covers |
+| J | Show covers |
+| K | Caulk brush |
+| Ctrl+F | Search everything |
+| Ctrl+D | Duplicate |
 | F1 | Help |
 | F5 | Play |
 

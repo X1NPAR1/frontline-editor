@@ -21,8 +21,39 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 ## Hazır sahneler
 Asker sekmesindeki **Sahneler** bölümü, orijinal görevlerdeki sahneleri tek tıkla koyar: havan ekibi, satranç oynayan nöbetçiler, yaralılar, sıhhiye, ağaca asılı paraşütçü. **Oyuncu yaklaşınca bozulsun** ayarıyla askerler irkilip savaşmaya başlar.
 
-## Orijinal haritayı değiştirmek
-Başlangıç ekranında orijinal haritalardan birini seç. Harita olduğu gibi gelir; üstüne asker, olay ve bina eklersin. Sonuç yeni adla kaydedilir, oyunun kendi dosyası değişmez.
+Senaryo sayfasındaki **Hazır sahne** düğmesi büyük sahneleri kurar: büyük takip, yolda kaza, pusudan kaçış, kapı kırma baskını, konvoy, Tiger pususu, flak tankı, bomba görevi. Sahne sıradan nesne ve olaylardan oluşur; her parçasını sonradan değiştirebilirsin.
+
+## Araçlar: koltuk, konvoy, takip, kaza
+- **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
+- **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
+- **Şoför ölünce:** yoluna devam eder, takla atar, dönerek yanar, yoldan çıkar, havaya uçar ya da durur.
+- **Panzerfaustçu:** yaklaşınca arkadaki asker nişan alır. Süre dolmadan vurulmazsa öndeki araç patlar.
+- **Patlayamaz** açıksa araç hasar almaz.
+- Oyuncu araca F ile ya da yaklaşınca biner; oturacağı yeri sen seçersin.
+
+## Duvar, kapı, görünmez duvar
+- Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
+- Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
+- **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse o taraf buradan yol almaz (motor tarafa göre katı duvar yapamaz, bu bir yol yasağıdır).
+
+## Hareket (animasyon)
+Bir eşya seç, **Kare ekle** de, renkli oklarla yeni yerine çek, halkayla döndür. Oynat düğmesiyle izle. Senaryodan **Hareketi oynat** ile başlar.
+
+## Zemin ve caulk
+- **Yamaç dokusu** dik yerleri kendiliğinden kaya, taşlı toprak, çakıl ya da eski taş yapar.
+- **K** caulk boyasını açar. Tıkladığın ya da üstünden sürüklediğin yüzey oyunda çizilmez ama katı kalır.
+
+## Orijinal görevi değiştirmek
+Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar. İki yol var:
+
+- **Görevin tamamı:** askerler, tetikler, araçlar, sahneler ve betikler birlikte gelir. Bir varlığa tıklayınca bütün ayarlarını, neye bağlı olduğunu ve betiklerde geçtiği satırları görürsün.
+- **Yalnız harita:** yapılar ve ışık kalır, içini kendi görevinle doldurursun.
+
+**Betikler** sayfası görevin `.gsc` dosyalarını açar. Arayabilir, işlev listesinden atlayabilir, değiştirebilirsin; **Özgüne dön** geri alır. Kapanmamış parantezi satırıyla söyler.
+
+Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Orijinal betik haber verince*, *Orijinal askeri doğur*, *Orijinal bayrağı değiştir*, *Orijinal betiğe haber ver*.
+
+Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
 
 ## Kısayollar
 | Tuş | İş |
@@ -32,7 +63,10 @@ Başlangıç ekranında orijinal haritalardan birini seç. Harita olduğu gibi g
 | Ctrl+O | Aç |
 | Ctrl+Z / Ctrl+Y | Geri al / yinele |
 | H | Çatıları aç / kapat |
-| K | Siperleri göster |
+| J | Siperleri göster |
+| K | Caulk boyası |
+| Ctrl+F | Her şeyi ara |
+| Ctrl+D | Çoğalt |
 | F1 | Yardım |
 | F5 | Oyna |
 

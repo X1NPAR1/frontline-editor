@@ -7,6 +7,7 @@ import { build, tableName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import type { Project } from './schema.ts'
+import { ownShaders } from './world.ts'
 import { zip } from './vfs.ts'
 import { Bsp } from './bsp.ts'
 import { writeBsp } from './base.ts'
@@ -30,13 +31,14 @@ export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolea
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
   else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
-  fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, modOf(p), `zzz_${tableName(p)}.pk3`), zip(tables(p, b, d))); return b
+  fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, modOf(p), `zzz_${p.whole ? tableName(p) : p.map}.pk3`), zip(tables(p, b, d))); return b
 }
 const scripts = (b: Built) => [...Object.entries(b.gscs ?? {}).map(([n, t]) => ({ name: n, data: Buffer.from(t.replace(/\r?\n/g, '\r\n'), 'latin1') })), { name: 'maps/fe_extra.gsc', data: Buffer.from(b.gsc, 'latin1') }]
 const tables = (p: Project, b: Built, d: Dirs) => {
   const w = tableName(p), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.whole ? w : p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
+  if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/'))) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }
 export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }

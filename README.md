@@ -17,9 +17,9 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 
 ## What it does
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
-- **Original maps** open as editable templates.
+- **Original missions** open whole, with their soldiers, triggers, vehicles and scripts, or as an empty map for your own mission.
 - **Soldiers:** waypoints that lead to several others, a list of actions at each one, patrols, squads, reinforcements, automatic covers for either side.
-- **Vehicles:** hidden trucks that arrive with men, tanks with their own rules for when to fire.
+- **Vehicles:** hidden trucks that arrive with men, tanks with their own rules for when to fire, convoys, chases, crashes, fences that break.
 - **Scenario:** when → only if → then, as a list or a flow chart. Dialogue, subtitles, sounds, bombs, objectives, countdowns.
 - **Scenes of the original missions:** mortar team, wounded, medics, a squad gathering round its leader, air raids, parachutes.
 
@@ -49,9 +49,9 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 > **Durum: erken sürüm.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
 
 - **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
-- **Orijinal haritalar** düzenlenebilir şablon olarak açılır.
+- **Orijinal görevler** askerleri, tetikleri, araçları ve betikleriyle bütün olarak ya da kendi görevin için boş harita olarak açılır.
 - **Askerler:** birden çok yere bağlanan yol noktaları, her noktada yapılacaklar listesi, devriye, ekip, takviye, iki taraf için otomatik siper.
-- **Araçlar:** gizli bekleyip askerle gelen kamyon, ne zaman ateş edeceği ayarlanan tanklar.
+- **Araçlar:** gizli bekleyip askerle gelen kamyon, ne zaman ateş edeceği ayarlanan tanklar, konvoy, takip, kaza, kırılan çit.
 - **Senaryo:** ne olunca → hangi şartla → ne yapılsın. Konuşma, altyazı, ses, bomba, görev, geri sayım.
 - **Orijinal görevlerin sahneleri:** havan ekibi, yaralılar, sıhhiye, komutanın etrafında toplanan ekip, uçak saldırısı, paraşüt.
 
