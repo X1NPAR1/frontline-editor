@@ -687,7 +687,20 @@ walk (id, pace, quiet)
 			p = w.pace;
 		self.walkdist = 512;
 		if (p == "walk")
+		{
+			// the three easy walks of the original patrols, one for each man
 			self.walkdist = 9999;
+			if (!isdefined (self.fe_gait))
+				self.fe_gait = randomint (3);
+			r = self.fe_gait;
+			if (r == 0)
+				self.walk_noncombatanim = %patrolwalk_bounce;
+			else if (r == 1)
+				self.walk_noncombatanim = %patrolwalk_tired;
+			else
+				self.walk_noncombatanim = %patrolwalk_swagger;
+			self.walk_noncombatanim2 = self.walk_noncombatanim;
+		}
 		if (p == "crouch")
 			self allowedstances ("crouch");
 		else if (p == "prone")
