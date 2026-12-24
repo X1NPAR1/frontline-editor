@@ -6,12 +6,27 @@ Make Call of Duty (2003) single player maps without writing code.
 - Your own copy of Call of Duty (2003), version 1.3 (1.5 has not been tested yet). The program contains no game files; models, textures, sounds and buildings are read from your game.
 - The official **CoD Tools** (`q3map.exe`, `flare.exe`). If they are missing, the first-run wizard opens the download page or lets you pick the file you downloaded.
 
-## Your first mission in five steps
-1. **Build the map.** Pick a building, wall, road or object on the left and click the map. For roads, walls and limits click several times and press Enter.
-2. **Place the player.** Soldiers tab, Gear, Player start.
-3. **Place soldiers.** Pick a type and click. Set number, weapon, health and task on the right.
-4. **Link the waypoints.** One waypoint can lead to several others; a soldier picks one by the rule you choose. Add what he does on arrival, in order.
-5. **Play.** Press F5. The program compiles the map, prepares the paths and starts the game.
+## Getting started: 5 short tasks
+Press **Start** when the program opens for the first time. Five tasks teach by doing, and each line is ticked when you have done it:
+1. Move around the map
+2. Place a building with a soldier inside
+3. Give a soldier an order
+4. Make a scene: a door is broken in when you arrive
+5. Play
+
+To come back later use **Help › Learn with 5 short tasks**. Everything else is under **Learn more**.
+
+## Easy and Expert
+The **Easy / Expert** switch at the top only changes how many settings you see, never your mission. Easy asks a few questions about each thing and tells you if an expert setting has been changed.
+
+## Make a scene
+**Make a scene** on the map asks for one thing after another: **When?**, **But first** (an optional condition) and **What happens?** When a place, door, tank or soldier is needed, the things you can choose shine and you click one.
+
+- **Example:** The player gets somewhere › draw the area › Soldiers come › American › click where they come from › Breaks a door in › click the door › Done.
+- **But first:** for cases such as “the player is in the zone but the tank is not destroyed yet”. The scene waits until the condition is met.
+- **Nobody fires before it:** soldiers hold their fire until the scene starts.
+- **Direct orders:** select a soldier and right click the map. The orders fit what you clicked: a door, a machine gun, a vehicle, a tank or open ground.
+- **Try this scene** starts a short game with only that scene.
 
 ## Scenario
 Every rule has three parts: **when**, **only if**, **then**. See the same rules as a list or as a flow chart.
@@ -19,9 +34,16 @@ Every rule has three parts: **when**, **only if**, **then**. See the same rules 
 Example: *when the player enters the zone*, *only if 3 enemies are alive*, *bring the truck, wait 10 s, unload the men*.
 
 ## Ready scenes
-**Scenes** in the Soldiers tab places scenes of the original missions with one click: a mortar team, guards playing chess, wounded men, medics, a paratrooper hanging in a tree. Set **Broken off when the player is this near** and the men are startled and start to fight.
+**Make a scene › Add a ready scene** holds more than forty: tank waves, tank hunters, ambushes, freeing a prisoner, a radio, bombs, planes. Choose one, click its place and say when it starts. It does nothing by itself until that moment. Choose the end of another scene and they follow each other. Every part can be changed afterwards.
 
-**Ready scene** on the Scenario page lays out whole scenes: a long chase, a crash on the road, escape from an ambush, a breach, a convoy, a Tiger ambush, a flak tank, a bomb job. A scene is made of ordinary objects and events, so you can change every part of it afterwards.
+**Scenes** in the Soldiers tab places small performances: a mortar team, guards playing chess, wounded men, medics. Set **Broken off when the player is this near** and the men are startled and start to fight.
+
+## Attack waves
+**Make a scene › Attack in waves**: waves of tanks, trucks or soldiers, from one or several places.
+- With **Next one only when the last is destroyed** on, a wave waits for the one before it. With it off, waves come at the interval you set.
+- **At most at once** keeps the map from filling up.
+- Each vehicle can have a star on the compass, removed when it is destroyed.
+- The next step starts when all waves are over.
 
 ## Soldiers do not appear before your eyes
 Every soldier who comes later, and every battle zone, has the setting **How he appears**:
@@ -95,13 +117,19 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **Start a countdown** puts the clock at the right middle (as in the mission that rescues Ingram) or at the top right. **When the time is over** the mission can fail, or the event “Countdown ends” runs. With **Stop when this event happens** you name the event of the job: done in time, the clock goes away and “Done before the countdown ended” runs.
 
 ## Tank hunters
+**Make a scene › Tank hunters blow up a tank**: click where the team comes from, choose the tank and, if you like, where they go afterwards. When and on what condition they come is chosen at the start of the scene. Two men climb on, drop a grenade through the hatch, climb off and go to that place.
 
-**Blow up a tank from the hatch** sends two men onto a tank. Hidden men are called in by the action itself; you choose where they go after climbing off and how long the explosion waits.
+To use men already on the map, select one, right click the tank and choose **Climb this tank and blow it up**.
 
-## Moving things
-Take a soldier, vehicle, object or building by its body and drag it; the arrows are not needed. It stands on the ground, on the floor of a house or on top of a crate under the pointer and never hangs in the air. Hold **Shift** while dragging to keep its height. The arrows, cubes and rings are for fine work: one direction, size and turning.
+## Selecting, moving, locking
+- **Select first, then move.** The first click never moves anything. A selected soldier, vehicle or object is dragged by its body. Large things such as buildings, walls, roads and zones move only with **Move** below or with the arrows.
+- Click the same place again to select what lies beneath. **Things here** in the right click menu lists them all by name.
+- **Go inside** (or a double click) opens the roof; only the inside can be clicked. **Leave** takes you out.
+- A **locked** thing is not clicked or moved. Right click it, or use the lock in the “On the map” list, to unlock it.
 
-**On a slope it sets itself:** vehicles, crates and weapons lie along the hill or ramp they are dropped on, also after you turn them or reshape the ground. Trees, posts and fences stay upright. To change that use **More settings › On a slope** on the right, or tilt it by hand with the red and green rings.
+A moved thing stands on the ground, floor or crate beneath it. Hold **Shift** while dragging to keep its height.
+
+**On a slope it sets itself:** vehicles, crates and weapons lie along the hill; trees, posts and fences stay upright. To change that use **More settings › On a slope**, or tilt it by hand with the red and green rings.
 
 ## Drawing walls and roads
 1. Pick a wall in **Build › Walls, blocks** or a road in **Ground**.

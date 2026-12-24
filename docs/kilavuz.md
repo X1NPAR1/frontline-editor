@@ -6,12 +6,27 @@ Call of Duty (2003) tek oyunculu haritalarını kod yazmadan yapmak için.
 - Kendi Call of Duty (2003) kurulumun, sürüm 1.3 (1.5 henüz denenmedi). Program hiçbir oyun dosyası içermez; modeller, dokular, sesler ve binalar senin oyunundan okunur.
 - Resmî **CoD Tools** (`q3map.exe`, `flare.exe`). Yoksa ilk açılışta sihirbaz indirme sayfasını açar ya da indirdiğin dosyayı seçtirir.
 
-## İlk görev, beş adımda
-1. **Haritayı kur.** Soldan bina, duvar, yol ya da eşya seç, haritaya tıkla. Yol, duvar ve sınır için art arda tıkla, Enter ile bitir.
-2. **Oyuncuyu koy.** Asker sekmesi, Donanım, Oyuncu başlangıcı.
-3. **Askerleri koy.** Bir tip seç ve tıkla. Sağda sayı, silah, can ve ne yapacağını ayarla.
-4. **Yol noktalarını bağla.** Bir nokta birden çok noktaya bağlanabilir; asker seçtiğin kurala göre birini alır. Noktaya varınca yapılacakları sırayla ekle.
-5. **Oyna.** F5. Program haritayı derler, yolları hazırlar, oyunu açar.
+## Başlangıç: 5 kısa görev
+Programı ilk açtığında **Başlayalım** de. Beş görev yaptırarak öğretir ve yaptıkça tik atar:
+1. Haritada gez
+2. Bina koy, içine asker koy
+3. Askere emir ver
+4. Sahne kur: sen gelince kapı kırılsın
+5. Oyna
+
+Sonradan dönmek için **Yardım › 5 kısa görevle öğren**. Öbür konular **Daha fazlasını öğren** altındadır.
+
+## Kolay ve Uzman
+Üstteki **Kolay / Uzman** düğmesi yalnız ne kadar ayar göreceğini değiştirir, görevini değiştirmez. Kolay’da her şey için birkaç soru vardır. Değiştirilmiş bir uzman ayarı varsa Kolay’da da haber verilir.
+
+## Sahne kur
+Haritadaki **Sahne kur** düğmesi olayları sırayla sorar: **Ne zaman?**, **Ama önce** (isteğe bağlı şart), **Ne olsun?** Bir yer, kapı, tank ya da asker gerekince seçilebilecek şeyler parlar, tıklarsın.
+
+- **Örnek:** Oyuncu bir yere gelince › yeri çiz › Asker gelsin › Amerikan › nereden geleceğine tıkla › Kapıyı kırsın › kapıya tıkla › Bitti.
+- **Ama önce:** “Oyuncu bölgeye geldi ama tank daha patlamadı” gibi durumlar için. Şart yerine gelmeden sahne başlamaz.
+- **O ana kadar kimse ateş etmesin:** sahne başlayana dek askerler tutulur, başlayınca çatışma açılır.
+- **Doğrudan emir:** askeri seç, haritada sağ tıkla. Kapı, MG, araç, tank ya da boş yere göre uygun emirler çıkar.
+- **Bu sahneyi dene** yalnız o sahneyi kısa bir oyunda başlatır.
 
 ## Senaryo
 Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. Aynı kuralları liste ya da akış şeması olarak görebilirsin.
@@ -19,9 +34,16 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 Örnek: *Oyuncu bölgeye girince*, *en az 3 düşman yaşıyorsa*, *kamyonu getir, 10 sn bekle, askerleri indir*.
 
 ## Hazır sahneler
-Asker sekmesindeki **Sahneler** bölümü, orijinal görevlerdeki sahneleri tek tıkla koyar: havan ekibi, satranç oynayan nöbetçiler, yaralılar, sıhhiye, ağaca asılı paraşütçü. **Oyuncu yaklaşınca bozulsun** ayarıyla askerler irkilip savaşmaya başlar.
+**Sahne kur › Hazır sahne ekle** içinde kırktan çok hazır sahne vardır: tank dalgası, tank ekibi, pusu, esir kurtarma, telsiz, bomba, uçaklar. Birini seç, yerine tıkla, ne zaman başlayacağını söyle. Koyduğun sahne kendi başına çalışmaz; seçtiğin anı bekler. **Şu sahne bitince** dersen sahneler birbirini izler. Her parçasını sonradan değiştirebilirsin.
 
-Senaryo sayfasındaki **Hazır sahne** düğmesi büyük sahneleri kurar: büyük takip, yolda kaza, pusudan kaçış, kapı kırma baskını, konvoy, Tiger pususu, flak tankı, bomba görevi. Sahne sıradan nesne ve olaylardan oluşur; her parçasını sonradan değiştirebilirsin.
+Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: havan ekibi, satranç oynayan nöbetçiler, yaralılar, sıhhiye. **Oyuncu yaklaşınca bozulsun** ayarıyla askerler irkilip savaşmaya başlar.
+
+## Saldırı dalgaları
+**Sahne kur › Dalga dalga gelsinler**: tank, kamyon ya da asker dalgası. Birkaç geliş yeri gösterebilirsin.
+- **Öncekiler patlamadan yenisi gelmesin** açıksa yeni dalga, öncekiler yok edilince gelir. Kapalıysa senin verdiğin saniyede bir gelir.
+- **Aynı anda en çok** sayısı haritanın dolmasını önler.
+- Gelen her araca minik haritada yıldız konabilir; araç patlayınca yıldızı kalkar.
+- Bütün dalgalar bitince sıradaki adıma geçilir.
 
 ## Askerler gözünün önünde doğmaz
 Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vardır:
@@ -95,13 +117,19 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **Geri sayım başlat** sayacı sağ ortaya (Ingram’ı kurtarma görevindeki gibi) ya da sağ üste koyar. **Süre dolunca** görev başarısız olabilir ya da “Geri sayım bitince” olayı çalışır. **Şu olay yaşanırsa sayaç dursun** alanına yapılması gereken işin olayını seçersen iş süresinde yapılınca sayaç kalkar ve “İş, geri sayım bitmeden yapılınca” olayı çalışır.
 
 ## Tank ekibi
+**Sahne kur › Tank ekibi tankı patlatsın**: ekibin nereden geleceğine tıkla, tankı seç, istersen sonra gidecekleri yeri göster. Ne zaman ve hangi şartla geleceklerini sahnenin başında seçersin. İki asker tanka çıkar, kapağından bomba atar, iner ve gösterdiğin yere gider.
 
-**Tankı içeriden patlat** iki askeri tanka çıkarır. Ekip gizliyse kendisi çağırır; indikten sonra gidecekleri noktayı ve tankın kaç saniye sonra patlayacağını seçersin.
+Haritadaki askerlere yaptırmak için askeri seç, tanka sağ tıkla, **Bu tanka çıkıp patlatsın** de.
 
-## Taşımak
-Askeri, aracı, eşyayı ya da binayı gövdesinden tut ve sürükle; oklara gerek yok. İmlecin altındaki zemine, evin döşemesine ya da kasanın üstüne oturur, havada kalmaz. Bir şeyi bilerek yukarıda tutmak istersen sürüklerken **Shift**’e bas. Oklar tek yönde, küpler boyutta, halkalar dönüşte ince ayar içindir.
+## Seçmek, taşımak, kilitlemek
+- **Önce seç, sonra taşı.** İlk tıklama hiçbir şeyi kaydırmaz. Seçili asker, araç ve eşya gövdesinden sürüklenir. Bina, duvar, yol, bölge gibi büyük şeyler yalnız alttaki **Taşı** düğmesiyle ya da oklarla kayar.
+- Aynı yere yeniden tıklamak alttakini seçer. Sağ tık menüsündeki **Buradakiler** listesi hepsini adıyla gösterir.
+- **İçine gir** (ya da çift tık) binanın çatısını açar; yalnız içerisi tıklanır. **Dışarı çık** ile dönersin.
+- **Kilitle** dediğin şey tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla ya da “Haritadakiler” listesindeki kilide bas.
 
-**Yokuşta kendisi ayarlanır:** araç, sandık ve silah bırakıldığı yamacın ya da rampanın eğimine yatar; döndürünce ya da araziyi sonradan değiştirince de doğru kalır. Ağaç, direk ve çit dik durur. Başka türlü istersen sağda **Diğer ayarlar › Yokuşta** seçeneğini değiştir ya da kırmızı ve yeşil halkayla elle eğ.
+Taşınan şey altındaki zemine, döşemeye ya da kasaya oturur. Bilerek yukarıda tutmak için sürüklerken **Shift**’e bas.
+
+**Yokuşta kendisi ayarlanır:** araç, sandık ve silah yamacın eğimine yatar; ağaç, direk ve çit dik durur. Başka türlü istersen **Diğer ayarlar › Yokuşta** seçeneğini değiştir ya da kırmızı ve yeşil halkayla elle eğ.
 
 ## Duvar ve yol çizmek
 1. **Yapı › Duvar, blok** içinden bir duvar ya da **Zemin** içinden bir yol seç.
