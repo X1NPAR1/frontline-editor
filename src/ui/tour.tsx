@@ -1,6 +1,6 @@
 /** First steps: the program shows how to make, light and build a small mission. */
 import { useEffect, useState } from 'react'
-import { newProject } from '../core/defaults.ts'
+import { firstProject } from '../core/defaults.ts'
 import type { L } from '../core/schema.ts'
 import { Icon } from './icons.tsx'
 import { get, load, set, useS, useT } from './store.ts'
@@ -17,7 +17,7 @@ export const TASKS: Task[] = [
     { l: ['Sağ tuşu basılı tut ve sürükle: harita kayar', 'Hold the right button and drag: the map slides'], ok: () => !!sc() && Math.hypot(sc().tgt.x - view.x, sc().tgt.y - view.y) > 120 },
     { l: ['Tekerleği çevir: yaklaş ve uzaklaş', 'Turn the wheel: zoom in and out'], ok: () => !!sc() && Math.abs(sc().dist / (view.d || 1) - 1) > .08 },
     { l: ['Orta tuşu (ya da Alt + sol tuş) basılı tutup sürükle: etrafında dön', 'Hold the middle button (or Alt + left) and drag: turn the view'], ok: () => !!sc() && Math.abs(sc().az - view.a) > 12 }] },
-  { t: ['Bina koy, içine asker koy', 'Place a building with a soldier inside'], go: () => { tab('build')(); const o = houses()[0]; if (!o) sc()?.fit(P().objs.map(q => q.id)) }, end: ['İlk binan ve askerin hazır.', 'Your first building and soldier are ready.'], do: [
+  { t: ['Bina koy, içine asker koy', 'Place a building with a soldier inside'], go: () => { tab('build')(); const o = houses()[0]; if (!o && P().objs.length > 1) sc()?.fit(P().objs.map(q => q.id)) }, end: ['İlk binan ve askerin hazır.', 'Your first building and soldier are ready.'], do: [
     { l: ['Soldan bir bina seç, haritaya tıkla', 'Choose a building on the left and click the map'], ok: () => houses().length > 0, mark: () => document.querySelector('.cards .card') },
     { l: ['Binaya tıkla, sonra alttaki “İçine gir” düğmesine bas', 'Click the building, then press “Go inside” below'], ok: () => !!get().inside, mark: () => btn('button', ['İçine gir', 'Go inside']) },
     { l: ['Soldan Asker’i aç, birini seç, odanın içine tıkla', 'Open Soldiers on the left, choose one and click inside the room'], ok: inHouse, mark: () => get().tab === 'soldier' ? document.querySelector('.cards .card') : btn('.tabs button', ['Asker', 'Soldier']) },
@@ -37,7 +37,7 @@ export const TASKS: Task[] = [
     { l: ['Sağ üstteki sarı “Oyna” düğmesine bas. Küçük harita 1-2 dakikada hazır olur', 'Press the yellow “Play” at the top right. A small map takes 1-2 minutes'], ok: () => get().modal === 'build', mark: () => document.querySelector('.btn.play') }] }
 ]
 export const tourSeen = () => localStorage.getItem('fe_tour') === '1'
-export const startTour = () => { const p = newProject(); p.map = 'fe_ilk'; load(p); set({ modal: '', tour: 0 }) }
+export const startTour = () => { const p = firstProject(); p.map = 'fe_ilk'; load(p); set({ modal: '', tour: 0 }) }
 export function Tour() {
   const t = useT(), i = useS(s => s.tour), modal = useS(s => s.modal), [open, so] = useState(true), [n, sn] = useState(0), S = TASKS[i], end = () => { localStorage.setItem('fe_tour', '1'); set({ tour: -1 }) }, all = !!S && n >= S.do.length
   useEffect(() => { if (!S) return; sn(0); so(true); const k = setTimeout(() => S.go?.(), 80); return () => clearTimeout(k) }, [i])

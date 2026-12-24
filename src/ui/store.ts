@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
-import { newProject } from '../core/defaults.ts'
+import { firstProject } from '../core/defaults.ts'
 import type { Index } from '../core/assets.ts'
 import type { Ask } from '../core/quick.ts'
 import { dropScene, freeScene, mend } from '../core/quick.ts'
@@ -26,7 +26,7 @@ export interface State {
   /** a place to open in the script view, all script names, names the original scripts use */
   gsc: { f: string; line: number } | null; gscAll: string[]; names: { notify: string[]; flag: string[] }
 }
-export const useS = create<State>(() => ({ up: null, spots: null, scn: null, p: newProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
+export const useS = create<State>(() => ({ up: null, spots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
 /** breakable parts go with the wall they were drawn on */
 useS.subscribe((s, q) => { if (s.p === q.p) return; const o = carryHoles(q.p.objs, s.p.objs); if (o !== s.p.objs) useS.setState({ p: { ...s.p, objs: o } }) })
 export const get = useS.getState, set = useS.setState

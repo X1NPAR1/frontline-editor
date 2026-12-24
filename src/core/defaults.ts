@@ -6,4 +6,6 @@ export function newProject(title = 'Yeni görev', n = 65): Project {
 }
 const PRE: Record<string, string> = { soldier: 's', wp: 'w', vehicle: 'v', vwp: 'r', zone: 'z', player: 'p', mg: 'm', use: 'u', point: 'n' }
 export function newObj(p: Project, t: string, at: Vec, yaw = 0, d: Record<string, any> = {}, name?: string): Obj { const id = (PRE[t] ?? 'o') + p.next++; return { id, t, name: name ?? '', p: at, yaw, d: { ...defaults(KINDS[t].fields), ...d } } }
+/** what "New mission" opens: empty ground with the player already standing on it */
+export function firstProject(title?: string): Project { const p = newProject(title); p.objs.push(newObj(p, 'player', [0, -600, 0], 90)); return p }
 export function newEvent(p: Project, on = 'start', a: Record<string, any> = {}, name = ''): Ev { const id = 'e' + p.next++; return { id, name, on: { t: on, a }, repeat: false, enabled: true, delay: 0, any: false, conds: [], acts: [], x: 0, y: 0 } }
