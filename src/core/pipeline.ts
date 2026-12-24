@@ -23,7 +23,7 @@ export function run(exe: string, args: string[], cwd: string, onLine: (s: string
 }
 export interface Dirs { game: string; tools: string; runtime: string; wavs?: string }
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string } = {}): Built {
-  const b = build(p, A, opt), maps = path.join(d.game, 'Main', 'maps'); fs.mkdirSync(maps, { recursive: true })
+  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); const maps = path.join(d.game, 'Main', 'maps'); fs.mkdirSync(maps, { recursive: true })
   fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1')
   fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, 'Main', `zzz_${p.map}.pk3`), zip(tables(p, b, d))); return b
 }
@@ -31,7 +31,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   const w = p.map.replace(/[^a-z0-9]/g, ''), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
-  return o
+  return [...o, ...(b.extra ?? [])]
 }
 export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = path.join(d.game, 'Main', 'maps'), f = tables(p, b, d); for (const n of [p.map + '.bsp', p.map + '.gsc', '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
 /** q3map stops at a face that collapses while rounding. Hide the smallest drawn face at that place and try again. */

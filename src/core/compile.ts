@@ -18,12 +18,14 @@ export interface Assets {
   building(id: string): { prims: Prim[]; ents: Ent[]; nodes: { cls: string; o: V3; yaw: number; fl?: string }[]; box: number[] } | null
   size(shader: string): [number, number]
   hasAnim(name: string): boolean
+  /** picture file of a plain texture that may go under a second name */
+  twin?(shader: string): string | null
   /** script that dresses a soldier of this type */
   character?(ai: string): string | null
   /** entities of an original map that stay as they are, and its floors */
   base?(map: string): { keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][] } | null
 }
-export interface Built { map: string; gsc: string; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; aliases: string[]; missing: string[]; wavs: string[] }
+export interface Built { map: string; gsc: string; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
   ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'],
@@ -34,7 +36,7 @@ export const WEAPONS: [string, [string, string], string, string][] = [ // give n
 export const ITEMS: [string, [string, string], string][] = [['item_health_small', ['Küçük sağlık', 'Small health'], 'health_small'], ['item_health', ['Orta sağlık', 'Medium health'], 'health_medium'], ['item_health_large', ['Büyük sağlık', 'Large health'], 'health_large']]
 const TR: Record<string, string> = { ğ: 'g', Ğ: 'G', ş: 's', Ş: 'S', ı: 'i', İ: 'I', '“': "'", '”': "'", '’': "'", '‘': "'", '…': '...', '–': '-', '—': '-', '"': "'" }
 /** the game's fonts only know Latin-1 */
-export const plain = (s: string) => s.replace(/[^\n\x20-\x7e\xa1-\xff]|"/g, c => TR[c] ?? '?')
+export const plain = (s: string) => s.replace(/\t/g, ' ').replace(/[^\n\x20-\x7e\xa1-\xff]|"/g, c => TR[c] ?? '?')
 export const needsPlain = (s: string) => /[ğĞşŞıİ]/.test(s)
 export function wrap(s: string, w = 72) { const o: string[] = []; for (const par of plain(s).split('\n')) { let l = ''; for (const q of par.split(/\s+/)) { if (l && (l + ' ' + q).length > w) { o.push(l); l = q } else l = l ? l + ' ' + q : q } if (l) o.push(l) } return o.slice(0, 5) }
 export const mapName = (s: string) => { const n = plain(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^[^a-z]+/, '').slice(0, 24).replace(/_+$/, ''); return n || 'gorev' }
@@ -325,8 +327,12 @@ const flak: string[] = []
   for (const [n, a] of Object.entries(LINESTOCK)) copy(n, a); for (const a of G.aliases) copy('fe_' + a, a); for (const [k, q] of G.placed) { const i = rows.length; copy(k, q.a); for (let j = i; j < rows.length; j++) { const c = rows[j].split(','), v = Math.min(1, (Number(c[3]) || 1) * q.vol / 100).toFixed(2); c[3] = c[4] = v; c[7] = String(Math.round(q.range * .12)); c[8] = String(Math.round(q.range)); c[9] = 'auto'; if (/stream/i.test(c[10]) && !q.loop) c[10] = 'streamed'; c[12] = q.loop ? 'looping' : ''; rows[j] = c.join(',') } }
   for (const w of G.wavs) rows.push(`fe_${w.replace(/\.wav$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '_')},,fe/${w.toLowerCase()},1,,1,,200,3000,voice,,,,,${p.map},`)
   const str = ['VERSION             "1"', 'CONFIG              "fe.cfg"', `FILENOTES           "${p.map}"`, '', ...strs.flatMap(([a, b]) => [`REFERENCE           ${a}`, `LANG_ENGLISH        "${b}"`, '']), 'ENDMARKER', ''].join('\r\n')
-  const corners = new Map<string, number>(); for (const q of world) if (q instanceof Brush) for (const f of q.faces) if (!f.sh.startsWith('common')) corners.set(f.sh, (corners.get(f.sh) ?? 0) + 6)
-  return { heavy: [...corners].filter(q => q[1] > 50000).map(q => q[0]), map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+  // the engine takes 65536 corners per texture: a texture used very often goes on under a second name (the same picture, copied from the user's own game)
+  const corners = new Map<string, number>(), twins: Record<string, string> = {}, split = new Set<string>(), STEP = 18000
+  for (const q of world) if (q instanceof Brush) { let ch = false; const fs = q.faces.map(f => { if (f.sh.startsWith('common')) return f; const n = (corners.get(f.sh) ?? 0) + 6, k = Math.floor(n / STEP); corners.set(f.sh, n); if (!k || B) return f
+    const file = A.twin?.(f.sh); if (!file) return f; split.add(f.sh); const sh = `fe/${f.sh.split('/').pop()}_${k + 1}`; twins[sh] = file; ch = true; return { ...f, sh } }); if (ch) q.faces = fs }
+  const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
+  return { heavy: heavyOnes, twins, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
 }
 /** put one whole picture on the two big faces */
 function stretch(b: Brush, fit: [number, number], px: [number, number]) {

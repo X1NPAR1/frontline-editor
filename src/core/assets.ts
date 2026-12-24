@@ -48,6 +48,7 @@ export class Game implements Assets {
     for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_clamp|foliage_detail|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
     return null
   }
+  twin(sh: string) { const n = sh.toLowerCase(); return this.shaders.has(n) || this.shaders.has('textures/' + n) ? null : this.image(n)?.file ?? null }
   /** the six pictures of a sky: rt bk lf ft up dn */
   sky(sh: string) { const e = this.shaders.get('textures/' + sh)?.env; if (!e) return null; return ['rt', 'bk', 'lf', 'ft', 'up', 'dn'].map(s => { const f = ['.tga', '.dds', '.jpg'].map(x => `${e}_${s}${x}`).find(x => this.fs.has(x)); if (!f || f.endsWith('.jpg')) return null; const p = f.endsWith('.dds') ? decodeDDS(this.fs.read(f)!) : decodeTGA(this.fs.read(f)!); return p }) }
   size(sh: string): [number, number] { let s = this.sizes.get(sh); if (!s) { s = [256, 256]; const f = this.image(sh)?.file, b = f && this.fs.read(f); if (b) { if (f!.endsWith('.dds')) s = [b.readUInt32LE(16), b.readUInt32LE(12)]; else if (f!.endsWith('.tga')) s = [b.readUInt16LE(12), b.readUInt16LE(14)] } this.sizes.set(sh, s) } return s }
