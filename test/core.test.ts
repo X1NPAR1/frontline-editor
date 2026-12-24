@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { ACTS, CONDS, EVENTS } from '../src/core/blocks.ts'
+import { build } from '../src/core/compile.ts'
+import type { Assets } from '../src/core/compile.ts'
+import { coversOf } from '../src/core/covers.ts'
+import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
+import { buildHouse, doorsOf } from '../src/core/house.ts'
+import { PRESET_HOUSES } from '../src/core/presets.ts'
+import { dropFromText } from '../src/core/repair.ts'
+import { KINDS, LINES, defaults } from '../src/core/schema.ts'
+import type { Field, Obj } from '../src/core/schema.ts'
+import { Vfs, zip } from '../src/core/vfs.ts'
+import { Ground } from '../src/core/world.ts'
+
+/** a stand-in for the game: every name exists */
+const A: Assets = { model: () => ({ mins: [-20, -20, 0], maxs: [20, 20, 40], coll: true }), alias: n => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, character: () => 'x' }
+const RT = fs.readFileSync(path.join(import.meta.dirname, '../game/_fe.gsc'), 'latin1'), known = new Set([...RT.replace(/\r/g, '').matchAll(/^(\w+)[ \t]*\([^\n;]*\)/gm)].map(m => m[1].toLowerCase()))
+const text = (s: string) => s.replace(/"(\\.|[^"\\\n])*"/g, '""').replace(/\/\/.*$/gm, '')
+function sound(gsc: string) {
+  const q = text(gsc); for (const [a, b] of ['{}', '()', '[]']) assert.equal(q.split(a).length, q.split(b).length, 'unbalanced ' + a)
+  assert.doesNotMatch(q, /undefined;|NaN|\[object/)
+  for (const m of gsc.matchAll(/maps\\_fe::(\w+)/g)) assert.ok(known.has(m[1].toLowerCase()), 'runtime lacks ' + m[1])
+  const own = [...q.replace(/\r/g, '').matchAll(/^(\w+)[ \t]*\(\)\s*\n\{/gm)].map(m => m[1]); assert.equal(new Set(own).size, own.length, 'a function is defined twice')
+  for (const m of q.matchAll(/::(\w+);/g)) assert.ok(own.includes(m[1]) || known.has(m[1].toLowerCase()) || /main/.test(m[1]), 'no function ' + m[1])
+}
+/** one object of every kind to point at */
+function world() {
+  const p = newProject('Test', 49), O: Record<string, Obj> = {}; let i = 0
+  for (const k of Object.keys(KINDS)) { if (k === 'building' || k === 'part') continue; const o = newObj(p, k, [(i % 6) * 420 - 1000, Math.floor(i / 6) * 420 - 1000, 0]); i++; if (KINDS[k].poly) o.d = { ...o.d, pts: [[o.p[0], o.p[1]], [o.p[0] + 300, o.p[1]]] }; p.objs.push(o); O[k] = o }
+  p.talks.push({ id: 'k1', name: 'x', lines: [{ who: O.soldier.id, sound: '', text: 'Merhaba', anim: '', look: '', pause: 0, secs: 1 }] }); return { p, O }
+}
+function value(f: Field, O: Record<string, Obj>, ev: string): any {
+  if (f.f === 'ref' || f.f === 'refs') { const t = f.to!, v = t.includes('talk') ? 'k1' : t.includes('event') ? ev : t.includes('door') ? O.house.id : t.includes('thing') ? O.prop.id : t.includes('unit') ? O.soldier.id : O[t.find(q => O[q])!]?.id ?? '@player'; return f.f === 'refs' ? [v] : v }
+  if (f.f === 'text' || f.f === 'long') return f.k === 'code' ? 'wait (1);' : 'Deneme “şğü” "x"'; if (f.f === 'acts') return []; return f.def
+}
+test('a mission with one of everything compiles', () => { const { p } = world(), b = build(p, A); sound(b.gsc); assert.ok(b.stats.nodes > 20); assert.deepEqual(b.missing, []) })
+for (const [name, L] of [['event', EVENTS], ['condition', CONDS], ['action', ACTS]] as const) test(`every ${name} compiles to clean script`, () => {
+  for (const [k, B] of Object.entries(L)) { const { p, O } = world(), e = newEvent(p, 'start', defaults(EVENTS.start.f)), a = Object.fromEntries(B.f.map(f => [f.k, value(f, O, e.id)])); if (k === 'loop' || k === 'pick') a.acts = [{ t: 'wait', a: { sec: 1, rnd: 0 } }]
+    if (name === 'event') e.on = { t: k, a }; if (name === 'condition') e.conds.push({ t: k, a } as any); e.acts.push(name === 'action' ? { t: k, a } : { t: 'wait', a: { sec: 1, rnd: 0 } }); p.events.push(e); try { sound(build(p, A, { trace: true }).gsc) } catch (x: any) { throw new Error(`${name} ${k}: ${x.message}`) } }
+})
+test('every interaction compiles', () => { for (const m of KINDS.use.fields[0].opts!) { const { p, O } = world(); O.use.d = { ...O.use.d, mode: m[0], kills: [O.house.id, O.wall.id, O.prop.id], blow: true, acts: [{ t: 'heal', a: {} }], obj: ['bomb', 'defuse'].includes(m[0]) ? '' : O.prop.id }; const b = build(p, A); sound(b.gsc); if (m[0] !== 'press' ) assert.match(b.gsc, /level\.fe_use/) } })
+test('a house that falls is made of loose pieces with rubble', () => { const { p, O } = world(); O.use.d = { ...O.use.d, mode: 'bomb', kills: [O.house.id] }; const b = build(p, A), n = b.ents.filter(e => e.k.targetname === 'fe_' + O.house.id && e.k.classname === 'script_brushmodel'); assert.ok(n.length >= 4); for (const e of n) assert.ok(e.prims.length > 1); assert.equal(b.ents.filter(e => e.k.targetname === `fe_${O.house.id}_r`).length, 1) })
+test('all 60 houses are made of whole pieces', () => { assert.equal(PRESET_HOUSES.length, 60); for (const h of PRESET_HOUSES) { const p = newProject(), o = newObj(p, 'house', [0, 0, 0], 0, h.d), H = buildHouse(o); assert.ok(H.prims.length > 14, h.id); for (const b of [...H.prims, ...H.doors.flatMap(d => d.prims)]) { assert.ok(b.faces.length >= 4, h.id); assert.ok(b.verts().length >= 4, h.id); for (const v of b.verts()) for (const [n, d] of b.planes()) assert.ok(v[0] * n[0] + v[1] * n[1] + v[2] * n[2] - d < .1, h.id + ' not convex') } assert.ok(H.nodes.length > 3); const D = doorsOf(o); assert.ok(D.length, h.id + ' has no door'); assert.equal(new Set(D.map(d => d.key)).size, D.length) } })
+test('cover points: both sides of doors, side setting, switch', () => {
+  const p = newProject(), o = newObj(p, 'house', [0, 0, 0]), g = new Ground(p), D = { model: () => null, building: () => null }, l = coversOf(o, g, D); assert.ok(l.length > 8); assert.ok(l.some(c => c.cls === 'node_cover_left') && l.some(c => c.cls === 'node_cover_right'))
+  o.d.cv = { side: 'axis' }; assert.ok(coversOf(o, g, D).every(c => c.side === 'axis')); o.d.cv = { off: true }; assert.equal(coversOf(o, g, D).length, 0)
+  for (const [k, L] of Object.entries(LINES)) { const w = newObj(p, 'wall', [0, 0, 0]); w.d = { ...w.d, line: k, h: (L as any).h ?? 40, pts: [[0, 0], [300, 0]] }; for (const c of coversOf(w, g, D)) assert.ok(Number.isFinite(c.o[0] + c.o[1] + c.o[2] + c.yaw)) }
+})
+test('a saved project opens unchanged', () => { const { p } = world(); p.events.push(newEvent(p, 'time', { sec: 5 })); const q = JSON.parse(JSON.stringify(p)); assert.deepEqual(q, p); assert.equal(build(q, A).gsc, build(p, A).gsc); assert.equal(build(q, A).map, build(p, A).map) })
+test('packages are written and read back', () => { const d = fs.mkdtempSync(path.join(process.env.FE_TMP ?? os.tmpdir(), 'fe')), m = path.join(d, 'Main'); fs.mkdirSync(m); const big = Buffer.alloc(70000, 'abc'); fs.writeFileSync(path.join(m, 'pak0.pk3'), zip([{ name: 'maps/a.gsc', data: Buffer.from('main() {}') }, { name: 'maps/b.txt', data: big }])); const v = new Vfs(d); assert.equal(v.text('maps/a.gsc'), 'main() {}'); assert.ok(v.read('maps/b.txt')!.equals(big)); assert.equal(v.read('maps/none'), null); fs.rmSync(d, { recursive: true, force: true }) })
+test('path points the game rejects are taken out, jumps in pairs', () => { const n = (c: string, o: string, x = '') => `{\n"classname" "${c}"\n"origin" "${o}"\n${x}}\n`, t = n('node_pathnode', '0 0 24') + n('node_pathnode', '100 0 24') + n('node_negotiation_begin', '200 0 24', '"target" "j"\n') + n('node_negotiation_end', '300 0 24', '"targetname" "j"\n') + n('light', '0 0 24'), r = dropFromText(t, [{ x: 100, y: 0, z: 24, dup: false }, { x: 200, y: 0, z: 24, dup: false }]); assert.equal(r.n, 3); assert.match(r.text, /light/); assert.match(r.text, /"0 0 24"/) })

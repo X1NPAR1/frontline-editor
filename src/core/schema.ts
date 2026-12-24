@@ -3,7 +3,7 @@ import { PLANTS } from './plants.ts'
 export type L = [string, string]
 export type FieldKind = 'num' | 'range' | 'bool' | 'sel' | 'text' | 'long' | 'ref' | 'model' | 'sound' | 'anim' | 'ai' | 'acts' | 'fx' | 'color' | 'weapon' | 'music' | 'map' | 'shader' | 'refs'
 export interface Field { k: string; l: L; f: FieldKind; def?: any; min?: number; max?: number; step?: number; unit?: string; opts?: [string, L][]; to?: RefTo[]; help?: L; adv?: boolean; show?: (d: any) => boolean; opt?: boolean }
-export type RefTo = 'unit' | 'soldier' | 'vehicle' | 'wp' | 'vwp' | 'zone' | 'point' | 'use' | 'door' | 'thing' | 'player' | 'self' | 'team' | 'mg' | 'event' | 'talk' | 'light' | 'spawnpt' | 'battle' | 'relief' | 'cover' | 'struct' | 'prop'
+export type RefTo = 'unit' | 'soldier' | 'vehicle' | 'wp' | 'vwp' | 'zone' | 'point' | 'use' | 'door' | 'thing' | 'player' | 'self' | 'team' | 'mg' | 'event' | 'talk' | 'light' | 'spawnpt' | 'battle' | 'relief' | 'cover' | 'struct' | 'prop' | 'flak'
 export type Vec = [number, number, number]
 export interface Act { t: string; a: Record<string, any>; bg?: boolean; off?: boolean }
 export interface Cond { t: string; a: Record<string, any>; not?: boolean }

@@ -7,7 +7,7 @@ const U = (l: L = ['Birlik', 'Unit'], veh = true): Field => ({ k: 'u', l, f: 're
 const V = (): Field => ({ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['self', 'vehicle'], def: '' })
 const WHO = (): Field => ({ k: 'u', l: ['Kim', 'Who'], f: 'ref', to: ['player', 'soldier', 'vehicle', 'team'], def: '@player' })
 const Z = (): Field => ({ k: 'z', l: ['Bölge', 'Zone'], f: 'ref', to: ['zone'], def: '' })
-const P = (l: L = ['Yer', 'Place']): Field => ({ k: 'p', l, f: 'ref', to: ['point', 'spawnpt', 'wp', 'vwp', 'zone', 'battle', 'use', 'thing', 'soldier', 'vehicle', 'self', 'player'], def: '' })
+const P = (l: L = ['Yer', 'Place']): Field => ({ k: 'p', l, f: 'ref', to: ['point', 'spawnpt', 'wp', 'vwp', 'zone', 'battle', 'use', 'thing', 'soldier', 'vehicle', 'flak', 'self', 'player'], def: '' })
 const N = (k: string, l: L, def: number, min = 0, max = 9999, unit?: string, step?: number): Field => ({ k, l, f: 'num', def, min, max, unit, step })
 const OP: Field = { k: 'op', l: ['Karşılaştırma', 'Compare'], f: 'sel', def: '>=', opts: [['>=', ['en az', 'at least']], ['<=', ['en çok', 'at most']], ['==', ['tam', 'exactly']]] }
 const VAR: Field = { k: 'var', l: ['Sayaç', 'Counter'], f: 'text', def: 'sayac' }
@@ -29,7 +29,7 @@ export const EVENTS: Record<string, Block> = {
   arrive: { cat: 'unit', l: ['Yol noktasına varınca', 'Reaches a waypoint'], s: ['{u} {w} noktasına varınca', 'When {u} reaches {w}'], f: [U(['Kim', 'Who']), { k: 'w', l: ['Nokta', 'Waypoint'], f: 'ref', to: ['wp', 'vwp'], def: '' }] },
   used: { cat: 'thing', l: ['Etkileşim yapılınca', 'Something is used'], s: ['Oyuncu {o} ile etkileşince', 'When the player uses {o}'], f: [{ k: 'o', l: ['Kullanma noktası', 'Use point'], f: 'ref', to: ['use'], def: '' }] },
   enterveh: { cat: 'thing', l: ['Oyuncu araca binince', 'Player gets in'], s: ['Oyuncu {v} aracına binince', 'When the player gets in {v}'], f: [{ k: 'v', l: ['Araç', 'Vehicle'], f: 'ref', to: ['vehicle'], def: '' }] },
-  blown: { cat: 'thing', l: ['Bomba patlayınca', 'Bomb goes off'], s: ['{o} bombası patlayınca', 'When the bomb at {o} explodes'], f: [{ k: 'o', l: ['Bomba noktası', 'Bomb point'], f: 'ref', to: ['use'], def: '' }] },
+  blown: { cat: 'thing', l: ['Bomba patlayınca', 'Bomb goes off'], s: ['{o} bombası patlayınca', 'When the bomb at {o} explodes'], f: [{ k: 'o', l: ['Bomba noktası ya da flak', 'Bomb point or flak'], f: 'ref', to: ['use', 'flak'], def: '' }] },
   signal: { cat: 'logic', l: ['Sinyal gelince', 'Signal arrives'], s: ['“{name}” sinyali gelince', 'On signal “{name}”'], f: [SIG] },
   count: { cat: 'logic', l: ['Sayaç şu değere gelince', 'Counter reaches'], s: ['{var} {op} {n} olunca', 'When {var} is {op} {n}'], f: [VAR, OP, N('n', ['Değer', 'Value'], 3, -9999)] },
   talked: { cat: 'logic', l: ['Konuşma bitince', 'Dialogue ends'], s: ['{t} konuşması bitince', 'When {t} ends'], f: [{ k: 't', l: ['Konuşma', 'Dialogue'], f: 'ref', to: ['talk'], def: '' }] },

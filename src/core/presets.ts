@@ -41,7 +41,7 @@ add('uk', 'uk_ware', 'Liman deposu', 'Harbour warehouse', 'brick2', 768, 448, 2,
 add('uk', 'uk_port', 'Liman ofisi', 'Port office', 'brick2', 448, 352, 2, 'hip', 'office', { rooms: 1, shutters: false })
 add('uk', 'uk_villa', 'Villa', 'Villa', 'chateau', 640, 416, 2, 'hip', 'manor', { rooms: 2, bays: { '0-1-2': 2 }, annex: { side: 1, w: 256, l: 288, fl: 1, roof: 'parapet' } })
 add('uk', 'uk_lodge', 'Av köşkü', 'Hunting lodge', 'chateau', 448, 352, 1, 'gable', 'manor', { rooms: 1, pitch: 1.1 })
-add('uk', 'uk_chapel', 'Şapel', 'Chapel', 'dam', 352, 576, 1, 'gable', 'empty', { rooms: 0, open: true, pitch: 1.4, shutters: false, chimney: false, turn: false, annex: { side: 0, w: 192, l: 176, fl: 3, roof: 'hip' } })
+add('uk', 'uk_chapel', 'Şapel', 'Chapel', 'dam', 352, 576, 1, 'gable', 'church', { rooms: 0, open: true, pitch: 1.4, shutters: false, chimney: false, turn: false, annex: { side: 0, w: 192, l: 176, fl: 3, roof: 'hip' } })
 add('uk', 'uk_station', 'Köy istasyonu', 'Country station', 'churchbrick', 704, 304, 1, 'hip', 'office', { rooms: 2, shutters: false, bays: { '0-0-1': 2, '0-0-4': 2, '0-0-2': 4 } })
 add('uk', 'uk_radar', 'Radar binası', 'Radar post', 'concrete', 384, 384, 1, 'flat', 'radio', { rooms: 1, shutters: false, chimney: false })
 add('uk', 'uk_ruin', 'Bombalanmış ev', 'Bombed house', 'churchbrick', 512, 352, 2, 'gable', 'home', { damage: 3, shutters: false, bays: { '0-0-0': 3 } })

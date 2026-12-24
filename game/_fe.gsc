@@ -3475,3 +3475,11 @@ cover_watch()
 }
 
 pressing() { return (level.player usebuttonpressed() || isdefined (level.fe_press)); }
+
+// a flak panzer went up
+flak_watch (id)
+{
+	level waittill ("fe_flak_" + id);
+	println ("FE BLOWN ", id);
+	pulse ("blown" + id);
+}
