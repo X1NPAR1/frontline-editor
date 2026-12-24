@@ -14,7 +14,11 @@ Programı ilk açtığında **Başlayalım** de. Beş görev yaptırarak öğret
 4. Sahne kur: sen gelince kapı kırılsın
 5. Oyna
 
-Sonradan dönmek için **Yardım › 5 kısa görevle öğren**. Öbür konular **Daha fazlasını öğren** altındadır.
+## Öğretici: her sayfa anlatılır
+Üst çubuktaki **?** düğmesine bas. Program örnek bir görev açar ve gerçek düğmeleri tek tek çerçeveleyip anlatır. Senin görevin kenarda bekler, bitince olduğu gibi geri gelir.
+- **Bu sayfayı anlat:** o an baktığın sayfa.
+- **Baştan sona anlat:** 15 bölümün hepsi. Ok tuşlarıyla ilerle, Esc ile çık.
+- **Yaparak öğren:** yukarıdaki 5 kısa görev, yeni bir haritada.
 
 ## Kolay ve Uzman
 Üstteki **Kolay / Uzman** düğmesi yalnız ne kadar ayar göreceğini değiştirir, görevini değiştirmez. Kolay’da her şey için birkaç soru vardır. Değiştirilmiş bir uzman ayarı varsa Kolay’da da haber verilir.
@@ -26,10 +30,16 @@ Haritadaki **Sahne kur** düğmesi olayları sırayla sorar: **Ne zaman?**, **Am
 - **Ama önce:** “Oyuncu bölgeye geldi ama tank daha patlamadı” gibi durumlar için. Şart yerine gelmeden sahne başlamaz.
 - **O ana kadar kimse ateş etmesin:** sahne başlayana dek askerler tutulur, başlayınca çatışma açılır.
 - **Doğrudan emir:** askeri seç, haritada sağ tıkla. Kapı, MG, araç, tank ya da boş yere göre uygun emirler çıkar.
+- **Zamanlayıcı:** iki işin arasındaki saat düğmesine bas ve saniyeyi yaz. Süre geçince sıradaki iş olur. Üstündeki yazıya tıklarsan süreyi önceki iş **bitince** ya da **başlayınca** saymaya başlar.
 - **Bu sahneyi dene** yalnız o sahneyi kısa bir oyunda başlatır.
 
 ## Senaryo
-Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. Aynı kuralları liste ya da akış şeması olarak görebilirsin.
+Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. Aynı kuralları **Liste** ya da **Şema** olarak görebilirsin.
+
+**Şema:** her kutu bir olay, her çizgi “sonra bu çalışsın” demektir.
+- **Bağla:** kutunun sağındaki noktayı tut, başka kutunun solundaki noktaya bırak. Boşluğa bırakırsan yeni kutu açılır.
+- **Kopar:** çizginin üstündeki çarpıya bas, ya da çizgiyi seçip Delete’e bas, ya da ucunu tutup boşluğa bırak. Kutular silinmez.
+- **Kendiliğinden diz** kutuları düzenler. Çift tık ayarları açar, sağ tık öbür seçenekleri gösterir.
 
 Örnek: *Oyuncu bölgeye girince*, *en az 3 düşman yaşıyorsa*, *kamyonu getir, 10 sn bekle, askerleri indir*.
 
@@ -115,6 +125,19 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **İçeride kapı yoksa:** başında **+** olan boş geçişi seç. Program oraya bir kapı koyar ve asker onu kırar.
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
+
+## Pencereler ve panjurlar
+Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
+
+**İçine girilemesin** açılırsa kapılar ve pencereler kapanır, binanın içi haritaya hiç girmez. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
+
+## Paraşütçüler
+**Asker › Paraşütçüler** kartını haritaya koy ya da bir askerde **Paraşütle insin** ayarını aç. Uçak gelir, askerler atlar.
+- **Nereden gelsin, nereye gitsin:** düğmeye bas, haritada yerini tıkla. Göstermezsen program seçer.
+- **İniş yerleri:** **Yer ekle** ile istediğin kadar nokta göster. Göstermezsen askerin çevresine dağılırlar.
+- Uçağın yüksekliği ve hızı aynı paneldedir. Kaç kişi atlayacağı **Kaç kişi?** ayarıdır.
+- **Oyuncu da atlasın:** oyuncu başlangıcını seç, **Paraşütle insin** de. Görev uçaktan yeni atlamış gibi başlar.
+- Görevin ortasında indirmek için **Sahne kur › Paraşütçüler insin**.
 
 ## Başlangıç yazısı, kararma ve geri sayım
 

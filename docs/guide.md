@@ -14,7 +14,11 @@ Press **Start** when the program opens for the first time. Five tasks teach by d
 4. Make a scene: a door is broken in when you arrive
 5. Play
 
-To come back later use **Help › Learn with 5 short tasks**. Everything else is under **Learn more**.
+## The guide: every page explained
+Press **?** in the top bar. The program opens a sample mission and frames the real buttons one after the other. Your own mission waits aside and comes back exactly as it was.
+- **Explain this page:** the page you are looking at.
+- **Explain everything:** all 15 chapters. Move with the arrow keys, leave with Esc.
+- **Learn by doing:** the 5 short tasks above, on a new map.
 
 ## Easy and Expert
 The **Easy / Expert** switch at the top only changes how many settings you see, never your mission. Easy asks a few questions about each thing and tells you if an expert setting has been changed.
@@ -26,10 +30,16 @@ The **Easy / Expert** switch at the top only changes how many settings you see, 
 - **But first:** for cases such as “the player is in the zone but the tank is not destroyed yet”. The scene waits until the condition is met.
 - **Nobody fires before it:** soldiers hold their fire until the scene starts.
 - **Direct orders:** select a soldier and right click the map. The orders fit what you clicked: a door, a machine gun, a vehicle, a tank or open ground.
+- **Timer:** press the clock between two steps and type the seconds; the next step happens when they are over. Click the text above it to count from the **end** or from the **start** of the step before.
 - **Try this scene** starts a short game with only that scene.
 
 ## Scenario
-Every rule has three parts: **when**, **only if**, **then**. See the same rules as a list or as a flow chart.
+Every rule has three parts: **when**, **only if**, **then**. See the same rules as a **List** or as a **Chart**.
+
+**Chart:** each box is an event, each line means “then run this”.
+- **Tie:** hold the dot at the right of a box and drop it on the dot at the left of another. Dropped on empty ground it makes a new box.
+- **Take apart:** press the cross on the line, or select the line and press Delete, or pull its end onto empty ground. The boxes stay.
+- **Tidy up** puts the boxes in order. A double click opens the settings, a right click shows the other choices.
 
 Example: *when the player enters the zone*, *only if 3 enemies are alive*, *bring the truck, wait 10 s, unload the men*.
 
@@ -115,6 +125,19 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **No door inside?** Pick an empty doorway, marked with **+**. The program puts a door there and the soldier breaks it.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
+
+## Windows and shutters
+Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
+
+With **Nobody can go in** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
+
+## Paratroopers
+Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute** for a soldier. A plane comes and the men jump.
+- **Where the plane comes from and goes to:** press the button and click the place on the map. Without it the program chooses.
+- **Landing places:** **Add a place** as often as you like. Without any they spread around the soldier's own spot.
+- Height and speed of the plane are in the same panel. How many jump is the number of men.
+- **The player jumps too:** select the player's start and switch on **Lands by parachute**. The mission begins as if you had just left the plane.
+- To drop them during the mission use **Make a scene › Paratroopers land**.
 
 ## Opening text, fades and the countdown
 

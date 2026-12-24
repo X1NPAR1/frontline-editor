@@ -27,7 +27,10 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 - **Soldiers:** waypoints that lead to several others, a list of actions at each one, patrols, squads, reinforcements, automatic covers for either side.
 - **Vehicles:** hidden trucks that arrive with men, tanks with their own rules for when to fire, convoys, chases, crashes, fences that break.
 - **Flak guns:** a flak panzer, an 88 and a four-barrelled gun with their own crews and orders. You choose what can destroy them, and the player can use one.
-- **Scenario:** when → only if → then, as a list or a flow chart. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
+- **Guide inside the program:** explains every page on a sample mission and points at the real buttons.
+- **Paratroopers:** a C-47 flies the route you draw, the men land where you click, and the player can jump with them.
+- **Windows and shutters** one by one, and buildings nobody can enter whose inside is left out of the map.
+- **Scenario:** when → only if → then, with timers between the steps, as a list or a flow chart whose lines you tie and cut. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
 - **Objectives:** stars on the compass that follow a moving tank, optional objectives, objects that pulse yellow, weapons that lean on a wall and change places with the one in hand.
 - **Assaults:** a soldier breaks a door in while others wait in cover beside it, a bomb takes only the door you chose, men jump over a wall and fight, move on or disappear.
 - **Stealth:** alarm areas that react to your shots or to being seen, guards who stay calm until then, a start without weapons.
@@ -72,7 +75,10 @@ Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk a
 - **Askerler:** birden çok yere bağlanan yol noktaları, her noktada yapılacaklar listesi, devriye, ekip, takviye, iki taraf için otomatik siper.
 - **Araçlar:** gizli bekleyip askerle gelen kamyon, ne zaman ateş edeceği ayarlanan tanklar, konvoy, takip, kaza, kırılan çit.
 - **Uçaksavarlar:** flak tankı, 88’lik ve dörtlü uçaksavar; mürettebatı, emri ve canı ayarlanır. Neyin patlatacağını sen seçersin, istersen oyuncu kullanır.
-- **Senaryo:** ne olunca → hangi şartla → ne yapılsın. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
+- **Programın içinde öğretici:** örnek bir görev üstünde her sayfayı anlatır ve gerçek düğmeleri gösterir.
+- **Paraşütçüler:** C-47 çizdiğin yoldan geçer, askerler tıkladığın yere iner, oyuncu da onlarla atlayabilir.
+- **Pencere ve panjurlar** tek tek ayarlanır; içine girilemeyen binaların içi haritaya hiç girmez.
+- **Senaryo:** ne olunca → hangi şartla → ne yapılsın; adımların arasında zamanlayıcı, çizgileri bağlanıp koparılan akış şeması. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
 - **Görevler:** hareket eden tankı izleyen pusula yıldızı, isteğe bağlı görevler, sarı yanıp sönen eşyalar, duvara yaslanan ve elindeki silahla yer değiştiren silahlar.
 - **Baskın:** bir asker kapıyı kırarken ötekiler yanında siper alır, bomba yalnız seçtiğin kapıyı uçurur, askerler duvardan atlayıp savaşır, ilerler ya da kaybolur.
 - **Gizlilik:** ateş edersen ya da görülürsen çalışan alarm bölgeleri, o ana kadar sakin duran nöbetçiler, silahsız başlangıç.
