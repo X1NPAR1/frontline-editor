@@ -3,9 +3,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
-import { build, tableName } from './compile.ts'
+import { build, glowModel, tableName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
+import { GLOWS } from './schema.ts'
 import type { Project } from './schema.ts'
 import { ownShaders } from './world.ts'
 import { zip } from './vfs.ts'
@@ -31,11 +32,23 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string } = {}): Built {
-  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
+  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A)); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
   else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
   fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, modOf(p), `zzz_${p.whole ? tableName(p) : p.map}.pk3`), zip(tables(p, b, d))); return b
+}
+/** pulsing copies of models, made on this computer from the user's own game */
+function glowFiles(b: Built, A: Game) {
+  const o: { name: string; data: Uint8Array }[] = [], sh = new Map<string, string>()
+  for (const q of b.glow) {
+    const skin = `fe_glow_${q.color}_${Math.round(q.sec * 10)}`, src = A.fs.read('xmodel/' + q.model); if (!src) continue
+    o.push({ name: 'xmodel/' + q.name, data: glowModel(src, skin) })
+    sh.set(skin, `skins/${skin}\r\n{\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tpolygonOffset\r\n\tcull none\r\n\t{\r\n\t\tmap textures/fe/glow_${q.color}.tga\r\n\t\tblendFunc add\r\n\t\trgbGen wave sin 0.3 0.3 0 ${(1 / q.sec).toFixed(3)}\r\n\t}\r\n}\r\n`)
+    const n = `textures/fe/glow_${q.color}.tga`; if (!o.some(x => x.name === n)) { const c = parseInt(GLOWS[q.color].c.slice(1), 16), t = Buffer.alloc(18 + 8 * 8 * 3); t[2] = 2; t[12] = 8; t[14] = 8; t[16] = 24; for (let i = 0; i < 64; i++) { t[18 + i * 3] = c & 255; t[19 + i * 3] = c >> 8 & 255; t[20 + i * 3] = c >> 16 } o.push({ name: n, data: t }) }
+  }
+  if (sh.size) o.push({ name: 'scripts/fe_glow.shader', data: Buffer.from([...sh.values()].join('\r\n'), 'latin1') })
+  return o
 }
 const scripts = (b: Built) => [...Object.entries(b.gscs ?? {}).map(([n, t]) => ({ name: n, data: Buffer.from(t.replace(/\r?\n/g, '\r\n'), 'latin1') })), { name: 'maps/fe_extra.gsc', data: Buffer.from(b.gsc, 'latin1') }]
 const tables = (p: Project, b: Built, d: Dirs) => {

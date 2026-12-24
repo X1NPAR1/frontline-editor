@@ -39,7 +39,25 @@ A flak panzer, an 88 mm gun and a four-barrelled gun are below the vehicles.
 - **The player can use it:** the 88 and the four-barrelled gun are taken with F. A crew has to be dead or gone first. The card “88, free for the player” comes without a crew.
 - **Health of the gun** and **What damages it** set how much it takes. Planting a bomb with F is a separate switch.
 - A crew that leaves its gun defends a point, attacks the player or follows a route.
+- **What destroys it:** tank and gun shells, panzerfausts, and grenades or explosions are separate switches. Rifle and machine gun bullets never hurt a gun. For a gun that only a bomb destroys, turn the three off and leave the bomb on.
 - In the scenario **Order a flak gun** starts and stops the fire, names a target, locks the gun or blows it up. Events: “flak destroyed”, “A crew leaves its gun”, “Player takes a gun”.
+
+## Objectives, stars and pulsing objects
+
+The card **Give an objective** adds a line to the list and a star to the compass.
+
+- **Where the star is:** a point, a zone, an object, a tank, a flak gun or a soldier. The star travels with a moving tank.
+- **Done by itself when the target is destroyed:** the objective ends when the tank blows up. No extra event is needed.
+- **Optional objective:** “(Optional)” stands in front of it and the mission can end without it. Use **Objective failed** when the chance is gone. The text in front can be changed.
+- **Move the star** takes the star of an objective to a new place. There is an event “An objective is done or failed” and a condition “Is an objective done”.
+- **Pulse as a mission object** is a setting of every object, weapon and use point: a panzerfaust box, papers, a radio. Choose colour and speed, or switch it from the scenario with **Pulse on / off**.
+
+The ready scene **Destroy the tank mission** comes with all of this set up.
+
+## Breaking doors and jumping walls
+
+- **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks.
+- **Send men over a wall:** place a **Climb-over point** from the Route tab and turn its arrow the way they jump. The card sends a unit, a tag or a team over one after another. Men who are not on the map yet appear behind the wall. Afterwards they fight, go to a place, or go there and disappear.
 
 ## Opening text, fades and the countdown
 

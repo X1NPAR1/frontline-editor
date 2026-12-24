@@ -39,7 +39,25 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 - **Oyuncu kullanabilsin:** 88’liğin ve dörtlünün başına F ile geçilir. Mürettebatı varsa önce ölmesi ya da topu bırakması gerekir. “88’lik, oyuncu için boş” kartı hazır gelir.
 - **Topun canı** ve **Neyle zarar görsün** topun ne kadar dayanacağını belirler. F ile bomba kurulması ayrıca açılıp kapanır.
 - Topu bırakan mürettebat bir noktayı savunur, oyuncuya saldırır ya da bir yolu izler.
+- **Neyle patlasın:** tank ve top mermisi, panzerfaust, el bombası ve patlamalar ayrı ayrı açılır. Tüfek ve makineli mermisi hiçbir zaman zarar vermez. Yalnız bombayla patlasın istersen üçünü kapat, bombayı açık bırak.
 - Senaryoda **Topa emir ver** ateşi başlatır, keser, hedef gösterir, topu kilitler ya da patlatır. Olaylar: “flak yok olunca”, “Mürettebat topu bırakınca”, “Oyuncu topa geçince”.
+
+## Görevler, yıldızlar ve yanıp sönen eşyalar
+
+**Görev ver** kartı listeye görev ekler ve pusulaya yıldız koyar.
+
+- **Yıldız nerede dursun:** bir nokta, bölge, eşya, tank, uçaksavar ya da asker seç. Tank yürüdükçe yıldız da onunla gider.
+- **Hedef yok olunca kendiliğinden tamamlansın:** tank patlayınca görev biter. Ayrı bir olay kurman gerekmez.
+- **İsteğe bağlı görev:** listede başına “(İsteğe bağlı)” yazılır. Yapılmasa da bölüm biter. Kaçırılınca **Görev kaçırıldı** kartını kullan.
+- **Yıldızı taşı** aynı görevin yıldızını yeni yere götürür. “Görev tamamlanınca / kaçırılınca” olayı ve “Görev tamam mı” koşulu da vardır.
+- **Yanıp sönsün:** panzerfaust kutusu, silah, belge, telsiz gibi her eşyanın ayarında bulunur. Rengini ve hızını seç, istersen senaryodan **Yanıp sönmeyi aç / kapat** ile yönet.
+
+Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir.
+
+## Kapı kırdırma ve duvardan atlatma
+
+- **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer.
+- **Duvardan / çitten atlat:** önce Yol sekmesinden **Askerin aşacağı yer** koy ve okunu atlayacakları yöne çevir. Kart, seçtiğin askerleri, etiketi ya da takımı sırayla atlatır. Haritada değillerse duvarın arkasında belirirler. Atlayınca çatışmaya girer, bir noktaya gider ya da gidip kaybolurlar.
 
 ## Başlangıç yazısı, kararma ve geri sayım
 
