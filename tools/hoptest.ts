@@ -15,11 +15,11 @@ const G = 'ally_airborne_garand_82nd', K = 'axis_wehrmacht_soldier_kar98k', M = 
 O('player', 0, -900, 90)
 const H = (id: string, x: number, y: number) => { const h = PRESET_HOUSES.find(q => q.id === id)!; return O('house', x, y, 0, { ...h.d, dkind: 'closed' }) }
 const h1 = H('de_town', 0, 0), h2 = H('de_town', 1200, 0)
-const squad = O('soldier', 0, -520, 90, { ai: G, count: 4, task: 'stay' }), wait1 = O('soldier', 1200, -600, 90, { ai: K, count: 3, task: 'stay', calm: true, start: 'event' }), go1 = O('wp', 400, -500)
+const squad = O('soldier', 0, -520, 90, { ai: G, count: 4, task: 'stay' }), wait1 = O('soldier', 1200, -600, 90, { ai: K, count: 3, task: 'stay', calm: true, start: 'event', born: 'any' }), go1 = O('wp', 400, -500)
 const wall = (x: number, h: number, line = 'stone') => O('wall', x, 1500, 0, { line, h, pts: [[-260, 0], [260, 0]] })
 wall(0, 64, 'fence'); wall(1000, 128); wall(2000, 200)
 const c1 = O('climb', 0, 1530, 270, { how: 'fence_climb', both: false }), c2 = O('climb', 1000, 1530, 270, { how: 'jump_over_high_wall', both: false }), c3 = O('climb', 2000, 1530, 270, { how: 'jump_over_high_wall', both: false })
-const foley = O('soldier', 0, 1700, 270, { ai: G, count: 2, task: 'stay', start: 'event' }), ger = O('soldier', 1000, 1720, 270, { ai: M, count: 3, task: 'stay', calm: true, start: 'event' }), tag = O('soldier', 2000, 1720, 270, { ai: K, count: 2, task: 'stay', calm: true, start: 'event', group: 'duvar' })
+const foley = O('soldier', 0, 1700, 270, { ai: G, count: 2, task: 'stay', start: 'event', born: 'any' }), ger = O('soldier', 1000, 1720, 270, { ai: M, count: 3, task: 'stay', calm: true, start: 'event', born: 'any' }), tag = O('soldier', 2000, 1720, 270, { ai: K, count: 2, task: 'stay', calm: true, start: 'event', born: 'any', group: 'duvar' })
 const far = O('wp', 300, 1100), out = O('wp', 2300, 1000)
 const chk = (n: string, l: [string, Obj][]) => code(l.map(([k, o]) => `h = maps\\_fe::ents ("${o.id}");\nprintln ("FE CHK ${n} ${k} sayi ", h.size);\nfor (i = 0; i < h.size; i++)\n\tprintln ("FE CHK ${n} ${k} ", h[i].origin);`).join('\n'))
 const door = (n: string) => code(`l = getentarray ("fe_door", "script_noteworthy");\nfor (i = 0; i < l.size; i++)\n\tif (isdefined (l[i].fe_open) || isdefined (l[i].fe_gone))\n\t\tprintln ("FE CHK ${n} kapi ", l[i].target);`)

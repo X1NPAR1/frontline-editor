@@ -93,4 +93,9 @@ export class Game implements Assets {
 }
 
 /** measured by tools/buildings.ts: pieces that stop q3map are dropped (face -1) or not drawn */
-export function repair(p: Piece, fix?: [number, number][]) { const gone = new Set<unknown>(); for (const [i, f] of fix ?? []) { const q = p.prims[i]; if (f < 0) gone.add(q); else if (q instanceof Brush) q.faces[f].sh = 'common/caulk' } if (gone.size) p.prims = p.prims.filter(q => !gone.has(q)) }
+export function repair(p: Piece, fix?: [number, number][]) { const gone = new Set<unknown>(); for (const [i, f] of fix ?? []) { const q = p.prims[i]; if (f < 0) gone.add(q); else if (q instanceof Brush) q.faces[f].sh = 'common/caulk' } if (gone.size) p.prims = p.prims.filter(q => !gone.has(q)); for (const q of p.prims) if (q instanceof Brush) single(q) }
+/** the same face written twice with a hair of difference sends q3map round for ever; runs after the repair because that counts faces */
+function single(b: Brush) {
+  const P = b.planes(), out = b.faces.filter((_, i) => !P.some(([n, d], j) => j < i && n[0] * P[i][0][0] + n[1] * P[i][0][1] + n[2] * P[i][0][2] > .99995 && Math.abs(n[0] * b.faces[i].p[0][0] + n[1] * b.faces[i].p[0][1] + n[2] * b.faces[i].p[0][2] - d) < .1))
+  if (out.length >= 4 && out.length < b.faces.length) b.faces = out
+}

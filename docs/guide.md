@@ -23,6 +23,15 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 
 **Ready scene** on the Scenario page lays out whole scenes: a long chase, a crash on the road, escape from an ambush, a breach, a convoy, a Tiger ambush, a flak tank, a bomb job. A scene is made of ordinary objects and events, so you can change every part of it afterwards.
 
+## Soldiers do not appear before your eyes
+Every soldier who comes later, and every battle zone, has the setting **How he appears**:
+- **On his spot, while I am not looking:** he waits until you look elsewhere or a wall stands between. The original missions do the same, and it is the default.
+- **At a hidden place nearby:** the program finds a place around him that you cannot see and that can be walked on.
+- **At one of my spawn points, out of sight:** place several spawn points; he takes one you do not see at that moment.
+- **At once, even in plain view:** for cinematic scenes.
+
+**Least distance from me** keeps him from appearing right behind you. When **Waits at most** is over he comes anyway; 0 waits on. Vehicles have the same setting.
+
 ## Vehicles: seats, convoys, chases, crashes
 - **Who is inside:** pick a soldier for each seat or leave it empty. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
@@ -109,6 +118,8 @@ The files of the game are not changed. The edited mission lives in the folder `f
 | Key | Action |
 |---|---|
 | WASD, mouse | Move in the 3D view |
+| Wheel, + and − | Zoom in and out (also the buttons at the bottom right) |
+| 0 | Show everything, or only the selection if there is one |
 | Ctrl+S / Ctrl+Shift+S | Save / save as |
 | Ctrl+O | Open |
 | Ctrl+Z / Ctrl+Y | Undo / redo |

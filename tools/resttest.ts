@@ -12,9 +12,9 @@ const O = (t: string, x: number, y: number, yaw = 0, d: any = {}): Obj => { cons
 const a = (t: string, x: any = {}, bg = false): Act => ({ t, a: { ...defaults(ACTS[t].f), ...x }, bg }), w = (sec: number) => a('wait', { sec, rnd: 0 }), code = (c: string) => a('code', { code: c }), shot = (n: string) => code(`println ("FE SHOT ${n}");\nwait (0.35);`), see = (x: number, y: number, z: number, yaw: number, pitch = 5) => code(`level.player setorigin ((${x}, ${y}, ${z}));\nlevel.player setplayerangles ((${pitch}, ${yaw}, 0));`)
 const K = 'axis_wehrmacht_soldier_kar98k', M = 'axis_wehrmacht_soldier_mp40'
 O('player', 0, -600, 90)
-const crate = O('prop', 0, 0, 0, { model: 'crate_misc1', move: true }), goal = O('point', 300, 0, 0), swing = O('prop', -200, 0, 0, { model: 'crate_misc1', keys: [{ p: [0, 0, 120], yaw: 90, pitch: 0, roll: 0, sec: 1 }], kstart: 'event', kloop: 'once' })
+const crate = O('prop', 0, 0, 0, { model: 'crate_misc1', move: true }), goal = O('point', 300, 0, 0), swing = O('prop', -200, 0, 0, { model: 'crate_misc1', keys: [{ p: [0, 0, 120], yaw: 90, pitch: 0, roll: 0, sec: 1 }], kstart: 'event', born: 'any', kloop: 'once' })
 const V = [-1500, 1500].map(x => O('vwp', x, 900, 0)); V[0].d.links = [{ to: V[1].id, w: 1 }]
-const car = O('vehicle', -1500, 900, 0, { veh: 'truck', start: 'event', route: V[0].id, speed: 20 }), fence = O('wall', 0, 700, 90, { line: 'fence', crush: true, h: 56, pts: [[0, 0], [400, 0]] })
+const car = O('vehicle', -1500, 900, 0, { veh: 'truck', start: 'event', born: 'any', route: V[0].id, speed: 20 }), fence = O('wall', 0, 700, 90, { line: 'fence', crush: true, h: 56, pts: [[0, 0], [400, 0]] })
 const at = (o: Obj, n: string) => code(`l = maps\\_fe::things_of ("${o.id}");\nif (l.size)\n\tprintln ("FE CHK ${n} ", l[0].origin, " ", l[0].angles);`)
 const x = newEvent(p, 'crushed', { o: fence.id }); x.acts = [a('signal', { name: 'kirildi' })]; const y = newEvent(p, 'enterveh', { v: car.id }); y.acts = [a('signal', { name: 'bindi' })]; p.events.push(x, y)
 const e = newEvent(p, 'start', defaults(EVENTS.start.f), 'dene')

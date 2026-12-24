@@ -23,6 +23,15 @@ Asker sekmesindeki **Sahneler** bölümü, orijinal görevlerdeki sahneleri tek 
 
 Senaryo sayfasındaki **Hazır sahne** düğmesi büyük sahneleri kurar: büyük takip, yolda kaza, pusudan kaçış, kapı kırma baskını, konvoy, Tiger pususu, flak tankı, bomba görevi. Sahne sıradan nesne ve olaylardan oluşur; her parçasını sonradan değiştirebilirsin.
 
+## Askerler gözünün önünde doğmaz
+Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vardır:
+- **Ben görmüyorken, kendi yerinde:** sen başka yere bakana ya da araya duvar girene kadar bekler. Orijinal görevler böyle yapar; hazır ayar budur.
+- **Ben görmüyorken, yakındaki gizli bir yerde:** program çevrede görmediğin, yürünebilir bir yer bulur.
+- **Ben görmüyorken, seçtiğim noktalardan birinde:** birkaç doğuş noktası koyarsın, o an görmediğinden gelir.
+- **Görsem de hemen:** sinematik sahneler için.
+
+**Bana en az uzaklığı** arkanda dibinde doğmasını önler. **En çok beklesin** süresi dolunca asker yine de gelir; 0 ise bekler. Araçlarda da aynı ayar vardır.
+
 ## Araçlar: koltuk, konvoy, takip, kaza
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
@@ -109,6 +118,8 @@ Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe 
 | Tuş | İş |
 |---|---|
 | WASD, fare | 3B görünümde gezin |
+| Tekerlek, + ve − | Yakınlaştır, uzaklaştır (sağ alttaki düğmeler de aynı) |
+| 0 | Hepsini göster; seçim varsa yalnız seçilenleri |
 | Ctrl+S / Ctrl+Shift+S | Kaydet / farklı kaydet |
 | Ctrl+O | Aç |
 | Ctrl+Z / Ctrl+Y | Geri al / yinele |

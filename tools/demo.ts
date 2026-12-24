@@ -38,8 +38,8 @@ const w1 = O('wp', -800, 230, 180, {}, 'Yol ayrımı'), w2 = O('wp', -1000, 120,
 const g1 = O('soldier', -560, 200, 180, { count: 4, task: 'route', wp: w1.id }, 'Köy bekçileri'), g2 = O('soldier', 200, 0, 180, { count: 4, task: 'hold', radius: 500, ai: 'axis_wehrmacht_soldier_mp40' }, 'Meydan'), mg = O('mg', 2330, 0, 180, {}, 'Yol sonundaki MG42')
 // ---- vehicles
 const v = [[2900, 0], [1700, 0], [900, 0], [300, 0]].map(q => O('vwp', q[0], q[1], 180)); v.forEach((q, i) => { if (v[i + 1]) q.d.links = [{ to: v[i + 1].id, w: 1 }] }); v[3].d.acts = [a('unload', { v: '@self' })]; const cw = O('wp', -120, 160, 180, {}, 'Kamyondan inenler')
-const truck = O('vehicle', 2900, 0, 180, { veh: 'truck', start: 'event', driver: true, crew: 5, route: v[0].id, crewwp: cw.id, speed: 18 }, 'Alman kamyonu')
-const t = [[600, 1750], [600, 1000], [600, 420]].map(q => O('vwp', q[0], q[1], 270)); t.forEach((q, i) => { if (t[i + 1]) q.d.links = [{ to: t[i + 1].id, w: 1 }] }); const tiger = O('vehicle', 600, 1750, 270, { veh: 'tiger', start: 'event', route: t[0].id, fire: 'wp', mgfire: 'wp', firewp: t[2].id, speed: 8, hp: 1200 }, 'Tiger')
+const truck = O('vehicle', 2900, 0, 180, { veh: 'truck', start: 'event', born: 'any', driver: true, crew: 5, route: v[0].id, crewwp: cw.id, speed: 18 }, 'Alman kamyonu')
+const t = [[600, 1750], [600, 1000], [600, 420]].map(q => O('vwp', q[0], q[1], 270)); t.forEach((q, i) => { if (t[i + 1]) q.d.links = [{ to: t[i + 1].id, w: 1 }] }); const tiger = O('vehicle', 600, 1750, 270, { veh: 'tiger', start: 'event', born: 'any', route: t[0].id, fire: 'wp', mgfire: 'wp', firewp: t[2].id, speed: 8, hp: 1200 }, 'Tiger')
 const zone4 = O('zone', 1500, 0, 0, { w: 900, l: 900 }, 'Panzer ateş bölgesi'), panzer = O('vehicle', 2750, 160, 180, { veh: 'panzer', fire: 'zone', mgfire: 'zone', firezone: zone4.id, hp: 1000 }, 'Panzer')
 O('item', 330, 240, 0, { item: 'panzerfaust' }); O('item', 1330, 130, 0, { item: 'panzerfaust' }); O('item', -1040, 230, 0, { item: 'item_health' })
 // ---- mission

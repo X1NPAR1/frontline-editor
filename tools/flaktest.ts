@@ -13,7 +13,7 @@ const a = (t: string, x: any = {}, bg = false): Act => ({ t, a: { ...defaults(AC
 const K = 'axis_wehrmacht_soldier_kar98k', M = 'axis_wehrmacht_soldier_mp40'
 O('player', -300, -1500, 90)
 const pz = O('flak', -1200, 0, 0, { gun: 'panzer', hp: 5000, hrocket: false }), sky = O('flak', -300, 0, 0, { gun: 'f88' }), quad = O('flak', 500, 0, 90, { gun: 'vier' }), free = O('flak', 1300, 0, 90, { gun: 'f88', men: ['', '', '', ''], hp: 2500 })
-const tk = O('vehicle', 1400, 1900, 180, { veh: 'panzer', fire: 'never', mgfire: 'never', hp: 900 }), at = O('flak', 500, -900, 90, { gun: 'f88', start: 'event', job: 'target', target: tk.id, rate: 5, miss: 0, men: [M, K, K, K] }), pt = O('wp', -1200, 700, 0)
+const tk = O('vehicle', 1400, 1900, 180, { veh: 'panzer', fire: 'never', mgfire: 'never', hp: 900 }), at = O('flak', 500, -900, 90, { gun: 'f88', start: 'event', born: 'any', job: 'target', target: tk.id, rate: 5, miss: 0, men: [M, K, K, K] }), pt = O('wp', -1200, 700, 0)
 const L = (n: string) => code(`println ("FE CHK ${n}");`), hp = (o: Obj, n: string) => code(`println ("FE CHK ${n} can ", level.fe_gun["${o.id}"].hp, " ekip kaybi ");\nif (isdefined (level.fe_u["${o.id}"]))\n\tprintln (level.fe_u["${o.id}"].lost);`), go = (o: Obj) => `level.fe_gun["${o.id}"].ent`
 for (const [n, o] of [['pz', pz], ['sky', sky], ['quad', quad], ['free', free], ['at', at]] as const) { for (const t of ['blown', 'gunleft', 'enterveh', 'dead']) { const e = newEvent(p, t, t === 'enterveh' ? { v: o.id } : t === 'dead' ? { u: o.id } : { o: o.id }); e.acts = [L(`olay ${t} ${n}`)]; p.events.push(e) } }
 const e = newEvent(p, 'start', defaults(EVENTS.start.f), 'dene')

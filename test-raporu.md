@@ -24,10 +24,12 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Başlangıç yazısı, kararma ve açılma, geri sayım, süre dolunca başarısızlık ekranı | geçti, görüntü alındı |
 | Uçaksavarlar: mürettebat, emirler, oyuncunun kullanması, can, bomba | geçti |
 | Uçaksavarı neyin patlatacağı | geçti: mermi hiç zarar vermedi; kapalı kaynaklar işlemedi, açık olanlar işledi |
-| Kapı kıran asker ve yanında siper alanlar | KAPISONUC |
-| Duvardan ve çitten atlayan askerler; sonra savaşma, ilerleme, kaybolma | ATLASONUC |
+| Kapı kıran asker ve yanında siper alanlar | geçti: üç asker kapının yanında çömelip bekledi, kapı kırıldı, içeri girildi; görüntü alındı |
+| Duvardan ve çitten atlayan askerler; sonra savaşma, ilerleme, kaybolma | geçti: çit, 128 ve 200 birimlik duvar aşıldı, duvarın içine düşen olmadı; görüntü alındı |
 | Yanıp sönen eşyalar, aynı anda üç yıldız, tankı izleyen yıldız, isteğe bağlı görev | geçti, görüntü alındı |
-| Duvara yaslanan silah, elindekiyle yer değiştirme, geri alma | SILAHSONUC |
+| Duvara yaslanan silah, elindekiyle yer değiştirme, geri alma | geçti: M1 Garand 3/77 mermiyle bırakıldı, aynı mermiyle geri alındı; görüntü alındı |
+| Oyunun kendi etkileşim yazısı ve el simgesi (telsiz, bomba, patlayıcı, silah) | geçti, görüntü alındı |
+| + ve − düğmeleri, tuşlar, “hepsini göster”: 3D, üstten ve dörtlü görünüm | geçti, fareyle denendi |
 | Yıkıntı: ateş, duman, is, yanık zemin, enkaz, kapanmış kapı, senaryoyla yakma | geçti, görüntü alındı |
 | Yamaç dokusu, kalemle çizilen duvar, açılıp kapanan duvar | geçti |
 | Tek tarafa kapalı duvar | geçti: Alman çizgide kaldı, dost geçti (tek deneme) |

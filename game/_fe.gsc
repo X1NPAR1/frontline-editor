@@ -70,6 +70,7 @@ unit (id)
 	u.waves = 0;
 	u.wavesoff = 0;
 	u.tags = [];
+	u.spots = [];
 	if (!isdefined (level.fe_scene))
 		level.fe_scene = [];
 	level.fe_u[id] = u;
@@ -511,12 +512,108 @@ unit_spawn (u)
 	for (i = 0; i < u.sp.size; i++)
 	{
 		u.sp[i].count = 1;
-		u spawn_one (u.sp[i]);
+		if (isdefined (u.quiet) && u.start != "begin")
+			u quiet_one (u.sp[i]);
+		else
+			u spawn_one (u.sp[i]);
 		u.coming--;
 		wait (0.05);
 	}
 	if (u.waves > 0)
 		u thread reinforce();
+}
+
+// one man who must not appear before the player's eyes: he waits for a moment nobody looks
+quiet_one (sp)
+{
+	home = sp.origin;
+	turn = sp.angles;
+	end = gettime() + self.late * 1000;
+	org = undefined;
+	while (1)
+	{
+		org = self quiet_place (home);
+		if (isdefined (org))
+			break;
+		if (self.late > 0 && gettime() > end)
+			break;
+		wait (0.25);
+	}
+	if (isdefined (org))
+	{
+		sp.origin = org;
+		println ("FE QUIET ", self.id, " ", org, " d ", distance (org, level.player.origin));
+	}
+	else
+		println ("FE QUIET ", self.id, " late");
+	self spawn_one (sp);
+	sp.origin = home;
+	sp.angles = turn;
+}
+
+// a place out of sight: the own spot, one of the chosen points, or path nodes around the own spot
+quiet_place (home)
+{
+	if (self.quiet == "wait")
+	{
+		if (self out_of_sight (home))
+			return home;
+		return undefined;
+	}
+	if (self.quiet == "spots")
+	{
+		if (!self.spots.size)
+		{
+			if (self out_of_sight (home))
+				return home;
+			return undefined;
+		}
+		s = randomint (self.spots.size);
+		for (i = 0; i < self.spots.size; i++)
+		{
+			org = level.fe_org[self.spots[(s + i) % self.spots.size]];
+			if (isdefined (org) && self out_of_sight (org + (0, 0, 4)) && roomy (org))
+				return org + (0, 0, 4);
+		}
+		return undefined;
+	}
+	// near: the closest of a few tries, so the search stays cheap
+	if (!isdefined (level.fe_allnodes))
+		level.fe_allnodes = getallnodes();
+	if (level.fe_allnodes.size)
+	{
+		for (i = 0; i < 24; i++)
+		{
+			n = level.fe_allnodes[randomint (level.fe_allnodes.size)];
+			if (distance (n.origin, home) > 1400)
+				continue;
+			if (self out_of_sight (n.origin) && roomy (n.origin))
+				return n.origin + (0, 0, 4);
+		}
+	}
+	return undefined;
+}
+
+// nobody stands on it
+roomy (org)
+{
+	men = getaiarray ("axis", "allies");
+	for (i = 0; i < men.size; i++)
+		if (distance (men[i].origin, org) < 44)
+			return false;
+	return true;
+}
+
+// feet, chest and head are all behind something or outside the view
+out_of_sight (org)
+{
+	if (distance (org, level.player.origin) < self.away)
+		return false;
+	if (player_sees (org + (0, 0, 12), 9000))
+		return false;
+	if (player_sees (org + (0, 0, 44), 9000))
+		return false;
+	return !player_sees (org + (0, 0, 72), 9000);
 }
 
 spawn_one (sp)
@@ -690,6 +787,14 @@ reinforce()
 			continue;
 		if (living (self, []).size >= self.minalive)
 			continue;
+		if (isdefined (self.quiet))
+		{
+			self.waves--;
+			self.coming = 1;
+			self quiet_one (self.sp[randomint (self.sp.size)]);
+			self.coming = 0;
+			continue;
+		}
 		sp = self hidden_spawn();
 		if (!isdefined (sp))
 			continue;
@@ -1496,8 +1601,13 @@ veh_spawn (v)
 	}
 	if (v.hidden)
 	{
-		for (i = 0; i < 40 && player_sees (org + (0, 0, 60), 5000); i++)
+		end = gettime() + v.late * 1000;
+		while (player_sees (org + (0, 0, 60), 9000))
+		{
+			if (v.late > 0 && gettime() > end)
+				break;
 			wait (0.25);
+		}
 	}
 	t = spawnvehicle (v.model, "fe_" + v.id, v.type, org, ang);
 	v.ent = t;
@@ -4258,11 +4368,11 @@ use_hint (u, on)
 			level.fe_prompt sethintstring (level.fe_full[u.hint]);
 		else
 			level.fe_prompt sethintstring (level.fe_usetext[key]);
-		println ("FE PROMPT ", key);
+		println ("FE PROMPT ", key, " ", level.player.angles);
 	}
 	// right before his eyes: the game only counts a trigger the player looks at
-	f = anglestoforward (level.player getplayerangles());
-	level.fe_prompt.origin = level.player.origin + (f[0] * 20, f[1] * 20, f[2] * 20 + 56);
+	f = anglestoforward (level.player.angles);
+	level.fe_prompt.origin = level.player geteye() + (f[0] * 20, f[1] * 20, f[2] * 20);
 }
 
 bomb (u, id)
