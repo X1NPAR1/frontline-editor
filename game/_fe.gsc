@@ -8498,11 +8498,21 @@ a_tankhunt (u, v, w, sec, call)
 				break;
 		}
 	}
-	m = self ents (u);
+	// a tank that is still to come is waited for
 	t = self ents (v);
+	for (i = 0; i < 1200 && !t.size && !total_born (v); i++)
+	{
+		wait (0.1);
+		t = self ents (v);
+	}
+	m = self ents (u);
 	if (!m.size || !t.size)
+	{
+		println ("FE TANKHUNT nobody ", m.size, " ", t.size);
 		return;
+	}
 	tank = t[0];
+	tank.fe_hold = 1;
 	tank setspeed (0, 15);
 	wait (1);
 	run[0] = level.fe_anim["tigertank_runup_gunguy"];

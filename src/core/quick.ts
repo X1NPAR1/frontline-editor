@@ -4,7 +4,7 @@ import { ACTS } from './blocks.ts'
 import { newObj } from './defaults.ts'
 import { VEH, defaults } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
-export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn'
+export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn'
 /** one question of the strip: which setting of the step it fills and how it is answered on the map */
 export interface Ask { k: string; q: L; m: AskMode }
 export interface StepKind { l: L; icon: string; for: 'none' | 'man' | 'veh'; ask: Ask[]; s: (n: (id: string) => string, a: Record<string, any>) => L; acts: (a: Record<string, any>, p: Project) => Act[]; easy?: boolean; /** answered without a question on the map */ ok?: (a: Record<string, any>) => boolean }
@@ -34,6 +34,7 @@ export const STEPS: Record<string, StepKind> = {
   objdone: { l: ['Görev tamamlansın', 'Objective done'], icon: 'check', for: 'none', easy: true, ask: [{ k: 'n', q: ['Hangi görev?', 'Which objective?'], m: 'objn' }], s: (n, a) => S(`${a.n}. görev tamam`, `Objective ${a.n} done`), acts: a => [A('objdone', { n: a.n })] },
   text: { l: ['Ekranda yazı çıksın', 'Text on screen'], icon: 'info', for: 'none', easy: true, ask: [{ k: 'text', q: ['Ne yazsın?', 'What does it say?'], m: 'text' }], s: (n, a) => S(`Yazı: “${a.text ?? ''}”`, `Text: “${a.text ?? ''}”`), acts: a => [A('hint', { text: a.text })] },
   wait: { l: ['Biraz beklensin', 'A short wait'], icon: 'time', for: 'none', easy: true, ask: [{ k: 'sec', q: ['Kaç saniye?', 'How many seconds?'], m: 'sec' }], s: (n, a) => S(`${a.sec} saniye beklensin`, `Wait ${a.sec} s`), acts: a => [A('wait', { sec: a.sec, rnd: 0 })] },
+  hunt: { l: ['Tank ekibi tankı patlatsın', 'Tank hunters blow up a tank'], icon: 'breach', for: 'none', easy: true, ask: [{ k: 'u', q: ['Tank ekibi (2 asker) nereden gelsin? Haritada bir yere ya da bir askere tıkla.', 'Where do the two tank hunters come from? Click the map or a soldier.'], m: 'man' }, { k: 'v', q: ['Hangi tankı patlatsınlar? Parlayan bir tanka tıkla ya da boş yere yeni tank koy.', 'Which tank? Click a shining one, or an empty place for a new one.'], m: 'tank' }, { k: 'w', q: ['Tanktan inince nereye gitsinler? Haritada bir yere tıkla.', 'Where do they go when they are off the tank? Click the map.'], m: 'wp' }], s: (n, a) => S(`${n(a.v)}: tank ekibi patlatsın`, `${n(a.v)}: blown up by tank hunters`), acts: a => [A('tankhunt', { u: a.u, v: a.v, w: a.w, sec: 3, call: true }), until(a.u, 40)] },
   waves: { l: ['Dalga dalga gelsinler', 'Attack in waves'], icon: 'vehicle', for: 'none', easy: true, ask: [], ok: a => !!a.l?.length, s: (n, a) => S(`${a.n} dalga ${a.kind === 'men' ? 'asker' : a.kind === 'truck' ? 'kamyon' : 'tank'}, ${a.l?.length ?? 0} yoldan`, `${a.n} waves of ${a.kind === 'men' ? 'soldiers' : a.kind === 'truck' ? 'trucks' : 'tanks'} from ${a.l?.length ?? 0} sides`), acts: a => [A('vwaves', { l: a.l, n: a.n, order: a.order ?? 'turn', hold: a.hold, gap: a.gap, most: a.most ?? 4, o: a.o ?? 0, text: a.text ?? '', star: a.star })] },
   ready: { l: ['Hazır sahne ekle', 'Add a ready scene'], icon: 'story', for: 'none', easy: true, ask: [], ok: a => !!a.acts?.length, s: (n, a) => S(`Hazır sahne: ${a.name}`, `Ready scene: ${a.name}`), acts: a => a.acts },
   win: { l: ['Bölüm bitsin', 'Mission complete'], icon: 'flag', for: 'none', easy: true, ask: [], s: () => S('Bölüm bitsin', 'The mission is won'), acts: () => [A('win')] },
@@ -127,11 +128,12 @@ const GER = 'axis_wehrmacht_soldier_kar98k', USA = 'ally_airborne_garand_82nd'
 export const TEAMS: { id: string; l: L; ai: string }[] = [{ id: 'axis', l: ['Alman', 'German'], ai: GER }, { id: 'us', l: ['Amerikan', 'American'], ai: USA }, { id: 'uk', l: ['İngiliz', 'British'], ai: 'ally_british_commando_enfield' }, { id: 'ru', l: ['Rus', 'Russian'], ai: 'ally_russianarmy_mosin' }]
 export const CARS: { id: string; l: L; d: Record<string, any> }[] = [{ id: 'truck', l: ['Kamyon', 'Truck'], d: { veh: 'truck', men: [GER, GER, GER, GER, GER, GER, '', '', ''] } }, { id: 'halftrack', l: ['Yarım paletli', 'Halftrack'], d: { veh: 'halftrack' } }, { id: 'tiger', l: ['Tiger tankı', 'Tiger tank'], d: { veh: 'tiger', hp: 1500 } }, { id: 'panzer', l: ['Panzer', 'Panzer'], d: { veh: 'panzer', hp: 1200 } }, { id: 't34', l: ['T-34 (Rus)', 'T-34 (Russian)'], d: { veh: 't34' } }]
 /** what an answered question puts on the map */
-export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: string; who?: string } = {}): Obj[] {
+export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: string; who?: string; n?: number } = {}): Obj[] {
   const who = p.objs.find(q => q.id === o.who), face = (q?: Obj) => q ? Math.round(Math.atan2(at[1] - q.p[1], at[0] - q.p[0]) * 180 / Math.PI) : 0, pl = p.objs.find(q => q.t === 'player')
   switch (m) {
     case 'zone': return [newObj(p, 'zone', at, 0, { w: 320, l: 320 })]
-    case 'man': return [newObj(p, 'soldier', at, (face(pl) + 180) % 360, { ai: o.ai ?? GER, count: 1, start: 'event', born: 'any' })]
+    case 'man': return [newObj(p, 'soldier', at, (face(pl) + 180) % 360, { ai: o.ai ?? GER, count: o.n ?? 1, start: 'event', born: 'any' })]
+    case 'tank': return [newObj(p, 'vehicle', at, (face(pl) + 180 + 360) % 360, { ...CARS.find(c => c.id === 'tiger')!.d })]
     case 'veh': return [newObj(p, 'vehicle', at, (face(pl) + 180 + 360) % 360, { ...CARS.find(c => c.id === (o.car ?? 'truck'))!.d, start: 'event', born: 'any' })]
     case 'mg': return [newObj(p, 'mg', at, (face(pl) + 180) % 360, { manned: false })]
     case 'wp': return [newObj(p, 'wp', at, face(who))]
@@ -149,5 +151,6 @@ export const RECIPES: Recipe[] = [
   { id: 'truck', icon: 'vehicle', l: ['Kamyonla takviye', 'Truck with men'], s: ['Sen gelince kamyon gelir, askerler iner ve saldırır.', 'When you arrive a truck comes, the men get out and attack.'], when: 'zone', steps: [{ t: 'car', car: 'truck' }] },
   { id: 'talkgo', icon: 'talk', l: ['Konuş, sonra yürü', 'Talk, then walk'], s: ['Asker bir şey söyler, sonra gösterdiğin yere yürür.', 'A soldier says something and walks to the place you show.'], when: 'zone', steps: [{ t: 'come', team: 'us' }, { t: 'say', text: ['Beni izle!', 'Follow me!'] }, { t: 'go' }] },
   { id: 'tank', icon: 'vehicle', l: ['Tank gelsin', 'A tank comes'], s: ['Sen gelince Tiger gelir, yerine varınca ateşe başlar.', 'When you arrive a Tiger comes and opens fire at its place.'], when: 'zone', steps: [{ t: 'car', car: 'tiger' }, { t: 'fire' }] },
+  { id: 'hunt', icon: 'breach', l: ['Tank ekibi', 'Tank hunters'], s: ['Sen gelince iki asker çıkar, tanka tırmanır, içine bomba atar ve gösterdiğin yere kaçar.', 'When you arrive two soldiers climb a tank, drop a grenade inside and run to the place you show.'], when: 'zone', steps: [{ t: 'hunt', team: 'us' }] },
   { id: 'blast', icon: 'breach', l: ['Kapıyı patlat', 'Blow a door'], s: ['Sen gelince seçtiğin kapı havaya uçar.', 'The door you choose blows up when you arrive.'], when: 'zone', steps: [{ t: 'blast' }] },
 ]
