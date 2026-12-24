@@ -11,7 +11,7 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 ![Handles](docs/img/handles.jpg)
 ![German buildings](docs/img/german.jpg)
 
-The language, Turkish or English, is chosen in the installer and can be changed later in the settings. On the first start a tutorial of 19 short steps builds a small mission with you; you can skip any step or all of it.
+The language, Turkish or English, is chosen in the installer and can be changed later in the settings. On the first start a tutorial of 20 short steps builds a small mission with you; you can skip any step or all of it.
 
 ## What it does
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
@@ -19,7 +19,10 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 - **Original missions** open whole, with their soldiers, triggers, vehicles and scripts, or as an empty map for your own mission.
 - **Soldiers:** waypoints that lead to several others, a list of actions at each one, patrols, squads, reinforcements, automatic covers for either side.
 - **Vehicles:** hidden trucks that arrive with men, tanks with their own rules for when to fire, convoys, chases, crashes, fences that break.
-- **Scenario:** when → only if → then, as a list or a flow chart. Dialogue, subtitles, sounds, bombs, objectives, countdowns.
+- **Flak guns:** a flak panzer, an 88 and a four-barrelled gun with their own crews and orders. You choose what can destroy them, and the player can use one.
+- **Scenario:** when → only if → then, as a list or a flow chart. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
+- **Objectives:** stars on the compass that follow a moving tank, optional objectives, objects that pulse yellow, weapons that lean on a wall and change places with the one in hand.
+- **Assaults:** a soldier breaks a door in while others wait in cover beside it, a bomb takes only the door you chose, men jump over a wall and fight, move on or disappear.
 - **Scenes of the original missions:** mortar team, wounded, medics, a squad gathering round its leader, air raids, parachutes.
 
 ## What you need
@@ -47,14 +50,17 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 
 > **Sürüm 0.1.0.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
 
-Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta 19 kısa adımlık öğretici seninle küçük bir görev kurar; istediğin adımı ya da tümünü atlayabilirsin.
+Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta 20 kısa adımlık öğretici seninle küçük bir görev kurar; istediğin adımı ya da tümünü atlayabilirsin.
 
 - **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
 - **Yıkıntı:** hasarlı evler, enkaz, yanık zemin, kapanmış kapılar, senaryonun yakıp söndürebildiği ateş ve duman.
 - **Orijinal görevler** askerleri, tetikleri, araçları ve betikleriyle bütün olarak ya da kendi görevin için boş harita olarak açılır.
 - **Askerler:** birden çok yere bağlanan yol noktaları, her noktada yapılacaklar listesi, devriye, ekip, takviye, iki taraf için otomatik siper.
 - **Araçlar:** gizli bekleyip askerle gelen kamyon, ne zaman ateş edeceği ayarlanan tanklar, konvoy, takip, kaza, kırılan çit.
-- **Senaryo:** ne olunca → hangi şartla → ne yapılsın. Konuşma, altyazı, ses, bomba, görev, geri sayım.
+- **Uçaksavarlar:** flak tankı, 88’lik ve dörtlü uçaksavar; mürettebatı, emri ve canı ayarlanır. Neyin patlatacağını sen seçersin, istersen oyuncu kullanır.
+- **Senaryo:** ne olunca → hangi şartla → ne yapılsın. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
+- **Görevler:** hareket eden tankı izleyen pusula yıldızı, isteğe bağlı görevler, sarı yanıp sönen eşyalar, duvara yaslanan ve elindeki silahla yer değiştiren silahlar.
+- **Baskın:** bir asker kapıyı kırarken ötekiler yanında siper alır, bomba yalnız seçtiğin kapıyı uçurur, askerler duvardan atlayıp savaşır, ilerler ya da kaybolur.
 - **Orijinal görevlerin sahneleri:** havan ekibi, yaralılar, sıhhiye, komutanın etrafında toplanan ekip, uçak saldırısı, paraşüt.
 
 **Gerekenler:** kendi Call of Duty (2003) kurulumun (1.3 ya da 1.5) ve resmî CoD Tools. Depoda oyun ya da CoD Tools dosyası yoktur. Kullanım için [kılavuza](docs/kilavuz.md) bak.

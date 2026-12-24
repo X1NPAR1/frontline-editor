@@ -6,7 +6,7 @@ import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import type { Block } from './blocks.ts'
-import { crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
+import { isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
 import { Ground, borderBrushes, linePts, rng, roadPatches, rowModels, solidTest, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
@@ -34,6 +34,13 @@ export interface Assets {
 }
 /** name of our own sound and text tables; an original mission keeps its own next to them */
 export const tableName = (p: Project) => (p.whole ? 'fe' : '') + p.map.replace(/[^a-z0-9]/g, '')
+/** turn of a placed object with its own rest pose inside: rows of the matrix */
+export function turnBy(yaw: number, pitch: number, roll: number, p2: number, r2: number): number[][] {
+  const r = Math.PI / 180, z = (a: number) => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]], y = (a: number) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]], x = (a: number) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], mul = (a: number[][], b: number[][]) => a.map(q => [0, 1, 2].map(j => q[0] * b[0][j] + q[1] * b[1][j] + q[2] * b[2][j]))
+  return [y(pitch * r), x(roll * r), y(p2 * r), x(r2 * r)].reduce(mul, z(yaw * r))
+}
+/** the same turn as pitch, yaw, roll of the game */
+export const eulers = (m: number[][]): V3 => { const d = 180 / Math.PI, c = Math.hypot(m[0][0], m[1][0]); return [Math.atan2(-m[2][0], c) * d, c > 1e-6 ? Math.atan2(m[1][0], m[0][0]) * d : Math.atan2(-m[0][1], m[1][1]) * d, c > 1e-6 ? Math.atan2(m[2][1], m[2][2]) * d : 0].map(v => Math.round(v * 100) / 100 + 0) as V3 }
 /** the shining copy of a model: same shape, one of our own pulsing skins */
 export function glowModel(b: Uint8Array, skin: string): Uint8Array {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 26, lods = 0; const str = () => { const a = o; while (b[o]) o++; return o++ - a }
@@ -141,7 +148,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   }
   // ---- things
   const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
-  const moves: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'use') scan(o.d.obj); if (o.d.glow) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
+  const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'use') scan(o.d.obj); if (o.d.glow) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
   /** buildings and walls that come down during the mission are made of loose pieces */
   const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }
   const org4 = (c: V3) => box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')
@@ -236,7 +243,15 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         const b = x.pt([q.box[0] - 90, 0, 0]); nodes.push({ cls: 'node_pathnode', o: [b[0], b[1], g.at(b[0], b[1])], yaw: o.yaw }); break
       }
       case 'light': { const c = hex(o.d.color); E('light', at, 0, { light: o.d.power, _color: c.join(' '), overbrightShift: 1 }); if (o.d.corona) E('corona', at, 0, { scale: .3, zcutoff: -.15, zfadeout: -.25, color: c.join(' ') }); break }
-      case 'item': { const w = WEAPONS.find(q => q[0] === o.d.item), it = ITEMS.find(q => q[0] === o.d.item); if (w) { E(w[2], [at[0], at[1], at[2] + 6], [0, o.yaw, -90], { model: 'xmodel/' + w[3], spawnflags: 1, ...(usedBy.has(o.id) ? { targetname: 'fe_' + o.id } : {}) }); G.weapons.add(w[0]) } else if (it) { E(it[0], [at[0], at[1], at[2] + 4], o.yaw, { model: 'xmodel/' + it[2], ...(usedBy.has(o.id) ? { targetname: 'fe_' + o.id } : {}) }) } break }
+      case 'item': {
+        const w = WEAPONS.find(q => q[0] === o.d.item), it = ITEMS.find(q => q[0] === o.d.item), k = itemLook(o.d), nm: Record<string, string> = usedBy.has(o.id) ? { targetname: 'fe_' + o.id } : {}; if (!w) { if (it) E(it[0], [at[0], at[1], at[2] + 4], o.yaw, { model: 'xmodel/' + it[2], ...nm }); break }
+        const md = k.box ? o.d.box : w[3], M = turnBy(o.yaw, o.d.pitch ?? 0, o.d.roll ?? 0, k.pitch, k.roll), low = (n: string, m: number[][]) => { const q = A.model(n); if (!q) return 0; let z = 1e9; for (let c = 0; c < 8; c++) z = Math.min(z, m[2][0] * (c & 1 ? q.maxs[0] : q.mins[0]) + m[2][1] * (c & 2 ? q.maxs[1] : q.mins[1]) + m[2][2] * (c & 4 ? q.maxs[2] : q.mins[2])); return -z }, up = k.roll && !o.d.pitch && !o.d.roll ? 6 : low(md, M), ang = eulers(M); G.weapons.add(w[0])
+        if (!isRack(o.d)) { E(w[2], [at[0], at[1], at[2] + up], ang, { model: 'xmodel/' + w[3], spawnflags: 1, ...nm }); break }
+        // a box keeps its place and the weapon of the player leans beside it; a single one gives its place away
+        const b = A.model(md), f = o.yaw * Math.PI / 180, side = k.box && b ? b.maxs[0] + 9 : 0, rest = k.box ? eulers(turnBy(o.yaw + 90, 0, 0, LEAN, 0)) : ang; G.models.add(md)
+        const V = (v: number[]) => `(${v.map(N).join(', ')})`
+        racks.push('\ts = spawnstruct();', `\ts.org = ${V([at[0], at[1], at[2] + up])};`, `\ts.ang = ${V(ang)};`, `\ts.model = "xmodel/${md}";`, `\ts.gun = "${w[0]}";`, `\ts.box = ${k.box ? 1 : 0};`, `\ts.left = ${o.d.cnt ? o.d.cnt : 9999};`, `\ts.swap = ${o.d.swap ? 1 : 0};`, `\ts.reach = ${o.d.reach ?? 80};`, `\ts.restorg = ${V(k.box ? [at[0] + Math.cos(f) * side, at[1] + Math.sin(f) * side, at[2] + 16] : [at[0], at[1], at[2] + up])};`, `\ts.restang = ${V(rest)};`, '\ts.hint = "";', `\tlevel.fe_rack["${o.id}"] = s;`, `\tthread maps\\_fe::rack ("${o.id}");`); break
+      }
       case 'mg': E('misc_mg42', [at[0], at[1], at[2]], o.yaw, { targetname: 'fe_' + o.id, weaponinfo: 'mg42_bipod_' + o.d.h, model: 'xmodel/mg42_bipod', convergencetime: 2, leftarc: o.d.arc, rightarc: o.d.arc, toparc: 25, bottomarc: 25, accuracy: .3, aiSpread: 2, playerSpread: 1 }); break
       case 'wp': nodes.push({ cls: 'node_pathnode', o: at, yaw: o.yaw, name: 'fe_' + o.id }); break
       case 'cover': covers.push({ cls: o.d.cov === 'conceal' ? 'node_concealment_crouch' : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw, side: o.d.side }); break
@@ -387,10 +402,10 @@ const flak = new Set<string>(); let chutes = false
   for (const o of live) if (o.t === 'item' && usedBy.has(o.id)) org(o, 10)
   const glow: Built['glow'] = [], asked = new Set<string>(); const ask = (v: any) => { if (Array.isArray(v)) v.forEach(ask); else if (v && typeof v === 'object') { if (v.t === 'glow' && v.a?.o) asked.add(v.a.o); Object.values(v).forEach(ask) } }; ask(p.events); for (const o of p.objs) { ask(o.d.acts); ask(o.d.kills) }
   for (const o of live) if (['prop', 'use', 'item'].includes(o.t) && (o.d.glow || asked.has(o.id))) {
-    const ob = o.t === 'use' && o.d.obj ? by.get(o.d.obj) : undefined, m = ob ? ob.d.model : o.t === 'prop' ? o.d.model : o.t === 'item' ? (WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]) : ['bomb', 'defuse'].includes(o.d.mode) ? (o.d.mode === 'bomb' ? 'explosivepack' : o.d.pack) : o.d.model; if (!m || !A.model(m)) continue
+    const ob = o.t === 'use' && o.d.obj ? by.get(o.d.obj) : undefined, m = ob ? ob.d.model : o.t === 'prop' ? o.d.model : o.t === 'item' ? itemLook(o.d).box ? o.d.box : (WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]) : ['bomb', 'defuse'].includes(o.d.mode) ? (o.d.mode === 'bomb' ? 'explosivepack' : o.d.pack) : o.d.model; if (!m || !A.model(m)) continue
     const color = o.d.glow || 'yellow', sec = o.d.glowsec ?? 1, name = `fe_glow_${color}_${Math.round(sec * 10)}_${m}`; if (!glow.some(q => q.name === name)) glow.push({ model: m, color, sec, name }); G.models.add(name); gen.push(`\tmaps\\_fe::glow_def ("${o.id}", "xmodel/${name}", ${o.d.glow && o.d.glowon !== 'event' ? 1 : 0});`)
   }
-  gen.push(...moves); if (glass.length) { pre.push('\tlevel._effect["fe_glass"] = loadfx ("fx/impacts/glass_shatter2.efx");'); for (const o of glass) gen.push(`\tlevel.fe_glass["fe_${o.id}"] = (${o.d.w}, ${Math.round(o.yaw)}, ${o.d.h});`) }
+  gen.push(...racks); gen.push(...moves); if (glass.length) { pre.push('\tlevel._effect["fe_glass"] = loadfx ("fx/impacts/glass_shatter2.efx");'); for (const o of glass) gen.push(`\tlevel.fe_glass["fe_${o.id}"] = (${o.d.w}, ${Math.round(o.yaw)}, ${o.d.h});`) }
   if (G.crowd.size) pre.push('\tlevel._effect["fe_flesh"] = loadfx ("fx/impacts/flesh_hit.efx");'); for (const a of G.crowd) { const c = A.character?.(a); if (!c) { G.missing.add('asker: ' + a); continue } pre.push(`\tcharacter\\${c}::precache();`); gen.push(`\tlevel.fe_char["${a}"] = character\\${c}::main;`) }
   G.fx.add('explosions/explosion1'); const fog = hex(e.fogcolor), amba = e.ambient ? G.background(e.ambient) : '', mus = e.music ? G.background(e.music) : ''
   for (const s of Object.values(LINESTOCK).flatMap(q => q.split(' '))) if (!A.alias(s)) G.missing.add('ses: ' + s)

@@ -54,6 +54,9 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 
 Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir.
 
+- **Silahı duvara yaslama:** Silah / sağlık nesnesinde **Nasıl dursun** ayarını “Duvara yaslansın” yap, duvarın dibine koy ve mavi halkayla duvara çevir. Kırmızı ve yeşil halkayla eğimini elle ayarlarsın. Panzerfaust tek ya da üç çeşit kutu olarak konur.
+- **Alınca elimdeki silah yerine konsun:** oyuncu F ile alır, elindeki silah mermisiyle birlikte oraya bırakılır. Panzerfaustu kullanınca dönüp F ile silahını geri alır. Kutuda kaç tane olacağını sen seçersin; 0 hiç bitmez.
+
 ## Kapı kırdırma ve duvardan atlatma
 
 - **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer.

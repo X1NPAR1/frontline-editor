@@ -6,3 +6,4 @@ data/
 *.bsp
 *.log
 /blok.femap
+/blok_adlar.json

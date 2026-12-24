@@ -22,6 +22,7 @@ tables()
 	level.fe_objis = [];
 	level.fe_glowdef = [];
 	level.fe_glowids = [];
+	level.fe_rack = [];
 	level.fe_gunids = [];
 	level.fe_fx = [];
 	level.fe_noise = [];
@@ -3171,11 +3172,149 @@ a_objstar (n, p)
 {
 	level notify ("fe_obj" + n);
 	objective_position (n, self place (p));
-	objective_current (n);
+	objective_state (n, "current");
 	self thread obj_follow (n, p, 0);
 }
 
 // ---- things that pulse: a shining skin laid over the thing itself
+rack (id)
+{
+	q = level.fe_rack[id];
+	q.id = id;
+	q.mode = "take";
+	q.said = "";
+	q.ent = spawn ("script_model", q.org);
+	q.ent.angles = q.ang;
+	q.ent setmodel (q.model);
+	while (!isdefined (level.player))
+		wait (0.05);
+	while (1)
+	{
+		wait (0.05);
+		at = q.org;
+		if (!isdefined (q.ent) && !isdefined (q.gave))
+		{
+			use_hint (q, 0);
+			return;
+		}
+		if (distance (level.player.origin, at) > q.reach || looks_at (at) < 0.4 && distance (level.player.origin, at) > 40)
+		{
+			use_hint (q, 0);
+			continue;
+		}
+		use_say (q, "take");
+		if (!pressing())
+			continue;
+		use_hint (q, 0);
+		held = rack_slot();
+		// with the thing itself in hand the player wants his own weapon back
+		// box and weapon side by side: the one he looks at
+		if (isdefined (q.gave) && (!isdefined (q.ent) || held.weapon == q.gun || looks_at (q.restorg) > looks_at (q.org)))
+			rack_back (q, held);
+		else if (isdefined (q.ent) && held.weapon != q.gun && (!isdefined (q.gave) || hands_free()))
+			rack_take (q, held);
+		while (pressing())
+			wait (0.05);
+		wait (0.3);
+	}
+}
+
+// the weapon the player would lay down: the one in his hands, or his first one while he holds a pistol or a grenade
+rack_slot()
+{
+	s = spawnstruct();
+	s.slot = "primary";
+	a = level.player getweaponslotweapon ("primary");
+	b = level.player getweaponslotweapon ("primaryb");
+	now = level.player getcurrentweapon();
+	if (b != "none" && (now == b || a == "none"))
+		s.slot = "primaryb";
+	s.weapon = level.player getweaponslotweapon (s.slot);
+	s.ammo = level.player getweaponslotammo (s.slot);
+	s.clip = level.player getweaponslotclipammo (s.slot);
+	return s;
+}
+
+hands_free() { return level.player getweaponslotweapon ("primary") == "none" || level.player getweaponslotweapon ("primaryb") == "none"; }
+
+rack_give (w, ammo, clip)
+{
+	level.player giveweapon (w);
+	slot = "";
+	if (level.player getweaponslotweapon ("primary") == w)
+		slot = "primary";
+	else if (level.player getweaponslotweapon ("primaryb") == w)
+		slot = "primaryb";
+	if (slot != "" && isdefined (ammo))
+	{
+		level.player setweaponslotammo (slot, ammo);
+		level.player setweaponslotclipammo (slot, clip);
+	}
+	level.player switchtoweapon (w);
+}
+
+rack_show (q)
+{
+	g = spawn ("script_model", q.restorg);
+	g.angles = q.restang;
+	g setmodel (getweaponmodel (q.gave.weapon));
+	q.gun_ent = g;
+}
+
+rack_take (q, held)
+{
+	q.left--;
+	if (q.left <= 0 || !q.box)
+	{
+		// a single one leaves its place, more of them come back when the place is free again
+		if (q.left <= 0 || q.swap && held.weapon != "none" && !isdefined (q.gave))
+		{
+			q.ent delete();
+			q.ent = undefined;
+		}
+	}
+	println ("FE RACK take ", q.id, " leaves ", held.weapon, " ", held.clip, " ", held.ammo);
+	if (q.swap && held.weapon != "none" && !isdefined (q.gave))
+	{
+		level.player takeweapon (held.weapon);
+		q.gave = held;
+		rack_show (q);
+	}
+	rack_give (q.gun, undefined, undefined);
+	pulse ("used" + q.id);
+	level.player playsound ("fe_snd_note");
+}
+
+rack_back (q, held)
+{
+	w = q.gave;
+	q.gun_ent delete();
+	q.gun_ent = undefined;
+	q.gave = undefined;
+	a = level.player getweaponslotweapon ("primary");
+	b = level.player getweaponslotweapon ("primaryb");
+	println ("FE RACK back ", q.id, " ", w.weapon, " ", w.clip, " ", w.ammo, " for ", held.weapon);
+	if (held.weapon == q.gun)
+	{
+		level.player takeweapon (q.gun);
+		q.left++;
+	}
+	else if (a != "none" && b != "none")
+	{
+		// both hands full: the two weapons change places
+		level.player takeweapon (held.weapon);
+		q.gave = held;
+		rack_show (q);
+	}
+	rack_give (w.weapon, w.ammo, w.clip);
+	if (!isdefined (q.gave) && !isdefined (q.ent) && q.left > 0)
+	{
+		q.ent = spawn ("script_model", q.org);
+		q.ent.angles = q.ang;
+		q.ent setmodel (q.model);
+	}
+}
+
 glow_def (id, model, on)
 {
 	q = spawnstruct();
@@ -3204,6 +3343,8 @@ glow_src (q)
 			return u.stick;
 		return u.ent;
 	}
+	if (isdefined (level.fe_rack[q.id]))
+		return level.fe_rack[q.id].ent;
 	l = things_of (q.id);
 	for (i = 0; i < l.size; i++)
 		if (l[i].classname != "script_brushmodel" && !isdefined (l[i].fe_hidden))
@@ -4854,6 +4995,8 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 	guy newtask();
 	guy.fe_busy = 1;
 	men = [];
+	guy.goalradius = 16;
+	guy setgoalpos (spot);
 	if (cover != "")
 	{
 		list = self free_men (cover);
@@ -4922,14 +5065,16 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 	{
 		guy.goalradius = 16;
 		guy setgoalpos (spot);
-		for (t = 0; t < 120 && isalive (guy) && distance (guy.origin, spot) > 34; t++)
-			wait (0.1);
+		guy arrive (spot);
 	}
 	if (isalive (guy))
 	{
 		println ("FE KICK ", guy.fe, " cover ", men.size);
 		ang = vectortoangles ((0 - n[0], 0 - n[1], 0));
-		guy animscripted ("fe_kick", guy.origin, (0, ang[1], 0), level.fe_anim["chateau_kickdoor1"]);
+		at = guy.origin;
+		if (distance (at, spot) < 60)
+			at = (spot[0], spot[1], at[2]);
+		guy animscripted ("fe_kick", at, (0, ang[1], 0), level.fe_anim["chateau_kickdoor1"]);
 		guy.allowdeath = 1;
 		wait (0.65);
 		if (how == "smash")
@@ -4961,6 +5106,26 @@ room_beside (mid, n, along, s)
 	return distance (a, t["position"]);
 }
 
+// until he is there, or as close as he gets
+arrive (p)
+{
+	still = 0;
+	for (t = 0; t < 110 && still < 5; t++)
+	{
+		was = self.origin;
+		wait (0.1);
+		if (!isalive (self))
+			return;
+		d = distance ((self.origin[0], self.origin[1], 0), (p[0], p[1], 0));
+		if (d < 24)
+			return;
+		if (d < 90 && distance (was, self.origin) < 1)
+			still++;
+		else
+			still = 0;
+	}
+}
+
 stack_up (p, door)
 {
 	self endon ("death");
@@ -4968,20 +5133,7 @@ stack_up (p, door)
 	self.fe_set = undefined;
 	self.goalradius = 12;
 	self setgoalpos (p);
-	still = 0;
-	for (t = 0; t < 110 && still < 5; t++)
-	{
-		was = self.origin;
-		wait (0.1);
-		d = distance ((self.origin[0], self.origin[1], 0), (p[0], p[1], 0));
-		if (d < 26)
-			break;
-		// as close as he gets
-		if (d < 90 && distance (was, self.origin) < 1)
-			still++;
-		else
-			still = 0;
-	}
+	self arrive (p);
 	self.fe_set = 1;
 	a = vectortoangles (door - self.origin);
 	while (1)
@@ -5112,10 +5264,17 @@ hop_one (c, then, w, new)
 	}
 	self animscripted ("fe_hop", c.org + (0, 0, up), (0, c.yaw, 0), level.fe_anim[name]);
 	self.allowdeath = 1;
+	self setgoalpos (floor_at (c.org + (f[0] * (c.fwd + 34), f[1] * (c.fwd + 34), up + 40)));
 	if (up > 0)
 	{
 		// past the wall he lets go and falls the rest of the way
-		wait (0.85);
+		for (t = 0; t < 34; t++)
+		{
+			v = self.origin - c.org;
+			if (v[0] * f[0] + v[1] * f[1] > c.fwd * 0.5 + 30)
+				break;
+			wait (0.05);
+		}
 		self stopanimscripted();
 		old = self.origin[2] + 1;
 		for (t = 0; t < 30 && self.origin[2] < old; t++)

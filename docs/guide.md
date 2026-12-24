@@ -54,6 +54,9 @@ The card **Give an objective** adds a line to the list and a star to the compass
 
 The ready scene **Destroy the tank mission** comes with all of this set up.
 
+- **Weapons on a wall:** set **How it lies** of a weapon to “Leaning on a wall”, put it at the foot of the wall and turn it with the blue ring. The red and green rings set the tilt by hand. A panzerfaust can be a single one or one of three boxes.
+- **My weapon takes its place:** the player takes it with F and the weapon in hand stays there with its ammunition. After firing the panzerfaust the player goes back and takes it again with F. You choose how many a box holds; 0 never runs out.
+
 ## Breaking doors and jumping walls
 
 - **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks.

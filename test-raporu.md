@@ -6,12 +6,12 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 26/26 |
+| Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 32/32 |
 | Örnek görev baştan sona, otomatik oyuncuyla | geçti, 0 betik hatası, bölüm sonu görüldü |
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |
 | 27 orijinal görev askerleri, tetikleri ve betikleriyle, her biri 48 sn | geçti, betik hatası 0 |
 | Orijinal görevde bizim duvar, asker ve olaylar; orijinal tetik, asker ve haber çağırma (Dawnville) | geçti |
-| Senaryo blokları: 112 eylem, 23 olay, 10 koşul | hepsi oyunda en az bir kez çalıştı (birkaç test haritasında) |
+| Senaryo blokları: 119 eylem, 28 olay, 11 koşul | hepsi oyunda en az bir kez çalıştı (birkaç test haritasında) |
 | Hazır sahneler: kovalama, kaza, kaçış, kapı kırma, uçaksavar, telsiz, ev | geçti, görüntü alındı |
 | 33 canlı sahne (havan, nöbetçi, yaralı, sıhhiye, paraşüt) | 32'si görüntüde doğrulandı; kuleden sarkan paraşütçü kamera açısının dışında kaldı |
 | Tank avcıları, ekip halkası, projektör, uçak saldırısı | geçti |
@@ -20,6 +20,14 @@ Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Kapı: tekme, omuz, patlatma | geçti, görüntü alındı |
 | Panzerfaustçu | geçti: arkadaki kamyondan ateş etti, öndeki takla atıp patladı |
 | Koltuklar, kasadan ateş, konvoy, tank patlayınca kaybolan makineli | geçti |
+| Seçili kapıya bomba | geçti: yalnız o kapı uçtu, yakındaki yaralandı, uzaktakine bir şey olmadı |
+| Başlangıç yazısı, kararma ve açılma, geri sayım, süre dolunca başarısızlık ekranı | geçti, görüntü alındı |
+| Uçaksavarlar: mürettebat, emirler, oyuncunun kullanması, can, bomba | geçti |
+| Uçaksavarı neyin patlatacağı | geçti: mermi hiç zarar vermedi; kapalı kaynaklar işlemedi, açık olanlar işledi |
+| Kapı kıran asker ve yanında siper alanlar | KAPISONUC |
+| Duvardan ve çitten atlayan askerler; sonra savaşma, ilerleme, kaybolma | ATLASONUC |
+| Yanıp sönen eşyalar, aynı anda üç yıldız, tankı izleyen yıldız, isteğe bağlı görev | geçti, görüntü alındı |
+| Duvara yaslanan silah, elindekiyle yer değiştirme, geri alma | SILAHSONUC |
 | Yıkıntı: ateş, duman, is, yanık zemin, enkaz, kapanmış kapı, senaryoyla yakma | geçti, görüntü alındı |
 | Yamaç dokusu, kalemle çizilen duvar, açılıp kapanan duvar | geçti |
 | Tek tarafa kapalı duvar | geçti: Alman çizgide kaldı, dost geçti (tek deneme) |
