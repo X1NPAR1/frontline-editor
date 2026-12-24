@@ -1725,9 +1725,15 @@ a_god (u, on)
 				level thread keep_player();
 		}
 		else if (on)
-			list[i] thread maps\_utility::magic_bullet_shield();
+		{
+			// one shield is enough, and one lent for a door becomes his own
+			list[i].fe_lent = undefined;
+			if (!isdefined (list[i].magic_bullet_shield))
+				list[i] thread maps\_utility::magic_bullet_shield();
+		}
 		else
 		{
+			list[i].fe_lent = undefined;
 			list[i] notify ("stop magic bullet shield");
 			list[i].health = 100;
 		}
@@ -6333,7 +6339,7 @@ free_men (u)
 }
 
 // one man breaks the door, the others wait beside it in a row and go in after him
-a_kick (u, o, pick, how, cover, cn, side, w, call)
+a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 {
 	doors = door_list (o);
 	if (!doors.size)
@@ -6374,17 +6380,12 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 			best = doors[i];
 	d = level.fe_door[best.target];
 	mid = d.org;
-	n = (cos (d.leaf + 90), sin (d.leaf + 90), 0);
-	v = guy.origin - mid;
-	if (v[0] * n[0] + v[1] * n[1] < 0)
-		n = (0 - n[0], 0 - n[1], 0);
+	n = kick_side (d, guy.origin);
 	along = (0 - n[1], n[0], 0); // to the right of a man who faces the door
 	spot = floor_at (mid + (n[0] * 46, n[1] * 46, 20));
-	guy newtask();
-	guy.fe_busy = 1;
+	team = guy.team;
+	guy kick_go (spot, safe);
 	men = [];
-	guy.goalradius = 16;
-	guy setgoalpos (spot);
 	if (cover != "")
 	{
 		list = self free_men (cover);
@@ -6449,20 +6450,44 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 			wait (0.1);
 		}
 	}
-	if (isalive (guy))
+	while (1)
 	{
+		if (!isalive (guy))
+		{
+			// he fell: the nearest man of his side does it, also one of those who stand beside the door
+			guy = kick_next (team, mid, men);
+			if (!isdefined (guy))
+			{
+				println ("FE KICK lost");
+				break;
+			}
+			println ("FE KICK takeover ", guy.fe, " ", guy.team);
+			rest = [];
+			for (i = 0; i < men.size; i++)
+				if (isalive (men[i]) && men[i] != guy)
+					rest[rest.size] = men[i];
+			men = rest;
+			guy notify ("fe_unstack");
+			guy stopanimscripted();
+			if (!men.size)
+			{
+				n = kick_side (d, guy.origin);
+				spot = floor_at (mid + (n[0] * 46, n[1] * 46, 20));
+			}
+			guy kick_go (spot, safe);
+		}
 		guy.goalradius = 16;
 		guy setgoalpos (spot);
 		guy arrive (spot);
-	}
-	if (isalive (guy) && distance (guy.origin, spot) > 160)
-	{
-		// he cannot get there: the door gives way all the same, so the mission goes on
-		println ("FE KICK stuck ", distance (guy.origin, spot));
-		best thread door_kicked (undefined);
-	}
-	else if (isalive (guy))
-	{
+		if (!isalive (guy))
+			continue;
+		if (distance (guy.origin, spot) > 160)
+		{
+			// he cannot get there: the door gives way all the same, so the mission goes on
+			println ("FE KICK stuck ", distance (guy.origin, spot));
+			best thread door_kicked (undefined);
+			break;
+		}
 		println ("FE KICK ", guy.fe, " cover ", men.size);
 		ang = vectortoangles ((0 - n[0], 0 - n[1], 0));
 		at = guy.origin;
@@ -6471,15 +6496,21 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 		guy animscripted ("fe_kick", at, (0, ang[1], 0), level.fe_anim["chateau_kickdoor1"]);
 		guy.allowdeath = 1;
 		wait (0.65);
+		// shot in the middle of the kick: the door is still shut and somebody else has to do it
+		if (!isalive (guy))
+			continue;
 		if (how == "smash")
-			best thread door_smash (at); // he may have been shot in this moment: never ask the dead for their place
+			best thread door_smash (at);
 		else
 			best thread door_kicked (at);
 		wait (0.8);
+		break;
 	}
-	else
-		println ("FE KICK lost");
-	men[men.size] = guy;
+	if (isalive (guy))
+	{
+		guy kick_unguard();
+		men[men.size] = guy;
+	}
 	for (i = men.size - 1; i >= 0; i--)
 	{
 		if (!isalive (men[i]))
@@ -6489,6 +6520,73 @@ a_kick (u, o, pick, how, cover, cn, side, w, call)
 		men[i] after_job (w);
 		wait (0.35);
 	}
+}
+
+// the way out of a door on the side of a point
+kick_side (d, org)
+{
+	n = (cos (d.leaf + 90), sin (d.leaf + 90), 0);
+	v = org - d.org;
+	if (v[0] * n[0] + v[1] * n[1] < 0)
+		n = (0 - n[0], 0 - n[1], 0);
+	return n;
+}
+
+// a man gets the job at a door. When asked for he cannot die until it is open
+kick_go (spot, safe)
+{
+	self newtask();
+	self.fe_busy = 1;
+	self.goalradius = 16;
+	self setgoalpos (spot);
+	// who cannot die anyway (a hero, "cannot die", a script of the game) stays as he is, also afterwards
+	if (safe && !isdefined (self.magic_bullet_shield))
+	{
+		self.fe_lent = 1;
+		self thread maps\_utility::magic_bullet_shield();
+	}
+	println ("FE KICK guard ", self.fe, " lent ", isdefined (self.fe_lent), " shield ", isdefined (self.magic_bullet_shield));
+}
+
+kick_unguard()
+{
+	if (isdefined (self.fe_lent))
+	{
+		self.fe_lent = undefined;
+		self notify ("stop magic bullet shield");
+		// the shield may end in the seconds in which nobody aims at him
+		self.ignoreme = (self.fe_unit.calm || isdefined (self.fe_unit.unseen));
+	}
+	println ("FE KICK after ", self.fe, " shield ", isdefined (self.magic_bullet_shield));
+}
+
+// the nearest living man of a side who is free, or who only covers this door
+kick_next (team, mid, men)
+{
+	list = getaiarray (team);
+	guy = undefined;
+	far = 1000000;
+	for (i = 0; i < list.size; i++)
+	{
+		m = list[i];
+		if (!isalive (m) || !isdefined (m.fe_unit) || isdefined (m.fe_unit.crew) || isdefined (m.fe_unit.sc))
+			continue;
+		if (isdefined (m.fe_busy))
+		{
+			ours = false;
+			for (k = 0; k < men.size; k++)
+				if (isalive (men[k]) && men[k] == m)
+					ours = true;
+			if (!ours)
+				continue;
+		}
+		if (distance (m.origin, mid) < far)
+		{
+			far = distance (m.origin, mid);
+			guy = m;
+		}
+	}
+	return guy;
 }
 
 // how much free wall there is beside a door, up to 200
@@ -6759,18 +6857,42 @@ door_damage()
 
 door_hit()
 {
-	list = getentarray (self.target, "target");
+	self endon ("fe_through");
+	self enablegrenadetouchdamage();
+	self thread door_through();
 	n = 0;
+	// "damage" comes for bullets and explosions alike. Three bullets, or one real blast
 	while (n < 3)
 	{
-		self waittill ("trigger", who);
+		self waittill ("damage", d, by);
 		n++;
+		if (d >= 150)
+			break;
 	}
+	self notify ("fe_through");
+}
+
+door_through()
+{
+	self waittill ("fe_through");
+	list = getentarray (self.target, "target");
+	println ("FE DOOR broken ", self.target);
 	for (i = 0; i < list.size; i++)
 		if (list[i].classname == "script_brushmodel" && list[i] != self)
 			list[i] thread door_smash (level.player.origin);
 	wait (0.1);
 	self delete();
+}
+
+// explosions made by the scenario do not reach the boxes by themselves
+doors_boom (org, r, dmg)
+{
+	if (dmg < 60)
+		return;
+	trig = getentarray ("fe_doorhit", "targetname");
+	for (i = 0; i < trig.size; i++)
+		if (isdefined (level.fe_door[trig[i].target]) && distance (org, level.fe_door[trig[i].target].org) < r * 0.7 + 30)
+			trig[i] notify ("fe_through");
 }
 
 a_drive (v, on)
@@ -7657,6 +7779,7 @@ gun_blast (g)
 guns_boom (org, r, dmg, kind)
 {
 	brk_boom (org, r, dmg, kind);
+	doors_boom (org, r, dmg);
 	for (i = 0; i < level.fe_gunids.size; i++)
 	{
 		g = level.fe_gun[level.fe_gunids[i]];

@@ -117,7 +117,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 ## Breaking doors and jumping walls
 
-- **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks.
+- **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks. If he dies on the way, the nearest soldier of his side takes over. With **Cannot die until the door is open** he survives until then and can die again afterwards. A soldier you set to **Cannot die** (Foley or Moody, for example) stays that way.
 - **Send men over a wall:** place a **Climb-over point** from the Route tab and turn its arrow the way they jump. The card sends a unit, a tag or a team over one after another. Men who are not on the map yet appear behind the wall. Afterwards they fight, go to a place, or go there and disappear.
 
 ## Doors one by one

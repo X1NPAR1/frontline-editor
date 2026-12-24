@@ -117,7 +117,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 ## Kapı kırdırma ve duvardan atlatma
 
-- **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer.
+- **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer. Asker kapıya varmadan ölürse aynı taraftan en yakın asker işi devralır. **Kapı kırılana kadar ölmesin** açıksa vurulsa da ölmez, kapı kırılınca yine ölebilir olur. Baştan **Ölmez** yaptığın asker (mesela Foley ya da Moody) kapıdan sonra da ölmez kalır.
 - **Duvardan / çitten atlat:** önce Yol sekmesinden **Askerin aşacağı yer** koy ve okunu atlayacakları yöne çevir. Kart, seçtiğin askerleri, etiketi ya da takımı sırayla atlatır. Haritada değillerse duvarın arkasında belirirler. Atlayınca çatışmaya girer, bir noktaya gider ya da gidip kaybolurlar.
 
 ## Kapılar tek tek
