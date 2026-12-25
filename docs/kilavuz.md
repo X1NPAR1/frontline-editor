@@ -108,7 +108,11 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler ya da indikleri yerde kalırlar.
 - **Sovyet kamyonu:** *Araç* sayfasında. Alman kamyonu gibi sekiz asker ve şoför taşır, içindekiler hazır olarak Sovyet askeridir. Oyunda bu kamyonun enkaz modeli yoktur; patlayınca kendi haliyle yanar.
 - **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
-- **Tank makinelisi:** hedef öndeyse gövdedeki makineli ateş eder. Yandaysa ya da gövdedeki onu görmüyorsa kule hedefe döner ve topun yanındaki makineli ateş eder.
+- **Tank makinelisi:** yalnız gövdenin önündeki makineli ateş eder ve önündeki hedeflere yetişir. Taret hedefe döner ama yalnız top atar.
+- **Ölünce yenisi gelsin:** askeri seç, *Ölünce kaç kez daha gelsin?* ve *Öldükten kaç saniye sonra?* ayarlarını yap. Yeni asker görünmeden doğar ve ölenin son işini sürdürür: makinelinin başına geçer, evi savunur, saldırır, yolu yürür ya da seni izler. Aynı iki ayar, içinde nişancısı olan MG42 yuvasında da vardır.
+- **Kapı hangi yana kırılır:** *Kapıyı kır* işinde kapı, en yakın askerin tersine açılır: evin içindeki asker dışarı, dışarıdaki içeri doğru kırar. *Hangi yana* ile elle de seçebilirsin.
+- **Gökten bomba:** *Patlama* işinde *Gökten bomba düşsün* ayarını aç. Yer olarak kırılacak bir duvar seçersen o duvar kesin yıkılır.
+- **Sinyal bekleyen olay:** bekleyen olayla gönderen olayda sinyal adı aynı olmalı. Sinyali gönderen yoksa program uyarır.
 - **Sahnede tanka emir:** *Ateşe başlasın* (kutudaki düğmeyle silahını seç), *Topunu buna çevirsin*, *Bir top atışı yapsın*, *Ateşi kessin*. Tank seçiliyken haritadaki bir şeye (bina, asker, eşya) sağ tıklayarak da topunu ona çevirebilir, oraya bir mermi attırabilirsin.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
 - **Binince inebilsin mi:** yolun sonuna kadar inemez (hazır ayar), hiç inemez ya da istediği an iner. “Araçtan inme izni” eylemi görev sırasında değiştirir.
@@ -169,7 +173,7 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - **Kapılar tek tek:** giriş kapıları ve iç kapılar adıyla sıralanır, adı haritada da görünür. Her birinin yanında 0 ile 4 arası kişi durur. 0 yazarsan o kapıda kimse durmaz.
 - **Katlar:** hangi katta kaç kişi olacağını yaz. Bu sayıya o kattaki kapılarda duranlar da dahildir.
 - **MG:** yakındaki bir makineliyi seçersen en yakın asker başına geçer. **MG'deki ölünce yerine başkası geçsin** açıksa gruptan en yakını devralır, grup bitene kadar böyle sürer.
-- **Yerlerinden ayrılmasınlar:** açıksa herkes noktasında kalır. Kapalıysa çatışmada pencereden pencereye, siperden sipere yer değiştirirler ama evden uzaklaşmazlar.
+- **Yer değiştirmesinler:** açıksa herkes noktasında kalır. Kapalıysa çatışmada evin içinde pencereden pencereye, siperden sipere geçerler. İki durumda da evden çıkmazlar; biri ölünce yeri boş kalan nöbetçiye geçer.
 - Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
 

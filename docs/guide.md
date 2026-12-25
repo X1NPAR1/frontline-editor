@@ -107,7 +107,11 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **Who is inside:** pick a soldier for each seat or leave it empty. Foley, Price and the others are under **Heroes**. To put a soldier or hero from the map into a vehicle, select him and right click the vehicle: **Get in this vehicle**. They take the free seats of a truck, halftrack, Kübelwagen or motorcycle. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
 - **Soviet truck:** on the *Vehicles* page. Like the German one it carries a driver and eight men, Soviet soldiers by default. The game has no wreck of this truck, so it burns as it is.
 - **Which weapons does it use:** select a tank: main gun and machine gun, main gun only, machine gun only, or never. **When does it fire** sets both. In Expert mode the machine gun can have a time of its own.
-- **The machine guns of a tank:** the one in the hull fires at targets in front. When the target is to the side, or the hull gun does not see it, the turret turns to it and the gun beside the main gun fires.
+- **The machine gun of a tank:** only the one in the front of the hull fires, at targets in front of it. The turret turns to the target but fires only the main gun.
+- **Another one after a death:** select the soldier and set *How many more come after a death?* and *How many seconds after the death?*. The new man appears out of sight and takes over the last task of the dead one: he goes to the machine gun, holds the house, attacks, walks the route or follows you. An MG42 nest with a gunner has the same two settings.
+- **Which way a door breaks:** with *Break doors* the door opens away from the nearest soldier: a man inside breaks it outwards, one outside inwards. *Which way* sets it by hand.
+- **A bomb from the sky:** turn on *A bomb falls from the sky* in the action *Explosion*. When the place is a breakable part of a wall, that part always breaks.
+- **Events that wait for a signal:** the event that waits and the one that sends need the same signal name. You are warned when nothing sends it.
 - **Orders to a tank in a scene:** *Opens fire* (the button in the box chooses the weapon), *Aims at this*, *Fires one shell*, *Ceases fire*. With a tank selected you can also right click something on the map (a house, a soldier, an object) to aim its gun or fire one shell there.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
 - **What they do after getting out:** they fight the enemy, unless you choose that they follow you or stay where they got out.
@@ -169,7 +173,7 @@ Places a soldier or a group in a house, a building or an area.
 - **Door by door:** entrance doors and inner doors are listed by name, and the names show on the map. 0 to 4 men stand beside each. With 0 nobody stands there.
 - **Floors:** say how many men are on each floor. Men at the doors of that floor count too.
 - **Machine gun:** choose one nearby and the nearest man takes it. With **Another one takes over when the gunner dies** the nearest man of the group follows him, as long as anyone is left.
-- **They never leave their places:** when off, they may move to other cover nearby once they got there.
+- **They never change places:** when on, everybody keeps his place. When off, they move from window to window and cover to cover inside while they fight. Either way they never leave the house; when one dies, a man without a place takes his.
 - Coming from outside they open the doors of the house themselves. Doors that are locked or need a bomb stay shut.
 - You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
 

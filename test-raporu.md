@@ -137,6 +137,19 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.6
+
+Oyunda, otomatik olarak denendi:
+
+- Tank makinelisi yalnız gövdeden ateş ediyor: Tiger, Panzer IV ve T-34. Taretteki ikinci makineli kaldırıldı.
+- Ölenin yerine gelen asker emri devralıyor: MG'ci üç kez öldürüldü, üçünde de yenisi gelip MG'ye geçti; savunma emrinde de üç asker devraldı.
+- MG'ye giden asker yolda çatışmaya dalmıyor, geçene kadar deniyor.
+- Evi savunanlar çatışırken içeride yer değiştiriyor.
+- Kapı, içerideki ekip kırınca dışarı açıldı. Gökten düşen bomba seçilen duvarı yıktı.
+- Sıkışık yol noktaları yüzünden açılmayan harita ("duplicate/overlap node") açıldı.
+
+Denenmedi: yürüme, takip ve geri çekilme emirlerinin devralınması; başında nişancı olan MG yuvasının yeni süresi; oyunun kendi binalarında çatı altı seçimi.
+
 ## 0.3.5
 
 Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.

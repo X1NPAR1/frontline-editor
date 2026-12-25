@@ -155,7 +155,7 @@ class Gsc {
     }
   }
   /** the worked out places of every order to take position */ plans = new Map<string, string>()
-  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'garrison') return `maps\\_fe::a_garrison (${this.val(F('u'), a.u ?? '')}, "${this.plans.get(planKey(a)) ?? ''}", ${this.val(F('o'), a.o ?? '')}, ${this.val(F('m'), a.m ?? '')}, ${a.relief ?? true ? 1 : 0}, ${a.stay ?? true ? 1 : 0}, ${a.call ?? true ? 1 : 0}, ${this.val(F('dr'), a.dr ?? '')}, "${a.dhow === 'open' ? 'open' : 'kick'}", ${this.val(F('dw'), a.dw ?? '')})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? counted(a.text ?? '', this.p.lang) : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
+  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'garrison') return `maps\\_fe::a_garrison (${this.val(F('u'), a.u ?? '')}, "${this.plans.get(planKey(a)) ?? ''}", ${this.val(F('o'), a.o ?? '')}, ${this.val(F('m'), a.m ?? '')}, ${a.relief ?? true ? 1 : 0}, ${a.fix ? 1 : 0}, ${a.call ?? true ? 1 : 0}, ${this.val(F('dr'), a.dr ?? '')}, "${a.dhow === 'open' ? 'open' : 'kick'}", ${this.val(F('dw'), a.dw ?? '')})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? counted(a.text ?? '', this.p.lang) : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
   owns = 0
   tr(s: string, ind: string) { return this.trace ? `${ind}println ("FE RUN ${s}");\n` : '' }
   acts(list: Act[], ind = '\t'): string {
@@ -174,6 +174,16 @@ class Gsc {
     return o
   }
   fn(list: Act[], name?: string) { const n = name ?? 'part_' + ++this.fnN; const body = this.acts(list); this.fns.push(`${n} ()\n{\n${body}}\n`); return n }
+}
+/** The game does not start a map in which a path point touches more than two others. Plain points go first, then covers, the places of the men last */
+export function uncrowd<T extends { o: V3; name?: string; cls: string }>(N: T[], stock: V3[] = []): T[] {
+  const G = new Map<string, T[]>(), cell = (x: number, y: number) => x + ',' + y, c = (v: number) => Math.floor(v / 40), gone = new Set<T>()
+  const old = new Set(stock.map(o => ({ o, cls: '' }) as T)), all = [...N, ...old]
+  for (const n of all) { const k = cell(c(n.o[0]), c(n.o[1])); (G.get(k) ?? G.set(k, []).get(k)!).push(n) }
+  const near = (n: T) => { const R: T[] = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of G.get(cell(c(n.o[0]) + a, c(n.o[1]) + b)) ?? []) if (q !== n && !gone.has(q) && Math.abs(q.o[0] - n.o[0]) < 33 && Math.abs(q.o[1] - n.o[1]) < 33 && Math.abs(q.o[2] - n.o[2]) < 73) R.push(q); return R }
+  const rank = (n: T) => old.has(n) ? 9 : n.name ? n.name.startsWith('fe_post_') ? 2 : 3 : n.cls === 'node_pathnode' ? 0 : 1
+  for (const n of all) { if (gone.has(n)) continue; let R = near(n); while (R.length > 2) { const L = [n, ...R].map(q => ({ q, r: rank(q), k: near(q).length })).sort((a, b) => a.r - b.r || b.k - a.k); if (old.has(L[0].q)) break; gone.add(L[0].q); if (L[0].q === n) break; R = near(n) } }
+  return N.filter(n => !gone.has(n))
 }
 const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple', 'until', 'mg', 'board', 'siege', 'vwaves'])
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
@@ -412,7 +422,7 @@ const flak = new Set<string>(); let chutes = false
       const f = o.yaw * Math.PI / 180; org(o); gen.push('\tz = spawnstruct();', `\tz.org = level.fe_org["${o.id}"];`, `\tz.c = ${Math.round(Math.cos(f) * 1e4) / 1e4};`, `\tz.s = ${Math.round(Math.sin(f) * 1e4) / 1e4};`, `\tz.w = ${o.d.w / 2};`, `\tz.l = ${o.d.l / 2};`, `\tz.h = ${o.d.h};`, `\tz.fx = "${o.d.fx}";`, `\tlevel.fe_zone["${o.id}"] = z;`); if (o.d.fx !== 'none') hurts.push(o.id)
     } else if (o.t === 'mg') {
       org(o); if (!o.d.manned) continue
-      const f = o.yaw * Math.PI / 180, b: V3 = [at[0] - Math.cos(f) * 48, at[1] - Math.sin(f) * 48, at[2]]; b[2] = Math.max(g.at(b[0], b[1]), at[2] - 60); unitCode(o.id, `fe_${o.id}_s`, { start: 'event', hp: 100, radius: 32 }, o.d.ai); aiEnt(o.d.ai, `fe_${o.id}_s`, b, o.yaw); gen.push('\tm = spawnstruct();', `\tm.refill = ${o.d.refill};`, `\tlevel.fe_mg["${o.id}"] = m;`); mgs.push(o.id)
+      const f = o.yaw * Math.PI / 180, b: V3 = [at[0] - Math.cos(f) * 48, at[1] - Math.sin(f) * 48, at[2]]; b[2] = Math.max(g.at(b[0], b[1]), at[2] - 60); unitCode(o.id, `fe_${o.id}_s`, { start: 'event', hp: 100, radius: 32 }, o.d.ai); aiEnt(o.d.ai, `fe_${o.id}_s`, b, o.yaw); gen.push('\tm = spawnstruct();', `\tm.refill = ${o.d.refill};`, `\tm.gap = ${o.d.gap ?? 10};`, `\tlevel.fe_mg["${o.id}"] = m;`); mgs.push(o.id)
     } else if (o.t === 'use') {
       const d = o.d, md = d.mode, ob = d.obj ? by.get(d.obj) : undefined; if (ob) { const a = worldPos(g, ob), q = A.model(ob.d.model), z = q ? (q.mins[2] + q.maxs[2]) / 2 * (ob.d.scale ?? 1) : 20; gen.push(`\tlevel.fe_org["${o.id}"] = (${N(a[0])}, ${N(a[1])}, ${N(a[2] + z)});`) } else org(o, 10)
       const m = md === 'bomb' ? (d.pack === 'explosivepack' ? 'explosivepack_objective' : 'explosivepack_objective') : md === 'defuse' ? d.pack : ob ? '' : d.model, src = ob ? ob.d.model : m, base = src?.replace(/_objective$/, ''), aft = d.after || (['hold', 'shoot'].includes(md) && base ? [ob?.d.dead, base + '_d'].find(q => q && A.model(q)) ?? '' : ''); for (const q of [m, aft, md === 'bomb' ? d.pack : '']) if (q) G.models.add(q)
@@ -480,8 +490,11 @@ const flak = new Set<string>(); let chutes = false
   for (const a of garrisons(p)) {
     const o = by.get(a.o), k = planKey(a); if (!o || G.plans.has(k)) continue; const id = 'g' + G.plans.size; G.plans.set(k, id); g.from(o.p[2])
     const X = o.t === 'zone' ? null : placeAt(o, g), P0 = o.t === 'zone' ? { posts: areaPosts(o, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }, hit), doors: [], floors: 1 } : placeOf(o, o.t === 'building' ? stockOf(A, o.d.b) : null)
-    planPosts(P0, a.plan ?? {}, q => { const w = X ? X.pt(q.o) : q.o; return !hit(w[0], w[1], w[2], 14) }).forEach((q, i) => {
-      const w = X ? X.pt(q.o) : q.o, yaw = ((q.yaw + (X ? o.yaw : 0)) % 360 + 360) % 360, same = named.get(w.map(Math.round).join()), name = same ?? `fe_post_${id}_${i}`
+    // men who hold a building of the game stay under its roof; an open ruin keeps all its places
+    const free = (q: { o: V3 }) => { const w = X ? X.pt(q.o) : q.o; return !hit(w[0], w[1], w[2], 14) }, roofed = (q: { o: V3 }) => { const w = X!.pt(q.o); return hit(w[0], w[1], w[2], 2, 90, 420) }, inn = o.t === 'building' ? new Set(P0.posts.filter(q => free(q) && roofed(q))) : null
+    planPosts(P0, a.plan ?? {}, q => free(q) && (!inn || inn.size < 4 || inn.has(q))).forEach((q, i) => {
+      let w = X ? X.pt(q.o) : q.o, yaw = ((q.yaw + (X ? o.yaw : 0)) % 360 + 360) % 360; const old = out.find(n => n.name?.startsWith('fe_post_') && Math.abs(n.o[2] - w[2]) < 60 && Math.hypot(n.o[0] - w[0], n.o[1] - w[1]) < 34); if (old) { w = old.o; yaw = old.yaw } // an area and a house in it share their places
+      const same = named.get(w.map(Math.round).join()), name = same ?? `fe_post_${id}_${i}`
       if (!same) { named.set(w.map(Math.round).join(), name); add({ cls: q.cls ?? 'node_pathnode', o: w, yaw, name }) }
       gen.push(`\tmaps\\_fe::post ("${id}", "${name}", (${w.map(N).join(', ')}), ${N(yaw)}, "${q.kind}", ${q.fl});`)
     })
@@ -502,7 +515,7 @@ const flak = new Set<string>(); let chutes = false
   if (B) { // make room for the new points: plain stock points next to them go first
     let over = keep.filter(k => /^node_/.test(k.classname)).length + out.length - 2040; if (over > 0) { const free = keep.map((k, i) => [k, i] as const).filter(([k]) => k.classname === 'node_pathnode' && !k.targetname && !k.target).map(([k, i]) => { const o = k.origin.split(' ').map(Number); return [Math.min(1e9, ...out.map(n => Math.hypot(n.o[0] - o[0], n.o[1] - o[1], n.o[2] - o[2]))), i] }).sort((a, b) => a[0] - b[0]).slice(0, over).map(q => q[1]), gone = new Set(free); keep = keep.filter((_, i) => !gone.has(i)) }
   }
-  for (const n of out) E(n.cls, [n.o[0], n.o[1], n.o[2] + 24], n.yaw, { ...(n.name ? { targetname: n.name } : {}), ...(n.fl ? { spawnflags: n.fl } : {}) })
+  for (const n of uncrowd(out, keep.filter(k => /^node_/.test(k.classname) && k.origin).map(k => { const o = k.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] as V3 }))) E(n.cls, [n.o[0], n.o[1], n.o[2] + 24], n.yaw, { ...(n.name ? { targetname: n.name } : {}), ...(n.fl ? { spawnflags: n.fl } : {}) })
   // ---- light and sky
   const e = p.env, sun = hex(e.suncolor), amb = hex(e.ambcolor)
   let helper: Ent[] | undefined
@@ -546,6 +559,7 @@ const flak = new Set<string>(); let chutes = false
     pre.push('\tlevel._effect["fe_strafe"] = loadfx ("fx/impacts/stukastrafe_dirt.efx");', '\tlevel._effect["fe_mortar"] = loadfx ("fx/impacts/newimps/dirthit_mortar2daymarked.efx");', '\tlevel._effect["fe_planesmoke"] = loadfx ("fx/tagged/tailsmoke_flameout2.efx");', '\tlevel._effect["fe_planeboom"] = loadfx ("fx/tagged/stukka_boom1.efx");', '\tlevel._effect["fe_planedown"] = loadfx ("fx/explosions/aircraft_down.efx");')
   }
   if (G.used.has('skyflak')) pre.push('\tlevel._effect["fe_flak"] = loadfx ("fx/atmosphere/flash2flak_slow.efx");', '\tlevel._effect["fe_aatr"] = loadfx ("fx/atmosphere/antiair_tracers.efx");'); if (G.used.has('airraid')) pre.push('\tlevel._effect["fe_strafe"] = loadfx ("fx/impacts/stukastrafe_dirt.efx");'); if (G.used.has('blink')) pre.push('\tlevel._effect["fe_dot"] = loadfx ("fx/misc/morsecode_dot_ship.efx");', '\tlevel._effect["fe_dash"] = loadfx ("fx/misc/morsecode_dash_ship.efx");'); if (G.used.has('search')) G.models.add('searchlight_large_off')
+  if (G.used.has('boom')) G.models.add('ship_38cm_shell')
   if (['mortar', 'airraid', 'leash'].some(k => G.used.has(k))) pre.push('\tlevel._effect["fe_mortar"] = loadfx ("fx/impacts/newimps/dirthit_mortar2daymarked.efx");'); if (G.used.has('shock')) pre.push('\tprecacheshellshock ("default");'); if (G.used.has('kick') || garrisons(p).some(a => a.dr && a.dhow !== 'open')) for (const a of ['chateau_kickdoor1', 'crouch_alert_a_idle']) G.anims.add(a); if (G.used.has('hop')) for (const a of ['fenceclimb', 'jump_over_low_wall', 'jump_over_high_wall', 'windowclimb', 'jump_down_56', 'jump_down_96', 'jump_across_72', 'ladder_climbup']) G.anims.add(a)
   if (flak.size) { pre.push('\tlevel._effect["fe_flakblow"] = loadfx ("fx/explosions/metal_b.efx");', '\tlevel._effect["fe_flakflash"] = loadfx ("fx/muzzleflashes/flakkflash.efx");', '\tprecacheshader ("gfx/hud/hud@fire_ready_shell.tga");', '\tprecachestring (&"SCRIPT_HINTSTR_PLANTEXPLOSIVES");', '\tif (!isdefined (level.flakactive))', '\t\tlevel.flakactive = [];', '\tif (!isdefined (level.flakanim))', '\t\tlevel.flakanim = [];') }
   if (flak.has('panzer')) { G.models.add('panzerflak_ammo'); pre.push('\tlevel._effect["flak_burst"] = loadfx ("fx/muzzleflashes/flaktemp.efx");', '\tlevel._effect["flak_burst_lite"] = loadfx ("fx/muzzleflashes/flaktemp_nolight.efx");') } if (flak.has('vier')) G.anims.add('bmw_driver_idle')

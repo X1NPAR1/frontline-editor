@@ -58,6 +58,7 @@ tables()
 	if (getcvar ("fe_cheats") == "1")
 		level thread cheats_on();
 	level.fe_talk = [];
+	level.fe_gunner = [];
 	level.fe_events = [];
 	level.fe_dead = [];
 	level.fe_usetext = [];
@@ -85,6 +86,7 @@ unit (id)
 	u.hits = 0;
 	u.waves = 0;
 	u.wavesoff = 0;
+	u.vacant = [];
 	u.tags = [];
 	u.spots = [];
 	if (!isdefined (level.fe_scene))
@@ -859,6 +861,121 @@ dress (u)
 		u.slots++;
 	}
 	self thread task (u);
+	if (isdefined (u.reinf) && u.vacant.size)
+	{
+		d = u.vacant[0];
+		u.vacant = without (u.vacant, 0);
+		self thread take_over (d);
+	}
+}
+
+// the last order this man got; whoever comes in his place after his death gets it too
+did (kind, a, b, c, d)
+{
+	q = spawnstruct();
+	q.kind = kind;
+	q.a = a;
+	q.b = b;
+	q.c = c;
+	q.d = d;
+	self.fe_did = q;
+}
+
+take_over (q)
+{
+	self endon ("death");
+	wait (0.2);
+	println ("FE AGAIN ", self.fe, " ", q.kind);
+	if (q.kind == "mg")
+	{
+		// somebody else may have gone to the gun in the meantime
+		g = level.fe_gunner[q.a];
+		if (!isdefined (g) || !isalive (g) || !isdefined (g.fe_did) || g.fe_did.kind != "mg" || g.fe_did.a != q.a)
+			self a_mg ("@self", q.a);
+	}
+	else if (q.kind == "go")
+	{
+		self thread walk (q.a, q.b, 0);
+		self.fe_did = q;
+	}
+	else if (q.kind == "attack")
+		self a_attack ("@self", q.a);
+	else if (q.kind == "defend")
+		self a_defend ("@self", q.a, q.b);
+	else if (q.kind == "follow")
+		self a_follow ("@self", q.a, q.b, q.c);
+	else if (q.kind == "at")
+	{
+		self newtask();
+		self.fe_did = q;
+		self.goalradius = q.b;
+		self setgoalpos (q.a);
+	}
+	else if (q.kind == "post")
+		self post_again (q);
+}
+
+// goes to a free place of the house the dead man held, or to his gun when nobody is at it
+post_again (q)
+{
+	gun = q.d;
+	self newtask();
+	self.fe_did = q;
+	self.fe_gar = q.mark;
+	one = [];
+	one[0] = self;
+	if (gun != "" && isdefined (getent ("fe_" + gun, "targetname")))
+	{
+		g = level.fe_gunner[gun];
+		if (!isdefined (g) || !isalive (g) || !isdefined (g.fe_gar) || g.fe_gar != q.mark)
+		{
+			level thread gun_keep (gun, q.mark, self, one, 0, q.b);
+			level thread gun_way (q.b, one);
+			return;
+		}
+	}
+	list = [];
+	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[q.a]))
+		list = level.fe_posts[q.a].list;
+	men = getaiarray ("axis", "allies");
+	for (i = 0; i < list.size; i++)
+	{
+		used = false;
+		for (k = 0; k < men.size; k++)
+			if (men[k] != self && isdefined (men[k].fe_post) && men[k].fe_post == list[i])
+				used = true;
+		if (used)
+			continue;
+		self.fe_way = 1;
+		self thread post_hold (list[i], q.c, list, q.b);
+		level thread post_doors (q.b, one);
+		return;
+	}
+	self.fe_way = 1;
+	self thread way_mid();
+	level thread post_doors (q.b, one);
+	self thread post_spare (list, q.c, q.b);
+}
+
+// more men than places: he waits in the middle and takes the place of the first one who falls
+post_spare (list, stay, o)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self.goalradius = 80;
+	self setgoalpos (self place (o));
+	while (list.size)
+	{
+		wait (2 + randomfloat (1));
+		for (i = 0; i < list.size; i++)
+		{
+			if (!isdefined (list[i].man) || !post_free (list[i], self))
+				continue;
+			println ("FE POST spare ", self.fe, " ", list[i].name);
+			self thread post_hold (list[i], stay, list, o);
+			return;
+		}
+	}
 }
 
 nation_name (nat)
@@ -886,6 +1003,8 @@ guy_death (u)
 {
 	self waittill ("death");
 	u.lost++;
+	if (isdefined (u.reinf) && isdefined (self) && isdefined (self.fe_did))
+		u.vacant[u.vacant.size] = self.fe_did;
 	pulse ("dead" + u.id);
 	if (!isdefined (self) || !u.dropmed || u.team != "axis")
 		return;
@@ -978,6 +1097,7 @@ circle_hit()
 newtask()
 {
 	self notify ("fe_newtask");
+	self.fe_did = undefined;
 	self.fe_gar = undefined;
 	self.fe_way = undefined;
 	self.fe_to = undefined;
@@ -992,13 +1112,22 @@ newtask()
 
 reinforce()
 {
+	due = 0;
 	while (self.waves > 0)
 	{
-		wait (self.gap);
-		if (self.wavesoff)
+		wait (0.25);
+		if (self.wavesoff || living (self, []).size >= self.minalive)
+		{
+			due = 0;
 			continue;
-		if (living (self, []).size >= self.minalive)
+		}
+		// the time counts from the death
+		if (!due)
+		{
+			due = 1;
+			wait (self.gap);
 			continue;
+		}
 		if (isdefined (self.chute))
 		{
 			self.waves--;
@@ -1007,6 +1136,7 @@ reinforce()
 			one[0] = self next_sp();
 			self chute_stick (one);
 			self.coming = 0;
+			due = 0;
 			continue;
 		}
 		if (isdefined (self.quiet))
@@ -1015,11 +1145,13 @@ reinforce()
 			self.coming = 1;
 			self quiet_one (self next_sp());
 			self.coming = 0;
+			due = 0;
 			continue;
 		}
 		sp = self hidden_spawn();
 		if (!isdefined (sp))
 			continue;
+		due = 0;
 		self.waves--;
 		self.coming = 1;
 		self spawn_one (sp);
@@ -1498,7 +1630,11 @@ a_go (u, w, pace)
 {
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
+	{
 		list[i] thread walk (w, pace, 0);
+		if (isdefined (list[i]) && isalive (list[i]))
+			list[i] did ("go", w, pace);
+	}
 }
 
 a_attack (u, t)
@@ -1511,6 +1647,8 @@ a_attack (u, t)
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
+		if (t != "@self")
+			list[i] did ("attack", t);
 		list[i] thread hunt (t);
 		foe = list[i] ents (t);
 		if (foe.size == 1 && foe[0] != level.player)
@@ -1525,6 +1663,7 @@ a_defend (u, p, r)
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
+		list[i] did ("defend", p, r);
 		list[i].goalradius = r;
 		list[i] setgoalpos (org);
 	}
@@ -1541,6 +1680,7 @@ a_retreat (u, p)
 fall_back (org)
 {
 	self newtask();
+	self did ("at", org, 256);
 	self endon ("death");
 	self endon ("fe_newtask");
 	self.pacifist = true;
@@ -1559,6 +1699,8 @@ a_follow (u, t, how, dist)
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
+		if (t != "@self")
+			list[i] did ("follow", t, how, dist);
 		if (t == "@player" && how == "")
 			list[i] thread follow_player (dist);
 		else
@@ -1573,6 +1715,7 @@ a_stay (u)
 	{
 		if (list[i] != self)
 			list[i] newtask();
+		list[i] did ("at", list[i].origin, 32);
 		list[i].goalradius = 32;
 		list[i] setgoalpos (list[i].origin);
 	}
@@ -1759,6 +1902,7 @@ a_mg (u, m)
 		return;
 	list[0] newtask_soft (self);
 	g = list[0];
+	g did ("mg", m);
 	g.fe_manned = undefined;
 	g thread man_gun_run (m);
 	// an endon in a called function would end the event when the man dies on his way
@@ -1816,6 +1960,8 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	for (i = 0; i < men.size; i++)
 	{
 		men[i] newtask();
+		men[i] did ("post", id, o, stay, m);
+		men[i].fe_did.mark = mark;
 		men[i].fe_gar = mark;
 		men[i].fe_post = undefined;
 	}
@@ -1865,8 +2011,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	// more men than places: they stay in the middle
 	for (i = 0; i < men.size; i++)
 	{
-		men[i].goalradius = 200;
-		men[i] setgoalpos (self place (o));
+		men[i] thread post_spare (list, stay, o);
 	}
 }
 
@@ -2087,6 +2232,7 @@ post_hold (p, stay, list, o)
 	self endon ("death");
 	self endon ("fe_newtask");
 	self.fe_post = p;
+	p.man = self;
 	self.goalradius = 20;
 	n = getnode (p.name, "targetname");
 	if (isdefined (n))
@@ -2167,7 +2313,7 @@ post_rove (list, o)
 	home.man = self;
 	blind = 0;
 	since = gettime();
-	self.goalradius = 64;
+	self.goalradius = 40;
 	while (1)
 	{
 		wait (1.2 + randomfloat (1.3));
@@ -2216,21 +2362,27 @@ post_rove (list, o)
 			blind = 0;
 			continue;
 		}
-		// no place sees him: out at him, but never far from the house
-		if (blind >= 3 && distance (foe.origin, home.org) < 900)
+		// no place sees him: to the free one nearest to him, never out of the house
+		if (blind >= 3)
 		{
-			println ("FE POST sallies ", self.fe);
-			self.goalradius = 220;
-			self setgoalpos (foe.origin);
-			for (t = 0; t < 8 && isalive (foe) && !(self cansee (foe)); t++)
-				wait (0.5);
-			if (isalive (foe) && self cansee (foe))
+			best = undefined;
+			far = distance (home.org, foe.origin) - 60;
+			for (i = 0; i < list.size; i++)
 			{
-				self setgoalpos (self.origin);
-				wait (3 + randomfloat (3));
+				if (list[i] == home || !post_free (list[i], self) || distance (list[i].org, foe.origin) >= far)
+					continue;
+				far = distance (list[i].org, foe.origin);
+				best = list[i];
 			}
 			blind = 0;
-			self post_go (home);
+			if (isdefined (best))
+			{
+				home = best;
+				self.fe_post = home;
+				home.man = self;
+				println ("FE POST nearer ", self.fe, " ", home.name);
+				self post_go (home);
+			}
 		}
 	}
 }
@@ -2245,7 +2397,7 @@ post_go (p)
 		self setgoalpos (p.org);
 	for (t = 0; t < 16 && distance (self.origin, p.org) > 60; t++)
 		wait (0.5);
-	self.goalradius = 64;
+	self.goalradius = 40;
 }
 
 // somebody of the group is always at the gun, as long as one lives and nobody gave them another task
@@ -2304,15 +2456,77 @@ man_gun (m)
 	g = getent ("fe_" + m, "targetname");
 	if (!isdefined (g))
 		return;
+	level.fe_gunner[m] = self;
+	self.fe_guntok = m;
+	self thread gun_drop();
+	self gun_mount (g, m);
+	self thread gun_stay (g, m);
+}
+
+// another task ends his duty at the gun
+gun_drop()
+{
+	self notify ("fe_gundrop");
+	self endon ("fe_gundrop");
+	self endon ("death");
+	self waittill ("fe_newtask");
+	self.fe_guntok = undefined;
+}
+
+gun_mine (m) { return isdefined (self.fe_guntok) && self.fe_guntok == m; }
+
+// A man who sees an enemy on his way stops and fights with the pistol. So he does not look at anybody until he has the
+// gun, and he tries again until it is really in his hands
+gun_mount (g, m)
+{
+	self endon ("death");
 	f = anglestoforward (g.angles);
 	back = g.origin - (f[0] * 40, f[1] * 40, 0);
-	self.goalradius = 16;
-	self setgoalpos (back);
-	self arrive (back);
+	for (t = 0; t < 8 && isdefined (g) && self gun_mine (m); t++)
+	{
+		self.pacifist = true;
+		self.goalradius = 16;
+		self setgoalpos (back);
+		self arrive (back);
+		if (!isdefined (g) || !(self gun_mine (m)))
+			return;
+		d = distance ((self.origin[0], self.origin[1], 0), (back[0], back[1], 0));
+		// a chair or a corner keeps him one step away
+		if (t > 1 && d > 20 && d < 90 && self.origin[2] < g.origin[2] && g.origin[2] - self.origin[2] < 70)
+			self teleport ((back[0], back[1], self.origin[2]), (0, g.angles[1], 0));
+		g setmode ("auto_ai");
+		self useturret (g);
+		wait (0.5);
+		if (isdefined (self getturret()))
+			break;
+		println ("FE MG again ", self.fe, " ", m, " d ", d);
+	}
+	if (!(self gun_mine (m)))
+		return;
 	self.fe_way = undefined;
-	g setmode ("auto_ai");
-	self useturret (g);
-	println ("FE MG ", self.fe, " ", m);
+	self.pacifist = isdefined (self.fe_unit) && self.fe_unit.calm;
+	if (isdefined (self getturret()))
+		println ("FE MG ", self.fe, " ", m);
+	else
+		println ("FE MG not reached ", self.fe, " ", m);
+}
+
+// hit or driven off he goes back to it, unless an enemy stands before him
+gun_stay (g, m)
+{
+	self endon ("death");
+	while (isdefined (g) && self gun_mine (m))
+	{
+		wait (1);
+		if (!isdefined (g) || !(self gun_mine (m)) || isdefined (self getturret()))
+			continue;
+		foe = self foe_near (260);
+		if (isdefined (foe) && self cansee (foe))
+			continue;
+		wait (0.5);
+		if (isdefined (g) && self gun_mine (m) && !isdefined (self getturret()))
+			self gun_mount (g, m);
+	}
 }
 
 mg_nest (id)
@@ -2328,7 +2542,7 @@ mg_nest (id)
 	{
 		if (left <= m.refill)
 		{
-			wait (8 + randomfloat (6));
+			wait (m.gap);
 			while (player_sees (u.sp[0].origin + (0, 0, 40), 6000) || distance (level.player.origin, u.sp[0].origin) < 300)
 				wait (1);
 		}
@@ -2876,17 +3090,14 @@ veh_spawn (v)
 	if (v.gun)
 	{
 		t.fe_target = v.target;
-		if (isdefined (t.fe_coax) && !v.mg)
+		if (!v.mg && isdefined (t.fe_front))
 		{
-			t.fe_coax delete();
-			t.fe_coax = undefined;
-			if (isdefined (t.fe_front))
-				t.fe_front delete();
+			t.fe_front delete();
 			t.fe_front = undefined;
 		}
 		t thread gun_loop (v);
-		if (isdefined (t.fe_coax))
-			t thread coax_loop (v);
+		if (isdefined (t.mgturret))
+			t thread mg_loop (v);
 		t thread permission (v);
 	}
 	else if (isdefined (t.mgturret))
@@ -2967,7 +3178,6 @@ setup_tiger (t)
 	t.mgturret unlink();
 	t.mgturret linkto (t, "tag_turret2", (6, 0, 0), (0, 0, 0));
 	t maps\_tankgun::mgoff();
-	t turret_mg ((50, -14, 0));
 	t front_gun();
 }
 
@@ -2986,7 +3196,6 @@ setup_panzeriv (t)
 	t thread maps\_treads::main();
 	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
 	t maps\_tankgun::mgoff();
-	t turret_mg ((40, -12, 0));
 }
 
 setup_t34 (t)
@@ -2996,71 +3205,43 @@ setup_t34 (t)
 	t thread maps\_treads::main();
 	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
 	t maps\_tankgun::mgoff();
-	t turret_mg ((50, -12, 0));
+	t front_gun();
 }
 
-// A second machine gun beside the main gun. The one in the hull turns 40 degrees at most, and in a Tiger it sits inside
-// the body the engine gives the tank, so it never sees anybody. This one goes round with the turret.
-turret_mg (off)
-{
-	m = spawnturret ("misc_turret", self gettagorigin ("tag_barrel"), "mg42_panzerIV_tank");
-	m setmodel ("xmodel/vehicle_tank_panzeriv_machinegun");
-	m linkto (self, "tag_barrel", off, (0, 0, 0));
-	m.angles = self gettagangles ("tag_barrel");
-	m thread maps\_mg42::burst_fire_unmanned();
-	m maketurretunusable();
-	m setmode ("manual");
-	self.fe_coax = m;
-	level thread coax_end (self, m);
-}
-
-// it goes with its tank, however that ends
-coax_end (t, m)
-{
-	while (isdefined (t) && isdefined (t.fe_coax) && t.health > 0 && (!isdefined (t.fe_v) || !t.fe_v.lost))
-		wait (0.1);
-	if (isdefined (m))
-		m delete();
-}
-
-// turns the turret to the nearest enemy in sight when the gun in the hull does not reach him
-coax_loop (v)
+// The machine gun of a tank is the one in its hull, and only that one: nothing but the main gun fires from the turret.
+// The turret looks at the nearest enemy in sight
+mg_loop (v)
 {
 	self endon ("death");
-	on = 0;
 	aimed = 0;
-	while (isdefined (self.fe_coax))
+	fires = 0;
+	while (isdefined (self.mgturret))
 	{
 		wait (0.25);
+		if (!isdefined (self.mgturret))
+			break;
+		was = fires;
+		fires = self.mgturret isfiringturret();
+		if (fires && !was)
+			println ("FE HULL fires ", v.id);
 		foe = undefined;
-		if (isdefined (self.fe_mgwant) && self.fe_mgwant && isdefined (self.mgturret) && !isdefined (self.fe_hunt) && !isdefined (self.fe_order) && isdefined (self.fe_coax))
-			foe = self coax_foe (v);
+		if (isdefined (self.fe_mgwant) && self.fe_mgwant && !isdefined (self.fe_hunt) && !isdefined (self.fe_order))
+			foe = self mg_foe (v, 0);
 		if (!isdefined (foe))
 		{
-			if (on && isdefined (self.fe_coax))
-				self.fe_coax setmode ("manual");
-			on = 0;
 			if (aimed && !isdefined (self.fe_shooting))
 				self clearturrettarget();
 			aimed = 0;
 			continue;
 		}
-		// one of the two guns is enough; the turret looks at him all the same
-		hull = self.mgturret isfiringturret();
-		if (isdefined (self.fe_front) && self hull_reach (foe))
+		if (isdefined (self.fe_front) && !isdefined (self.fe_burst))
 		{
-			hull = 1;
-			self hull_shoot (foe);
+			near = foe;
+			if (!self hull_reach (near))
+				near = self mg_foe (v, 1);
+			if (isdefined (near))
+				self hull_shoot (near);
 		}
-		if (on && hull)
-			self.fe_coax setmode ("manual");
-		if (!on && !hull)
-		{
-			self.fe_coax setmode ("auto_nonai");
-			self.fe_coax setturretteam (v.team);
-			println ("FE COAX ", v.id);
-		}
-		on = !hull;
 		// a shot of the main gun goes first
 		if (isdefined (self.fe_shooting))
 			continue;
@@ -3081,7 +3262,7 @@ hull_reach (foe)
 	return (y < 38 && y > -38);
 }
 
-// The gun in the hull of a Tiger looks at the plate of its own tank and never picks anybody by itself. So another one
+// The gun in the hull of a Tiger or a T-34 looks at the plate of its own tank and never picks anybody by itself. So another one
 // at the first free point before it fires in its place, in bursts
 front_gun()
 {
@@ -3131,7 +3312,7 @@ hull_burst (foe)
 	wait (0.3);
 	n = 8 + randomint (12);
 	println ("FE HULL burst ", n);
-	for (i = 0; i < n && isdefined (m) && isdefined (foe) && isalive (foe) && self.fe_mgwant; i++)
+	for (i = 0; i < n && isdefined (m) && isdefined (foe) && isalive (foe) && self.fe_mgwant && self hull_reach (foe); i++)
 	{
 		m shootturret();
 		wait (0.1);
@@ -3140,7 +3321,8 @@ hull_burst (foe)
 	self.fe_burst = undefined;
 }
 
-coax_foe (v)
+// the nearest enemy in sight; with "front" only one the gun in the hull can reach
+mg_foe (v, front)
 {
 	if (v.team == "axis")
 	{
@@ -3161,6 +3343,8 @@ coax_foe (v)
 			continue;
 		d = distance (g.origin, self.origin);
 		if (d >= best || d < 150)
+			continue;
+		if (front && !(self hull_reach (g)))
 			continue;
 		tr = bullettrace (from, g.origin + (0, 0, 44), false, self);
 		if (tr["fraction"] < 0.97)
@@ -4115,17 +4299,62 @@ e_dooropen (ev, o)
 	return 0;
 }
 
-a_breakdoor (o, how)
+// Where the one stands who breaks this door: the nearest man, also one who is just about to come. The leaf flies away
+// from him, so men who are in the house break it outwards. "side" sets it by hand
+door_from (d, side)
 {
+	if (!isdefined (d.target) || !isdefined (level.fe_door[d.target]))
+		return undefined;
+	q = level.fe_door[d.target];
+	if (!isdefined (q.inn))
+		return undefined;
+	if (side == "out")
+		return q.org + (q.inn[0] * 100, q.inn[1] * 100, 0);
+	if (side == "in")
+		return q.org - (q.inn[0] * 100, q.inn[1] * 100, 0);
+	best = undefined;
+	far = 500;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		u = level.fe_u[level.fe_unitids[i]];
+		if (!isdefined (u.coming) || u.coming < 1 || !isdefined (u.sp))
+			continue;
+		for (k = 0; k < u.sp.size; k++)
+		{
+			z = u.sp[k].origin[2] - q.org[2];
+			if (z > 90 || z < -90 || distance (u.sp[k].origin, q.org) >= far)
+				continue;
+			far = distance (u.sp[k].origin, q.org);
+			best = u.sp[k].origin;
+		}
+	}
+	if (isdefined (best))
+		return best;
+	men = getaiarray ("axis", "allies");
+	for (i = 0; i < men.size; i++)
+	{
+		z = men[i].origin[2] - q.org[2];
+		if (!isalive (men[i]) || z > 90 || z < -90 || distance (men[i].origin, q.org) >= far)
+			continue;
+		far = distance (men[i].origin, q.org);
+		best = men[i].origin;
+	}
+	return best;
+}
+
+a_breakdoor (o, how, side)
+{
+	if (!isdefined (side))
+		side = "";
 	list = door_list (o);
 	println ("FE DOOR ", o, " ", how, " ", list.size);
 	for (i = 0; i < list.size; i++)
 	{
 		d = list[i];
 		if (how == "kick")
-			d thread door_kicked (undefined);
+			d thread door_kicked (door_from (d, side));
 		else if (how == "smash")
-			d thread door_smash (undefined);
+			d thread door_smash (door_from (d, side));
 		else if (how == "blast")
 		{
 			boom (d getorigin() + (0, 0, 50), 150, 90);
@@ -4493,7 +4722,8 @@ mg_set (on)
 	if (!isdefined (self.mgturret))
 		return;
 	self.fe_mgwant = on;
-	if (on && !isdefined (self.fe_hunt))
+	// in a Tiger and a T-34 the gun of front_gun fires in its place
+	if (on && !isdefined (self.fe_hunt) && !isdefined (self.fe_front))
 		self maps\_tankgun::mgon();
 	else
 		self maps\_tankgun::mgoff();
@@ -6043,7 +6273,29 @@ intro_off (h)
 }
 
 // ---------------------------------------------------------------------------- world
-a_boom (p, r, dmg) { boom (self place (p), r, dmg); }
+a_boom (p, r, dmg, fall)
+{
+	org = self place (p);
+	if (fall)
+		bomb_fall (org);
+	boom (org, r, dmg);
+	// a breakable part of a wall that was chosen as the place breaks for certain
+	if (isdefined (level.fe_brk) && isdefined (level.fe_brk[p]))
+		brk_down (p, undefined);
+}
+
+// a bomb out of the sky, from the free side of a wall
+bomb_fall (org)
+{
+	b = spawn ("script_model", org + (0, 0, 1800));
+	b setmodel ("xmodel/ship_38cm_shell");
+	b.angles = (180, 0, 0);
+	b playsound ("fe_snd_incoming");
+	b moveto (org, 1.3, 0.5, 0);
+	println ("FE BOMB falls ", org);
+	wait (1.3);
+	b delete();
+}
 
 boom (org, r, dmg, kind)
 {
