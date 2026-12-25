@@ -65,7 +65,7 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Denenen | Sonuç |
 |---|---|
 | Birim testleri | geçti, 214/214 |
-| Öğretici: Türkçe ve İngilizce 74 adımın hepsi | geçti, konsolda hata yok, kullanıcının projesi geri geliyor |
+| Öğretici: Türkçe ve İngilizce bütün adımların hepsi | geçti, konsolda hata yok, kullanıcının projesi geri geliyor |
 | Akış şeması: bağla, uç değiştir, kopar, sil, geri al | geçti |
 | Görünüş: Türkçe ve İngilizce, 1280x720 ve 1920x1080 | geçti, taşan ya da kesilen yazı bulunmadı |
 | Paraşütçüler: iniş yeri, araya giren ev, uçağın yönü | geçti, herkes hedefe yaklaşık yarım birim yakına indi |
