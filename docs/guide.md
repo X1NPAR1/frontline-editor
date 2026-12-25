@@ -212,12 +212,18 @@ While it is selected the panel on the right has **Length and shape**:
 
 **Look of the road:** choose it in the bar while drawing, or later under **Look of the road** on the right. The first box is the look of that kind of road.
 
+All road textures of the game are grouped into earth, stone, asphalt and snow. A texture always runs along the road. If another one from the library lies sideways, press **Turn the texture**.
+
+**Street with pavements:** **Ground › Draw a road › Street with pavements**. A road in the middle and a raised pavement on both sides. Any other road can have one too, under **Pavement** on the right: narrow, medium, wide; both sides, left or right only; its texture below. It opens by itself where a side road comes in and under a house. Soldiers and objects stand on top of it.
+
 ## The shape of the map
 A map does not have to be a square. Choose a shape in **Ground › Map outline** (square, long, round, L, T, U, winding, natural) or draw your own with **Draw › Map outline**.
 
 - **Drag a yellow point** to stretch the border. Drag a small point between them for a new corner. Double click: sharp or round. Right click: remove.
 - The player cannot leave this line. The land outside rises and trees or bushes stand along the border, so nobody sees where the map ends. Both can be changed on the right.
-- **Around the map:** on the *Ground* page press **Choose pictures** and mark the flat woods and hedges you want. They stand all around the map, one behind the other, as in the original maps. A map without an outline gets a square one.
+- **Close the border:** on the *Ground* or *Plants* page press **Bushes**, **Trees** or **Bushes and trees**. The whole border is closed and the player cannot leave. Choose **Loose / Dense / Closed** below it, and **Choose the plants yourself** for other kinds. **Nothing** takes them away. A map without an outline gets a square one.
+- **Flat pictures behind it:** in the same place, adds or changes the distant woods behind the plants.
+- **Very large woods:** when sown areas hold more than 4500 plants together they are thinned out in the game, grass first. The check tells you.
 - A map has one outline; drawing a new one replaces the old one.
 
 ## Trees, bushes and flat woods
@@ -264,9 +270,16 @@ The tab **Buildings › Ruins** has ruined houses, rubble heaps, fires and smoke
 ## Motion
 Select a prop, press **Add a frame**, drag it to its new place with the coloured arrows and turn it with the rings. Watch it with Play. The action **Play a motion** starts it in the mission.
 
+## Doubles
+
+- A yellow warning appears when a job is repeated in two boxes or scenes: what it is, where, and whether it happens **at the same time**. **Remove the second one** takes the repeat away.
+- Two orders for one man at the same moment are reported too.
+- Scenes that start together are named in “Starts together with” and on the boxes of the chart.
+
 ## Ground and caulk
 - **Slopes** turns steep ground into rock, stony earth, gravel or old stone by itself.
-- **Draw › Paint caulk** (or **K**) opens the caulk brush. Faces you drag over are not drawn in the game but stay solid.
+- **Draw › Paint caulk** (or **K**) opens the caulk brush. Drag over ground, walls or buildings: the game does not draw them but they stay solid and carry you. On the ground only paint what nobody sees (under a house or a block). Left in the open it looks broken in the game.
+- A stroke that starts on the ground only paints ground, one that starts on a wall only paints structures. The ground of an original map cannot be changed.
 - Choose **Paint** or **Erase** and the size of the brush in the bar at the top. Holding **Ctrl** does the opposite. **Erase all** removes all caulk. Esc ends it.
 
 ## Changing an original mission
@@ -288,6 +301,9 @@ The **Fog** buttons are in the **Light, sound** tab: None, Light, Hazy, Foggy, T
 At every start the program looks at the newest release on GitHub. If there is one, it downloads it, checks the download and installs it when you close the program. If you do not want to wait, press **Restart and update** at the top. Your missions and settings stay.
 
 To stop this, turn off **Update itself** in **Settings**. Then it only updates when you press **Check for updates** and **Update**. The portable edition cannot replace itself and opens the download page instead. Versions up to 0.1.2 do not have this: install the new version by hand once.
+
+## When Play ends in an error
+The program first tries to solve it: when the map is too full it thins out the plants for this build and builds again. Your project stays as it is, and the program says what it did. If that is not enough, the window shows **Why** and **What to do**. What the game's own tool wrote is folded away at the bottom.
 
 ## Shortcuts
 | Key | Action |

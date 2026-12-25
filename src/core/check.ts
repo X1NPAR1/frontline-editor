@@ -8,11 +8,12 @@ import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import { squad } from './quick.ts'
 import { isTruck, tagsOf, KINDS, VEH, defaults } from './schema.ts'
 import type { Act, Field, L, Obj, Project, Vec } from './schema.ts'
-import { edgeLine, edgeOf, inLine, Ground, linePts, solidTest, wallBrushes, worldPos } from './world.ts'
+import { edgeLine, edgeOf, inLine, Ground, linePts, plantModels, PLANTMAX, solidTest, wallBrushes, worldPos } from './world.ts'
 import { buildHouse } from './house.ts'
+import { twins, twinText } from './twice.ts'
 import { areaPosts, garrisons, placeOf, planNeeds, stockOf } from './posts.ts'
 import { Xf, stretchBox } from './mapfile.ts'
-export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string; gsc?: { f: string; line: number }; fix?: Fix[]; /** a scene to open */ scene?: string; /** places to show on the map */ spots?: Vec[] }
+export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string; gsc?: { f: string; line: number }; fix?: Fix[]; /** a scene to open */ scene?: string; /** what is done twice, see twice.ts */ twin?: string; /** places to show on the map */ spots?: Vec[] }
 export function check(p: Project, A: Assets, b?: Built): Issue[] {
   const o: Issue[] = [], ids = new Map(p.objs.map(q => [q.id, q])), groups = new Set(p.objs.flatMap(q => tagsOf(q.d))), live = p.objs.filter(q => !q.hidden), nm = (q: Obj) => q.name || KINDS[q.t].l[0] + ' ' + q.id, nme = (q: Obj) => q.name || KINDS[q.t].l[1] + ' ' + q.id
   const add = (lv: Issue['lv'], tr: string, en: string, x: Partial<Issue> = {}) => o.push({ lv, m: [tr, en], ...x })
@@ -50,6 +51,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (q.t === 'wp' && !(q.d.links?.length) && !live.some(z => (z.d.links ?? []).some((l: any) => l.to === q.id)) && !JSON.stringify([p.events, p.objs.map(z => ({ ...z.d, pts: 0 }))]).includes(`"${q.id}"`)) add('info', `${w[0]} hiçbir yere bağlı değil.`, `${w[1]} is not connected to anything.`, x)
     if ((q.t === 'wp' || q.t === 'vwp') && (q.d.links ?? []).some((l: any) => !ids.has(l.to))) add('warn', `${w[0]} silinmiş bir noktaya bağlı.`, `${w[1]} links to a deleted point.`, { ...x, fix: [fix('links')] })
   }
+  { const n = p.whole ? 0 : live.filter(q => q.t === 'plants').reduce((s, q) => s + plantModels(q, g, live, z => stretchBox(A.building(z.d.b)?.box, z.d) as any).length, 0); if (n > PLANTMAX) add('info', `Haritada ${n} bitki var, oyun en çok ${PLANTMAX} bitki kaldırır. Kalanı oynarken kendiliğinden seyreltilir, önce otlar azalır.`, `There are ${n} plants on the map, the game can hold ${PLANTMAX}. The rest is thinned out by itself when you play, grass first.`) }
   if (men > 40) add('warn', `Başlangıçta ${men} asker var. Oyun aynı anda yaklaşık 40 askeri kaldırır; kalanı sıra bekler.`, `${men} soldiers at the start. The game handles about 40 at once; the rest wait.`)
   for (const e of p.events) { const w: [string, string] = [e.name || EVENTS[e.on.t].l[0], e.name || EVENTS[e.on.t].l[1]], x = { ev: e.id }; fields(EVENTS[e.on.t].f, e.on.a, w, x); for (const c of e.conds) fields(CONDS[c.t].f, c.a, w, x); acts(e.acts, w, x); if (!e.acts.length) add('warn', `${w[0]}: yapılacak bir şey eklenmemiş.`, `${w[1]}: no actions.`, { ...x, fix: [fix('drop')] })
     // one man alone at a door with enemies about: when he falls nobody opens it
@@ -60,6 +62,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
       if (men.some(q => String(q.d.ai).split('_')[0] === side)) continue
       if (side === 'axis' || men.some(q => String(q.d.ai).startsWith('axis'))) { const n = [nm(o), nme(o)]; add('warn', `${n[0]} kapıyı kırmadan vurulursa kapı kapalı kalır, çünkü yerine geçecek başka asker yok.`, `If ${n[1]} is shot before the door is open it stays shut: there is no other man of that side.`, { ...x, obj: o.id, fix: [fix('guard')] }) }
     } }
+  for (const w of twins(p)) { const s = w.at[1].scene ? p.scenes?.find(q => q.id === w.at[1].scene) : undefined; o.push({ lv: 'warn', m: twinText(w), ...(s ? { scene: s.id } : { ev: w.at[1].ev }), twin: w.key, ...(w.k === 'same' && s?.steps[w.at[1].i]?.t !== 'ready' ? { fix: [fix('once')] } : {}) }) }
   for (const t of p.talks) for (const l of t.lines) { if (!l.sound && !l.text) add('warn', `${t.name}: boş bir replik var.`, `${t.name}: a line is empty.`, { talk: t.id, fix: [fix('lines')] }); if (l.who && !refOk(l.who)) add('error', `${t.name}: konuşan silinmiş.`, `${t.name}: the speaker was deleted.`, { talk: t.id }) }
   if (!p.whole && !p.events.some(e => JSON.stringify(e.acts).includes('"t":"win"'))) add('info', 'Bölümü bitiren bir olay yok. Oyun sen kapatana kadar sürer.', 'No event ends the mission. It runs until you quit.', { fix: [fix('win')] })
   if (b) { for (const i of b.empty) { const q = ids.get(i)!; add('error', `${nm(q)}: arkasında kesilecek duvar yok. Bir binanın, duvarın ya da bloğun üstüne çiz${p.base ? ' (orijinal haritanın kendi duvarları kesilemez)' : ''}.`, `${nme(q)}: there is no wall behind it. Draw it on a building, a wall or a block${p.base ? ' (walls of the original map itself cannot be cut)' : ''}.`, { obj: i }) }

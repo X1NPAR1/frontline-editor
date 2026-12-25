@@ -116,6 +116,23 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Öğretici, Türkçe ve İngilizce, 78 adım | geçti, konsolda hata yok |
 | Tiger’ın rölanti, geliş ve kapak sesleri | bağlandı ama kulakla dinlenmedi |
 
+## 0.3.2
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 257/257 |
+| Caulk fırçası zeminde: boya, sil, geri al, hepsini sil | geçti (arayüzde) |
+| Caulk boyalı zemin oyunda katı mı | geçti: 14 ölçüm noktası doğru yükseklikte, oyuncu üstünde durdu. İlk denemede düşüyordu, düzeltildi |
+| Harita sınırını çalı ve ağaçla kapatma, küçük ve büyük harita | geçti, görüntü alındı |
+| "Entity text too long" hatası veren kullanıcı görevi | yeniden oluşturulup düzeltildi: aynı görevin kopyası hızlı kalitede derlendi, oyunda açıldı. En yüksek kalite de hatasız bitti (654 sn) |
+| Hatanın kendiliğinden çözülmesi | geçti: aynı göreve 4000 eşya eklendi, ilk deneme aynı hatayı verdi, program bitkileri azaltıp ikinci denemede derledi |
+| 42 yol dokusunun yönü | geçti: hepsi yan yana kuruldu, programda ve oyunda görüntüsüne bakıldı |
+| Kaldırımlı yol: kavşak, yan yol, keskin köşe, ev önü | geçti, oyunda görüntü alındı; oyuncu, asker ve sandık kaldırımın üstünde duruyor |
+| Aynı iş iki kere uyarısı, aynı anda başlayanlar | geçti (arayüzde ve testte); hazır sahnelerin hiçbiri kendiliğinden uyarı vermiyor |
+| Oyuncu başlangıcı eksikse kendiliğinden konması, silinememesi | geçti (arayüzde ve testte) |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

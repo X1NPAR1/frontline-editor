@@ -4,7 +4,7 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 
 [Türkçe](#türkçe) · [Guide](docs/guide.md) · [Kılavuz](docs/kilavuz.md) · [What the original missions do and what covers it](docs/original-scripts.md) · [Test report](test-raporu.md)
 
-> **Version 0.3.1.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
+> **Version 0.3.2.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
 
 ![Start screen](docs/img/start.jpg)
 ![The sample mission on the map](docs/img/map.jpg)
@@ -17,6 +17,7 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 ## What it does
 - **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
 - **Walls and roads from a few points:** smooth bends, length in metres, ready arcs and rings, junctions that build themselves.
+- **Streets with pavements** and every road texture of the game.
 - **Rivers, streams and canals:** drawn like a road, straight or curved; the bed and the banks are dug into the ground.
 - **Parts that break:** draw an outline on any wall with the mouse; a tank, a blast or bullets open a real hole there, and the scenario can react.
 - **Things settle on slopes:** drag a tank onto a hill and it lies along the ground.
@@ -63,12 +64,13 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 
 **Call of Duty (2003)** tek oyunculu için kod yazmadan harita ve görev yapma programı. Bina, asker, araç ve yol noktalarını yerleştir, olayları bağla, Oyna'ya bas.
 
-> **Sürüm 0.3.1.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+> **Sürüm 0.3.2.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
 
 Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta beş kısa görev temel işleri yaptırarak öğretir. ? düğmesindeki öğretici her sayfayı ve düğmeyi anlatır.
 
 - **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
 - **Birkaç noktayla duvar ve yol:** yumuşak kıvrım, metreyle uzunluk, hazır yay ve daire, kendiliğinden kurulan kavşak.
+- **Kaldırımlı yollar** ve oyundaki bütün yol dokuları.
 - **Nehir, dere, kanal:** yol gibi çizilir, düz ya da kıvrımlı; yatağı ve kıyısı araziye kendiliğinden kazılır.
 - **Kırılacak yer:** herhangi bir duvara fareyle çizersin; tank, patlama ya da kurşun orada gerçek bir delik açar, senaryo da buna göre bir şey başlatabilir.
 - **Yokuşa oturma:** tankı yamaca sürükle, zemine göre kendisi yatar.

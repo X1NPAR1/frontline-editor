@@ -1,4 +1,5 @@
 /** Runs the official tools on a built project and proves each step. */
+import { litShort } from './entlump.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -31,7 +32,7 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 /** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
-export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string } = {}): Built {
+export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number } = {}): Built {
   const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map)); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
@@ -57,7 +58,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
   for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
-  if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
+  if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
   if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card'))) o.push({ name: 'scripts/fe_cards.shader', data: Buffer.from(cardShaders(), 'latin1') })
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]
@@ -91,7 +92,7 @@ export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fa
   if (fs.existsSync(base + '.lin') || /leaked/i.test(r.out)) throw new BuildError('leak', tail(r.out)); if (r.code !== 0 || !fs.existsSync(base + '.bsp')) throw new BuildError('bsp', tail(r.out))
   const warn = r.out.split(/[\r\n]+/).filter(l => /MAX_|not found|degenerate|duplicate plane|bad (brush|side)|couldn't|error/i.test(l)).slice(0, 20)
   log('vis', '', .25); r = await run(path.join(bin, 'q3map.exe'), ['-vis', ...(quality === 'fast' ? ['-fast'] : []), base + '.map'], bin, s => log('vis', s, .3), signal); if (r.code !== 0) throw new BuildError('vis', tail(r.out))
-  log('light', '', .4); r = await run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-sundiffusesamples', quality === 'fast' ? '4' : ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6', base + '.bsp'], bin, s => log('light', s, .55), signal)
+  log('light', '', .4); r = await litShort(base + '.bsp', () => run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-sundiffusesamples', quality === 'fast' ? '4' : ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6', base + '.bsp'], bin, s => log('light', s, .55), signal))
   const b = new Bsp(fs.readFileSync(base + '.bsp')); if (r.code !== 0 || !b.lump[1].len && !p.base) throw new BuildError('light', tail(r.out))
   return { warn, hidden, soups: b.soups.length, indexes: b.soups.reduce((s, q) => s + q.ni, 0), light: b.lump[1].len }
 }

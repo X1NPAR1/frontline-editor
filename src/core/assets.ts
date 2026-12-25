@@ -1,3 +1,4 @@
+import { OWNROAD } from './roadtex.ts'
 import { OWNCARD, OWNDECAL, OWNMAT, ownShaders } from './world.ts'
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
 import { HEROES } from './schema.ts'
@@ -31,7 +32,7 @@ export class Game implements Assets {
   fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); private bodies = new Map<string, string>(); defs: BuildingDef[]; idx?: Index
   constructor(dir: string, defs: BuildingDef[] = []) { this.dir = dir; this.fs = new Vfs(dir, { stockOnly: true }); this.defs = defs; this.readShaders(); this.readSounds() }
   private readShaders() {
-    for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
+    for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL, ...Object.fromEntries(Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])) })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
     for (const [n, m] of Object.entries(OWNCARD)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: true, blend: false, add: false, two: false, env: undefined } as any)
     for (const f of this.fs.list('scripts/', '.shader')) {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0

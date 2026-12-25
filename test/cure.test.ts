@@ -1,0 +1,12 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { cureOf, withCure } from '../src/core/cure.ts'
+const E = (step: string, m: string) => Object.assign(new Error(m), { step }), step = (e: any) => e.step ?? null
+test('every message of the tools has a reason and a remedy', () => {
+  for (const [s, m, id] of [['light', '100.00% complete | used 67560 polys and 357967 verts total | Entity text too long', 'full'], ['light', 'maxpolys(65536) exceeded', 'full'], ['bsp', 'MAX_MAP_LIGHTING (4 MB) exceeded... more than 30 lightmaps used', 'light'], ['bsp', 'MAX_MAP_BRUSHES', 'much'], ['leak', '', 'leak'], ['bsp', '******* leaked *******', 'leak'], ['vis', 'Output file write error --- out of disk space?', 'disk'], ['light', '', 'other']]) { const c = cureOf(s, m); assert.equal(c.id, id, m); assert.ok(c.todo.length && [c.why, ...c.todo].every(l => l[0] && l[1])); if (c.ease.length) assert.ok(c.did[0] && c.did[1]) }
+})
+test('the build gets lighter until it works', async () => {
+  const seen: number[] = [], q = await withCure(async t => { seen.push(t.lean); if (t.lean < 2) throw E('light', 'Entity text too long'); return 'ok' }, step); assert.deepEqual(seen, [0, 1, 2]); assert.equal(q.r, 'ok'); assert.equal(q.did.length, 1)
+  let n = 0; await assert.rejects(withCure(async () => { n++; throw E('light', 'Entity text too long') }, step)); assert.equal(n, 3); n = 0; await assert.rejects(withCure(async () => { n++; throw E('leak', 'leaked') }, step)); assert.equal(n, 1)
+  n = 0; await assert.rejects(withCure(async () => { n++; throw new Error('x') }, step)); assert.equal(n, 1); let soft = false; await withCure(async t => { if (!t.soft) throw E('bsp', 'MAX_MAP_LIGHTING'); soft = t.soft }, step); assert.ok(soft)
+})

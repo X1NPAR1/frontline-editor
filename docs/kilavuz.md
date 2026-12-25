@@ -212,12 +212,18 @@ Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 
 **Yolun dokusu:** çizerken üstteki çubuktan, sonra da sağdaki **Yolun dokusu** bölümünden seç. İlk kutu yol türünün kendi dokusudur.
 
+Oyundaki bütün yol dokuları toprak, taş, asfalt ve kar diye gruplanır. Doku her zaman yol boyunca uzanır. Kütüphaneden seçtiğin başka bir doku yan durursa **Dokuyu çevir**'e bas.
+
+**Kaldırımlı yol:** **Zemin › Yol çiz › Kaldırımlı yol**. Ortası yol, iki yanı yükseltilmiş kaldırım olur. Başka bir yolun kaldırımını da sağdaki **Kaldırım** bölümünden aç: dar, orta, geniş; iki yanda, yalnız solda ya da sağda; altında kaldırımın dokusu. Yan yolun geldiği yerde ve evin altında kendiliğinden açılır. Asker ve eşya kaldırımın üstüne oturur.
+
 ## Haritaya biçim vermek
 Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini seç (kare, uzun, yuvarlak, L, T, U, kıvrımlı yol, doğal) ya da **Çiz › Harita biçimi** ile elle çiz.
 
 - **Sarı noktayı çek:** sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Çift tık: sivri ya da yuvarlak. Sağ tık: sil.
 - Oyuncu bu çizginin dışına çıkamaz. Dışarısı tepe olur, sınır boyunca ağaç ya da çalı dizilir; haritanın bittiği yer görünmez. İkisini de sağdan değiştirebilirsin.
-- **Harita çevresi:** *Zemin* sayfasında **Görsel seç** de, 2D orman ve çalı resimlerinden istediklerini işaretle. Haritanın bütün çevresine arka arkaya dizilir, orijinal haritalardaki gibi uzakta orman görünür. Haritanın biçimi yoksa kare bir sınır da konur.
+- **Harita sınırını kapat:** *Zemin* ya da *Bitki* sayfasında **Çalı**, **Ağaç** ya da **Çalı ve ağaç** düğmesine bas. Haritanın bütün çevresi kapanır, oyuncu dışarı çıkamaz. Altındaki **Seyrek / Sık / Tam kapalı** ile sıklığı seç, **Bitki türlerini kendin seç** ile bitkileri değiştir. **Boş** hepsini kaldırır. Haritanın bir biçimi yoksa kendiliğinden kare bir sınır konur.
+- **Arkada görünen 2D resimler:** aynı yerde, bitkilerin arkasına uzak orman resmi ekler ya da değiştirir.
+- **Çok büyük ormanlar:** alana serpilen bitkiler toplam 4500'ü geçerse oyunda kendiliğinden seyreltilir, önce otlar azalır. Denetim bunu söyler.
 - Bir haritanın tek biçimi olur; yenisini çizersen eskisinin yerine geçer.
 
 ## Ağaç, çalı ve 2D orman
@@ -264,9 +270,16 @@ Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini s
 ## Hareket (animasyon)
 Bir eşya seç, **Kare ekle** de, renkli oklarla yeni yerine çek, halkayla döndür. Oynat düğmesiyle izle. Senaryodan **Hareketi oynat** ile başlar.
 
+## Tekrar uyarısı
+
+- Bir iş iki kutuda ya da sahnede tekrar ediyorsa sarı uyarı çıkar: hangi iş, nerelerde ve **aynı anda mı** olduğu yazar. **Tekrarını sil** ikincisini kaldırır.
+- Aynı askere aynı anda iki emir verilmişse o da uyarılır.
+- Aynı anda başlayan sahneler “Bununla aynı anda başlar” satırında ve şemadaki kutularda görünür.
+
 ## Zemin ve caulk
 - **Yamaç dokusu** dik yerleri kendiliğinden kaya, taşlı toprak, çakıl ya da eski taş yapar.
-- **Çiz › Caulk boya** (ya da **K**) caulk fırçasını açar. Basılı tutup üstünden geçtiğin yüzey oyunda çizilmez ama katı kalır.
+- **Çiz › Caulk boya** (ya da **K**) caulk fırçasını açar. Zeminin, duvarın ya da binanın üstünden basılı tutup geç: orası oyunda çizilmez ama katı kalır, üstünde durulur. Zeminde yalnız görünmeyecek yerleri boya (evin altı, bloğun altı). Üstü açık kalırsa oyunda bozuk görüntü çıkar.
+- Zeminde başlayan çizgi yalnız zemini, duvarda başlayan yalnız yapıları boyar. Orijinal haritaların kendi zemini değiştirilemez.
 - Üstteki çubuktan **Boya** ya da **Sil** ve fırçanın boyunu seç. **Ctrl** basılıyken tersini yapar. **Hepsini sil** bütün caulk boyasını kaldırır. Esc bitirir.
 
 ## Orijinal görevi değiştirmek
@@ -288,6 +301,9 @@ Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe 
 Program her açılışta GitHub'daki son sürüme bakar. Yenisi varsa kendisi indirir, doğru indiğini denetler ve programı kapatınca kurar. Beklemek istemezsen üstteki **Yeniden başlat ve güncelle** düğmesine bas. Görevlerin ve ayarların yerinde kalır.
 
 Bunu istemiyorsan **Ayarlar › Kendini otomatik güncellesin** düğmesini kapat. O zaman yalnız sen **Güncellemeyi denetle** ve **Güncelle** deyince güncellenir. Kurulumsuz (portable) sürüm kendini değiştiremez, indirme sayfasını açar. 0.1.2 ve öncesinde bu özellik yok; yeni sürümü bir kez elle kurman gerekir.
+
+## Oyna'ya basınca hata çıkarsa
+Program önce kendisi çözmeye çalışır: harita çok doluysa bitkileri o derleme için seyreltip yeniden kurar. Projen değişmez, sonunda ne yaptığını yazar. Kendisi çözemezse pencerede **Neden** ve **Çözüm** yazar. Oyun aracının kendi yazısı en alttaki açılır satırdadır.
 
 ## Kısayollar
 | Tuş | İş |

@@ -65,7 +65,7 @@ function TexGrid({ v, on }: { v: string; on: (n: string) => void }) {
   const l = useMemo(() => { const w = q.toLowerCase().split(/\s+/).filter(Boolean), b = c === 'best' && !w.length ? BLOCKTEX.map(x => x[0]) : ix.tex.filter(s => C.find(x => x[0] === c)![2].test(s)); return b.filter(s => w.every(x => s.includes(x))) }, [q, c, ix]), rows = useMemo(() => { const o: string[][] = []; for (let i = 0; i < l.length; i += 6) o.push(l.slice(i, i + 6)); return o }, [l])
   return <><Search v={q} on={sq} /><div className="chips">{C.map(x => <button key={x[0]} className={c === x[0] ? 'on' : ''} onClick={() => sc(x[0])}>{t(x[1])}</button>)}</div><List items={rows} h={124} row={r => <div className="cards" style={{ gridTemplateColumns: 'repeat(6,1fr)' }}>{r.map(n => <button key={n} className={'card' + (v === n ? ' on' : '')} onClick={() => on(n)} title={n}><div className="thumb"><Tex sh={n} /></div><span>{T(BLOCKTEX.find(q => q[0] === n)?.[1]) || nice(n.split('@').pop()!)}</span></button>)}</div>} /></>
 }
-function Pop({ title, close, children }: { title: string; close: () => void; children: ReactNode }) { return <Modal title={title} onClose={close} wide><div className="fill">{children}</div></Modal> }
+export function Pop({ title, close, children }: { title: string; close: () => void; children: ReactNode }) { return <Modal title={title} onClose={close} wide><div className="fill">{children}</div></Modal> }
 
 /** the frames of a motion; the picked one is moved with the handles in the 3D view */
 function Keys({ L, v, on }: { L: ReactNode; v: any[]; on: (v: any) => void }) {

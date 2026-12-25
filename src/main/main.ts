@@ -13,8 +13,9 @@ import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
 import { importBase, importWhole, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
+import { LEAN, cureOf, withCure } from '../core/cure.ts'
 import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, writeSources } from '../core/pipeline.ts'
-import type { Project } from '../core/schema.ts'
+import type { L, Project } from '../core/schema.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
 
@@ -57,20 +58,20 @@ const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
-    p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); const b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
-    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r
+    p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
+    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? []
     const same = old.key === key && fs.existsSync(bsp)
-    if (!same) { fs.rmSync(kf, { force: true }); r = await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, o.quality, (s, l, f) => step(s, f, l), ac.signal); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
-    if (p.whole && !b.stats.nodes) fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true })) // the path points of the original are already connected
+    if (!same) { fs.rmSync(kf, { force: true }); const q = await withCure(async t => { if (t.lean) { step('write', .02); b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[t.lean] }) } return await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, t.soft ? 'fast' : o.quality, (s, l, f) => step(s, f, l), ac.signal) }, e => !ac.signal.aborted && e instanceof BuildError ? e.step : null, () => step('mend', .02)); r = q.r; did = q.did; if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
+    if (p.whole && !b.stats.nodes) fs.writeFileSync(kf, JSON.stringify({ key, r, did, paths: true })) // the path points of the original are already connected
     else if (!same || !old.paths) {
       step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
       let tx = '', ok = false, out = 0; for (let i = 0; i < 4; i++) { tx = (await startGame(p.map, modOf(p), ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|^ERROR:/im, 150, ac.signal))(); ok = /Saving paths done/.test(tx); if (ac.signal.aborted) return { ok: false, step: 'cancel' }; const n = i < 3 ? dropNodes(bsp, badNodes(tx, !p.base)) : 0; out += n; if (!n) break; step('paths', .86 + i * .04) }
       if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
-      r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, paths: true }))
+      r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, did, paths: true }))
     }
     step('done', 1); if (o.play) { const text = await startGame(p.map, modOf(p), []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
-    return { ok: true, r, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
-  } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e) } } finally { cur = null }
+    return { ok: true, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
+  } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e), ...(e instanceof BuildError ? { cure: cureOf(e.step, e.message) } : {}) } } finally { cur = null }
 }
 const auto = () => S.autoUpdate !== false && (up.st.can && (packed || !!up.test))
 /** the installer closes the program: never while a map is built or the game runs */

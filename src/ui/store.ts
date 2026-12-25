@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
 import { firstProject } from '../core/defaults.ts'
+import { withPlayer } from '../core/fixes.ts'
 import type { Index } from '../core/assets.ts'
 import type { Ask } from '../core/quick.ts'
 import { dropScene, freeScene, hush, mend, settle } from '../core/quick.ts'
@@ -51,6 +52,7 @@ export const addObj = (o: Obj, next: number) => edit(p => ({ ...p, next: Math.ma
 /** forget every reference to deleted things */
 function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') return gone.has(v) ? '' : v; if (Array.isArray(v)) return v.map(x => cleanse(x, gone)); if (v && typeof v === 'object') { let ch = false; const o: any = {}; for (const [k, x] of Object.entries(v)) { o[k] = k === 'pts' || k === 'id' || k === 'text' ? x : cleanse(x, gone); if (o[k] !== x) ch = true } return ch ? o : v } return v }
 export function remove(ids: string[]) {
+  const one = get().p.objs.filter(o => o.t === 'player').length < 2 && !get().p.whole ? ids.find(i => obj(i)?.t === 'player') : undefined; if (one) { ids = ids.filter(i => i !== one); toast('Oyuncu başlangıcı silinmez, oyun oradan başlar. İstediğin yere taşıyabilirsin.', 'The player start stays: the game begins there. You can move it anywhere.') }
   const g = new Set(ids.filter(i => !obj(i)?.locked)); if (!g.size) return; for (const o of get().p.objs) if (hangs(o) && g.has(o.d.host)) g.add(o.id)
   edit(p => mend({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) })); set({ sel: [] })
 }
@@ -74,6 +76,6 @@ export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get(
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }
 export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
-export function load(p: Project, file = '') { last = ''; p = settle(hush(p)); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
+export function load(p: Project, file = '') { last = ''; p = withPlayer(settle(hush(p))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
 
 export const pct = (n: number) => t2('%' + n, n + '%')

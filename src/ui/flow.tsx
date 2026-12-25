@@ -9,6 +9,7 @@ import { arrange, linksOf, tie, untie } from '../core/flow.ts'
 import type { Link } from '../core/flow.ts'
 import type { Ev, Project } from '../core/schema.ts'
 import { Sentence } from './fields.tsx'
+import { actKey, mates, twiceKeys } from '../core/twice.ts'
 import { Icon } from './icons.tsx'
 import { whenText } from './scenebar.tsx'
 import { T, dropEv, edit, get, set, setEv, toast, undo, useS, useT } from './store.ts'
@@ -18,12 +19,13 @@ const NONE = 'Kendiliğinden başlamaz'
 /** takes a tie away, with a way back */
 const cut = (l: Link) => { edit(p => untie(p, l)); toast('Bağlantı koparıldı. Ctrl+Z geri alır', 'Link removed. Ctrl+Z brings it back') }
 function Box({ data, selected }: { data: any; selected?: boolean }) {
-  const e = data.e as Ev, t = useT(), scenes = useS(s => s.p.scenes), n = data.n as { in: number; out: number }, c = EVENTS[e.on.t]?.cat ?? 'logic', sc = e.scene ? scenes?.find(q => q.id === e.scene) : undefined, main = !e.scene || e.id === e.scene, alone = e.on.t === 'called' && !n.in
+  const e = data.e as Ev, t = useT(), scenes = useS(s => s.p.scenes), n = data.n as { in: number; out: number }, c = EVENTS[e.on.t]?.cat ?? 'logic', sc = e.scene ? scenes?.find(q => q.id === e.scene) : undefined, main = !e.scene || e.id === e.scene, M = data.mates as Ev[] | undefined, bad = data.twice as Set<string> | undefined, alone = e.on.t === 'called' && !n.in
   return <div className={`fbox c-${c}${e.enabled ? '' : ' off'}${selected ? ' sel' : ''}`}><Handle type="target" position={Position.Left} title={t(['Bağlantı buraya gelir', 'Links arrive here'])} />
     <header><i><Icon n={e.scene ? 'story' : ICON[c]} s={16} /></i><b>{e.name || t(EVENTS[e.on.t].l)}</b>{e.repeat && <Icon n="undo" s={13} />}</header>
     <p className={'w' + (alone ? ' bad' : '')}>{alone ? <><Icon n="warn" s={14} />{t([NONE + ', bir bağlantı çek', 'Does not start by itself, link it'])}</> : sc && main ? whenText(sc.when, t) : <Sentence b={EVENTS[e.on.t]} a={e.on.a} />}</p>
+    {!!M?.length && <p className="mate"><Icon n="time" s={13} />{t(['Aynı anda başlar: ', 'Starts together with: '])}{M.slice(0, 3).map(q => q.name).join(', ')}{M.length > 3 && ` +${M.length - 3}`}</p>}
     {!!e.conds.length && <p className="i"><Icon n="lock" s={13} />{t(['Ama önce: ', 'But first: '])}<Sentence b={CONDS[e.conds[0].t]} a={e.conds[0].a} />{e.conds.length > 1 && ` +${e.conds.length - 1}`}</p>}
-    <ol>{e.acts.slice(0, 6).map((a, i) => ACTS[a.t] && <li key={i} className={`c-${ACTS[a.t].cat}${a.off ? ' off' : ''}`}><i><Icon n={a.t === 'wait' ? 'time' : ICON[ACTS[a.t].cat] ?? 'play'} s={13} /></i><span><Sentence b={ACTS[a.t]} a={a.a} /></span></li>)}{!e.acts.length && <li className="no">{t(['Henüz bir şey yapmıyor', 'Does nothing yet'])}</li>}</ol>{e.acts.length > 6 && <small>{t([`ve ${e.acts.length - 6} iş daha`, `and ${e.acts.length - 6} more`])}</small>}
+    <ol>{e.acts.slice(0, 6).map((a, i) => ACTS[a.t] && <li key={i} className={`c-${ACTS[a.t].cat}${a.off ? ' off' : ''}${bad?.has(actKey(a)) ? ' twice' : ''}`} title={bad?.has(actKey(a)) ? t(['Bu iş iki kere yaptırılıyor ya da başka bir emirle çakışıyor. Ayrıntısı Denetim’de.', 'This is done twice or clashes with another order. See Check for details.']) : undefined}><i><Icon n={a.t === 'wait' ? 'time' : ICON[ACTS[a.t].cat] ?? 'play'} s={13} /></i><span><Sentence b={ACTS[a.t]} a={a.a} /></span></li>)}{!e.acts.length && <li className="no">{t(['Henüz bir şey yapmıyor', 'Does nothing yet'])}</li>}</ol>{e.acts.length > 6 && <small>{t([`ve ${e.acts.length - 6} iş daha`, `and ${e.acts.length - 6} more`])}</small>}
     {main && <Handle type="source" position={Position.Right} title={t(['Buradan tutup başka bir kutuya çek', 'Hold here and drag to another box'])} />}</div>
 }
 function Tie({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected, markerEnd }: EdgeProps) {
@@ -34,8 +36,8 @@ function Tie({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPos
 const nodeTypes = { ev: Box }, edgeTypes = { tie: Tie }
 type Menu = { x: number; y: number; link?: Link; ev?: string } | null
 function Chart({ add, side }: { add: () => void; side: (e: Ev) => ReactNode }) {
-  const t = useT(), p = useS(s => s.p), rf = useReactFlow(), L = useMemo(() => linksOf(p), [p.events, p.scenes]), auto = useMemo(() => p.events.every(e => e.x || e.y) ? null : arrange(p), [p.events]), [sel, ss] = useState(''), [tieSel, sts] = useState(''), [hot, sh] = useState(''), [open, so] = useState(''), [menu, sm] = useState<Menu>(null), /** the end of a tie is being pulled, not a new one made */ pull = useRef(false)
-  const mk = () => p.events.map((e): Node => ({ id: e.id, type: 'ev', selected: e.id === sel, position: e.x || e.y || !auto ? { x: e.x, y: e.y } : { x: auto[e.id][0], y: auto[e.id][1] }, data: { e, n: { in: L.filter(l => l.b === e.id).length, out: L.filter(l => l.a === e.id).length } } })), [n, sn] = useState<Node[]>(mk); useEffect(() => sn(mk()), [p.events, p.scenes, sel])
+  const t = useT(), p = useS(s => s.p), rf = useReactFlow(), L = useMemo(() => linksOf(p), [p.events, p.scenes]), pals = useMemo(() => mates(p), [p.events, p.scenes]), dup = useMemo(() => twiceKeys(p), [p.events, p.scenes, p.objs]), auto = useMemo(() => p.events.every(e => e.x || e.y) ? null : arrange(p), [p.events]), [sel, ss] = useState(''), [tieSel, sts] = useState(''), [hot, sh] = useState(''), [open, so] = useState(''), [menu, sm] = useState<Menu>(null), /** the end of a tie is being pulled, not a new one made */ pull = useRef(false)
+  const mk = () => p.events.map((e): Node => ({ id: e.id, type: 'ev', selected: e.id === sel, position: e.x || e.y || !auto ? { x: e.x, y: e.y } : { x: auto[e.id][0], y: auto[e.id][1] }, data: { e, mates: pals.get(e.id), twice: dup.get(e.id), n: { in: L.filter(l => l.b === e.id).length, out: L.filter(l => l.a === e.id).length } } })), [n, sn] = useState<Node[]>(mk); useEffect(() => sn(mk()), [p.events, p.scenes, sel, dup])
   const edges = L.map((l): Edge => ({ id: l.id, source: l.a, target: l.b, type: 'tie', selected: l.id === tieSel, reconnectable: l.how === 'run', data: { l, hot: l.id === hot }, markerEnd: { type: 'arrowclosed' as any, color: l.id === tieSel || l.id === hot ? '#f0c060' : l.how === 'run' ? '#d6a03c' : '#7f8a94', width: 16, height: 16 } })), link = L.find(l => l.id === tieSel), ev = p.events.find(e => e.id === open)
   const place = (q: Project) => { const P = arrange(q); return { ...q, events: q.events.map(e => ({ ...e, x: P[e.id][0], y: P[e.id][1] })) } }, tidy = () => { edit(place); setTimeout(() => show(), 60) }
   // the picture is fitted to the places themselves, not to boxes that may not be measured yet

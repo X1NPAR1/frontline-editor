@@ -1,3 +1,4 @@
+import { caulkFloor } from './groundcut.ts'
 import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
@@ -12,7 +13,7 @@ import type { Block } from './blocks.ts'
 import { firing, leadName, manAi, isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
 import { lean } from './fit.ts'
-import { Ground, borderBrushes, edgeBrushes, edgeLine, edgeModels, edgeOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
+import { Ground, borderBrushes, edgeBrushes, edgeLine, edgeModels, edgeOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, units } from './house.ts'
 import { houseWays } from './ways.ts'
@@ -170,14 +171,14 @@ class Gsc {
 const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple', 'until', 'mg', 'board', 'vwaves'])
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
 
-export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string } = {}): Built {
+export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the plants that stays */ lean?: number } = {}): Built {
   p = expand(p)
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
   const cardCol = cardLight(p.env.sun, hex(p.env.suncolor), p.env.amb, hex(p.env.ambcolor))
   const B = p.base ? A.base?.(p.base) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = p.objs.filter(o => !o.hidden), by = new Map(p.objs.map(o => [o.id, o]))
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
-  world.push(...terrainPatches(p, g))
+  world.push(...terrainPatches(p, g).flatMap((q): Prim[] => q.sh === 'common/caulk' ? caulkFloor(q) : [q]))
   const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
   // coarse light is enough out there: fine light would fill the light store of the engine
   for (const q of land) { const n = `fe/far_${q.sh.split('/').pop()!.replace(/\W/g, '_')}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else continue; q.sh = n }
@@ -195,6 +196,8 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const rim = edgeOf(p), rimL = rim ? edgeLine(rim) : null
   // ---- things
   const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
+  // woods together stay below what the tools and the game can hold
+  const sown = thinOut(live.filter(o => o.t === 'plants').map(o => [o.id, plantModels(o, g, live, foot)] as [string, ReturnType<typeof plantModels>]), Math.round(PLANTMAX * (opt.lean ?? 1)))
   const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'use') scan(o.d.obj); if (o.d.glow || o.d.shove) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
   /** buildings and walls that come down during the mission are made of loose pieces */
   const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }
@@ -230,7 +233,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       if (sol) { const org = m.p.map(Math.round) as V3; E('script_brushmodel', null, 0, { ...k, modelscale: '', spawnflags: 1 }, [put(clip), box(org[0] - 4, org[1] - 4, org[2] - 4, org[0] + 4, org[1] + 4, org[2] + 4, 'common/origin')]); blocks.push(put(clip)) }
       return
     }
-    E('misc_model', m.p, m.ang, { model: 'xmodel/' + m.model, ...(m.scale !== 1 ? { modelscale: m.scale } : {}) })
+    E('misc_model', m.p, m.ang, { model: 'xmodel/' + m.model, ...(m.scale !== 1 ? { modelscale: N(m.scale) } : {}) })
     if (sol) { const b = put(clip); blocks.push(b); if (!i.coll) world.push(b) }
   }
   const shoves: string[] = [], shoveIt = (o: Obj, at: V3, yaw: number, lo: number[], hi: number[]) => { const c = Math.cos(yaw * Math.PI / 180), q = Math.sin(yaw * Math.PI / 180), mx = (lo[0] + hi[0]) / 2, my = (lo[1] + hi[1]) / 2; shoves.push(o.id); gen.push('\ts = spawnstruct();', `\ts.org = (${N(at[0] + mx * c - my * q)}, ${N(at[1] + mx * q + my * c)}, ${N(at[2])});`, `\ts.c = ${N(c)};`, `\ts.s = ${N(q)};`, `\ts.w = ${N((hi[0] - lo[0]) / 2)};`, `\ts.l = ${N((hi[1] - lo[1]) / 2)};`, `\ts.how = "${o.d.shove}";`, `\ts.deg = ${o.d.sdeg ?? 75};`, `\ts.side = "${o.d.sside ?? ''}";`, `\ts.dist = ${o.d.sdist ?? 300};`, `\tlevel.fe_shove["${o.id}"] = s;`) }
@@ -246,7 +249,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
       case 'prop': { const i = A.model(o.d.model), s = o.d.scale ?? 1, f = lean(g, o, i && [i.mins[0] * s, i.mins[1] * s, i.maxs[0] * s, i.maxs[1] * s], i ? -i.mins[2] * s : 0); model({ model: o.d.model, p: [at[0], at[1], at[2] + f.up], ang: [f.pitch, o.yaw, f.roll], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break }
       case 'edge': if (o === rim) { world.push(...edgeBrushes(o, g), ...edgeCards(o, g, cardCol)); edgeModels(o, g).forEach(m => model(m)) } break
-      case 'plants': plantModels(o, g, live, foot).forEach(m => model(m)); break
+      case 'plants': (sown.get(o.id) ?? []).forEach(m => model({ ...m, p: m.p.map(v => Math.round(v)) as V3, ang: m.ang.map(v => Math.round(v)) as V3 })); break
       case 'wall': {
         if (LINES[o.d.line]?.group === 'card') { world.push(...lineCards(o, g, cardCol)); break }
         if (o.d.crush && !falls.has(o.id)) { // short pieces, so that only the part that was hit breaks
