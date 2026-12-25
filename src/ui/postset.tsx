@@ -11,11 +11,11 @@ const scene = () => (window as any).feScene
 /** how many men an order reaches; 0 when that is only known in the game */
 export const menIn = (p: Project, u: string) => p.objs.filter(o => o.t === 'soldier' && (o.id === u || u.startsWith('#') && tagsOf(o.d).includes(u.slice(1)))).reduce((s, o) => s + (o.d.count ?? 1), 0)
 export function useStock(o?: Obj): Stock | null { const b = o?.t === 'building' ? o.d.b as string : '', [S, ss] = useState<{ b: string; s: Stock } | null>(null); useEffect(() => { let on = true; if (b) stockData(b).then(s => { if (on && s) ss({ b, s }) }); return () => { on = false } }, [b]); return S && S.b === b ? S.s : null }
-export function PostSet({ u, o: id, plan, gun, on }: { u: string; o: string; plan: Plan; gun: boolean; on: (p: Plan) => void }) {
+export function PostSet({ u, o: id, plan, gun, on }: { u: string; o: string; plan: Plan; gun: number; on: (p: Plan) => void }) {
   const t = useT(), p = useS(s => s.p), o = p.objs.find(q => q.id === id), S = useStock(o), P = useMemo(() => o ? placeOf(o, S) : NOPLACE, [o, S]), men = menIn(p, u), [hot, sh] = useState(''), D = plan.doors ?? {}, F = plan.fl ?? {}, need = planNeeds(P, plan, gun)
   // the doors get their numbers and the men their dots on the map while this is open
   useEffect(() => {
-    if (!o || !P.posts.length) return; const g = scene()?.g; if (!g) return; g.from(o.p[2]); const X = placeAt(o, g), at = (v: number[]) => X.pt(v as [number, number, number]) as Vec, L = planPosts(P, plan, () => true, men ? Math.max(0, men - (gun ? 1 : 0)) : 12)
+    if (!o || !P.posts.length) return; const g = scene()?.g; if (!g) return; g.from(o.p[2]); const X = placeAt(o, g), at = (v: number[]) => X.pt(v as [number, number, number]) as Vec, L = planPosts(P, plan, () => true, men ? Math.max(0, men - gun) : 12)
     set({ dots: [...L.map(q => ({ p: at(q.o), c: '#5ff08a' })), ...P.doors.flatMap(d => { const q = P.posts.filter(z => z.door === d.key); if (!q.length) return []; const c = [0, 1, 2].map(i => q.reduce((s, z) => s + z.o[i], 0) / q.length), w = at(c); return [{ p: [w[0], w[1], w[2] + 96] as Vec, c: hot === d.key ? '#5ff08a' : '#ffd166', s: t(d.l) }] })] })
   }, [o, P, plan, men, hot, gun]); useEffect(() => () => set({ dots: null }), [])
   if (!o) return null

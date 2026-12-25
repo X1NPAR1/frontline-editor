@@ -2,11 +2,13 @@
 import { useState } from 'react'
 import { LINES } from '../core/schema.ts'
 import type { Obj } from '../core/schema.ts'
-import { isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
+import { OUTLINES, isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
 import type { Shape } from '../core/lines.ts'
-import { flows, linePts, roadJoints } from '../core/world.ts'
+import { ROADTEX, flows, linePts, roadJoints } from '../core/world.ts'
 import { Icon } from './icons.tsx'
-import { get, set, setD, useS, useT } from './store.ts'
+import { edit, get, set, setD, useS, useT } from './store.ts'
+import { newObj } from '../core/defaults.ts'
+import { Tex } from './panels.tsx'
 /** the game counts in inches */
 export const M = (u: number) => (u / 39.37).toFixed(u < 3937 ? 1 : 0)
 const SH: [Shape, [string, string], string][] = [['line', ['Düz', 'Straight'], 'M3 18L29 6'], ['arc', ['Yay', 'Arc'], 'M3 20Q16 -4 29 20'], ['s', ['S', 'S bend'], 'M3 18C14 18 12 6 16 12S20 4 29 6'], ['corner', ['Köşe', 'Corner'], 'M3 20V6H29'], ['ring', ['Daire', 'Ring'], 'M16 3a9 9 0 1 0 .1 0']]
@@ -16,7 +18,8 @@ export function LineSet({ o }: { o: Obj }) {
   const make = (k: Shape, d = deg, key = '') => { const s = shapePts(k, Math.max(64, len), d), pts = road && s.loop ? [...s.pts, s.pts[0]] : s.pts, a = Math.atan2(P[1]?.[1] - P[0]?.[1] || 0, P[1]?.[0] - P[0]?.[0] || 1), c = Math.cos(a), n = Math.sin(a); setD([o.id], { pts: key ? pts : pts.map(q => [q[0] * c - q[1] * n, q[0] * n + q[1] * c, ...q.slice(2)]), bend: s.bend || o.d.bend, shape: k, sdeg: d, ...(road ? {} : { closed: s.loop }) }, key) }
   const turn = (d: number) => { sd(d); if (['arc', 's', 'corner'].includes(o.d.shape)) make(o.d.shape, d) }
   const joint = river ? 0 : road ? roadJoints(o, roads).filter(Boolean).length : 0
-  return <section className="lineset"><h3>{t(['Uzunluk ve biçim', 'Length and shape'])}</h3>
+  if (o.t === 'edge') return <section className="lineset"><h3>{t(['Hazır biçim', 'Ready shape'])}</h3><Outlines id={o.id} /><p className="tip">{t(['Sarı noktayı çek: sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Noktaya çift tıkla: sivri ya da yuvarlak. Sağ tıkla: sil.', 'Drag a yellow point: the border follows. Drag a small one between them: a new corner. Double click a point: sharp or round. Right click: remove it.'])}</p></section>
+  return <section className="lineset">{o.t === 'road' && <><h3>{t(['Yolun dokusu', 'Look of the road'])}</h3><RoadTex v={o.d.tex ?? ''} on={v => setD([o.id], { tex: v })} /></>}<h3>{t(['Uzunluk ve biçim', 'Length and shape'])}</h3>
     <label className="f"><span>{t(['Uzunluk', 'Length'])}</span><span className="in rng"><input type="range" min={1} max={150} step={.5} value={Math.min(150, len / 39.37)} onChange={e => resize(+e.target.value)} /><input className="num" type="number" min={1} step={1} aria-label={t(['Uzunluk, metre', 'Length in metres'])} value={draft ?? M(len)} onFocus={e => { dr(M(len)); e.target.select() }} onChange={e => dr(e.target.value)} onBlur={() => { if (draft && draft !== M(len)) resize(+draft); dr(null) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /><em>m</em></span></label>
     <div className="shapes">{SH.map(q => <button key={q[0]} className={o.d.shape === q[0] ? 'on' : ''} onClick={() => make(q[0])}><svg viewBox="0 0 32 24"><path d={q[2]} /></svg>{t(q[1])}</button>)}</div>
     {['arc', 's', 'corner'].includes(o.d.shape) && <label className="f"><span>{t(['Ne kadar dönsün', 'How far it turns'])}</span><span className="in rng"><input type="range" min={-330} max={330} step={5} value={o.d.sdeg ?? deg} onChange={e => turn(+e.target.value)} /><em>{o.d.sdeg ?? deg}°</em></span></label>}
@@ -27,10 +30,23 @@ export function LineSet({ o }: { o: Obj }) {
     {road && !river && <p className="tip">{joint ? t([`${joint} ucu başka bir yola bağlı; kavşak kendiliğinden kuruldu.`, `${joint} end(s) joined to another road; the junction is built by itself.`]) : t(['Bir ucu başka bir yola yaklaştır: kendiliğinden yapışır ve kavşak olur.', 'Bring an end near another road: it snaps on and becomes a junction.'])}</p>}
   </section>
 }
+/** the looks a road can have */
+export function RoadTex({ v, on }: { v: string; on: (v: string) => void }) { const t = useT(); return <div className="texrow"><button className={v ? '' : 'on'} title={t(['Yol türünün kendi dokusu', 'The look of this kind of road'])} onClick={() => on('')}><Icon n="road" s={20} /></button>{ROADTEX.map(([sh, l]) => <button key={sh} className={v === sh ? 'on' : ''} title={t(l)} aria-label={t(l)} onClick={() => on(sh)}><Tex sh={sh} /></button>)}</div> }
+/** ready outlines of the map; the first click makes the outline */
+export function Outlines({ id }: { id?: string }) {
+  const t = useT(), T = useS(s => s.p.terrain), H = (T.n - 1) * T.cell / 2 - 700
+  const make = (P: [number, number][], bend: number) => { const pts = P.map(q => [Math.round(q[0] * H), Math.round(q[1] * H)]); if (id) { setD([id], { pts, bend }); return } let n = ''; edit(p => { const o = newObj(p, 'edge', [0, 0, 0], 0, { pts, bend, closed: true }); n = o.id; return { ...p, objs: [...p.objs.filter(q => q.t !== 'edge'), o] } }); set({ sel: [n], tool: { k: 'select' }, view: 'map' }); setTimeout(() => (window as any).feScene?.fit([n]), 60) }
+  return <div className="shapes outl">{OUTLINES.map(q => <button key={q[0]} onClick={() => make(q[2], q[3])}><svg viewBox="-1.2 -1.2 2.4 2.4"><polygon points={q[2].map(v => v[0] + ',' + -v[1]).join(' ')} /></svg>{t(q[1])}</button>)}</div>
+}
+/** the brush of the caulk tool */
+export function CaulkBar() {
+  const t = useT(), tool = useS(s => s.tool), n = useS(s => s.p.objs.reduce((k, o) => k + (o.d.caulk?.length ?? 0), 0)); if (tool.k !== 'caulk') return null; const r = tool.r ?? 0
+  return <div className="linebar"><b>Caulk</b><div className="seg"><button className={tool.off ? '' : 'on'} onClick={() => set({ tool: { ...tool, off: false } })}>{t(['Boya', 'Paint'])}</button><button className={tool.off ? 'on' : ''} onClick={() => set({ tool: { ...tool, off: true } })}>{t(['Sil', 'Erase'])}</button></div><span>{t(['Fırça', 'Brush'])}</span><div className="seg">{([[0, ['Tek yüzey', 'One face']], [36, ['Orta', 'Medium']], [72, ['Büyük', 'Large']]] as [number, [string, string]][]).map(q => <button key={q[0]} className={r === q[0] ? 'on' : ''} onClick={() => set({ tool: { ...tool, r: q[0] } })}>{t(q[1])}</button>)}</div><button className="btn s" disabled={!n} onClick={() => edit(p => ({ ...p, objs: p.objs.map(o => o.d.caulk?.length && !o.locked ? { ...o, d: { ...o.d, caulk: [] } } : o) }))}><Icon n="trash" s={15} />{t(['Hepsini sil', 'Erase all'])}</button><button className="btn s pri" onClick={() => set({ tool: { k: 'select' } })}>{t(['Bitir', 'Finish'])}</button></div>
+}
 /** while a line is drawn */
 export function LineBar() {
   const t = useT(), tool = useS(s => s.tool); if (tool.k !== 'line') return null
   const bend = tool.d.bend ?? (flows(tool.t) ? 100 : 0), n = tool.pts.length, put = (b: number) => set({ tool: { ...tool, d: { ...tool.d, bend: b } } })
-  return <div className="linebar"><b>{t(tool.t === 'road' ? ['Yol', 'Road'] : tool.t === 'river' ? ['Nehir', 'River'] : tool.t === 'border' ? ['Görünmez duvar', 'Invisible wall'] : LINES[tool.d.line]?.l ?? ['Duvar', 'Wall'])}</b><div className="seg"><button className={bend ? '' : 'on'} onClick={() => put(0)}>{t(['Köşeli', 'Corners'])}</button><button className={bend ? 'on' : ''} onClick={() => put(100)}>{t(['Kıvrımlı', 'Curved'])}</button></div>{bend > 0 && <label><input type="range" min={5} max={100} step={5} value={bend} aria-label={t(['Kıvrım', 'Bend'])} onChange={e => put(+e.target.value)} /></label>}<button className="btn s" disabled={!n} onClick={() => set({ tool: { ...tool, pts: tool.pts.slice(0, -1) } })}><Icon n="undo" s={15} />{t(['Son nokta', 'Last point'])}</button><button className="btn s pri" disabled={n < 2} onClick={() => (window as any).feScene?.endLine()}>{t(['Bitir', 'Finish'])}</button></div>
+  return <div className="linebar"><b>{t(tool.t === 'road' ? ['Yol', 'Road'] : tool.t === 'river' ? ['Nehir', 'River'] : tool.t === 'border' ? ['Görünmez duvar', 'Invisible wall'] : tool.t === 'edge' ? ['Harita biçimi', 'Map outline'] : LINES[tool.d.line]?.l ?? ['Duvar', 'Wall'])}</b>{tool.t === 'road' && <RoadTex v={tool.d.tex ?? ''} on={v => set({ tool: { ...tool, d: { ...tool.d, tex: v } } })} />}<div className="seg"><button className={bend ? '' : 'on'} onClick={() => put(0)}>{t(['Köşeli', 'Corners'])}</button><button className={bend ? 'on' : ''} onClick={() => put(100)}>{t(['Kıvrımlı', 'Curved'])}</button></div>{bend > 0 && <label><input type="range" min={5} max={100} step={5} value={bend} aria-label={t(['Kıvrım', 'Bend'])} onChange={e => put(+e.target.value)} /></label>}<button className="btn s" disabled={!n} onClick={() => set({ tool: { ...tool, pts: tool.pts.slice(0, -1) } })}><Icon n="undo" s={15} />{t(['Son nokta', 'Last point'])}</button><button className="btn s pri" disabled={n < 2} onClick={() => (window as any).feScene?.endLine()}>{t(['Bitir', 'Finish'])}</button></div>
 }
 void get

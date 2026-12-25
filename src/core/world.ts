@@ -38,6 +38,13 @@ export const flows = (t: string) => t === 'road' || t === 'river'
 export const linePts = (o: Obj): XY[] => { const P = rawPts(o), k = o.d.bend ?? (flows(o.t) ? 100 : 0); if (flows(o.t)) return P.length < 2 ? [] : k ? evenly(smooth(P, k), 64) : densify(P.map(p => [p[0], p[1]] as XY), 64); return P.length < 3 || !k ? P.map(p => [p[0], p[1]]) : simplify(smooth(P, k, !!o.d.closed), 2.5) }
 const curved = (o: Obj) => (o.d.pts?.length ?? 0) > 2 && (o.d.bend ?? 0) > 0
 export const houseSize = (o: Obj) => [o.d.w as number, o.d.l as number]
+/** what a house covers around its origin: the main block and its extension */
+/** the house a place lies in */
+export const homeAt = (p: Project, v: Vec): string => p.objs.find(o => o.t === 'house' && !o.d.noin && (a => { const x = (v[0] - o.p[0]) * Math.cos(a) + (v[1] - o.p[1]) * Math.sin(a), y = (v[1] - o.p[1]) * Math.cos(a) - (v[0] - o.p[0]) * Math.sin(a); return houseRects(o).some(r => x > r[0] && x < r[2] && y > r[1] && y < r[3]) })(o.yaw * Math.PI / 180))?.id ?? ''
+export function houseRects(o: Obj): [number, number, number, number][] {
+  const { w, l, annex: a } = o.d, R: [number, number, number, number][] = [[-w / 2, -l / 2, w / 2, l / 2]]; if (!a?.w) return R
+  const s = a.side, k = a.off ?? 0, x = s % 2 ? (s === 1 ? 1 : -1) * (w + a.w) / 2 : k, y = s % 2 ? k : (s === 2 ? 1 : -1) * (l + a.l) / 2; R.push([x - a.w / 2, y - a.l / 2, x + a.w / 2, y + a.l / 2]); return R
+}
 function distToLine(x: number, y: number, P: [number, number][]) {
   let best = 1e9, bi = 0, bt = 0
   for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < best) { best = d; bi = i; bt = t } }
@@ -46,6 +53,18 @@ function distToLine(x: number, y: number, P: [number, number][]) {
 export type Footprint = (o: Obj) => [number, number, number, number] | null   // stock building size around its origin
 
 /** Terrain heights after roads were smoothed and building sites levelled. */
+/** the outline of the map: players stay inside. There is only one; the last one counts */
+export const edgeOf = (p: Project): Obj | undefined => p.base ? undefined : p.objs.filter(o => o.t === 'edge' && !o.hidden && (o.d.pts?.length ?? 0) > 2).at(-1)
+export const edgeLine = (o: Obj): XY[] => { const P = linePts(o); return P.length > 2 ? [...P, P[0]] : [] }
+export const inLine = (x: number, y: number, P: XY[]): boolean => { let r = false; for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r } return r }
+/** the wall nobody sees, all around */
+export const edgeBrushes = (o: Obj, g: Ground): Brush[] => borderBrushes({ ...o, d: { ...o.d, closed: true, who: 'player', h: 1400 } }, g)
+/** trees or bushes just outside the outline */
+export function edgeModels(o: Obj, g: Ground): Placed[] {
+  if (!ROW[o.d.deco]) return []; const P = edgeLine(o), out: Placed[] = [], two = o.d.deco === 'trees' ? [90, 260] : [70]
+  two.forEach((off, k) => { for (const m of rowModels({ ...o, id: o.id + k, d: { ...o.d, line: o.d.deco, closed: true } }, g)) { const q = nearest(m.p[0], m.p[1], P), a = P[q.i], b = P[q.i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (inLine(q.p[0] + nx * 8, q.p[1] + ny * 8, P)) { nx = -nx; ny = -ny } const x = q.p[0] + nx * off, y = q.p[1] + ny * off; if (inLine(x, y, P) || distToLine(x, y, P)[0] < off * .6 || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20) continue; out.push({ ...m, p: [x, y, g.at(x, y) - 4], solid: false }) } })
+  return out
+}
 export class Ground {
   n: number; cell: number; h: Float64Array; half: number
   /** original maps: the real floors, and the height from which to look down */
@@ -58,11 +77,15 @@ export class Ground {
       const w = o.d.w / 2 + 40, R = P.length > 8 ? 4 : 1, hs = P.map((_, i) => { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const q = P[i + k]; if (q) { s += at(...q); c++ } } return s / c })
       this.near(P, w + 220, (i, x, y) => { const [d, s, t] = distToLine(x, y, P), z = hs[s] + (hs[s + 1] - hs[s]) * t, k = clamp(1 - (d - w) / 220, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k) })
     }
+    const own = new Float64Array(T.h.length).fill(1e9), lvl = new Float64Array(T.h.length) // the nearest building decides about the ground under and beside it
     for (const o of p.objs) if ((o.t === 'house' || o.t === 'building') && !o.hidden) {
-      const b = o.t === 'house' ? [-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2] : foot?.(o); if (!b) continue
-      const a = -o.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = at(o.p[0], o.p[1]), R = Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])) + 400
-      this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])), k = clamp(1 - (d - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k) })
+      const B = o.t === 'house' ? houseRects(o) : [foot?.(o)].filter(q => !!q); if (!B.length) continue
+      const a = -o.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = at(o.p[0], o.p[1]), R = Math.max(...B.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) + 400
+      this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), k = clamp(1 - (d - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if (d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z } })
     }
+    for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
+    // outside the outline of the map the land rises
+    const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E); if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) } }
     this.dig(p)
   }
   near(P: [number, number][], r: number, f: (i: number, x: number, y: number) => void) {
@@ -220,15 +243,19 @@ export interface Joint { p: XY; side: boolean; w: number; P: XY[] }
 export function roadJoints(o: Obj, roads: Obj[]): (Joint | null)[] {
   const P = linePts(o); return [P[0], P[P.length - 1]].map(e => { let r: Joint | null = null, best = 1e9; if (P.length < 2 || isLoop(P)) return null; for (const q of roads) { if (q === o || q.id === o.id || q.hidden || q.t !== 'road') continue; const Q = linePts(q); if (Q.length < 2) continue; const n = nearest(e[0], e[1], Q); if (n.d > q.d.w / 2 + 70 || n.d >= best) continue; best = n.d; const tip = !isLoop(Q) && Math.min(Math.hypot(n.p[0] - Q[0][0], n.p[1] - Q[0][1]), Math.hypot(n.p[0] - Q[Q.length - 1][0], n.p[1] - Q[Q.length - 1][1])) < 40; r = { p: n.p, side: !tip, w: q.d.w, P: Q } } return r })
 }
+/** a road with a kerb: its look cannot fade at the sides */
+const hardRoad = (o: Obj) => o.d.tex ? !LAYERS.some(q => q[0] === o.d.tex) : o.d.line === 'stoneroad'
+/** looks for a road: those that fade into the ground, then paved ones */
+export const ROADTEX: [string, [string, string]][] = [...LAYERS, ['normandy/floors/rock@cobbl_patrn1a', ['Arnavut kaldırımı', 'Cobblestone']], ['normandy/floors/rock@oldrock', ['Taş döşeme', 'Stone slabs']], ['normandy/floors/concrete@grayconc1', ['Beton', 'Concrete']], ['normandy/ground/gravel@gravelfill_tan', ['Kenarlı çakıl', 'Gravel with an edge']], ['normandy/floors/wood@barnboard1', ['Tahta', 'Boards']]]
 export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
   let P = linePts(o); if (P.length < 2) return []
   g.from(o.p[2])
-  const m = LINEMAT[o.d.line] ?? LINEMAT.dirtroad, soft = o.d.line !== 'stoneroad', w = o.d.w / 2, cols = soft ? [-1, -.62, -.2, .2, .62, 1] : [-1, -.6, -.2, .2, .6, 1], al = soft ? [0, 235, 255, 255, 235, 0] : [255, 255, 255, 255, 255, 255], roads = objs.filter(q => q.t === 'road' && !q.hidden), J = roadJoints(o, roads), loop = isLoop(P)
+  const m = o.d.tex ? { top: o.d.tex as string } : LINEMAT[o.d.line] ?? LINEMAT.dirtroad, soft = !hardRoad(o), w = o.d.w / 2, cols = soft ? [-1, -.62, -.2, .2, .62, 1] : [-1, -.6, -.2, .2, .6, 1], al = soft ? [0, 235, 255, 255, 235, 0] : [255, 255, 255, 255, 255, 255], roads = objs.filter(q => q.t === 'road' && !q.hidden), J = roadJoints(o, roads), loop = isLoop(P)
   // the end runs on to the middle of the road it meets
   const reach = (Q: XY[], q: Joint | null) => { if (!q) return Q; const e = Q[Q.length - 1], d = Math.hypot(q.p[0] - e[0], q.p[1] - e[1]); return d < 1 ? Q : [...(d < 72 && Q.length > 2 ? Q.slice(0, -1) : Q), q.p] }
   P = reach(P, J[1]); P = reach([...P].reverse(), J[0]).reverse()
   // earth ends at the kerb of a paved road
-  const paved = soft ? roads.filter(q => q.id !== o.id && q.d.line === 'stoneroad').map(q => ({ P: linePts(q), w: q.d.w / 2 })).filter(q => q.P.length > 1 && P.some(p => nearest(p[0], p[1], q.P).d < q.w + w + 64)) : []
+  const paved = soft ? roads.filter(q => q.id !== o.id && hardRoad(q)).map(q => ({ P: linePts(q), w: q.d.w / 2 })).filter(q => q.P.length > 1 && P.some(p => nearest(p[0], p[1], q.P).d < q.w + w + 64)) : []
   P = densify(P, J.some(q => q?.side) || paved.length ? 24 : 64)
   // a side road lies under the road it joins; roads that cross never lie in the same plane
   const lift = 2.2 + (J.some(q => q?.side) ? 0 : .75) + (Math.max(0, roads.findIndex(q => q.id === o.id)) % 3) * .25

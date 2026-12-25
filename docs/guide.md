@@ -140,6 +140,20 @@ Places a soldier or a group in a house, a building or an area.
 - Coming from outside they open the doors of the house themselves. Doors that are locked or need a bomb stay shut.
 - You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
 
+## Groups: one order for many soldiers
+Example: 7 or 8 Germans wait in a house. They stay hidden until you arrive. Then one takes the machine gun, one breaks the door and moves out, the others take cover inside.
+
+1. Select the soldiers together: Shift click them, drag a box, or select the house and choose **Select the men inside** on the right.
+2. Type a name under **Group** on the right (for example: house) and press **Add**.
+3. Press **Give the group an order**. When most of them stand in one house, that house is chosen by itself; otherwise click a house or an area.
+4. Choose the **machine gun**, **the one at the door** (breaks it in or opens it quietly) and **where he goes then**, and how many men stand at each door and floor.
+5. Choose when it starts.
+
+- With **Hidden until they are called** the group is not on the map at all before the scene starts.
+- The man nearest to the door opens it and goes on from there. When he is shot the nearest other man takes over. The others stay where they are.
+- You can give the same group more orders later: attack, go somewhere, follow me.
+- Click a name under **Groups** at the top of the list **On the map** to select all its men. A soldier can be in several groups.
+
 ## Following the player
 Choose **Follows me** in a scene and set the distance with the button below it: **Right beside me**, **Near me** or **Around me, far off**. A soldier whose task is **Player's squad** has the same setting in the panel on the right, **How close to me?**, and men who arrive later keep to it too. The Expert view takes a number. In a fight they look for cover and may go a little beyond it.
 
@@ -190,6 +204,15 @@ While it is selected the panel on the right has **Length and shape**:
 
 **Joints are made by themselves.** Bring an end near another road: a green ring appears, the end snaps on and the mouth of the junction grows wider. Going on from the end of a line of the same kind makes one line, not two. Return to the first point to close a wall.
 
+**Look of the road:** choose it in the bar while drawing, or later under **Look of the road** on the right. The first box is the look of that kind of road.
+
+## The shape of the map
+A map does not have to be a square. Choose a shape in **Ground › Map outline** (square, long, round, L, T, U, winding, natural) or draw your own with **Draw › Map outline**.
+
+- **Drag a yellow point** to stretch the border. Drag a small point between them for a new corner. Double click: sharp or round. Right click: remove.
+- The player cannot leave this line. The land outside rises and trees or bushes stand along the border, so nobody sees where the map ends. Both can be changed on the right.
+- A map has one outline; drawing a new one replaces the old one.
+
 ## Drawing rivers, streams and canals
 Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or like with a pen, straight or curved. It digs its bed and banks into the ground by itself. On the right you set the width, the depth, how gentle the bank is, how far the water lies below it and the look of the bed.
 - **Water surface:** runs downhill, or stays at the same height all along.
@@ -231,7 +254,8 @@ Select a prop, press **Add a frame**, drag it to its new place with the coloured
 
 ## Ground and caulk
 - **Slopes** turns steep ground into rock, stony earth, gravel or old stone by itself.
-- **K** opens the caulk brush. Faces you click or drag over are not drawn in the game but stay solid.
+- **Draw › Paint caulk** (or **K**) opens the caulk brush. Faces you drag over are not drawn in the game but stay solid.
+- Choose **Paint** or **Erase** and the size of the brush in the bar at the top. Holding **Ctrl** does the opposite. **Erase all** removes all caulk. Esc ends it.
 
 ## Changing an original mission
 **Edit an original mission** on the start screen opens any of the 27 missions, in one of two ways:

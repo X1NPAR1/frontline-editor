@@ -140,6 +140,20 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
 
+## Gruplar: çok askere tek seferde iş ver
+Örnek: evde 7-8 Alman var. Sen gelene kadar görünmesinler. Çağrılınca biri MG'ye geçsin, biri kapıyı kırıp dışarı ilerlesin, ötekiler evde siper alsın.
+
+1. Askerleri birlikte seç: Shift ile tek tek tıkla, kutu çiz ya da evi seçip sağda **İçindeki askerleri seç** de.
+2. Sağdaki **Grup** kutusuna bir ad yaz (örnek: ev), **Gruba al** de.
+3. **Gruba görev ver** düğmesine bas. Askerlerin çoğu bir evdeyse o ev kendiliğinden seçilir; değilse bir ev ya da bölgeye tıklarsın.
+4. Açılan bölümde seç: hangi **MG**, **kapıyı kim açsın** (kırsın ya da sessizce açsın) ve **sonra nereye gitsin**, hangi kapıda ve katta kaç kişi olsun.
+5. Ne zaman başlayacağını seç.
+
+- **Çağrılana kadar görünmesinler** açıksa grup sahne başlayana kadar haritada hiç yoktur.
+- Kapıyı ona en yakın asker açar ve oradan ilerler. Vurulursa en yakındaki başkası devralır. Ötekiler yerinde kalır.
+- Aynı gruba sonra başka işler de verebilirsin: saldırsın, bir yere gitsin, beni izlesin.
+- **Haritadakiler** listesinin başındaki **Gruplar** bölümünden bir gruba tıklarsan hepsi seçilir. Bir asker birden çok grupta olabilir.
+
 ## Beni izlesinler
 Sahnede **Beni izlesin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
 
@@ -190,6 +204,15 @@ Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 
 **Birleşmeler kendiliğinden olur.** Ucu başka bir yola yaklaştırırsan yeşil halka çıkar ve yapışır; kavşağın ağzı genişler. Bir çizginin ucundan aynı türle devam edersen iki parça değil, tek çizgi olur. Başladığın noktaya dönersen duvar kapanır.
 
+**Yolun dokusu:** çizerken üstteki çubuktan, sonra da sağdaki **Yolun dokusu** bölümünden seç. İlk kutu yol türünün kendi dokusudur.
+
+## Haritaya biçim vermek
+Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini seç (kare, uzun, yuvarlak, L, T, U, kıvrımlı yol, doğal) ya da **Çiz › Harita biçimi** ile elle çiz.
+
+- **Sarı noktayı çek:** sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Çift tık: sivri ya da yuvarlak. Sağ tık: sil.
+- Oyuncu bu çizginin dışına çıkamaz. Dışarısı tepe olur, sınır boyunca ağaç ya da çalı dizilir; haritanın bittiği yer görünmez. İkisini de sağdan değiştirebilirsin.
+- Bir haritanın tek biçimi olur; yenisini çizersen eskisinin yerine geçer.
+
 ## Nehir, dere, kanal çizmek
 **Zemin › Nehir çiz** içinden birini seç, yol gibi çiz: tıklayarak, basılı tutup kalemle, dümdüz ya da kıvrımlı. Yatağını ve kıyısını araziye kendisi kazar; sağdan genişlik, derinlik, kıyının yumuşaklığı, suyun kıyıdan ne kadar aşağıda duracağı ve yatağın dokusu ayarlanır.
 - **Su yüzeyi:** yokuş aşağı akar ya da baştan sona aynı yükseklikte durur.
@@ -231,7 +254,8 @@ Bir eşya seç, **Kare ekle** de, renkli oklarla yeni yerine çek, halkayla dön
 
 ## Zemin ve caulk
 - **Yamaç dokusu** dik yerleri kendiliğinden kaya, taşlı toprak, çakıl ya da eski taş yapar.
-- **K** caulk boyasını açar. Tıkladığın ya da üstünden sürüklediğin yüzey oyunda çizilmez ama katı kalır.
+- **Çiz › Caulk boya** (ya da **K**) caulk fırçasını açar. Basılı tutup üstünden geçtiğin yüzey oyunda çizilmez ama katı kalır.
+- Üstteki çubuktan **Boya** ya da **Sil** ve fırçanın boyunu seç. **Ctrl** basılıyken tersini yapar. **Hepsini sil** bütün caulk boyasını kaldırır. Esc bitirir.
 
 ## Orijinal görevi değiştirmek
 Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar. İki yol var:

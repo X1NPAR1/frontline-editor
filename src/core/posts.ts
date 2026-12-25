@@ -91,7 +91,7 @@ export function planPosts(P: Place, a: Plan, ok: (q: Post) => boolean = () => tr
   return out.slice(0, max)
 }
 /** how many men the choices need */
-export function planNeeds(P: Place, a: Plan, gun: boolean): number { const D = a.doors ?? {}, F = a.fl ?? {}; let n = gun ? 1 : 0; for (let f = 0; f < P.floors; f++) { const d = P.doors.filter(q => q.fl === f).reduce((s, q) => s + (D[q.key] ?? 0), 0); n += Math.max(d, F[f] ?? 0) } return n }
+export function planNeeds(P: Place, a: Plan, /** men with a job of their own: at the gun, at a door */ gun: boolean | number): number { const D = a.doors ?? {}, F = a.fl ?? {}; let n = Number(gun); for (let f = 0; f < P.floors; f++) { const d = P.doors.filter(q => q.fl === f).reduce((s, q) => s + (D[q.key] ?? 0), 0); n += Math.max(d, F[f] ?? 0) } return n }
 /** every order to take position in the project, also inside other actions */
 export function garrisons(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'garrison' && v.a) { R.push(v.a) } Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d.acts)); return R }
 export const planKey = (a: Record<string, any>) => JSON.stringify([a.o ?? '', a.plan?.doors ?? {}, a.plan?.fl ?? {}])

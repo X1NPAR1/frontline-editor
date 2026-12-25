@@ -1465,7 +1465,7 @@ post (id, name, org, yaw, kind, fl)
 }
 
 // men take position in a house or an area; one of them may work a machine gun
-a_garrison (u, id, o, m, relief, stay, call)
+a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 {
 	if (call)
 		self bring_men (u);
@@ -1485,8 +1485,27 @@ a_garrison (u, id, o, m, relief, stay, call)
 		men[i].fe_gar = mark;
 		men[i].fe_post = undefined;
 	}
+	// one of them opens a door and goes on from there; he is no longer one of those who stay
+	skip = undefined;
+	if (dr != "" && men.size)
+	{
+		skip = door_list (dr);
+		if (skip.size)
+		{
+			k = near_man (men, skip[0] getorigin());
+			if (isdefined (level.fe_door[skip[0].target]))
+				k = near_man (men, level.fe_door[skip[0].target].org);
+			guy = men[k];
+			men = without (men, k);
+			println ("FE POST door man ", guy.fe, " ", dhow);
+			if (dhow == "open")
+				level thread door_out (guy, men, skip, dw);
+			else
+				guy thread a_kick ("@self", dr, "near", "kick", "", 0, "auto", dw, 0, 0);
+		}
+	}
 	all = men;
-	if (m != "" && isdefined (getent ("fe_" + m, "targetname")))
+	if (men.size && m != "" && isdefined (getent ("fe_" + m, "targetname")))
 	{
 		g = getent ("fe_" + m, "targetname");
 		k = near_man (men, g.origin);
@@ -1505,7 +1524,7 @@ a_garrison (u, id, o, m, relief, stay, call)
 		men[k] thread post_hold (list[i], stay);
 		men = without (men, k);
 	}
-	level thread post_doors (o, went);
+	level thread post_doors (o, went, skip);
 	println ("FE POST ", id, " men ", all.size, " places ", list.size, " left ", men.size);
 	// more men than places: they stay in the middle
 	for (i = 0; i < men.size; i++)
@@ -1534,12 +1553,19 @@ till_born (u)
 }
 
 // men on their way into a house open the doors that open at all; a locked one stays shut
-post_doors (o, men)
+post_doors (o, men, skip)
 {
 	list = door_list (o);
 	way = [];
 	for (i = 0; i < list.size; i++)
 	{
+		mine = false;
+		if (isdefined (skip))
+			for (k = 0; k < skip.size; k++)
+				if (skip[k] == list[i])
+					mine = true;
+		if (mine)
+			continue;
 		k = list[i] door_kind();
 		if (k == "locked" || k == "bomb" || isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
 			continue;
@@ -1571,6 +1597,50 @@ post_doors (o, men)
 	for (k = 0; k < way.size; k++)
 		if (!isdefined (way[k].fe_gone) && !(isdefined (way[k].fe_open) && way[k].fe_open))
 			way[k] disconnectpaths();
+}
+
+// a man goes to a door, opens it and moves on. When he falls the nearest of the others does it
+door_out (guy, rest, leaves, w)
+{
+	best = leaves[0];
+	while (1)
+	{
+		mid = best getorigin();
+		n = undefined;
+		if (isdefined (best.target) && isdefined (level.fe_door[best.target]))
+		{
+			mid = level.fe_door[best.target].org;
+			n = kick_side (level.fe_door[best.target], guy.origin);
+		}
+		spot = mid;
+		if (isdefined (n))
+			spot = floor_at (mid + (n[0] * 46, n[1] * 46, 20));
+		guy newtask();
+		guy.fe_busy = 1;
+		guy.goalradius = 16;
+		guy setgoalpos (spot);
+		guy arrive (spot);
+		if (isalive (guy))
+			break;
+		left = [];
+		for (i = 0; i < rest.size; i++)
+			if (isalive (rest[i]))
+				left[left.size] = rest[i];
+		if (!left.size)
+			return;
+		guy = left[near_man (left, mid)];
+		println ("FE POST door man ", guy.fe, " takes over");
+	}
+	for (i = 0; i < leaves.size; i++)
+		if (!isdefined (leaves[i].fe_gone))
+		{
+			leaves[i] connectpaths();
+			leaves[i] thread door_set (1);
+		}
+	println ("FE POST door open by ", guy.fe, " ", distance (guy.origin, mid));
+	wait (0.8);
+	if (isalive (guy))
+		guy after_job (w);
 }
 
 near_man (men, org)

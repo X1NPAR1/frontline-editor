@@ -4,7 +4,7 @@ A no-code map and mission editor for **Call of Duty (2003)** single player, for 
 
 [Türkçe](#türkçe) · [Guide](docs/guide.md) · [Kılavuz](docs/kilavuz.md) · [What the original missions do and what covers it](docs/original-scripts.md) · [Test report](test-raporu.md)
 
-> **Version 0.2.0.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
+> **Version 0.3.0.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
 
 ![Start screen](docs/img/start.jpg)
 ![The sample mission on the map](docs/img/map.jpg)
@@ -31,6 +31,8 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 - **Scenario:** when → only if → then, with timers between the steps, as a list or a flow chart whose lines you tie and cut. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
 - **Objectives:** stars on the compass that follow a moving tank, optional objectives, objects that pulse yellow, weapons that lean on a wall and change places with the one in hand.
 - **Scenes:** press “Make a scene” and say on the map when it starts, who comes and what he does. Easy and Expert view, more than 40 ready scenes.
+- **Groups:** name some soldiers and give them one order: hidden until called, then one takes the machine gun, one breaks the door and moves on, the others hold the house.
+- **Map outline:** a map does not have to be a square; choose a shape or drag the points of its border.
 - **Holding a house:** a group takes position in a house or an area, with the number of men set for each door and floor, and somebody always at the machine gun. Friends follow the player as closely as you like.
 - **Assaults:** a soldier breaks a door in while others wait in cover beside it, and another man takes over if he is shot, a bomb takes only the door you chose, men jump over a wall and fight, move on or disappear.
 - **Stealth:** alarm areas that react to your shots or to being seen, guards who stay calm until then, a start without weapons.
@@ -61,7 +63,7 @@ Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This projec
 
 **Call of Duty (2003)** tek oyunculu için kod yazmadan harita ve görev yapma programı. Bina, asker, araç ve yol noktalarını yerleştir, olayları bağla, Oyna'ya bas.
 
-> **Sürüm 0.2.0.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+> **Sürüm 0.3.0.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
 
 Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta beş kısa görev temel işleri yaptırarak öğretir. ? düğmesindeki öğretici her sayfayı ve düğmeyi anlatır.
 
@@ -81,6 +83,8 @@ Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk a
 - **Senaryo:** ne olunca → hangi şartla → ne yapılsın; adımların arasında zamanlayıcı, çizgileri bağlanıp koparılan akış şeması. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
 - **Görevler:** hareket eden tankı izleyen pusula yıldızı, isteğe bağlı görevler, sarı yanıp sönen eşyalar, duvara yaslanan ve elindeki silahla yer değiştiren silahlar.
 - **Sahneler:** “Sahne kur”a bas; ne zaman başlayacağını, kimin geleceğini ve ne yapacağını haritada göster. Kolay ve Uzman görünümü, 40’tan fazla hazır sahne.
+- **Gruplar:** birkaç askere bir ad ver, tek seferde görev ver: çağrılana kadar görünmezler, sonra biri MG'ye geçer, biri kapıyı kırıp ilerler, ötekiler evde siper alır.
+- **Harita biçimi:** harita kare olmak zorunda değil; sınırı hazır biçimlerden seç ya da noktalarını çekerek istediğin şekle sok.
 - **Evde mevzi:** bir grup, her kapı ve kat için yazdığın sayıyla evde ya da bölgede mevzi alır, MG'nin başı boş kalmaz. Dostların seni istediğin yakınlıktan izler.
 - **Baskın:** bir asker kapıyı kırarken ötekiler yanında siper alır, kıran vurulursa yerine başkası geçer, bomba yalnız seçtiğin kapıyı uçurur, askerler duvardan atlayıp savaşır, ilerler ya da kaybolur.
 - **Gizlilik:** ateş edersen ya da görülürsen çalışan alarm bölgeleri, o ana kadar sakin duran nöbetçiler, silahsız başlangıç.

@@ -44,3 +44,8 @@ export function shapePts(k: Shape, L: number, deg: number): { pts: Pt[]; bend: n
   if (k === 'corner') { const a = deg * Math.PI / 180; return { pts: [[0, 0], [...R([L / 2, 0]), 1], R([L / 2 + Math.cos(a) * L / 2, Math.sin(a) * L / 2])], bend: 0, loop: false } }
   const r = L / 2 / Math.PI; return { pts: Array.from({ length: 8 }, (_, i) => R([r * Math.sin(i * Math.PI / 4), r - r * Math.cos(i * Math.PI / 4)])), bend: 100, loop: true }
 }
+/** ready outlines of a map, in parts of half its size */
+export const OUTLINES: [string, [string, string], [number, number][], number][] = [
+  ['square', ['Kare', 'Square'], [[-1, -1], [1, -1], [1, 1], [-1, 1]], 0], ['long', ['Uzun', 'Long'], [[-1, -.45], [1, -.45], [1, .45], [-1, .45]], 0], ['round', ['Yuvarlak', 'Round'], Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)] as [number, number]), 100],
+  ['l', ['L', 'L shape'], [[-1, -1], [1, -1], [1, -.2], [-.2, -.2], [-.2, 1], [-1, 1]], 20], ['t', ['T', 'T shape'], [[-1, .3], [-.35, .3], [-.35, -1], [.35, -1], [.35, .3], [1, .3], [1, 1], [-1, 1]], 20], ['u', ['U', 'U shape'], [[-1, -1], [1, -1], [1, 1], [.4, 1], [.4, -.35], [-.4, -.35], [-.4, 1], [-1, 1]], 20],
+  ['s', ['Kıvrımlı yol', 'Winding'], [[-1, -1], [-.2, -1], [.1, -.35], [.9, -.2], [1, .35], [1, 1], [.3, 1], [.2, .45], [-.55, .25], [-.9, -.3]], 100], ['wild', ['Doğal', 'Natural'], [[-.9, -.7], [-.3, -1], [.35, -.75], [.95, -.9], [1, -.1], [.75, .45], [.85, 1], [.1, .8], [-.55, 1], [-1, .5], [-.7, 0]], 100]]

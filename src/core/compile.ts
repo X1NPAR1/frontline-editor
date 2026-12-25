@@ -12,9 +12,10 @@ import type { Block } from './blocks.ts'
 import { isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
 import { lean } from './fit.ts'
-import { Ground, borderBrushes, linePts, rng, riverPrims, roadPatches, rowModels, farGround, farReach, solidTest, splitGround, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
+import { Ground, borderBrushes, edgeBrushes, edgeLine, edgeModels, edgeOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, farGround, farReach, solidTest, splitGround, terrainPatches, climbSnap, plantModels, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, units } from './house.ts'
+import { houseWays } from './ways.ts'
 import { breaks, freeDoor } from './doors.ts'
 import { dress, dropLeaves, freeWindow, pulledSpot, plugDoor, shutTight, winEff } from './windows.ts'
 import type { WinSpot } from './windows.ts'
@@ -138,7 +139,7 @@ class Gsc {
     }
   }
   /** the worked out places of every order to take position */ plans = new Map<string, string>()
-  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'garrison') return `maps\\_fe::a_garrison (${this.val(F('u'), a.u ?? '')}, "${this.plans.get(planKey(a)) ?? ''}", ${this.val(F('o'), a.o ?? '')}, ${this.val(F('m'), a.m ?? '')}, ${a.relief ?? true ? 1 : 0}, ${a.stay ?? true ? 1 : 0}, ${a.call ?? true ? 1 : 0})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
+  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'garrison') return `maps\\_fe::a_garrison (${this.val(F('u'), a.u ?? '')}, "${this.plans.get(planKey(a)) ?? ''}", ${this.val(F('o'), a.o ?? '')}, ${this.val(F('m'), a.m ?? '')}, ${a.relief ?? true ? 1 : 0}, ${a.stay ?? true ? 1 : 0}, ${a.call ?? true ? 1 : 0}, ${this.val(F('dr'), a.dr ?? '')}, "${a.dhow === 'open' ? 'open' : 'kick'}", ${this.val(F('dw'), a.dw ?? '')})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
   owns = 0
   tr(s: string, ind: string) { return this.trace ? `${ind}println ("FE RUN ${s}");\n` : '' }
   acts(list: Act[], ind = '\t'): string {
@@ -182,8 +183,9 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   // nobody walks out of the field, though the land goes on
   for (let a = -half; a < half; a += 1024) { const c = Math.min(half, a + 1024); for (const q of [box(-half - 16, a, zb, -half, c, zt, 'common/clip'), box(half, a, zb, half + 16, c, zt, 'common/clip'), box(a, -half - 16, zb, c, -half, zt, 'common/clip'), box(a, half, zb, c, half + 16, zt, 'common/clip')]) world.push(q) }
   }
+  const rim = edgeOf(p), rimL = rim ? edgeLine(rim) : null
   // ---- things
-  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
+  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
   const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'use') scan(o.d.obj); if (o.d.glow || o.d.shove) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
   /** buildings and walls that come down during the mission are made of loose pieces */
   const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }
@@ -234,6 +236,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     switch (o.t) {
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
       case 'prop': { const i = A.model(o.d.model), s = o.d.scale ?? 1, f = lean(g, o, i && [i.mins[0] * s, i.mins[1] * s, i.maxs[0] * s, i.maxs[1] * s], i ? -i.mins[2] * s : 0); model({ model: o.d.model, p: [at[0], at[1], at[2] + f.up], ang: [f.pitch, o.yaw, f.roll], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break }
+      case 'edge': if (o === rim) { world.push(...edgeBrushes(o, g)); edgeModels(o, g).forEach(m => model(m)) } break
       case 'plants': plantModels(o, g, live, foot).forEach(m => model(m)); break
       case 'wall': {
         if (o.d.crush && !falls.has(o.id)) { // short pieces, so that only the part that was hit breaks
@@ -261,7 +264,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         }
         for (const m of h.props) model({ ...m, p: x.pt(m.p), ang: [m.ang[0], m.ang[1] + o.yaw, m.ang[2]] }, down ? { ...o, d: {} } : undefined)
         for (const l of h.lights) E('light', x.pt(l.p), 0, { light: l.power, _color: hex(l.color).join(' '), overbrightShift: 1 })
-        for (const n of h.nodes) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0 })
+        for (const n of h.nodes) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0, way: !h.fill.has(n) }); for (const n of houseWays(o, h)) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0, way: true })
         wreck(o, h.ruin, x, false)
         break
       }
@@ -426,16 +429,18 @@ const flak = new Set<string>(); let chutes = false
       gen.push(`\tmaps\\_fe::post ("${id}", "${name}", (${w.map(N).join(', ')}), ${N(yaw)}, "${q.kind}", ${q.fl});`)
     })
   }
+  // doorways and stairs first: a window post beside them must not take their place
+  for (const n of nodes) if (n.way && !n.name && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 20) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   let nc = 0; for (const n of covers) if (nc < 600 && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; const c = { o: n.o, side: String(n.side ?? 'both') }; placed.push(c); if (c.side === 'allies' || c.side === 'axis') sided.push(c) }
   for (const c of coverGroups(sided, placed)) gen.push(`\tmaps\\_fe::cover_side ((${c.o.map(N).join(', ')}), "${c.side === 'axis' ? 'allies' : 'axis'}", ${Math.ceil(c.r + 30)});`)
-  for (const n of nodes) if (!n.name && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
+  for (const n of nodes) if (!n.name && !n.way && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   // where people walk, fight or live
   const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))
   // along the links between waypoints
   for (const o of live) if (o.t === 'wp') for (const l of o.d.links ?? []) { const b = by.get(l.to); if (!b) continue; const d = Math.hypot(b.p[0] - o.p[0], b.p[1] - o.p[1]), k = Math.floor(d / 88); for (let i = 1; i < k; i++) { const x = o.p[0] + (b.p[0] - o.p[0]) * i / k, y = o.p[1] + (b.p[1] - o.p[1]) * i / k; g.from(o.p[2] + (b.p[2] - o.p[2]) * i / k); const z = g.at(x, y); if (!close([x, y, z], 56) && !hit(x, y, z, 17)) add({ cls: 'node_pathnode', o: [x, y, z], yaw: 0 }) } }
   const heat = (x: number, y: number) => { let b = 1e9; for (const q of hot) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) b = d } return Math.sqrt(b) }
   const steep = (x: number, y: number) => Math.max(Math.abs(g.at(x + 40, y) - g.at(x - 40, y)), Math.abs(g.at(x, y + 40) - g.at(x, y - 40))) > 80
-  const cand: [number, V3, number][] = []; const lim = p.base ? -1 : Math.min(half - 96, 12000); for (let x = -lim, i = 0; x < lim; x += 104, i++) for (let y = -lim, j = 0; y < lim; y += 104, j++) { const d = heat(x, y); if (d > 2600) continue; const far = d > 800 ? 208 : 104; if (far === 208 && (i % 2 || j % 2)) continue; cand.push([d, [x, y, g.at(x, y)], far === 208 ? 150 : 66]) }
+  const cand: [number, V3, number][] = []; const lim = p.base ? -1 : Math.min(half - 96, 12000); for (let x = -lim, i = 0; x < lim; x += 104, i++) for (let y = -lim, j = 0; y < lim; y += 104, j++) { if (rimL && !inLine(x, y, rimL)) continue; const d = heat(x, y); if (d > 2600) continue; const far = d > 800 ? 208 : 104; if (far === 208 && (i % 2 || j % 2)) continue; cand.push([d, [x, y, g.at(x, y)], far === 208 ? 150 : 66]) }
   const far: V3[] = []; cand.sort((a, b) => a[0] - b[0]); for (const [, o, r] of cand) { if (out.length >= 1900) { if (far.length < 400 && !close(o, r) && !hit(o[0], o[1], o[2], 18) && !far.some(q => Math.hypot(q[0] - o[0], q[1] - o[1]) < 380)) far.push(o); continue } if (!close(o, r) && !steep(o[0], o[1]) && !hit(o[0], o[1], o[2], 18)) add({ cls: 'node_pathnode', o, yaw: 0 }) }
   if (B) { // make room for the new points: plain stock points next to them go first
     let over = keep.filter(k => /^node_/.test(k.classname)).length + out.length - 2040; if (over > 0) { const free = keep.map((k, i) => [k, i] as const).filter(([k]) => k.classname === 'node_pathnode' && !k.targetname && !k.target).map(([k, i]) => { const o = k.origin.split(' ').map(Number); return [Math.min(1e9, ...out.map(n => Math.hypot(n.o[0] - o[0], n.o[1] - o[1], n.o[2] - o[2]))), i] }).sort((a, b) => a[0] - b[0]).slice(0, over).map(q => q[1]), gone = new Set(free); keep = keep.filter((_, i) => !gone.has(i)) }
@@ -473,7 +478,7 @@ const flak = new Set<string>(); let chutes = false
   if (G.used.has('rocket') || p.objs.some(o => o.t === 'vehicle' && o.d.pf)) { G.models.add('weapon_panzerfaust_rocket'); G.models.add('weapon_panzerfaust'); pre.push('\tlevel._effect["fe_trail"] = loadfx ("fx/smoke/smoke_panzerfaust.efx");') }
   if (G.used.has('tankhunt')) for (const a of ['tigertank_runup_gunguy', 'tigertank_waitloop_gunguy', 'tigertank_hatchopencloseandrun_gunguy', 'tigertank_runup_grenadeguy', 'tigertank_hatchopencloseandrun_grenadeguy']) G.anims.add(a)
   if (G.used.has('skyflak')) pre.push('\tlevel._effect["fe_flak"] = loadfx ("fx/atmosphere/flash2flak_slow.efx");', '\tlevel._effect["fe_aatr"] = loadfx ("fx/atmosphere/antiair_tracers.efx");'); if (G.used.has('airraid')) pre.push('\tlevel._effect["fe_strafe"] = loadfx ("fx/impacts/stukastrafe_dirt.efx");'); if (G.used.has('blink')) pre.push('\tlevel._effect["fe_dot"] = loadfx ("fx/misc/morsecode_dot_ship.efx");', '\tlevel._effect["fe_dash"] = loadfx ("fx/misc/morsecode_dash_ship.efx");'); if (G.used.has('search')) G.models.add('searchlight_large_off')
-  if (['mortar', 'airraid', 'leash'].some(k => G.used.has(k))) pre.push('\tlevel._effect["fe_mortar"] = loadfx ("fx/impacts/newimps/dirthit_mortar2daymarked.efx");'); if (G.used.has('shock')) pre.push('\tprecacheshellshock ("default");'); if (G.used.has('kick')) for (const a of ['chateau_kickdoor1', 'crouch_alert_a_idle']) G.anims.add(a); if (G.used.has('hop')) for (const a of ['fenceclimb', 'jump_over_low_wall', 'jump_over_high_wall', 'windowclimb', 'jump_down_56', 'jump_down_96', 'jump_across_72', 'ladder_climbup']) G.anims.add(a)
+  if (['mortar', 'airraid', 'leash'].some(k => G.used.has(k))) pre.push('\tlevel._effect["fe_mortar"] = loadfx ("fx/impacts/newimps/dirthit_mortar2daymarked.efx");'); if (G.used.has('shock')) pre.push('\tprecacheshellshock ("default");'); if (G.used.has('kick') || garrisons(p).some(a => a.dr && a.dhow !== 'open')) for (const a of ['chateau_kickdoor1', 'crouch_alert_a_idle']) G.anims.add(a); if (G.used.has('hop')) for (const a of ['fenceclimb', 'jump_over_low_wall', 'jump_over_high_wall', 'windowclimb', 'jump_down_56', 'jump_down_96', 'jump_across_72', 'ladder_climbup']) G.anims.add(a)
   if (flak.size) { pre.push('\tlevel._effect["fe_flakblow"] = loadfx ("fx/explosions/metal_b.efx");', '\tlevel._effect["fe_flakflash"] = loadfx ("fx/muzzleflashes/flakkflash.efx");', '\tprecacheshader ("gfx/hud/hud@fire_ready_shell.tga");', '\tprecachestring (&"SCRIPT_HINTSTR_PLANTEXPLOSIVES");', '\tif (!isdefined (level.flakactive))', '\t\tlevel.flakactive = [];', '\tif (!isdefined (level.flakanim))', '\t\tlevel.flakanim = [];') }
   if (flak.has('panzer')) { G.models.add('panzerflak_ammo'); pre.push('\tlevel._effect["flak_burst"] = loadfx ("fx/muzzleflashes/flaktemp.efx");', '\tlevel._effect["flak_burst_lite"] = loadfx ("fx/muzzleflashes/flaktemp_nolight.efx");') } if (flak.has('vier')) G.anims.add('bmw_driver_idle')
   for (const q of G.used) if (q.startsWith('img:')) pre.push(`\tprecacheshader ("${q.slice(4)}");`)
