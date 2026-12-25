@@ -1,5 +1,5 @@
 /** Doors one by one: what each of them does, doorways that are still empty, and a door of its own that stands anywhere. */
-import { DOORS, buildHouse, doorsOf, kit } from './house.ts'
+import { DOORS, buildHouse, doorsOf, hang, kit } from './house.ts'
 import type { Door, House } from './house.ts'
 import { box, type Brush, type V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
@@ -27,7 +27,7 @@ export const freshKind = (o?: Obj) => { const k = o?.d.dkind; return !k || k ===
 export const kindName = (k: string): L => DOORS.find(q => q[0] === k)?.[1] ?? ['Önü enkazla kapalı', 'Blocked by rubble']
 /** a door that stands by itself: its leaf lies along x, the hinge on the left */
 export function freeDoor(o: Obj): Door {
-  const w = Math.max(24, o.d.w ?? 52) / 2, h = Math.max(40, o.d.h ?? 100), b: Brush = box(-w - .4, -1.5, .2, w + .4, 1.5, h + .4, o.d.look || kit('stone').door); b.fit = [2 * w, h]; const f = o.d.flip
+  const w = Math.max(24, o.d.w ?? 52) / 2, h = Math.max(40, o.d.h ?? 100), b: Brush = box(-w - .4, -1.5, .2, w + .4, 1.5, h + .4, o.d.look || kit('stone').door); b.fit = [2 * w, h]; const f = o.d.flip; hang(b, [f ? w - 1 : 1 - w, 0, 50])
   return { key: '', prims: [b], hinge: [f ? w - 1 : 1 - w, 0, 50], mid: [0, 0, 0], leaf: f ? 180 : 0, kind: o.d.dkind ?? 'open', size: [[-w - 1, -14, 0], [w + 1, 14, h]] }
 }
 /** doors and empty doorways of a house with their boxes */

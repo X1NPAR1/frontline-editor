@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
 import { breaks, doorBoxes, freeDoor, kindFor, listDoors, opens, putDoor } from '../src/core/doors.ts'
-import { buildHouse } from '../src/core/house.ts'
+import { buildHouse, doorsOf } from '../src/core/house.ts'
+import { toBatches } from '../src/core/tris.ts'
+import { Xf } from '../src/core/mapfile.ts'
 import { newer, readRelease } from '../src/core/version.ts'
 
 const house = (d = {}) => { const p = newProject(), o = newObj(p, 'house', [0, 0, 0], 0, { w: 640, l: 448, fl: 2, rooms: 2, stairs: true, ...d }); p.objs.push(o); return { p, o } }
@@ -19,4 +21,19 @@ test('releases', () => {
   assert.ok(newer('0.2.0', '0.1.9')); assert.ok(newer('v0.10.0', '0.9.9')); assert.ok(!newer('0.2.0', '0.2.0')); assert.ok(!newer('0.1.9', '0.2.0'))
   const r = { tag_name: 'v0.3.0', html_url: 'x', assets: [{ name: 'FrontlineEditor-Setup-0.3.0.exe', size: 5, digest: 'sha256:' + 'a'.repeat(64), browser_download_url: 'https://github.com/X1NPAR1/frontline-editor/releases/download/v0.3.0/FrontlineEditor-Setup-0.3.0.exe' }] }
   assert.equal(readRelease(r)?.v, '0.3.0'); assert.equal(readRelease({ ...r, draft: true }), null); assert.equal(readRelease({ ...r, assets: [{ ...r.assets[0], digest: null }] }), null); assert.equal(readRelease({ ...r, assets: [{ ...r.assets[0], browser_download_url: 'https://example.com/a.exe' }] }), null); assert.equal(readRelease(null), null)
+})
+test('the handle is on the side away from the hinge, so both of a double door are in the middle', () => {
+  const { p, o } = house({ rooms: 1 }), n = doorsOf(o)[0].key; o.d.bays = { [n]: 6 }
+  for (const look of ['normandy/doors/wood@wooddoor4', 'normandy/doors/wood@grndoor_win']) for (const yaw of [0, 90]) {
+    const D = [freeDoor({ ...o, t: 'door', d: { w: 60, h: 110, look } }), freeDoor({ ...o, t: 'door', d: { w: 60, h: 110, look, flip: true } }), ...buildHouse({ ...o, d: { ...o.d, look } }).doors]; assert.ok(D.some(d => d.key === n + 'l') && D.some(d => d.key === n + 'r'))
+    for (const d of D) { const X = new Xf(yaw), b = d.prims[0].moved(X), h = X.pt(d.hinge), sh = b.faces[0].sh, left = /grndoor|4stn|trench|@woodendoor1/.test(sh), q = toBatches([b]).find(q => !q.texel)!; let seen = 0
+      // where on the leaf the handle of the picture lands, for each corner on the handle's edge
+      for (let i = 0; i < q.uv.length / 2; i++) { const N = q.nrm.slice(i * 3, i * 3 + 3), P = q.pos.slice(i * 3, i * 3 + 3), u = q.uv[i * 2]; const V = b.verts(), m = [0, 1].map(k => V.reduce((s, v) => s + v[k], 0) / V.length), big = Math.abs(N[0] * (h[0] - m[0]) + N[1] * (h[1] - m[1])) < 4 && Math.abs(N[2]) < .5; if (!big || (left ? u > .01 : u < .99)) continue; seen++; assert.ok(Math.hypot(P[0] - h[0], P[1] - h[1]) > 25, `${sh} ${d.key} ${yaw}`) }
+      assert.ok(seen >= 4) } }
+})
+test('a picture of a double door is parted: its left half on the left leaf, its right half on the right one', () => {
+  const { o } = house({ rooms: 2 }), n = doorsOf(o)[0].key, look = 'normandy/doors/wood@door_paned', inn = listDoors(o).find(d => d.key.startsWith('i-'))!.key, D = (two?: boolean) => buildHouse({ ...o, d: { ...o.d, dset: { [n]: { look, two }, [inn]: { look, kind: 'open', two } } } }).doors
+  for (const key of [n, inn]) { const L = D().filter(d => d.key.startsWith(key)); assert.deepEqual(L.map(d => d.key), [key + 'l', key + 'r']); assert.ok(Math.hypot(L[0].hinge[0] - L[1].hinge[0], L[0].hinge[1] - L[1].hinge[1]) > 48)
+    for (const d of L) { const q = toBatches(d.prims).find(q => !q.texel)!; for (let i = 0; i < q.uv.length / 2; i++) { const r = Math.hypot(q.pos[i * 3] - d.hinge[0], q.pos[i * 3 + 1] - d.hinge[1]), u = q.uv[i * 2]; if (r > 20 && [0, .5, 1].some(v => Math.abs(u - v) < .001)) assert.ok(Math.abs(u - .5) < .001 || Math.abs(q.nrm[i * 3]) + Math.abs(q.nrm[i * 3 + 1]) < .5 || r < 30, `${d.key} ${u}`) } } }
+  assert.equal(D(false).filter(d => d.key.startsWith(n)).length, 1)
 })

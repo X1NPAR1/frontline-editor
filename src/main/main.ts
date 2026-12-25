@@ -1,7 +1,10 @@
 import { RELEASES, Updater } from './update.ts'
 import { badNodes, dropNodes } from '../core/repair.ts'
 import { stockOf } from '../core/posts.ts'
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, safeStorage, shell } from 'electron'
+import { GhError, GitHub } from './github.ts'
+import { repoFiles } from '../core/repofiles.ts'
+import { repoSlug } from '../core/slug.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -14,6 +17,7 @@ import { toBatches } from '../core/tris.ts'
 import { importBase, importWhole, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
 import { LEAN, cureOf, withCure } from '../core/cure.ts'
+import { buildKeys, swapEnts } from '../core/swap.ts'
 import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
@@ -55,28 +59,52 @@ async function startGame(map: string, mod: string, extra: string[], until?: RegE
 /** script errors in the game log, with the place in the generated script */
 const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n/); L.forEach((l, i) => { if (!/^\s*cvar set/.test(l) && /script (compile|runtime) error|unknown function|bad syntax|could not find|unknown sound alias|exceeded maximum|Hunk_Alloc failed/i.test(l)) o.push(L.slice(i, i + 4).join(' ').trim().slice(0, 300)) }); return [...new Set(o)].slice(0, 8) }
 
+async function open(p: Project) { const text = await startGame(p.map, modOf(p), []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
+/** starts the map as it was built last, nothing is built or written */
+async function again(p: Project): Promise<'ok' | 'none' | 'busy'> { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; if (cur || (await running()).length) return 'busy'; if (!readJ<any>(P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), {}).paths || !fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'none'; await open(p); return 'ok' }
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
     p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
-    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? []
-    const same = old.key === key && fs.existsSync(bsp)
-    if (!same) { fs.rmSync(kf, { force: true }); const q = await withCure(async t => { if (t.lean) { step('write', .02); b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[t.lean] }) } return await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, t.soft ? 'fast' : o.quality, (s, l, f) => step(s, f, l), ac.signal) }, e => !ac.signal.aborted && e instanceof BuildError ? e.step : null, () => step('mend', .02)); r = q.r; did = q.did; if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
-    if (p.whole && !b.stats.nodes) fs.writeFileSync(kf, JSON.stringify({ key, r, did, paths: true })) // the path points of the original are already connected
+    const part = p.base ? null : buildKeys(b.ents, o.quality + (p.env.shq ?? ''))
+    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
+    let same = old.key === key && fs.existsSync(bsp); if (same) how = 'none'
+    const lean = (n: number) => { b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[n] }) }
+    if (same && thin) lean(thin)
+    // walls, light and models are as they were: only the points inside the finished map are exchanged
+    if (!same && part && old.part?.geo === part.geo && old.paths && fs.existsSync(bsp)) { if (thin) lean(thin); const fresh = old.part.nodes !== part.nodes, q = swapEnts(fs.readFileSync(bsp), b.ents, fresh); if (q) { fs.rmSync(kf, { force: true }); fs.writeFileSync(bsp, q); same = true; how = fresh ? 'paths' : 'points'; old.paths = !fresh; if (!fresh) fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, part, paths: true })) } }
+    if (!same) { fs.rmSync(kf, { force: true }); const q = await withCure(async t => { thin = t.lean; if (t.lean) { step('write', .02); b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[t.lean] }) } return await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, t.soft ? 'fast' : o.quality, (s, l, f) => step(s, f, l), ac.signal) }, e => !ac.signal.aborted && e instanceof BuildError ? e.step : null, () => step('mend', .02)); r = q.r; did = q.did; if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
+    if (p.whole && !b.stats.nodes) fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, paths: true })) // the path points of the original are already connected
     else if (!same || !old.paths) {
       step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
       let tx = '', ok = false, out = 0; for (let i = 0; i < 4; i++) { tx = (await startGame(p.map, modOf(p), ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|^ERROR:/im, 150, ac.signal))(); ok = /Saving paths done/.test(tx); if (ac.signal.aborted) return { ok: false, step: 'cancel' }; const n = i < 3 ? dropNodes(bsp, badNodes(tx, !p.base)) : 0; out += n; if (!n) break; step('paths', .86 + i * .04) }
       if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
-      r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, did, paths: true }))
+      r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, part, paths: true }))
     }
-    step('done', 1); if (o.play) { const text = await startGame(p.map, modOf(p), []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
-    return { ok: true, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
+    step('done', 1); if (o.play) await open(p)
+    return { ok: true, how, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
   } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e), ...(e instanceof BuildError ? { cure: cureOf(e.step, e.message) } : {}) } } finally { cur = null }
 }
 const auto = () => S.autoUpdate !== false && (up.st.can && (packed || !!up.test))
 /** the installer closes the program: never while a map is built or the game runs */
 const upRun = (again: boolean) => { if (gone || cur || play && play.exitCode === null && !play.killed) return false; saveS(); gone = up.run(again); if (gone && again && !up.test) setTimeout(() => app.exit(0), 300); return gone }
+// ---- GitHub: the key is encrypted by Windows, never part of the settings, never written to a log
+let ghKey = ''
+const ghFile = () => P('github.key'), ghApi = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.FE_GH_API ?? '') ? process.env.FE_GH_API : undefined
+const ghLoad = () => { if (!ghKey) try { ghKey = safeStorage.decryptString(fs.readFileSync(ghFile())) } catch { /* none yet */ } return ghKey }
+const ghFail = (e: unknown) => e instanceof GhError ? { error: e.code, more: e.code === 'answer' || e.code === 'right' ? e.message : '' } : { error: (e as Error)?.message === 'base' ? 'base' : 'other', more: String((e as Error)?.message ?? e).slice(0, 200) }
+/** the login window of Git for Windows: GitHub in the browser, no key to copy */
+const ghAccount = () => new Promise<string>((ok, no) => {
+  const c = spawn('git', ['-c', 'credential.interactive=true', 'credential', 'fill'], { windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'auto' } }), end = setTimeout(() => c.kill(), 300000); let o = ''; c.stdout.on('data', d => o += d); c.stdin.on('error', () => { })
+  c.on('error', () => { clearTimeout(end); no(new GhError('nogit')) }); c.on('close', () => { clearTimeout(end); const k = o.match(/^password=(.+)$/m)?.[1]?.trim(); k ? ok(k) : no(new GhError('cancel')) }); c.stdin.end('protocol=https\nhost=github.com\n\n')
+})
 const H: Record<string, (...a: any[]) => any> = {
+  ghWho: async () => { if (!ghLoad()) return { error: 'none' }; try { return { login: (await new GitHub(ghKey, ghApi).user()).login } } catch (e) { return ghFail(e) } },
+  ghLogin: async (k: string) => { try { k = String(k || await ghAccount()).trim(); if (!/^[\w-]{20,300}$/.test(k)) throw new GhError('wrong'); const u = await new GitHub(k, ghApi).user(); ghKey = k; const safe = safeStorage.isEncryptionAvailable(); if (safe) fs.writeFileSync(ghFile(), safeStorage.encryptString(k)); return { login: u.login, loose: !safe } } catch (e) { return ghFail(e) } },
+  ghLogout: () => { ghKey = ''; fs.rmSync(ghFile(), { force: true }); return true },
+  ghSend: async (p: Project, o: { name: string; priv: boolean }) => { try { if (!ghLoad()) throw new GhError('login'); const f = repoFiles(p, G(), dirs(), S.lang === 'tr'); return await new GitHub(ghKey, ghApi).send(repoSlug(o.name), f, { priv: o.priv !== false, msg: `${p.title || p.map}: Frontline Editor`, about: `${p.title || p.map} - Call of Duty (2003)` }, (f, t) => send('gh', { f, t })) } catch (e) { return ghFail(e) } },
+  /** the same files in a new folder of their own */
+  ghFolder: async (p: Project, to = '') => { try { const f = repoFiles(p, G(), dirs(), S.lang === 'tr'), at = to || (await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] })).filePaths[0]; if (!at) return {}; const n = repoSlug(p.title || p.map || ''); let dir = path.join(at, n); for (let i = 2; fs.existsSync(dir) && !fs.existsSync(path.join(dir, 'frontline.json')); i++) dir = path.join(at, `${n}-${i}`); for (const q of f) { const t = path.join(dir, q.path); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, q.data) } return { dir: path.join(dir, 'README.md') } } catch (e) { return ghFail(e) } },
   upState: () => up.st, upLook: () => up.look(), upLoad: () => up.load(), upRun: () => upRun(true), upPage: () => shell.openExternal(RELEASES),
   /** once at every start */
   upStart: async () => { if (!auto()) return up.st; const s = await up.look(); return s.s === 'found' && !s.tried ? up.load() : s },
@@ -109,7 +137,7 @@ const H: Record<string, (...a: any[]) => any> = {
   open: async (f?: string) => { if (!f) f = (await dialog.showOpenDialog(win, { defaultPath: P('projects', 'x').slice(0, -1), properties: ['openFile'], filters: [{ name: 'Frontline', extensions: ['femap'] }] })).filePaths[0]; if (!f) return null; const p = readJ<any>(f, null); if (!p || p.format !== 1) return { error: true }; S.recent = [f, ...S.recent.filter(q => q !== f)].slice(0, 8); saveS(); return { f, p } },
   samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), p: readJ<any>(path.join(res, 'samples', f), {}).title })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
   check: (p: Project) => { try { return check(p, G(), build(p, G())) } catch (e) { return [{ lv: 'error', m: [String(e), String(e)] }] } },
-  build: doBuild, cancel: () => { cur?.abort(); return true }, running,
+  build: doBuild, again, cancel: () => { cur?.abort(); return true }, running,
   export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `${p.whole ? 'fe_' + p.map + '/' : ''}zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
   openExternal: (u: string) => { if (/^https:\/\//.test(u)) shell.openExternal(u) }, showFile: (f: string) => shell.showItemInFolder(f), title: (t: string) => win.setTitle(t), full: () => win.setFullScreen(!win.isFullScreen()),
 }

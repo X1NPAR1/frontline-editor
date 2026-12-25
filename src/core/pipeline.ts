@@ -63,6 +63,12 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }
+/** the mission as plain files; what comes out of the game is only named, the build script takes it from the game of whoever builds it */
+export function plainFiles(p: Project, A: Game, d: Dirs): { files: { name: string; data: Uint8Array }[]; copies: string[] } {
+  const b = build(p, A), copies = Object.entries(b.twins).map(([n, f]) => `copy|${f}|textures/${n}${path.extname(f)}`), glow = glowFiles(b, A, p.map); b.extra = glow.filter(f => !f.name.startsWith('xmodel/'))
+  for (const q of b.glow) copies.push(`skin|xmodel/${q.model}|xmodel/${q.name}|fe_glow_${q.color}_${Math.round(q.sec * 10)}`)
+  return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(b.map, 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
+}
 export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
 /** q3map stops at a face that collapses while rounding. Hide the smallest drawn face at that place and try again. */
 export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | null {

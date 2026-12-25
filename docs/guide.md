@@ -157,6 +157,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **No door inside?** Pick an empty doorway, marked with **+**. The program puts a door there and the soldier breaks it.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
+- **Double doors:** a wide opening gets two leaves; the left one opens to the left, the right one to the right, both face the middle.
 
 ## Taking position in a house
 Places a soldier or a group in a house, a building or an area.
@@ -193,6 +194,16 @@ Choose **Follows me** in a scene and set the distance with the button below it: 
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
 With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
+
+## Planes
+**Make a scene › A plane comes**: click the place, choose the plane and what it does on the card. For all settings use the action **A plane comes and performs** in the scenario: where it comes from, how many, the formation, height and damage.
+- **Planes:** Stuka, C-47 transport, Condor.
+- **Attack:** dive bombing, a row of bombs in level flight, strafing with the machine guns, a low pass.
+- **Show:** circle, figure eight, waves, loop, roll, Immelmann, split S, turning back, zigzag, steep climb.
+- **Going down:** hit and leaving with smoke, spinning into the ground (parts fly off, the wreck burns), exploding in the air, a belly landing, fleeing from a fighter.
+- **On the ground:** landing, takeoff, taxiing, parked. The transport also drops crates by parachute.
+- **A plane on the map:** put a Stuka, C-47 or Condor on the map from the Vehicles page and choose **What does the plane do?**. During the mission **Plane performs** gives it something new.
+- Planes can be shot down.
 
 ## Paratroopers
 Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute** for a soldier. A plane comes and the men jump.
@@ -249,7 +260,12 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 **Street with pavements:** **Ground › Draw a road › Street with pavements**. A road in the middle and a raised pavement on both sides. Any other road can have one too, under **Pavement** on the right: narrow, medium, wide; both sides, left or right only; its texture below. It opens by itself where a side road comes in and under a house. Soldiers and objects stand on top of it.
 
 ## The shape of the map
-A map does not have to be a square. Choose a shape in **Ground › Map outline** (square, long, round, L, T, U, winding, natural) or draw your own with **Draw › Map outline**.
+A map does not have to be square. The two buttons at the top of the **Ground** page are the easiest way:
+- **Draw the ground myself:** draw round the map like with a pen. The ground takes exactly that shape, what lies outside is gone and trees stand along the edge.
+- **Follow the roads and houses:** the program cuts the ground along your roads and houses, with no empty corners. **Narrow / Medium / Wide** sets the room beside them.
+- **Adjust with the yellow points** changes the border by hand, **Make it square again** goes back.
+
+For a ready shape choose one in **Ground › Map outline** (square, long, round, L, T, U, winding, natural) or draw your own with **Draw › Map outline**.
 
 - **Drag a yellow point** to stretch the border. Drag a small point between them for a new corner. Double click: sharp or round. Right click: remove.
 - The player cannot leave this line. The land outside rises and trees or bushes stand along the border, so nobody sees where the map ends. Both can be changed on the right.
@@ -271,6 +287,12 @@ Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or
 - **Branch:** bring one end into another river and the water meets at the same height.
 - Soldiers wade through water up to 44 units deep; deeper places get no automatic path points.
 - The ground of original maps cannot change, so there the water only lies on the surface and no bed is dug.
+
+## Building a bridge
+Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, steel), draw it from bank to bank and double click to end. **Draw › Bridge** does the same.
+- **Put bridges where roads cross** builds a bridge as wide as the road wherever a road runs through a river.
+- Soldiers find their way across by themselves and a vehicle route can lead over it. The road stops at the deck by itself.
+- Width, rise, railing and the texture of the deck can be changed on the right. **Broken in the middle** lets nobody across.
 
 ## Drawing a part that breaks
 1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
@@ -339,10 +361,24 @@ The files of the game are not changed. The edited mission lives in the folder `f
 ## Fog
 The **Fog** buttons are in the **Light, sound** tab: None, Light, Hazy, Foggy, Thick fog. Soldiers cannot see through it either, so nobody shoots from beyond it. Use **Walk inside** to see it.
 
+## Sending to GitHub
+**The menu at the top left › Send to GitHub…** puts your mission into your own GitHub account as plain files.
+1. Choose **Log in with my GitHub account** and agree in the browser. This needs Git for Windows on the computer. Without it paste a key (API key) that you get with **Get a key**. The key is kept encrypted on this computer and only goes to GitHub.
+2. Type a name for the repository, choose whether it is private and press **Send**. The next time only changed files are sent.
+
+What is in it: the `.map` for Radiant, the `.gsc` scripts, the tables for sounds, texts and materials, your `.femap` project and **`compile.bat`** (`derleme.bat` when the program is in Turkish). Double click it and the map is built, put into the game and opened; this needs the game and the CoD Tools.
+- **Save to a folder** writes the same files to your computer, without the internet.
+- Changes made in Radiant do not come back into the `.femap` project.
+- No files of the game are sent. If you used ready buildings of the game, their walls are in the `.map` and belong to Activision; think about that before you make the repository public. Projects on top of an original mission cannot be sent.
+
 ## Updates
 At every start the program looks at the newest release on GitHub. If there is one, it downloads it, checks the download and installs it when you close the program. If you do not want to wait, press **Restart and update** at the top. Your missions and settings stay.
 
 To stop this, turn off **Update itself** in **Settings**. Then it only updates when you press **Check for updates** and **Update**. The portable edition cannot replace itself and opens the download page instead. Versions up to 0.1.2 do not have this: install the new version by hand once.
+
+## Play: starting quickly
+- When walls, ground and light are unchanged the map is not built from the start; soldiers, events and settings get into the game within seconds.
+- **The arrow beside Play › Open without building:** opens the map as it was built last, right away.
 
 ## When Play ends in an error
 The program first tries to solve it: when the map is too full it thins out the plants for this build and builds again. Your project stays as it is, and the program says what it did. If that is not enough, the window shows **Why** and **What to do**. What the game's own tool wrote is folded away at the bottom.

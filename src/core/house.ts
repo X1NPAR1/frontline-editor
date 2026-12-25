@@ -1,9 +1,11 @@
 /** The building generator: every wall is divided into parts (wall, window, door ...), every room is furnished. */
-import { Brush, box, prism, CAULK, caulked } from './mapfile.ts'
+import { Brush, box, prism, planeOf, CAULK, caulked } from './mapfile.ts'
 import type { Sides, V3 } from './mapfile.ts'
 import type { L, Obj } from './schema.ts'
 import { slab } from './world.ts'
-import type { Placed } from './world.ts'
+import { furnishRoom, furnitureBox } from './rooms.ts'
+import type { Placed } from './rooms.ts'
+export { furnitureBox }
 
 import { BURNT, MARK, addFire, addSmoke, floorMark, noRuin, pile, plug, rng } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
@@ -43,6 +45,19 @@ export const BAYS: { id: number; l: L }[] = [{ id: 0, l: ['Duvar', 'Wall'] }, { 
 export const DOORS: [string, L][] = [['open', ['F ile açılır', 'Opens with F']], ['kick', ['Tekmeyle açılır', 'Kicked open']], ['break', ['Ateşle ya da patlamayla kırılır', 'Breaks when shot or blown up']], ['both', ['F ile açılır, ateşle de kırılır', 'Opens with F and breaks when shot']], ['bomb', ['Bomba kurulup patlatılır', 'Blown open with a planted bomb']], ['locked', ['Kilitli (senaryo açar)', 'Locked (scenario opens it)']], ['none', ['Kapısız boşluk', 'No door']]]
 export const DOORLOOKS: string[] = [...['barndoor1', 'door_4stnplaster', 'door_paned', 'grndoor_win', 'wooddoor1', 'wooddoor4', 'woodendoor1', 'woodendoor1_green', 'woodendoor1_burned', 'trenchdoor'].map(q => ND + q), 'industrial/metal@armoreddoor1', 'industrial/metal@bunkerdoor1', 'industrial/wood@factorydoor', 'global_use/wood@door1ver2', 'global_use/wood@shedoor_outer', 'denmark/doors/metal@hoteldenmark_doorext1a', 'denmark/doors/wood@harbor_warehousedoor1', 'belgium/doors/wood@winterdoor_rustic1', 'belgium/doors/wood@winterdoor_broke1', 'belgium/doors/metal@hdsnowy_doorext1a', 'austria/doors/metal@celldoor', 'austria/doors/metal@chateau_heavydoor', 'austria/doors/wood@chateau_exteriordoor', 'austria/doors/wood@chateau_dngndoor1', 'reichstag/wood@reichstag_door1', 'reichstag/wood@reichstag_door2']
 
+/** pictures of doors whose handle is on the left; on all others it is on the right or in the middle */
+const LEFT = /door_4stnplaster|armoreddoor1|grndoor_win|trenchdoor|\/wood@woodendoor1/
+/** a point where an open leaf stands or swings against whoever is there, on either side of the wall */
+export const underLeaf = (D: Door[], o: V3, r = 24): boolean => D.some(d => { if (Math.abs(o[2] - d.mid[2]) > 40) return false; const len = 2 * Math.hypot(d.mid[0] - d.hinge[0], d.mid[1] - d.hinge[1]); return [95, -95].some(a => { const f = (d.leaf + a) * Math.PI / 180, x = o[0] - d.hinge[0], y = o[1] - d.hinge[1], k = Math.max(0, Math.min(len, x * Math.cos(f) + y * Math.sin(f))); return Math.hypot(x - k * Math.cos(f), y - k * Math.sin(f)) < r }) })
+/** pictures that show both leaves of a double door: each leaf gets its half */
+export const PAIR = /barndoor1|door_paned|factorydoor|harbor_warehousedoor1|chateau_heavydoor|chateau_dngndoor1/
+/** the handle belongs on the side away from the hinge, seen from the front as well as from behind. So the two leaves of a double door have theirs in the middle */
+export function hang(b: Brush, hinge: V3, two = false): Brush {
+  const v = b.verts(), m = [0, 1].map(k => (Math.min(...v.map(p => p[k])) + Math.max(...v.map(p => p[k]))) / 2)
+  for (const f of b.faces) { const [n] = planeOf(f.p); if (Math.abs(n[2]) > .5) continue; const right = (hinge[0] - m[0]) * -n[1] + (hinge[1] - m[1]) * n[0] > 0; if (two && PAIR.test(f.sh)) f.half = right ? 1 : 0; else f.mir = right !== LEFT.test(f.sh) }
+  return b
+}
+
 export interface Annex { side: number; w: number; l: number; fl: number; roof: string; off?: number }
 /** one block of the building in its own coordinates */
 interface Unit { pre: string; x: number; y: number; w: number; l: number; fl: number; roof: string; skip: number }
@@ -69,30 +84,6 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
 }
 export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3] }
 export interface House { prims: Brush[]; doors: Door[]; /** doorways without a door */ gaps: { key: string; size: [V3, V3] }[]; nodes: V3[]; /** the nodes that only fill the rooms; the others are doorways and stairs */ fill: Set<V3>; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin; /** windows, also the shut ones */ wins: WinSpot[] }
-/** furniture: back, front, half width, height */
-const F: Record<string, [number, number, number, number]> = { armoir: [-8, 10, 24, 73], bed_bunk: [-40, 40, 18, 73], bookshelveshort: [-7, 7, 18, 76], bookshelvetall: [-8, 8, 18, 84], bookshelvewide: [-8, 8, 42, 85], chair_office: [-16, 16, 16, 52], chair_utility: [-12, 12, 11, 37], chinacabinet: [-10, 10, 14, 86], clockgrandfathertall: [-9, 3, 7, 88], couch: [-19, 16, 46, 46], desk_rolltop: [-12, 12, 29, 39], dresser: [-19, 11, 32, 46], fullbed: [-52, 52, 42, 52], highbackarmchair: [-23, 23, 23, 52], longdiningtable: [-25, 25, 58, 35], plainchair: [-16, 16, 13, 46], plainrefrigerator: [0, 26, 20, 74], preparingtable: [-9, 25, 41, 38], sink: [-14, 14, 18, 47], sink_industrial: [-20, 20, 64, 47], smallcoffeetable: [-21, 21, 21, 24], smallfoldingtable: [-28, 28, 37, 31], stove: [-13, 13, 31, 72], toilet: [-25, 13, 13, 42], tub: [-39, 39, 21, 32], walltable1: [-8, 15, 29, 36], walltable2: [-8, 15, 29, 36], crate_misc1: [-14, 14, 24, 27], crate_misc2: [-13, 13, 13, 26], crate_champagne1: [-7, 7, 13, 15], barrel_black1: [-14, 14, 14, 44], barrel_tan: [-14, 14, 14, 44], barrel_grey: [-14, 14, 14, 44], ship_locker1: [0, 31, 22, 31], couch_victorian: [-25, 14, 40, 48], femalebuststatue: [-6, 6, 5, 23], armorsuit: [-9, 10, 15, 75], stretcher: [-40, 40, 14, 12], crate_rus_misc1: [-6, 6, 11, 9], crate_russianrifle: [-8, 8, 23, 11] }
-/** the room a piece of furniture takes: x, y, z from and to */
-export const furnitureBox = (p: Placed): number[] | null => { const g = F[p.model]; if (!g) return null; const r = p.ang[1] * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), X = [g[0], g[1]].flatMap(a => [-g[2], g[2]].map(b => [a * c - b * s, a * s + b * c])), x = X.map(q => q[0]), y = X.map(q => q[1]); return [p.p[0] + Math.min(...x), p.p[0] + Math.max(...x), p.p[1] + Math.min(...y), p.p[1] + Math.max(...y), p.p[2], p.p[2] + g[3]] }
-interface Theme { wall: string[]; mid?: 'dining' | 'folding' | 'coffee' | 'rows' | 'beds' | 'crates' | 'cafe' | 'desks' | 'pews'; top: string[]; art: string[]; fill: number }
-const THEME: Record<string, Theme> = {
-  living: { wall: ['couch', 'bookshelvewide', 'clockgrandfathertall', 'walltable1', 'highbackarmchair', 'chinacabinet'], mid: 'coffee', top: ['lamp_plain_on', 'bottle_wine', 'phoneplain'], art: ['ovalpic1', 'ovalpic2'], fill: 5 },
-  kitchen: { wall: ['stove', 'preparingtable', 'sink', 'plainrefrigerator', 'chinacabinet', 'crate_misc2'], mid: 'folding', top: ['bottle_wine'], art: ['ovalpic1'], fill: 5 },
-  bedroom: { wall: ['fullbed', 'armoir', 'dresser', 'walltable2', 'plainchair', 'highbackarmchair'], top: ['lamp_ornate_on', 'lamp_plain_on'], art: ['ovalpic2', 'ovalpic1'], fill: 5 },
-  bath: { wall: ['tub', 'sink', 'toilet', 'armoir'], top: [], art: [], fill: 4 },
-  study: { wall: ['desk_rolltop', 'bookshelvewide', 'bookshelvetall', 'bookshelveshort', 'highbackarmchair', 'bookshelvetall', 'clockgrandfathertall'], mid: 'coffee', top: ['lamp_desk_on', 'bookrow', 'phoneplain'], art: ['austriapicbg1', 'austriapicbg2'], fill: 6 },
-  office: { wall: ['desk_rolltop', 'bookshelvetall', 'ship_locker1', 'bookshelveshort', 'walltable1', 'chair_office', 'desk_rolltop'], mid: 'desks', top: ['german_radio1', 'phoneplain', 'lamp_desk_on'], art: ['austriapicbg1'], fill: 6 },
-  cafe: { wall: ['preparingtable', 'chinacabinet', 'walltable1', 'crate_champagne1', 'chinacabinet'], mid: 'cafe', top: ['bottle_wine', 'bottle_wine', 'lamp_plain_on'], art: ['ovalpic1', 'ovalpic2'], fill: 5 },
-  shop: { wall: ['bookshelvewide', 'bookshelvetall', 'chinacabinet', 'preparingtable', 'bookshelvewide', 'crate_misc1', 'bookshelvetall'], mid: 'folding', top: ['bottle_wine', 'phoneplain'], art: [], fill: 7 },
-  barracks: { wall: ['bed_bunk', 'ship_locker1', 'bed_bunk', 'ship_locker1', 'bed_bunk', 'bed_bunk', 'ship_locker1', 'crate_misc1'], mid: 'folding', top: ['bottle_wine'], art: [], fill: 8 },
-  store: { wall: ['crate_misc1', 'barrel_black1', 'crate_misc2', 'barrel_tan', 'crate_champagne1', 'crate_misc1', 'barrel_grey', 'crate_misc2', 'barrel_black1'], mid: 'crates', top: [], art: [], fill: 10 },
-  workshop: { wall: ['preparingtable', 'ship_locker1', 'barrel_black1', 'sink_industrial', 'crate_misc1', 'barrel_grey', 'preparingtable', 'crate_misc2'], mid: 'crates', top: ['lamp_desk_on'], art: [], fill: 8 },
-  radio: { wall: ['walltable1', 'desk_rolltop', 'ship_locker1', 'walltable2', 'crate_misc1', 'chair_office'], mid: 'folding', top: ['german_radio1', 'german_radio1', 'phoneplain', 'lamp_desk_on'], art: ['austriapicbg2'], fill: 6 },
-  nave: { wall: [], mid: 'pews', top: [], art: [], fill: 0 },
-  school: { wall: ['bookshelveshort', 'desk_rolltop', 'bookshelvetall', 'bookshelveshort'], mid: 'rows', top: ['bookrow'], art: ['austriapicbg1', 'austriapicbg2'], fill: 4 },
-  ward: { wall: ['armoir', 'sink', 'walltable1', 'ship_locker1'], mid: 'beds', top: ['bottle_wine', 'lamp_plain_on'], art: [], fill: 4 },
-  hall: { wall: ['armorsuit', 'couch_victorian', 'bookshelvewide', 'clockgrandfathertall', 'highbackarmchair', 'walltable1'], mid: 'dining', top: ['lamp_ornate_on'], art: ['austriapicbg1', 'austriapicbg2'], fill: 6 },
-  russtore: { wall: ['crate_rus_misc1', 'crate_russianrifle', 'barrel_black1', 'crate_rus_misc1', 'barrel_grey', 'crate_russianrifle', 'crate_misc2'], mid: 'crates', top: [], art: [], fill: 9 },
-}
 export const USES: Record<string, { l: L; f: string[][] }> = { // rooms per floor, the last row repeats
   home: { l: ['Ev', 'Home'], f: [['living', 'kitchen', 'study'], ['bedroom', 'bath', 'bedroom'], ['bedroom', 'store', 'study']] }, cafe: { l: ['Kafe', 'Café'], f: [['cafe', 'kitchen', 'store'], ['bedroom', 'living', 'bath']] }, shop: { l: ['Dükkân', 'Shop'], f: [['shop', 'store', 'office'], ['living', 'bedroom', 'kitchen']] },
   office: { l: ['Ofis / karargâh', 'Office / HQ'], f: [['office', 'radio', 'study'], ['study', 'office', 'store']] }, barracks: { l: ['Kışla', 'Barracks'], f: [['barracks', 'store', 'office'], ['barracks', 'barracks', 'store']] }, store: { l: ['Depo', 'Warehouse'], f: [['store', 'office', 'store']] }, workshop: { l: ['Atölye', 'Workshop'], f: [['workshop', 'store', 'office'], ['office', 'store', 'store']] },
@@ -116,6 +107,7 @@ function houseParts(o: Obj, cull: boolean): House {
   const H: House = { prims: [], doors: [], gaps: [], nodes: [], fill: new Set(), covers: [], props: [], lights: [], ruin: noRuin(), wins: [] }
   for (const u of units(o)) unit(o, u, H)
   const Q = H.ruin.heaps, clear = (p: V3) => !Q.some(q => Math.abs(q.z - p[2]) < 40 && Math.hypot(q.x - p[0], q.y - p[1]) < q.r + 16); if (Q.length) { H.nodes = H.nodes.filter(clear); H.covers = H.covers.filter(c => clear(c.o)) }
+  H.covers = H.covers.filter(c => !underLeaf(H.doors, c.o, 20))
   H.prims.push(...H.ruin.prims); H.props.push(...H.ruin.props); H.lights.push(...H.ruin.lights)
   if (cull) hideInner(H.prims)
   return H
@@ -189,7 +181,7 @@ function unit(o: Obj, u: Unit, H: House) {
         if (!bunker && !shared) surround(c, hw, lo, hi)
         { // men stand beside a door on both sides of the wall, and behind windows
           const face = [270, 0, 90, 180][s], ey = s % 2 ? [0, 1] : [1, 0], side = (yaw: number, e: number) => { const r = yaw * Math.PI / 180; return -Math.sin(r) * ey[0] * -e + Math.cos(r) * ey[1] * -e > 0 ? 'left' : 'right' }
-          if (door || gate) for (const e of [-1, 1]) { const a = c + e * (hw + 17); if (a < -len / 2 + 14 || a > len / 2 - 14) continue; H.covers.push({ o: at(s, a, -t - 18, z), yaw: face, cls: side(face, e) }); if (f === 0 && !shared) H.covers.push({ o: at(s, a, 19, z), yaw: (face + 180) % 360, cls: side((face + 180) % 360, e), out: true }) }
+          if (door || gate) for (const e of [-1, 1]) { const far = e < 0 || gate || (o.d.dset?.[key]?.two ?? PAIR.test(o.d.dset?.[key]?.look || M.door)) ? 34 : 17, end = len / 2 - 14, a = Math.max(-end, Math.min(end, c + e * (hw + far))) /* clear of the open leaf */; if (Math.abs(a - c) < hw + (far > 17 ? 26 : 17) || s % 2 === 0 && cuts.some(x => Math.abs(x - a) < 20)) continue; H.covers.push({ o: at(s, a, -t - 18, z), yaw: face, cls: side(face, e) }); if (f === 0 && !shared) H.covers.push({ o: at(s, a, 19, z), yaw: (face + 180) % 360, cls: side((face + 180) % 360, e), out: true }) }
           else if (k !== 7 && !(ws.pane && ws.pane !== 'none') && ws.shut !== 'closed') H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
         }
         if (!door && !gate && !shared) { wins.push(at(s, c, 6, z + hi - 8)); if (burn !== 'none' && !bunker && (burn === 'full' || R2() < .5)) { const q = (a: number, h: number, i: number, j: number) => [...at(s, a, .7, z + h), i, j, 255, 255, 255, 255] as any, w = hw + 16; H.ruin.marks.push(new Patch(MARK, s === 0 || s === 3 ? [[q(c - w, hi + 8, 0, .5), q(c - w, FLOOR_H - 9, 0, 1)], [q(c + w, hi + 8, 1, .5), q(c + w, FLOOR_H - 9, 1, 1)]] : [[q(c + w, hi + 8, 0, .5), q(c + w, FLOOR_H - 9, 0, 1)], [q(c - w, hi + 8, 1, .5), q(c - w, FLOOR_H - 9, 1, 1)]], 8)) } }
@@ -211,11 +203,11 @@ function unit(o: Obj, u: Unit, H: House) {
           busy.push([f, ...rect(at(s, c - hw - 6, -t, 0), at(s, c + hw + 6, -t - 74, 0))])
           if (f === 0 && !shared && !bunker) sb(s, c - hw - 10, c + hw + 10, 4, 30, -24, -3, M.base)
           if (f > 0 && !shared) { sb(s, c - 52, c + 52, 0, 44, z - 8, z, { side: M.trim, top: M.floor }); for (const e of [-50, -25, 0, 25, 50]) sb(s, c + e - 1.5, c + e + 1.5, 40, 43, z, z + 38, M.trim); sb(s, c - 52, c + 52, 39, 44, z + 38, z + 41, M.trim); for (const e of [-1, 1]) { sb(s, c + e * 50.5 - 1.5, c + e * 50.5 + 1.5, 0, 40, z + 38, z + 41, M.trim); sb(s, c + e * 38 - 3, c + e * 38 + 3, 0, 36, z - 16, z - 8, M.trim) } H.nodes.push(at(s, c, 22, z)) }
-          const set = o.d.dset?.[key] ?? {}, kind = set.kind || (o.d.doors === false ? 'none' : o.d.dkind ?? 'open')
+          const set = o.d.dset?.[key] ?? {}, twoOf = gate || !!(set.two ?? PAIR.test(set.look || M.door)), kind = set.kind || (o.d.doors === false ? 'none' : o.d.dkind ?? 'open')
           if (kind === 'none' || shared && !set.kind) H.gaps.push({ key, size: [at(s, c - hw, 14, z), at(s, c + hw, -t - 14, z + hi)] })
-          else for (const e of gate ? [-1, 1] : [1]) {
-            const look = set.look || M.door, a = gate && e > 0 ? c + .1 : c - hw - LAP, bb = gate && e < 0 ? c - .1 : c + hw + LAP, cc = flat(s, a, bb, -7, -4), q = box(X + cc[0], Y + cc[1], z + .2, X + cc[2], Y + cc[3], z + hi + LAP, look); q.fit = [bb - a, hi]
-            const hu = gate && e > 0 ? bb : a, dir = gate && e > 0 ? 180 : 0, h = at(s, hu, -5.5, z + 50); H.doors.push({ key: gate ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: at(s, (a + bb) / 2, -5.5, z), leaf: (s % 2 ? 90 : 0) + dir, kind, size: [at(s, a - 2, 14, z), at(s, bb + 2, -t - 14, z + hi)] })
+          else for (const e of twoOf ? [-1, 1] : [1]) { const two = twoOf
+            const look = set.look || M.door, a = two && e > 0 ? c + .1 : c - hw - LAP, bb = two && e < 0 ? c - .1 : c + hw + LAP, cc = flat(s, a, bb, -7, -4), q = box(X + cc[0], Y + cc[1], z + .2, X + cc[2], Y + cc[3], z + hi + LAP, look); q.fit = [bb - a, hi]
+            const hu = two && e > 0 ? bb : a, dir = two && e > 0 ? 180 : 0, h = at(s, hu, -5.5, z + 50); hang(q, h, two); H.doors.push({ key: two ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: at(s, (a + bb) / 2, -5.5, z), leaf: (s % 2 ? 90 : 0) + dir, kind, size: [at(s, a - 2, 14, z), at(s, bb + 2, -t - 14, z + hi)] })
           }
         }
       }
@@ -232,7 +224,10 @@ function unit(o: Obj, u: Unit, H: House) {
       for (const [a, b] of [[g0 - 5, g0], [g1, g1 + 4]]) B(x - 5, a, z, x + 5, b, z + 104, M.trim); B(x - 5, g0 - 5, z + 104, x + 5, g1 + 4, z + 110, M.trim)
       { const key = `i-${f}-${j}`, set = o.d.dset?.[key] ?? {}, size: [V3, V3] = [[X + x - 14, Y + g0, z], [X + x + 14, Y + g1, z + 104]]
         if (!set.kind || set.kind === 'none' || set.kind === 'blocked') H.gaps.push({ key, size })
-        else { const q = box(X + x - 1.5, Y + g0 - LAP, z + .2, X + x + 1.5, Y + g1 + LAP, z + 104 + LAP, set.look || M.door); q.fit = [g1 - g0, 104]; H.doors.push({ key, prims: [q], hinge: [X + x, Y + g0 + 1, z + 50], mid: [X + x, Y + (g0 + g1) / 2, z], leaf: 90, kind: set.kind, size }) } }
+        else {
+          const look = set.look || M.door, two = !!(set.two ?? PAIR.test(look)), gm = (g0 + g1) / 2
+          for (const e of two ? [-1, 1] : [0]) { const y0 = e > 0 ? gm + .1 : g0 - LAP, y1 = e < 0 ? gm - .1 : g1 + LAP, h: V3 = [X + x, Y + (e > 0 ? g1 - 1 : g0 + 1), z + 50], q = box(X + x - 1.5, Y + y0, z + .2, X + x + 1.5, Y + y1, z + 104 + LAP, look); q.fit = [y1 - y0, 104]; hang(q, h, two); H.doors.push({ key: e ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: [X + x, Y + (e ? (y0 + y1) / 2 : gm), z], leaf: e > 0 ? 270 : 90, kind: set.kind, size: e ? [[size[0][0], Y + y0, z], [size[1][0], Y + y1, z + 104]] : size }) } } }
+      for (const e of [-1, 1]) for (const v of [-1, 1]) { const y = v < 0 ? g0 - 34 : g1 + 34; if (y > -L + t + 16 && y < (stair ? sy0 - 22 : L - t - 16)) H.covers.push({ o: [X + x + e * 22, Y + y, z], yaw: e < 0 ? 0 : 180, cls: e * v > 0 ? 'left' : 'right' }) } // both rooms can hold the doorway
       H.nodes.push([X + x, Y + (g0 + g1) / 2, z], [X + x - 40, Y + (g0 + g1) / 2, z], [X + x + 40, Y + (g0 + g1) / 2, z]); busy.push([f, X + x - 70, Y + g0 - 4, X + x + 70, Y + g1 + 8])
     }
     // the floor above and the stairs
@@ -316,41 +311,28 @@ function unit(o: Obj, u: Unit, H: House) {
   function furnish(f: number, z: number, yb: number) {
     const use = USES[o.d.use ?? 'home'] ?? USES.home, row = use.f[Math.min(f, use.f.length - 1)], xs = [-W + t, ...cuts, W - t], q = R()
     for (let r = 0; r + 1 < xs.length; r++) {
-      const x0 = xs[r] + (r ? 4 : 0), x1 = xs[r + 1] - (r + 2 < xs.length ? 4 : 0), y0 = -L + t, y1 = yb, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, th = THEME[row[(u.pre ? row.length - 1 : r) % Math.max(1, row.length)]]
+      const x0 = xs[r] + (r ? 4 : 0), x1 = xs[r + 1] - (r + 2 < xs.length ? 4 : 0), y0 = -L + t, y1 = yb, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, kind = row[(u.pre ? row.length - 1 : r) % Math.max(1, row.length)]
       if (o.d.lamps !== false) { const lz = z + FLOOR_H - 26 - (M.beams && f < N - 1 ? 7 : 0); if (!(dmg > 1 && f === N - 1) && u.roof !== 'none' && !(o.d.open && f === N - 1)) { H.props.push({ model: 'light_hangingbulb_on', p: [X + cx, Y + cy, lz], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + cx, Y + cy, z + 92], power: Math.min(420, 150 + (x1 - x0 + y1 - y0) * .35), color: '#ffdcae' }) } else for (const e of x1 - x0 > 260 ? [-.25, .25] : [0]) H.lights.push({ p: [X + cx + (x1 - x0) * e, Y + cy, z + 104], power: 190, color: '#d8dce6' }) }
-      if (!th || o.d.furn === false) continue
-      const used: number[][] = busy.filter(b => b[0] === f).map(b => b.slice(1)), free = (a: number[], g = 3) => a[0] >= X + x0 - 1 && a[1] >= Y + y0 - 1 && a[2] <= X + x1 + 1 && a[3] <= Y + y1 + 1 && !used.some(b => a[0] < b[2] + g && a[2] > b[0] - g && a[1] < b[3] + g && a[3] > b[1] - g)
-      interface Slot { a0: number; a1: number; h: number; s: number }
-      const slots: Slot[] = []
+      if (!kind || o.d.furn === false) continue
+      const S: [number, number, number][][] = [[], [], [], []]
       for (let s = 0; s < 4; s++) {
         const ext = s === 0 || (s === 2 && !stair) || (s === 1 && r + 2 === xs.length) || (s === 3 && r === 0); if (s === 2 && stair) continue
-        const lo = s % 2 ? y0 : x0, hi = s % 2 ? y1 : x1; if (!ext) { slots.push({ a0: lo, a1: hi, h: 120, s }); continue }
-        const len = s % 2 ? u.l - 2 * t : u.w, k = bays(lenOf(u, s)), bw = len / k; for (let b = 0; b < k; b++) { const a = Math.max(lo, -len / 2 + b * bw), e = Math.min(hi, -len / 2 + (b + 1) * bw), v = s === u.skip ? 2 : bayOf(o, s, f, b, u.pre); if (e - a < 24 || v === 2 || v === 3 || v === 6 || v === 4) continue; if (Math.max(broken(s, a, len, f), broken(s, e, len, f)) > 0) continue; const p = slots[slots.length - 1], h = v === 0 || v === 5 ? 120 : 47; if (p && p.s === s && p.h === h && Math.abs(p.a1 - a) < 1) p.a1 = e; else slots.push({ a0: a, a1: e, h, s }) }
+        const lo = s % 2 ? y0 : x0, hi = s % 2 ? y1 : x1; if (!ext) { S[s].push([lo, hi, 120]); continue }
+        const len = s % 2 ? u.l - 2 * t : u.w, k = bays(lenOf(u, s)), bw = len / k; for (let b = 0; b < k; b++) { const a = Math.max(lo, -len / 2 + b * bw), e = Math.min(hi, -len / 2 + (b + 1) * bw), v = s === u.skip ? 2 : bayOf(o, s, f, b, u.pre); if (e - a < 1) continue; if (Math.max(broken(s, a, len, f), broken(s, e, len, f)) > 0 || v === 3) { S[s].push([a, e, 0]); continue }
+          const c = -len / 2 + (b + .5) * bw, hw = v === 0 || v === 5 ? 0 : v === 6 ? 54 : v === 2 ? 32 : v === 4 ? 52 : 30, h = v === 2 || v === 6 ? 0 : v === 4 ? 24 : 37; if (!hw) S[s].push([a, e, 120]); else { if (c - hw > a) S[s].push([a, c - hw, 120]); S[s].push([Math.max(a, c - hw), Math.min(e, c + hw), h]); if (c + hw < e) S[s].push([c + hw, e, 120]) } }
       }
-      const yaw = [90, 180, 270, 0], put1 = (m: string, s: number, a: number, off = 0): number[] => { const g = F[m], d = 1.5 - g[0] + off, w = g[2], base = s === 0 ? y0 : s === 1 ? x1 : s === 2 ? y1 : x0, sg = s === 0 || s === 3 ? 1 : -1, c = base + sg * d, e = [base + sg * 1, base + sg * (1.5 + g[1] - g[0])], l = Math.min(...e), h = Math.max(...e); return s % 2 ? [c, a, l, a - w, h, a + w] : [a, c, a - w, l, a + w, h] }
-      const decor: Slot[] = []
-      let done = 0; th.wall.forEach((m, i) => {
-        if (done >= th.fill) return; const g = F[m]; if (!g) return
-        const S = slots.filter(s => s.h >= Math.min(g[3], 120) - 1 && s.a1 - s.a0 >= g[2] * 2 + 4).map((s, j) => [((i * 7 + j * 3 + Math.floor(q * 9)) % 11), s] as const).sort((a, b) => a[0] - b[0]).map(v => v[1])
-        for (const s of S) { const room = s.a1 - s.a0 - 2 * g[2] - 4; let ok = false; for (const w of [0, 1, .5, .25, .75]) { const a = s.a0 + 2 + g[2] + room * w, v = put1(m, s.s, a), b = v.slice(2).map((q, k) => q + (k % 2 ? Y : X)); if (!free(b)) continue; used.push(b); H.props.push({ model: m, p: [X + v[0], Y + v[1], z], ang: [0, yaw[s.s], 0], scale: 1, solid: true }); if (/walltable|preparing|dresser|desk_roll/.test(m) && th.top.length) H.props.push({ model: th.top[(done + i) % th.top.length], p: [X + v[0], Y + v[1], z + g[3] - (m === 'desk_rolltop' ? 0 : .5)], ang: [0, yaw[s.s], 0], scale: 1, solid: false }); if (g[3] < 50) decor.push({ ...s, a0: a, a1: a }); done++; ok = true; break } if (ok) break }
-      })
-      decor.filter(s => s.h > 100).slice(0, 2).forEach((s, i) => { if (!th.art.length) return; const c = s.s % 2 ? [s.s === 1 ? x1 : x0, s.a0] : [s.a0, s.s === 0 ? y0 : y1]; const am = th.art[i % th.art.length], ao = /oval/.test(am) ? 3.2 : .2; c[s.s % 2 ? 0 : 1] += s.s === 0 || s.s === 3 ? ao : -ao; H.props.push({ model: am, p: [X + c[0], Y + c[1], z + 76], ang: [0, yaw[s.s], 0], scale: 1, solid: false }) })
-      const add = (m: string, x: number, y: number, yw: number, zz = 0) => { const g = F[m], sw = yw % 180 !== 0, a = g ? (sw ? g[2] : Math.max(-g[0], g[1])) : 8, b = g ? (sw ? Math.max(-g[0], g[1]) : g[2]) : 8, k = [X + x - a, Y + y - b, X + x + a, Y + y + b]; if (!zz && !free(k, 1)) return false; if (!zz) used.push(k); H.props.push({ model: m, p: [X + x, Y + y, z + zz], ang: [0, yw, 0], scale: 1, solid: !zz }); return true }
-      const wx = x1 - x0, wy = y1 - y0
-      if (th.mid === 'dining' && wx > 210 && wy > 180) { if (add('longdiningtable', cx, cy, 90)) { add('lamp_ornate_on', cx, cy, 0, 35); for (const e of [-38, 0, 38]) { add('plainchair', cx + e, cy - 46, 90); add('plainchair', cx + e, cy + 46, 270) } } }
-      else if (th.mid === 'folding' && wx > 150 && wy > 150) { if (add('smallfoldingtable', cx, cy, 0)) { add(th.top[0] ?? 'bottle_wine', cx, cy + 6, 0, 31); add('plainchair', cx - 46, cy, 0); add('plainchair', cx + 46, cy, 180) } }
-      else if (th.mid === 'coffee' && wx > 150 && wy > 150) { if (add('smallcoffeetable', cx, cy, 0)) add('bottle_wine', cx, cy, 0, 24) }
-      else if (th.mid === 'cafe') for (let x = x0 + 80; x < x1 - 50; x += 124) for (let y = y0 + 84; y < y1 - 56; y += 112) { if (add('smallfoldingtable', x, y, 90)) { add('bottle_wine', x + 8, y, 0, 31); add('plainchair', x, y - 46, 90); add('plainchair', x, y + 46, 270) } }
-      else if (th.mid === 'pews') { // benches on both sides of the aisle, altar and cross at the far end
+      const inside = (p: V3) => Math.abs(p[2] - z) < 3 && p[0] > X + x0 && p[0] < X + x1 && p[1] > Y + y0 && p[1] < Y + y1, st = H.covers.filter(c => !c.out && inside(c.o)), win = st.filter(c => /stand|crouch/.test(c.cls))
+      const room = furnishRoom(kind, { x0: X + x0, y0: Y + y0, x1: X + x1, y1: Y + y1, z, busy: busy.filter(b => b[0] === f).map(b => b.slice(1)), rnd: R, board: M.trim.includes('wood') ? M.trim : BM, stand: st.map(c => ({ p: [c.o[0], c.o[1]], soft: win.length > 2 && win.indexOf(c) % 3 === 2 })), ways: H.nodes.filter(n => !H.fill.has(n) && inside(n)).map(n => [n[0], n[1]]),
+        high: (s, a, b) => { const d = s % 2 ? Y : X, q = S[s].filter(v => v[1] > a - d + .5 && v[0] < b - d - .5); return q.length ? Math.min(...q.map(v => v[2])) : 0 } })
+      H.props.push(...room.props); H.covers.push(...room.covers); for (const q of room.slabs) put(box(q.b[0], q.b[1], q.b[2], q.b[3], q.b[4], q.b[5], q.sh))
+      // a window whose place is taken by furniture is no cover any more
+      const full = room.props.filter(q => q.solid && q.p[2] < z + 20).map(q => furnitureBox(q)!); H.covers = H.covers.filter(c => !st.includes(c) || !full.some(b => c.o[0] > b[0] - 14 && c.o[0] < b[1] + 14 && c.o[1] > b[2] - 14 && c.o[1] < b[3] + 14))
+      if (kind === 'nave') { // benches on both sides of the aisle, altar and cross at the far end
         const wd = M.trim.includes('rock') ? 'normandy/wood@wood_plain1' : M.trim, W2 = 'normandy/floors/wood@barnboard1'; void wd
         for (let y = y0 + 90; y < y1 - 150; y += 58) for (const e of [-1, 1]) { const a = e < 0 ? x0 + 14 : cx + 34, b = e < 0 ? cx - 34 : x1 - 14; if (b - a < 40) continue; B(a, y, z + 15, b, y + 15, z + 18, W2); B(a, y - 3, z + 12, b, y, z + 38, W2); for (const q of [a, b - 3]) B(q, y, z, q + 3, y + 15, z + 15, W2) }
         B(x0 + 8, y1 - 104, z, x1 - 8, y1 - 2, z + 7, { side: M.base, top: M.floor }); B(cx - 44, y1 - 62, z + 7, cx + 44, y1 - 34, z + 44, { side: M.base, top: W2 }); B(cx - 4, y1 - 6, z + 70, cx + 4, y1 - 2, z + 136, W2); B(cx - 22, y1 - 6, z + 108, cx + 22, y1 - 2, z + 116, W2)
         for (const e of [-1, 1]) H.props.push({ model: 'LargeCandleabre', p: [X + cx + e * 66, Y + y1 - 48, z + 7], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + cx, Y + y1 - 70, z + 96], power: 220, color: '#ffc98a' })
       }
-      else if (th.mid === 'rows') for (let x = x0 + 90; x < x1 - 60; x += 92) for (let y = y0 + 80; y < y1 - 50; y += 88) { if (add('smallfoldingtable', x, y, 0)) add('chair_utility', x - 42, y, 0) }
-      else if (th.mid === 'desks' && wx > 200 && wy > 170) { if (add('smallfoldingtable', cx, cy, 0)) { add('phoneplain', cx, cy + 12, 0, 31); add('chair_office', cx - 48, cy, 0) } }
-      else if (th.mid === 'beds') for (let x = x0 + 60; x < x1 - 55; x += 112) if (y1 - y0 > 190) add('fullbed', x, y0 + 62, 90)
-      if (th.mid === 'crates') for (let i = 0; i < 3; i++) { const x = x0 + 60 + R() * Math.max(1, wx - 120), y = y0 + 60 + R() * Math.max(1, wy - 120), m = 'crate_misc1'; if (add(m, x, y, R() < .5 ? 0 : 90) && R() < .5) add(m, x, y, 0, F[m][3]) }
     }
   }
 }

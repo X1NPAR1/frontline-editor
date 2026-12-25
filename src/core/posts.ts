@@ -2,7 +2,8 @@
  *  The list with floors and doors is shown in the editor, the plan is worked out when the map is built. */
 import { covClass, coversOf, zoneCovers } from './covers.ts'
 import type { Cov, Deps } from './covers.ts'
-import { FLOOR_H, buildHouse, doorsOf, units } from './house.ts'
+import { FLOOR_H, buildHouse, doorsOf, underLeaf, units } from './house.ts'
+import type { Door } from './house.ts'
 import { Brush, Xf, stretchOf } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
@@ -20,11 +21,12 @@ export const NOPLACE: Place = { posts: [], doors: [], floors: 1 }
 const flat = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1]), DOORMAX = 4
 
 /** four places beside a doorway given by its box: two on each side of the wall, first those on the side of `home` */
-export function besideDoor(a: V3, b: V3, home: V3, off = 24): { o: V3; yaw: number; cls: string }[] {
+export function besideDoor(a: V3, b: V3, home: V3, off = 24, leaves: Door[] = []): { o: V3; yaw: number; cls: string }[] {
   const lo = [0, 1, 2].map(i => Math.min(a[i], b[i])) as V3, hi = [0, 1, 2].map(i => Math.max(a[i], b[i])) as V3, x = hi[0] - lo[0] >= hi[1] - lo[1], c: V3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]], half = (x ? hi[0] - lo[0] : hi[1] - lo[1]) / 2
   const near = (x ? home[1] - c[1] : home[0] - c[0]) >= 0 ? 1 : -1, R: { o: V3; yaw: number; cls: string }[] = []
   for (const s of [near, -near]) for (const e of [-1, 1]) {
-    const o: V3 = x ? [c[0] + e * (half + 17), c[1] + s * off, c[2]] : [c[0] + s * off, c[1] + e * (half + 17), c[2]], yaw = x ? s > 0 ? 270 : 90 : s > 0 ? 180 : 0, r = yaw * Math.PI / 180, d = x ? [-e, 0] : [0, -e]
+    // on the side of the hinge a man stands further off, clear of the open leaf
+    const spot = (w: number): V3 => x ? [c[0] + e * (half + w), c[1] + s * off, c[2]] : [c[0] + s * off, c[1] + e * (half + w), c[2]], o = underLeaf(leaves, spot(17), 20) ? spot(34) : spot(17), yaw = x ? s > 0 ? 270 : 90 : s > 0 ? 180 : 0, r = yaw * Math.PI / 180, d = x ? [-e, 0] : [0, -e]
     R.push({ o, yaw, cls: 'node_cover_' + (-Math.sin(r) * d[0] + Math.cos(r) * d[1] > 0 ? 'left' : 'right') })
   } return R
 }
@@ -33,13 +35,13 @@ function housePlace(o: Obj): Place {
   const done = new Set<string>(), ways: V3[] = []
   for (const d of all) {
     const key = d.key.replace(/[lr]$/, ''); if (done.has(key)) continue; done.add(key)
-    const leaves = all.filter(q => q.key.replace(/[lr]$/, '') === key).flatMap(q => q.size), a = [0, 1, 2].map(i => Math.min(...leaves.map(v => v[i]))) as V3, b = [0, 1, 2].map(i => Math.max(...leaves.map(v => v[i]))) as V3, c: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2]], inner = key.startsWith('i-'), f = fl(a[2]), reach = Math.max(b[0] - a[0], b[1] - a[1]) / 2 + 45
-    ways.push(c); const own: Post[] = inner ? besideDoor(a, b, [0, 0, 0]).map(q => ({ ...q, kind: 'door', door: key, fl: f, inner })) : h.covers.filter(q => !q.out && /^(left|right)$/.test(q.cls) && Math.abs(q.o[2] - c[2]) < 40 && flat(q.o, c) < reach).map(q => ({ kind: 'door', door: key, o: q.o, yaw: q.yaw, cls: 'node_cover_' + q.cls, fl: f }))
+    const leaves = all.filter(q => q.key.replace(/[lr]$/, '') === key).flatMap(q => q.size), a = [0, 1, 2].map(i => Math.min(...leaves.map(v => v[i]))) as V3, b = [0, 1, 2].map(i => Math.max(...leaves.map(v => v[i]))) as V3, c: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2]], inner = key.startsWith('i-'), f = fl(a[2]), reach = Math.max(b[0] - a[0], b[1] - a[1]) / 2 + 62
+    ways.push(c); const own: Post[] = inner ? besideDoor(a, b, [0, 0, 0], 24, h.doors).map(q => ({ ...q, kind: 'door', door: key, fl: f, inner })) : h.covers.filter(q => !q.out && /^(left|right)$/.test(q.cls) && Math.abs(q.o[2] - c[2]) < 40 && flat(q.o, c) < reach).map(q => ({ kind: 'door', door: key, o: q.o, yaw: q.yaw, cls: 'node_cover_' + q.cls, fl: f }))
     const l = names.find(q => q.key.replace(/[lr]$/, '') === key)?.l ?? ['Kapı', 'Door']; doors.push({ key, l: [l[0].replace(/ s(ol|ağ) kanat$/, ''), l[1].replace(/ (left|right) leaf$/, '')], fl: f, inner, n: own.length }); P.push(...own)
   }
   for (const q of h.covers) if (!q.out && /^(stand|crouch)$/.test(q.cls)) P.push({ kind: 'win', o: q.o, yaw: q.yaw, cls: 'node_cover_' + q.cls, fl: fl(q.o[2]) })
   // nobody waits on the stairs or in the middle of a doorway
-  for (const n of h.nodes) if ((n[2] + 8) % FLOOR_H < 16 && !(n[2] < 20 && !insideHouse(o, n)) && !ways.some(c => Math.abs(c[2] - n[2]) < 40 && flat(c, n) < 60)) P.push({ kind: 'room', o: n, yaw: Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI), fl: fl(n[2]) })
+  for (const n of h.nodes) if (!underLeaf(h.doors, n) && (n[2] + 8) % FLOOR_H < 16 && !(n[2] < 20 && !insideHouse(o, n)) && !ways.some(c => Math.abs(c[2] - n[2]) < 40 && flat(c, n) < 60)) P.push({ kind: 'room', o: n, yaw: Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI), fl: fl(n[2]) })
   return { posts: P, doors, floors: Math.max(1, o.d.fl ?? 1) }
 }
 /** a path point of a house may also stand before its door */

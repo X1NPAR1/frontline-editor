@@ -137,6 +137,25 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.5
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 308/308 |
+| Uçakların 24 hareketi | hepsi oyunda uçtu; görüntüye bakıldı. Önce bulunan iki hata düzeltildi: bomba havada patlıyordu, düşen uçak havada asılı kalıyordu |
+| Düşen uçak: duman, yere çakılma, saçılan parçalar, ikinci patlama, yanan enkaz | geçti, görüntü alındı |
+| Köprüler (dört tür) | geçti, oyunda: askerler ahşap köprüden ve yaya geçidinden, kamyon taş köprüden geçti. Çelik köprüden geçiş denenmedi, yalnız görüntüsüne bakıldı |
+| Yolları izleyen harita biçimi | geçti, oyunda: dokuz yerden kenara bakıldı, boşluk görünmedi |
+| Elle çizilen zemin | geçti, arayüzde |
+| GitHub'a gönderme | yalnız GitHub'ı taklit eden yerel bir sunucuda: depo açma, güncelleme, eski dosyayı silme, başka deponun üstüne yazmama, yanlış anahtar, internet yokluğu. **Gerçek GitHub hesabına gönderme ve hesapla giriş denenmedi** |
+| `derleme.bat` | geçti: dört aşama tamamlandı, harita oyunda açıldı. Radiant'ta açma denenmedi |
+| Hızlı Oyna | geçti: harita baştan kurulmadan eklenen üç asker oyunda görüldü. "Derlemeden aç" düğmesi elle denenmedi |
+| Kapı kırma, evde yer değiştirme, açılan kapının içinde kalmama | geçti, kullanıcının görevinin kopyasında |
+| El bombası iade hatası | dört denemede 0 hata; ama bomba iadesi az oldu (3 kez), yani düzeltme mantıkça doğru, çok sayıda iadeyle kanıtlanmadı |
+| Ev içleri | altı kullanım türüne üstten bakıldı; eşyaların birbirine girmediği ve yolların açık olduğu birim testiyle denetlendi |
+
 ## 0.3.4
 
 Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.

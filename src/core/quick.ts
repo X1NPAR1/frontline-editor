@@ -3,7 +3,7 @@
 import { ACTS } from './blocks.ts'
 import { newObj } from './defaults.ts'
 import { climbSnap } from './world.ts'
-import { VEH, defaults, tagsOf } from './schema.ts'
+import { MOVES, PLANES, VEH, defaults, tagsOf } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
 export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'mark' | 'text' | 'sec' | 'objn' | 'air' | 'home' | 'grp'
 /** the soldiers behind a reference: one, or everybody with a tag (#house) */
@@ -43,6 +43,7 @@ export const STEPS: Record<string, StepKind> = {
   shot: { l: ['Bir top atışı yapsın', 'Fires one shell'], icon: 'fx', for: 'veh', easy: true, ask: [{ k: 'p', q: ['Top mermisi nereye gitsin? Haritada bir şeye ya da bir yere tıkla.', 'Where does the shell go? Click a thing or a place.'], m: 'mark' }], s: (n, a) => S(`${n(a.u)} buraya bir top mermisi atsın: ${n(a.p)}`, `${n(a.u)} fires one shell at ${n(a.p)}`), acts: a => [A('vshot', { v: a.u, p: a.p })] },
   hold: { l: ['Ateşi kessin', 'Ceases fire'], icon: 'x', for: 'veh', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} ateşi kessin`, `${n(a.u)} ceases fire`), acts: a => [A('vfire', { v: a.u, on: false }), A('vmg', { v: a.u, on: false })] },
   drive: { l: ['Yola devam etsin', 'Drives on'], icon: 'vwp', for: 'veh', ask: [], s: (n, a) => S(`${n(a.u)} yola devam etsin`, `${n(a.u)} drives on`), acts: a => [A('vgo', { v: a.u }), until(a.u, 90)] },
+  plane: { l: ['Uçak gelsin', 'A plane comes'], icon: 'plane', for: 'none', easy: true, ask: [{ ...WHERE, q: ['Nerenin üstüne gelsin? Haritada bir yere tıkla.', 'Over which place? Click the map.'] }], s: (_n, a) => { const m = MOVES.find(q => q[0] === (a.mv ?? 'dive'))?.[1] ?? MOVES[0][1], k = PLANES.find(q => q[0] === (a.kind ?? 'stuka'))?.[1] as L ?? ['Uçak', 'Plane']; return S(`${k[0]}: ${m[0]}`, `${k[1]}: ${m[1]}`) }, acts: a => [A('fly', { q: a.p, m: a.mv ?? 'dive', kind: a.kind ?? 'stuka' })] },
   boom: { l: ['Patlama olsun', 'Something explodes'], icon: 'fx', for: 'none', easy: true, ask: [{ ...WHERE, q: ['Nerede patlasın? Haritada bir yere tıkla.', 'Where? Click the map.'] }], s: () => S('Patlama olsun', 'An explosion'), acts: a => [A('boom', { p: a.p })] },
   blast: { l: ['Kapı patlasın', 'A door blows up'], icon: 'breach', for: 'none', easy: true, ask: [{ k: 'o', q: ['Hangi kapı? Parlayan kapılardan birine tıkla.', 'Which door? Click one of the shining doors.'], m: 'door' }], s: () => S('Kapı patlasın', 'The door blows up'), acts: a => [A('breakdoor', { o: a.o, how: 'blast' })] },
   obj: { l: ['Görev verilsin', 'New objective'], icon: 'mission', for: 'none', easy: true, ask: [{ k: 'text', q: ['Görev ne? Örnek: Tankı yok et', 'What is the objective? For example: Destroy the tank'], m: 'text' }, { k: 'p', q: ['Hedef nerede? Haritada tıkla: tank, bomba yeri ya da bir yer.', 'Where is it? Click a tank, a bomb spot or a place.'], m: 'thing' }], s: (n, a) => S(`Görev: ${a.text ?? ''}`, `Objective: ${a.text ?? ''}`), acts: a => [A('obj', { n: a.n ?? 1, text: a.text, p: a.p })] },

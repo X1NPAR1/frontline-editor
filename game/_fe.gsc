@@ -33,6 +33,10 @@ tables()
 	level.fe_anim = [];
 	level.fe_door = [];
 	level.fe_kept = [];
+	level.fe_alias = [];
+	level.fe_walk = [];
+	level.fe_sky = [];
+	level thread hands_watch();
 	level.fe_looks = [];
 	level.fe_siege = [];
 	level.fe_brk = [];
@@ -934,6 +938,34 @@ task (u)
 		self thread siege_man (level.fe_siege[u.id]);
 }
 
+// The game stops with an error when a man who is throwing a grenade of his own picks up another one that
+// lands beside him. While his weapon is in the left hand, as in every throw, he does not go for grenades.
+hands_watch()
+{
+	while (1)
+	{
+		wait (0.05);
+		m = getaiarray ("axis", "allies");
+		for (i = 0; i < m.size; i++)
+		{
+			if (isdefined (m[i].anim_gunhand) && m[i].anim_gunhand == "left")
+			{
+				if (!isdefined (m[i].fe_aware))
+				{
+					m[i].fe_aware = m[i].grenadeawareness;
+					m[i].grenadeawareness = 0;
+				}
+				m[i].fe_hands = gettime() + 400;
+			}
+			else if (isdefined (m[i].fe_aware) && gettime() > m[i].fe_hands)
+			{
+				m[i].grenadeawareness = m[i].fe_aware;
+				m[i].fe_aware = undefined;
+			}
+		}
+	}
+}
+
 // a man who listens to his leader fights back as soon as he is hit
 circle_hit()
 {
@@ -1064,8 +1096,33 @@ follow_player (dist)
 	if (side > 360)
 		side = side - 360;
 	last = (0, 0, -9999);
+	fight = false;
 	while (1)
 	{
+		// with an enemy in sight he stands and shoots; only when the player is far off he goes after him
+		foe = self foe_near (2500);
+		if (isdefined (foe) && self cansee (foe) && distance (self.origin, level.player.origin) < dist * 1.6 + 250)
+		{
+			if (!fight)
+			{
+				println ("FE FOLLOW fights ", self.fe);
+				self.goalradius = 180;
+				self setgoalpos (self.origin);
+			}
+			fight = true;
+			quiet = gettime() + 3500;
+			last = level.player.origin;
+			wait (0.6 + randomfloat (0.4));
+			continue;
+		}
+		if (fight && gettime() < quiet && distance (self.origin, level.player.origin) < dist * 1.6 + 250)
+		{
+			wait (0.4);
+			continue;
+		}
+		if (fight)
+			last = (0, 0, -9999);
+		fight = false;
 		if (distance (last, level.player.origin) > dist * 0.6)
 		{
 			last = level.player.origin;
@@ -1110,7 +1167,21 @@ follow_ref (ref, how, dist, n)
 			if (!seen)
 				println ("FE FOLLOW ", self.fe, " ", ref);
 			seen = 1;
-			if (distance (last, e.origin) > dist * 0.4)
+			// an enemy in sight comes first, as long as the other one is not far off
+			foe = self foe_near (2500);
+			if (isdefined (foe) && foe != e && self cansee (foe) && distance (self.origin, e.origin) < dist * 1.6 + 250)
+			{
+				if (!isdefined (quiet) || gettime() > quiet)
+				{
+					self.goalradius = 180;
+					self setgoalpos (self.origin);
+				}
+				quiet = gettime() + 3500;
+				last = (0, 0, -9999);
+			}
+			else if (isdefined (quiet) && gettime() < quiet && distance (self.origin, e.origin) < dist * 1.6 + 250)
+				last = (0, 0, -9999);
+			else if (distance (last, e.origin) > dist * 0.4)
 			{
 				last = e.origin;
 				self.goalradius = dist * 0.3;
@@ -1725,6 +1796,19 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 		println ("FE POST nobody");
 		return;
 	}
+	// all doors locked and none chosen: they line up at the nearest one, break it in and go on from there
+	if (dr == "")
+	{
+		q = shut_in (o, men);
+		if (isdefined (q))
+		{
+			println ("FE POST shut in ", q);
+			self a_kick (u, q, "near", "kick", u, 3, "auto", "", 0, 0);
+			men = self free_men (u);
+			if (!men.size)
+				return;
+		}
+	}
 	if (!isdefined (level.fe_garn))
 		level.fe_garn = 0;
 	level.fe_garn++;
@@ -1770,7 +1854,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	{
 		k = near_man (men, list[i].org);
 		men[k].fe_way = 1;
-		men[k] thread post_hold (list[i], stay);
+		men[k] thread post_hold (list[i], stay, list, o);
 		men = without (men, k);
 	}
 	// also the man at the gun and those without a place come through the doors
@@ -1913,6 +1997,9 @@ door_pushed (from)
 		return;
 	self.fe_open = 1;
 	self.fe_moving = 1;
+	m = self door_mate();
+	if (isdefined (m))
+		m thread door_pushed (from);
 	turn = 95;
 	if (isdefined (self.target) && isdefined (level.fe_door[self.target]))
 	{
@@ -1925,7 +2012,7 @@ door_pushed (from)
 	self playsound ("fe_snd_door");
 	self rotateyaw (turn, 0.4, 0.05, 0.1);
 	wait (0.45);
-	self connectpaths();
+	self leaf_open();
 	self.fe_turned = turn;
 	self.fe_moving = undefined;
 }
@@ -1995,7 +2082,7 @@ without (men, k)
 	return out;
 }
 
-post_hold (p, stay)
+post_hold (p, stay, list, o)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
@@ -2020,7 +2107,145 @@ post_hold (p, stay)
 	self.fe_way = undefined;
 	println ("FE POST at ", self.fe, " ", p.name, " ", p.kind, " ", p.fl, " ", distance (self.origin, p.org));
 	if (!stay)
-		self.goalradius = 260;
+		self post_rove (list, o);
+}
+
+// nearest living enemy up to a distance, one he can see before all others
+foe_near (range)
+{
+	if (self.team == "allies")
+		all = getaiarray ("axis");
+	else
+	{
+		all = getaiarray ("allies");
+		if (!level.player.ignoreme)
+			all[all.size] = level.player;
+	}
+	best = undefined;
+	far = range;
+	for (i = 0; i < all.size; i++)
+	{
+		if (!isalive (all[i]))
+			continue;
+		d = distance (self.origin, all[i].origin);
+		if (d >= range)
+			continue;
+		if (!(self cansee (all[i])))
+			d = d + range;
+		if (!isdefined (best) || d < far)
+		{
+			best = all[i];
+			far = d;
+		}
+	}
+	return best;
+}
+
+post_free (p, me)
+{
+	return !isdefined (p.man) || p.man == me || !isalive (p.man) || !isdefined (p.man.fe_post) || p.man.fe_post != p;
+}
+
+// how good a place is against somebody: looks his way, sees him, is not far
+post_worth (p, foe)
+{
+	v = vectornormalize ((foe.origin[0], foe.origin[1], 0) - (p.org[0], p.org[1], 0));
+	f = anglestoforward ((0, p.yaw, 0));
+	w = (f[0] * v[0] + f[1] * v[1]) * 2 - distance (self.origin, p.org) / 400;
+	t = bullettrace (p.org + (0, 0, 56), foe.origin + (0, 0, 50), false, undefined);
+	if (t["fraction"] > 0.96)
+		w = w + 3;
+	return w;
+}
+
+// defends the house on the move: changes to the window or cover that looks at the enemy, goes at those who come close and returns
+post_rove (list, o)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	home = self.fe_post;
+	home.man = self;
+	blind = 0;
+	since = gettime();
+	self.goalradius = 64;
+	while (1)
+	{
+		wait (1.2 + randomfloat (1.3));
+		foe = self foe_near (2500);
+		if (!isdefined (foe))
+		{
+			blind = 0;
+			if (distance (self.origin, home.org) > 120)
+				self post_go (home);
+			continue;
+		}
+		if (self cansee (foe))
+		{
+			blind = 0;
+			// he shoots from here; now and then he changes his place
+			if (gettime() - since < 9000 + randomint (9000))
+				continue;
+		}
+		else
+			blind++;
+		if (blind == 1)
+			continue;
+		best = undefined;
+		top = -100;
+		if (!blind)
+			top = 1;
+		for (i = 0; i < list.size; i++)
+		{
+			if (list[i] == home || !post_free (list[i], self))
+				continue;
+			w = self post_worth (list[i], foe);
+			if (w > top)
+			{
+				top = w;
+				best = list[i];
+			}
+		}
+		since = gettime();
+		if (isdefined (best) && top > 1)
+		{
+			home = best;
+			self.fe_post = home;
+			home.man = self;
+			println ("FE POST moves ", self.fe, " ", home.name);
+			self post_go (home);
+			blind = 0;
+			continue;
+		}
+		// no place sees him: out at him, but never far from the house
+		if (blind >= 3 && distance (foe.origin, home.org) < 900)
+		{
+			println ("FE POST sallies ", self.fe);
+			self.goalradius = 220;
+			self setgoalpos (foe.origin);
+			for (t = 0; t < 8 && isalive (foe) && !(self cansee (foe)); t++)
+				wait (0.5);
+			if (isalive (foe) && self cansee (foe))
+			{
+				self setgoalpos (self.origin);
+				wait (3 + randomfloat (3));
+			}
+			blind = 0;
+			self post_go (home);
+		}
+	}
+}
+
+post_go (p)
+{
+	self.goalradius = 40;
+	n = getnode (p.name, "targetname");
+	if (isdefined (n))
+		self setgoalnode (n);
+	else
+		self setgoalpos (p.org);
+	for (t = 0; t < 16 && distance (self.origin, p.org) > 60; t++)
+		wait (0.5);
+	self.goalradius = 64;
 }
 
 // somebody of the group is always at the gun, as long as one lives and nobody gave them another task
@@ -2589,7 +2814,7 @@ veh_spawn (v)
 		org = n.origin;
 		ang = n.angles;
 	}
-	if (v.hidden)
+	if (v.hidden && !v.air)
 	{
 		end = gettime() + v.late * 1000;
 		while (player_sees (org + (0, 0, 60), 9000))
@@ -2655,6 +2880,9 @@ veh_spawn (v)
 		{
 			t.fe_coax delete();
 			t.fe_coax = undefined;
+			if (isdefined (t.fe_front))
+				t.fe_front delete();
+			t.fe_front = undefined;
 		}
 		t thread gun_loop (v);
 		if (isdefined (t.fe_coax))
@@ -2668,6 +2896,11 @@ veh_spawn (v)
 	}
 	v.ready = 1;
 	println ("FE VEH ", v.id, " ", v.type, " crew ", t.fe_crew.size);
+	if (isdefined (v.move) && v.move != "")
+	{
+		level thread sky_placed (v, v.move, v.mto, v.mside, v.mh, v.msec, v.mdmg);
+		return;
+	}
 	if (isdefined (n))
 		t thread drive (v, v.route);
 	else
@@ -2735,6 +2968,7 @@ setup_tiger (t)
 	t.mgturret linkto (t, "tag_turret2", (6, 0, 0), (0, 0, 0));
 	t maps\_tankgun::mgoff();
 	t turret_mg ((50, -14, 0));
+	t front_gun();
 }
 
 // a silent gun goes with its Tiger
@@ -2813,6 +3047,11 @@ coax_loop (v)
 		}
 		// one of the two guns is enough; the turret looks at him all the same
 		hull = self.mgturret isfiringturret();
+		if (isdefined (self.fe_front) && self hull_reach (foe))
+		{
+			hull = 1;
+			self hull_shoot (foe);
+		}
 		if (on && hull)
 			self.fe_coax setmode ("manual");
 		if (!on && !hull)
@@ -2828,6 +3067,77 @@ coax_loop (v)
 		self setturrettargetent (foe, (0, 0, 40));
 		aimed = 1;
 	}
+}
+
+// is he within the arc of the gun in the hull
+hull_reach (foe)
+{
+	a = vectortoangles (foe.origin - self.origin);
+	y = a[1] - self.angles[1];
+	while (y > 180)
+		y = y - 360;
+	while (y < -180)
+		y = y + 360;
+	return (y < 38 && y > -38);
+}
+
+// The gun in the hull of a Tiger looks at the plate of its own tank and never picks anybody by itself. So another one
+// at the first free point before it fires in its place, in bursts
+front_gun()
+{
+	f = anglestoforward (self.angles);
+	p = self gettagorigin ("tag_turret2");
+	for (k = 6; k < 90; k = k + 4)
+	{
+		a = p + (f[0] * k, f[1] * k, f[2] * k);
+		tr = bullettrace (a, a + (f[0] * 60, f[1] * 60, f[2] * 60), false, undefined);
+		if (tr["fraction"] > 0.98)
+			break;
+	}
+	println ("FE HULLGUN free at ", k);
+	m = spawnturret ("misc_turret", p, "mg42_panzerIV_tank");
+	m setmodel ("xmodel/vehicle_tank_panzeriv_machinegun");
+	m linkto (self, "tag_turret2", (k, 0, 0), (0, 0, 0));
+	m.angles = self.angles;
+	m maketurretunusable();
+	m setmode ("manual");
+	if (k > 10)
+		m hide();
+	self.fe_front = m;
+	level thread front_end (self, m);
+}
+
+front_end (t, m)
+{
+	while (isdefined (t) && isdefined (t.fe_front) && t.health > 0 && (!isdefined (t.fe_v) || !t.fe_v.lost))
+		wait (0.1);
+	if (isdefined (m))
+		m delete();
+}
+
+hull_shoot (foe)
+{
+	if (isdefined (self.fe_burst))
+		return;
+	self.fe_burst = 1;
+	self thread hull_burst (foe);
+}
+
+hull_burst (foe)
+{
+	self endon ("death");
+	m = self.fe_front;
+	m settargetentity (foe);
+	wait (0.3);
+	n = 8 + randomint (12);
+	println ("FE HULL burst ", n);
+	for (i = 0; i < n && isdefined (m) && isdefined (foe) && isalive (foe) && self.fe_mgwant; i++)
+	{
+		m shootturret();
+		wait (0.1);
+	}
+	wait (0.5 + randomfloat (0.9));
+	self.fe_burst = undefined;
 }
 
 coax_foe (v)
@@ -3048,6 +3358,12 @@ veh_death (v)
 	println ("FE DEAD ", v.id);
 	if (isdefined (self.fe_snd))
 		self.fe_snd delete();
+	// a plane does not stop in the air
+	if (isdefined (self.fe_sky))
+	{
+		self.fe_sky thread sky_down();
+		return;
+	}
 	if (isdefined (self.fe_flipped))
 		return;
 	playfx (level._effect["fe_boom"], self.origin + (0, 0, 40));
@@ -4953,6 +5269,13 @@ veh_copy (v)
 	c.roll = v.roll;
 	c.yaw = v.yaw;
 	c.route = v.route;
+	c.sky = v.sky;
+	c.move = v.move;
+	c.mto = v.mto;
+	c.mside = v.mside;
+	c.mh = v.mh;
+	c.msec = v.msec;
+	c.mdmg = v.mdmg;
 	c.speed = v.speed;
 	c.hp = v.hp;
 	c.god = v.god;
@@ -5854,6 +6177,12 @@ door_set (on)
 		return;
 	self.fe_moving = 1;
 	self.fe_open = on;
+	m = self door_mate();
+	if (isdefined (m) && !isdefined (m.fe_gone))
+		m thread door_set (on);
+	a = 95;
+	if (isdefined (self.target) && isdefined (level.fe_door[self.target]) && isdefined (level.fe_door[self.target].right))
+		a = -95;
 	self playsound ("fe_snd_door");
 	if (!on && isdefined (self.fe_turned))
 	{
@@ -5865,9 +6194,9 @@ door_set (on)
 		return;
 	}
 	if (on)
-		self rotateyaw (95, 0.6, 0.1, 0.3);
+		self rotateyaw (a, 0.6, 0.1, 0.3);
 	else
-		self rotateyaw (-95, 0.6, 0.1, 0.3);
+		self rotateyaw (0 - a, 0.6, 0.1, 0.3);
 	wait (0.65);
 	if (on)
 		self connectpaths();
@@ -7134,6 +7463,9 @@ door_kicked (from)
 		return;
 	self.fe_open = 1;
 	self.fe_moving = 1;
+	m = self door_mate();
+	if (isdefined (m) && !isdefined (m.fe_gone))
+		m thread door_kicked (from);
 	turn = 100;
 	d = undefined;
 	if (isdefined (self.target))
@@ -7175,7 +7507,7 @@ door_kicked (from)
 	wait (0.32);
 	self rotateyaw (turn * -0.06, 0.25, 0.05, 0.1);
 	wait (0.27);
-	self connectpaths();
+	self leaf_open();
 	self.fe_turned = turn * 0.94;
 	self.fe_moving = undefined;
 }
@@ -7360,6 +7692,9 @@ door_smash (from)
 	if (isdefined (self.fe_gone))
 		return;
 	self.fe_gone = 1;
+	m = self door_mate();
+	if (isdefined (m))
+		m thread door_smash (from);
 	self playsound ("fe_snd_break");
 	self door_kicked (from);
 	self notsolid();
@@ -7456,6 +7791,17 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 		return;
 	}
 	d = level.fe_door[best.target];
+	// several men may get this order one after the other: the first one does it, the others wait for him
+	if (isdefined (d.kicking))
+	{
+		println ("FE KICK already on");
+		for (t = 0; t < 300 && isdefined (d.kicking); t++)
+			wait (0.1);
+		if (isalive (guy) && w != "")
+			guy after_job (w);
+		return;
+	}
+	d.kicking = 1;
 	mid = d.org;
 	n = kick_side (d, guy.origin);
 	along = (0 - n[1], n[0], 0); // to the right of a man who faces the door
@@ -7524,6 +7870,9 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 					busy++;
 			if (!busy)
 				break;
+			// whoever is late covers from where he is
+			if (t > 45 && isalive (guy) && distance (guy.origin, spot) < 70)
+				break;
 			wait (0.1);
 		}
 	}
@@ -7584,6 +7933,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 		wait (0.8);
 		break;
 	}
+	d.kicking = undefined;
 	if (isalive (guy))
 	{
 		guy kick_unguard();
@@ -8023,7 +8373,66 @@ door_list (o)
 	list = getentarray ("fe_door_" + o, "targetname");
 	if (!list.size)
 		list = getentarray ("fe_d_" + o, "target");
+	// the door has got a second leaf since, or lost it
+	if (!list.size && isdefined (level.fe_alias[o]))
+		list = getentarray ("fe_d_" + level.fe_alias[o], "target");
 	return list;
+}
+
+// the way through is free, but nobody may walk through the open leaf
+leaf_open()
+{
+	self connectpaths();
+	wait (0.05);
+	if (!isdefined (self.fe_gone))
+		self disconnectpaths();
+}
+
+// the other leaf of a double door
+door_mate()
+{
+	if (!isdefined (self.target) || !isdefined (level.fe_door[self.target]) || level.fe_door[self.target].mate == "")
+		return undefined;
+	list = getentarray (level.fe_door[self.target].mate, "target");
+	for (i = 0; i < list.size; i++)
+		if (list[i].classname == "script_brushmodel")
+			return list[i];
+	return undefined;
+}
+
+// a house nobody can walk into, because every door is locked: the door the men have to break, else undefined
+shut_in (o, men)
+{
+	if (isdefined (level.fe_walk[o]))
+		return undefined;
+	list = door_list (o);
+	best = undefined;
+	far = 1000000;
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]))
+			continue;
+		d = level.fe_door[list[i].target];
+		if (!isdefined (d.inn))
+			continue;
+		if (isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			return undefined;
+		k = list[i] door_kind();
+		if (k != "locked" && k != "bomb" && !isdefined (level.fe_kept[list[i].target]))
+			return undefined;
+		// one of them is in there already
+		v = men[0].origin - d.bc;
+		if (positive (v[0] * d.bx[0] + v[1] * d.bx[1]) < d.bw && positive (v[1] * d.bx[0] - v[0] * d.bx[1]) < d.bl)
+			return undefined;
+		if (k != "locked" || isdefined (level.fe_kept[list[i].target]))
+			continue;
+		if (distance (d.org, men[0].origin) < far)
+		{
+			far = distance (d.org, men[0].origin);
+			best = d.ref;
+		}
+	}
+	return best;
 }
 
 // doors that break when they are shot or blown up
@@ -9734,6 +10143,1179 @@ raider (a, b, d, how, h, dmg, model, snd)
 	println ("FE RAID ", how);
 	o delete();
 }
+
+// ---- planes that fly by themselves: every manoeuvre is flown in steps of a tenth of a second
+// kinds: level.fe_sky[kind] has model, type, dead, speed, turn, fly, low (height of the wheels)
+a_fly (m, kind, p, q, n, form, h, side, sec, dmg, spd, hp)
+{
+	if (!isdefined (level.fe_sky[kind]))
+		return;
+	if (spd == "slow")
+		spd = 1200;
+	else if (spd == "mid")
+		spd = 2000;
+	else if (spd == "fast")
+		spd = 2900;
+	else
+		spd = 0;
+	t = self place (q);
+	from = undefined;
+	if (p != "")
+		from = self place (p);
+	else if (m == "takeoff" || m == "taxi")
+		from = t;
+	d = undefined;
+	if (isdefined (from) && distance ((from[0], from[1], 0), (t[0], t[1], 0)) > 64)
+		d = vectornormalize ((t[0], t[1], 0) - (from[0], from[1], 0));
+	else
+		d = anglestoforward ((0, level.player.angles[1], 0));
+	r = (d[1], 0 - d[0], 0);
+	first = undefined;
+	for (i = 0; i < n; i++)
+	{
+		// places in the formation: right of the leader and behind him
+		a = 0;
+		b = 0;
+		if (form == "line")
+			a = 620 * (i - (n - 1) * 0.5);
+		else if (form == "column")
+			b = 1100 * i;
+		else
+		{
+			k = (i + i % 2) / 2;
+			a = 560 * k * (1 - 2 * (i % 2));
+			b = 480 * k;
+		}
+		o = (r[0] * a, r[1] * a, (i % 3) * 40);
+		if (m == "takeoff" || m == "taxi" || m == "land" || m == "belly" || m == "crash")
+			o = (r[0] * a, r[1] * a, 0);
+		s = sky_new (kind, hp, spd);
+		s.m = m;
+		s.to = t + o;
+		s.d = d;
+		s.h = h;
+		s.side = side;
+		s.sec = sec;
+		s.dmg = dmg;
+		if (m == "takeoff" || m == "taxi")
+			s sky_put (sky_floor (from + o - (d[0] * b, d[1] * b, 0), s), d, 1);
+		else
+			s sky_put (sky_edge (t + o, d) + (0, 0, h), d, 0);
+		s.lag = b / s.sp;
+		s thread sky_run();
+		if (!i)
+			first = s;
+	}
+	for (t = 0; t < 1200 && isdefined (first) && !isdefined (first.did); t++)
+		wait (0.1);
+}
+
+// a plane of the map leaves its route and does what it is told
+a_planedo (v, m, q, h, side, sec, dmg)
+{
+	veh_ready (v);
+	u = level.fe_v[v];
+	if (!isdefined (u) || !isdefined (u.ent) || u.lost || isdefined (u.gone))
+		return;
+	t = u.ent;
+	to = t.origin;
+	if (q != "")
+		to = self place (q);
+	if (m == "jbomb")
+	{
+		f = anglestoforward ((0, t.angles[1], 0));
+		level thread sky_bomb (t.origin, f, 1200, dmg, t);
+		return;
+	}
+	if (m == "jguns")
+	{
+		t thread sky_guns (sec, dmg);
+		return;
+	}
+	if (m == "jsmoke")
+	{
+		t thread sky_smoke (sec);
+		return;
+	}
+	if (m == "jcargo")
+	{
+		level thread sky_cargo (t.origin, t);
+		return;
+	}
+	if (m == "jsiren")
+	{
+		t playsound (level.fe_sky["siren"]);
+		return;
+	}
+	if (isdefined (t.fe_sky))
+		s = t.fe_sky;
+	else
+	{
+		s = sky_new (u.sky, u.hp, 0);
+		s.v = u;
+		s.t delete();
+		s.t = t;
+		s.py = sky_near (t.angles[0]);
+		s.ya = t.angles[1];
+		s.ro = sky_near (t.angles[2]);
+		s.at = t.origin;
+		s.origin = t.origin;
+		s.angles = t.angles;
+		t notify ("fe_parkednow");
+		t.fe_sky = s;
+		t hide();
+		s.ground = 0;
+		g = sky_g (t.origin, t);
+		if (t.origin[2] - g[2] < level.fe_sky[u.sky].low + 60)
+			s.ground = 1;
+	}
+	s notify ("fe_newmove");
+	s.did = undefined;
+	s.m = m;
+	s.to = to;
+	s.h = h;
+	s.side = side;
+	s.sec = sec;
+	s.dmg = dmg;
+	s.lag = 0;
+	d = (to[0], to[1], 0) - (s.at[0], s.at[1], 0);
+	if (distance (d, (0, 0, 0)) > 200)
+		s.d = vectornormalize (d);
+	else
+		s.d = anglestoforward ((0, s.ya, 0));
+	s thread sky_run();
+	for (i = 0; i < 1200 && isdefined (s) && !isdefined (s.did); i++)
+		wait (0.1);
+}
+
+// a plane that has a manoeuvre instead of a route: it comes from the edge, or stands on the ground
+sky_placed (v, m, q, side, h, sec, dmg)
+{
+	t = v.ent;
+	yaw = v.yaw;
+	d = anglestoforward ((0, yaw, 0));
+	to = t.origin;
+	if (q != "")
+		to = level place (q);
+	if (m == "park")
+		return;
+	if (m != "takeoff" && m != "taxi")
+	{
+		if (q != "")
+		{
+			x = (to[0], to[1], 0) - (t.origin[0], t.origin[1], 0);
+			if (distance (x, (0, 0, 0)) > 64)
+				d = vectornormalize (x);
+		}
+		org = sky_edge (to, d);
+		z = vectortoangles (d);
+		t.origin = (org[0], org[1], to[2] + h);
+		t.angles = (0, z[1], 0);
+		wait (0.05);
+	}
+	level a_planedo (v.id, m, q, h, side, sec, dmg);
+}
+
+sky_new (kind, hp, spd)
+{
+	k = level.fe_sky[kind];
+	s = spawn ("script_model", (0, 0, 0));
+	s setmodel (k.model);
+	s.targetname = "fe_plane";
+	s notsolid();
+	s.kind = k;
+	s.sort = kind;
+	s.sp = k.speed;
+	if (spd > 0)
+		s.sp = spd;
+	s.turn = k.turn;
+	s.hp = hp;
+	s.at = (0, 0, 0);
+	s.py = 0;
+	s.ya = 0;
+	s.ro = 0;
+	s.fo = 0;
+	s.ground = 0;
+	s.lag = 0;
+	// an unseen vehicle goes along with it: that one can be hit
+	s.t = spawnvehicle (k.model, "fe_planehull", k.type, (0, 0, 0), (0, 0, 0));
+	s.t.fe_sky = s;
+	s.t hide();
+	return s;
+}
+
+sky_put (org, d, ground)
+{
+	a = vectortoangles (d);
+	self.at = org;
+	self.ya = a[1];
+	self.ground = ground;
+	self.t.origin = org;
+	self.t.angles = (0, self.ya, 0);
+	self.origin = org;
+	self.angles = (0, self.ya, 0);
+		if (self.hp > 0)
+		self thread sky_life();
+}
+
+sky_life()
+{
+	self endon ("fe_skygone");
+	self.t endon ("death");
+	left = self.hp;
+	while (1)
+	{
+		self.t.health = 100000;
+		self.t waittill ("damage", n);
+		left = left - n;
+		if (left <= 0)
+			break;
+	}
+	self thread sky_down();
+}
+
+// shot down: whatever it was doing, it falls
+sky_down()
+{
+	if (isdefined (self.falling))
+		return;
+	self notify ("fe_newmove");
+	self.did = 1;
+	if (self.ground)
+	{
+		self sky_hit();
+		self thread sky_wreck();
+		return;
+	}
+	self.m = "crash";
+	f = anglestoforward ((0, self.ya, 0));
+	self.to = sky_g (self.at + (f[0] * 1500, f[1] * 1500, 0), self.t);
+	self.lag = 0;
+	self.shot = 1;
+	self thread sky_run();
+}
+
+// where the line through a place enters the world
+sky_edge (t, d)
+{
+	h = level.fe_skyh;
+	k = 9000;
+	if (h > 0)
+	{
+		if (d[0] > 0.001)
+			k = min_of (k, (t[0] + h) / d[0]);
+		else if (d[0] < -0.001)
+			k = min_of (k, (t[0] - h) / d[0]);
+		if (d[1] > 0.001)
+			k = min_of (k, (t[1] + h) / d[1]);
+		else if (d[1] < -0.001)
+			k = min_of (k, (t[1] - h) / d[1]);
+	}
+	if (k < 0)
+		k = 0;
+	return (t[0] - d[0] * k, t[1] - d[1] * k, t[2]);
+}
+
+min_of (a, b)
+{
+	if (a < b)
+		return a;
+	return b;
+}
+
+sky_near (a)
+{
+	while (a > 180)
+		a = a - 360;
+	while (a < -180)
+		a = a + 360;
+	return a;
+}
+
+sky_floor (org, s)
+{
+	g = sky_g (org, s.t);
+	return (org[0], org[1], g[2] + s.kind.low);
+}
+
+// the ground under a plane, not the plane itself
+sky_g (org, ig)
+{
+	a = org + (0, 0, 60);
+	for (i = 0; i < 6; i++)
+	{
+		x = bullettrace (a, org - (0, 0, 6000), false, ig);
+		if (!sky_self (x["entity"]))
+			break;
+		a = x["position"] - (0, 0, 60);
+	}
+	return x["position"];
+}
+
+// the fuel goes up a moment after the crash
+sky_second (org)
+{
+	wait (0.9 + randomfloat (0.8));
+	playfx (level._effect["fe_planeboom"], org);
+	earthquake (0.35, 1, org, 2500);
+	o = spawn ("script_origin", org);
+	o playsound (level.fe_sky["crash"]);
+	wait (5);
+	o delete();
+}
+
+// a trace that met a plane and not the world
+sky_self (e)
+{
+	if (!isdefined (e) || !isdefined (e.targetname))
+		return 0;
+	return (e.targetname == "fe_plane" || e.targetname == "fe_planehull");
+}
+
+// how high a plane may go
+sky_top (z)
+{
+	if (level.fe_skyt && z > level.fe_skyt)
+		return level.fe_skyt;
+	return z;
+}
+
+// self is the plane: a tenth of a second of flight
+sky_tick (dy, dp, roll)
+{
+	self endon ("fe_newmove");
+	self.ya = self.ya + dy;
+	self.py = self.py + dp;
+	r = roll - self.ro;
+	if (r > 14)
+		r = 14;
+	if (r < -14)
+		r = -14;
+	self.ro = self.ro + r;
+	f = anglestoforward ((self.py, self.ya, 0));
+	k = self.sp * 0.1;
+	self.at = self.at + (f[0] * k, f[1] * k, f[2] * k);
+	self moveto (self.at, 0.1);
+	if (isdefined (self.t))
+	{
+		self.t.origin = self.origin;
+		self.t.angles = (self.py, self.ya, self.ro);
+	}
+	// after half a loop the same way of flying is written with other numbers, so that nothing jumps
+	if (self.fo)
+		self rotateto ((self.fo - self.py, self.ya - 180, self.ro + 180), 0.1);
+	else
+		self rotateto ((self.py, self.ya, self.ro), 0.1);
+	wait (0.1);
+}
+
+// flies to a point, turning no harder than the plane can
+sky_to (pt, r)
+{
+	self endon ("fe_newmove");
+	pt = (pt[0], pt[1], sky_top (pt[2]));
+	for (i = 0; i < 900; i++)
+	{
+		v = pt - self.at;
+		d = distance (pt, self.at);
+		if (d < r)
+			return;
+		f = anglestoforward ((self.py, self.ya, 0));
+		if (d < 1200 && vectordot (v, f) < 0)
+			return;
+		// a point inside the smallest circle would never be reached
+		if (i > 250 && d < 1800)
+			return;
+		w = vectortoangles (v);
+		dy = sky_near (w[1] - self.ya);
+		dp = sky_near (w[0]) - self.py;
+		k = self.turn * 0.1;
+		if (dy > k)
+			dy = k;
+		if (dy < 0 - k)
+			dy = 0 - k;
+		if (dp > k)
+			dp = k;
+		if (dp < 0 - k)
+			dp = 0 - k;
+		self sky_tick (dy, dp, 0 - dy * 58 / k);
+	}
+}
+
+// keeps turning, pitching or rolling at a steady rate (degrees a second)
+sky_on (sec, dy, dp, roll)
+{
+	self endon ("fe_newmove");
+	for (t = 0; t < sec * 10; t++)
+		self sky_tick (dy * 0.1, dp * 0.1, roll);
+}
+
+sky_spin (deg, sec)
+{
+	self endon ("fe_newmove");
+	n = sec * 10;
+	for (t = 0; t < n; t++)
+	{
+		self.ro = self.ro + deg / n;
+		self sky_tick (0, 0, self.ro);
+	}
+	self.ro = sky_near (self.ro);
+}
+
+// over the top (or under the bottom): deg 360 is a loop, 180 half of one
+sky_arc (deg, r)
+{
+	self endon ("fe_newmove");
+	n = 3.1416 * r * positive (deg) / 180 / (self.sp * 0.1);
+	k = 0;
+	while (k < n)
+	{
+		self sky_tick (0, 0 - deg / n, self.ro);
+		k++;
+	}
+}
+
+// the biggest circle that fits under the sky
+sky_room (want)
+{
+	if (level.fe_skyt)
+	{
+		r = (level.fe_skyt - self.at[2]) * 0.48;
+		if (r < want)
+			want = r;
+	}
+	if (want < 260)
+		want = 260;
+	return want;
+}
+
+// away over the edge of the map
+sky_leave (climb)
+{
+	self endon ("fe_newmove");
+	self.did = 1;
+	h = level.fe_skyh;
+	if (!h)
+		h = 12000;
+	for (t = 0; t < 400; t++)
+	{
+		if (positive (self.at[0]) > h || positive (self.at[1]) > h)
+			break;
+		if (level.fe_skyt && self.at[2] > level.fe_skyt + 100)
+			break;
+		dp = 0 - climb - self.py;
+		if (level.fe_skyt && self.at[2] > level.fe_skyt - 700)
+			dp = 0 - self.py;
+		if (dp > 4)
+			dp = 4;
+		if (dp < -4)
+			dp = -4;
+		self sky_tick (0, dp, 0);
+	}
+	self sky_gone();
+}
+
+sky_gone()
+{
+	println ("FE SKY gone ", self.m);
+	self.did = 1;
+	self notify ("fe_skygone");
+	if (isdefined (self.v))
+	{
+		self.v.gone = 1;
+		if (isdefined (self.v.ent) && isdefined (self.v.ent.fe_snd))
+			self.v.ent.fe_snd delete();
+		self.v.lost = 1;
+	}
+	if (isdefined (self.snd))
+		self.snd delete();
+	if (isdefined (self.t))
+		self.t delete();
+	wait (0.05);
+	self delete();
+}
+
+// ---- weapons and smoke. self is the plane that is seen
+sky_guns (sec, dmg)
+{
+	self endon ("death");
+	for (t = 0; t < sec; t = t + 0.1)
+	{
+		if (!isdefined (self))
+			return;
+		f = anglestoforward (self.angles);
+		// the guns look a little below the nose
+		z = f[2];
+		if (z > -0.16)
+			z = -0.16;
+		a = self.origin + (f[0] * 120, f[1] * 120, -30);
+		ig = self;
+		if (isdefined (self.t))
+			ig = self.t;
+		b = a + (f[0] * 7000 + randomint (260) - 130, f[1] * 7000 + randomint (260) - 130, z * 7000);
+		x = bullettrace (a, b, false, ig);
+		if (x["fraction"] < 1)
+		{
+			playfx (level._effect["fe_strafe"], x["position"]);
+			if (dmg > 0)
+				radiusdamage (x["position"] + (0, 0, 20), 80, dmg, dmg * 0.4);
+		}
+		bullettracer (a, x["position"]);
+		if (randomint (3) == 0)
+			self playsound ("fe_snd_shot");
+		wait (0.1);
+	}
+}
+
+// a bomb leaves the plane, falls in a curve and blows up where it lands
+sky_bomb (org, f, sp, dmg, ig)
+{
+	b = spawn ("script_model", org - (0, 0, 60));
+	b setmodel ("xmodel/ship_38cm_shell");
+	b.angles = (0, 0, 0);
+	a = vectortoangles (f);
+	vz = f[2] * sp;
+	at = b.origin;
+	b playsound ("fe_snd_incoming");
+	for (t = 0; t < 120; t++)
+	{
+		vz = vz - 80;
+		to = at + (f[0] * sp * 0.1, f[1] * sp * 0.1, vz * 0.1);
+		x = bullettrace (at, to, false, ig);
+		w = vectortoangles (to - at);
+		if (!t)
+			b.angles = (w[0] + 90, a[1], 0);
+		if (x["fraction"] < 1)
+		{
+			at = x["position"];
+			break;
+		}
+		b moveto (to, 0.1);
+		b rotateto ((w[0] + 90, a[1], 0), 0.1);
+		at = to;
+		wait (0.1);
+	}
+	b hide();
+	playfx (level._effect["fe_mortar"], at);
+	b playsound ("fe_snd_mortar");
+	earthquake (0.45, 1.4, at, 2200);
+	if (dmg > 0)
+		radiusdamage (at + (0, 0, 16), 340, dmg, dmg * 0.1);
+	println ("FE BOMB ", at);
+	wait (4);
+	b delete();
+}
+
+sky_smoke (sec)
+{
+	self endon ("fe_smokeoff");
+	for (t = 0; t < sec; t = t + 0.1)
+	{
+		if (!isdefined (self))
+			return;
+		f = anglestoforward (self.angles);
+		playfx (level._effect["fe_planesmoke"], self.origin + (f[0] * 90, f[1] * 90, f[2] * 90));
+		wait (0.1);
+	}
+}
+
+// flak or bullets tear into it
+sky_hit()
+{
+	self playsound (level.fe_sky["hit"]);
+	playfx (level._effect["fe_planeboom"], self.at);
+	earthquake (0.2, 1, self.at, 2500);
+	if (!isdefined (self.burning))
+		self thread sky_smoke (120);
+	self.burning = 1;
+}
+
+sky_blast (org, dmg)
+{
+	playfx (level._effect["fe_planedown"], org);
+	o = spawn ("script_origin", org);
+	o playsound (level.fe_sky["crash"]);
+	earthquake (0.6, 2, org, 3500);
+	if (dmg > 0)
+		radiusdamage (org + (0, 0, 40), 420, dmg, dmg * 0.15);
+	wait (5);
+	o delete();
+}
+
+// it lies there and burns
+sky_wreck()
+{
+	self notify ("fe_smokeoff");
+	if (self.kind.dead != "")
+		self setmodel (self.kind.dead);
+	if (isdefined (self.snd))
+		self.snd delete();
+	self.did = 1;
+	for (i = 0; i < 60; i++)
+	{
+		if (!isdefined (self))
+			return;
+		playfx (level._effect["fe_smoke"], self.at + (0, 0, 20));
+		wait (1.2);
+	}
+}
+
+#using_animtree ("animation_rig_parachute");
+sky_cargo (org, ig)
+{
+	g = sky_g (org, ig);
+	c = spawn ("script_model", org - (0, 0, 120));
+	c setmodel ("xmodel/crate_misc_green1");
+	p = chute_model();
+	p.origin = c.origin;
+	p setanim (p.idle);
+	c linkto (p);
+	p playsound (level.fe_sky["chute"]);
+	h = org[2] - 120 - g[2];
+	sec = h / 210;
+	if (sec < 1)
+		sec = 1;
+	p moveto ((g[0], g[1], g[2]), sec);
+	p rotateyaw (70, sec);
+	wait (sec);
+	c unlink();
+	c.origin = g;
+	level thread chute_away (p);
+	println ("FE CARGO ", g);
+	spawn ("item_health", g + (34, 10, 14));
+	spawn ("item_health", g + (-30, 26, 14));
+	playfx (level._effect["fe_strafe"], g);
+}
+
+// ---- the manoeuvres
+sky_run()
+{
+	self endon ("fe_newmove");
+	if (self.lag > 0)
+	{
+		// behind the leader
+		self hide();
+		wait (self.lag);
+		self show();
+	}
+	m = self.m;
+	d = self.d;
+	to = self.to;
+	h = self.h;
+	r = (d[1], 0 - d[0], 0);
+	if (self.side == "left")
+		r = (0 - d[1], d[0], 0);
+	s = 0 - 1;
+	if (self.side == "left")
+		s = 1;
+	over = (to[0], to[1], to[2] + h);
+	println ("FE SKY ", m, " ", self.sort, " ", self.at, " to ", to);
+	if (m != "park" && !isdefined (self.snd) && !isdefined (self.v))
+	{
+		self.snd = spawn ("script_origin", self.at);
+		self.snd linkto (self);
+		self.snd playloopsound (level.fe_sky["engine"]);
+	}
+	if (!self.ground && self.kind.fly != "" && !isdefined (self.shot))
+		self playsound (self.kind.fly);
+	if (self.ground && m != "takeoff" && m != "taxi")
+		self sky_rise();
+	if (m == "low")
+	{
+		self sky_to (to - (d[0] * 1300, d[1] * 1300, 0 - 330), 200);
+		self sky_to (to + (0, 0, 330), 200);
+		earthquake (0.25, 1.2, self.at, 1800);
+		self sky_to (to + (d[0] * 900, d[1] * 900, 360), 200);
+		self sky_leave (12);
+	}
+	else if (m == "wave")
+	{
+		self sky_to (over - (d[0] * 1300, d[1] * 1300, 0), 200);
+		for (i = 0; i < 3; i++)
+		{
+			self sky_on (0.5, 0, 0 - self.py, 32);
+			self sky_on (0.5, 0, 0, -32);
+		}
+		self sky_on (0.3, 0, 0, 0);
+		self sky_leave (4);
+	}
+	else if (m == "bomb")
+	{
+		// the bombs fly on while they fall
+		x = self.sp * (1.35 + 0.00056 * h);
+		self sky_to (over - (d[0] * x, d[1] * x, 0), 200);
+		for (i = 0; i < 6; i++)
+		{
+			level thread sky_bomb (self.at, d, self.sp * 0.8, self.dmg, self.t);
+			self sky_on (0.3, 0, 0 - self.py, 0);
+		}
+		self sky_leave (5);
+	}
+	else if (m == "cargo")
+	{
+		self sky_to (over - (d[0] * 500, d[1] * 500, 0), 200);
+		for (i = 0; i < 3; i++)
+		{
+			level thread sky_cargo (self.at, self.t);
+			self sky_on (0.4, 0, 0 - self.py, 0);
+		}
+		self sky_leave (5);
+	}
+	else if (m == "dive")
+	{
+		if (h < 1700)
+			h = 1700;
+		top = sky_top (to[2] + h);
+		self sky_to ((to[0] - d[0] * 950, to[1] - d[1] * 950, top), 220);
+		// nose down over the wing, siren on
+		self playsound (level.fe_sky["siren"]);
+		old = self.turn;
+		self.turn = 95;
+		self.sp = self.sp * 0.8;
+		for (i = 0; i < 80 && self.at[2] > to[2] + 850; i++)
+		{
+			w = vectortoangles (to - self.at);
+			dp = sky_near (w[0]) - self.py;
+			if (dp > 9.5)
+				dp = 9.5;
+			if (dp < -9.5)
+				dp = -9.5;
+			dy = sky_near (w[1] - self.ya);
+			if (dy > 5)
+				dy = 5;
+			if (dy < -5)
+				dy = -5;
+			self sky_tick (dy, dp, 0);
+		}
+		level thread sky_bomb (self.at, anglestoforward ((self.py, self.ya, 0)), self.sp, self.dmg, self.t);
+		// pull out
+		for (i = 0; i < 40 && self.py > -24; i++)
+			self sky_tick (0, -10.5, 0);
+		self.turn = old;
+		self sky_leave (24);
+	}
+	else if (m == "strafe")
+	{
+		self sky_to (to - (d[0] * 2300, d[1] * 2300, 0 - h), 220);
+		self thread sky_guns (2.6, self.dmg);
+		self sky_to (to + (d[0] * 500, d[1] * 500, 380), 200);
+		self sky_leave (16);
+	}
+	else if (m == "circle")
+	{
+		c = self.sp * 57.3 / self.turn;
+		// first beside the place, then round it
+		self sky_to (over + (r[0] * c, r[1] * c, 0), 260);
+		self.did = 1;
+		self sky_on (self.sec, self.turn * (0 - s), 0 - self.py * 0.2, s * 34);
+		self sky_leave (5);
+	}
+	else if (m == "eight")
+	{
+		self sky_to (over, 260);
+		self sky_on (0.2, 0, 0 - self.py * 5, 0);
+		self sky_on (360 / self.turn, self.turn * s, 0, 0 - s * 40);
+		self sky_on (360 / self.turn, 0 - self.turn * s, 0, s * 40);
+		self sky_leave (5);
+	}
+	else if (m == "loop")
+	{
+		self sky_to (over - (d[0] * 300, d[1] * 300, 0), 220);
+		self sky_flat();
+		self sky_arc (360, self sky_room (1000));
+		self.py = 0;
+		self sky_leave (5);
+	}
+	else if (m == "roll")
+	{
+		self sky_to (over - (d[0] * 700, d[1] * 700, 0), 220);
+		self sky_flat();
+		self sky_spin (360 * (0 - s), 1.5);
+		self sky_leave (5);
+	}
+	else if (m == "immel")
+	{
+		self sky_to (over - (d[0] * 200, d[1] * 200, 0), 220);
+		self sky_flat();
+		self sky_arc (180, self sky_room (900));
+		self sky_flip (-180);
+		self sky_spin (180, 1);
+		self sky_leave (3);
+	}
+	else if (m == "splits")
+	{
+		self sky_to (over - (d[0] * 200, d[1] * 200, 0), 220);
+		self sky_flat();
+		self sky_spin (180, 0.9);
+		q = (self.at[2] - to[2] - 420) * 0.5;
+		if (q > 900)
+			q = 900;
+		if (q < 260)
+			q = 260;
+		self sky_arc (-180, q);
+		self sky_flip (180);
+		self sky_leave (8);
+	}
+	else if (m == "back")
+	{
+		self sky_to (over + (d[0] * 500, d[1] * 500, 0), 220);
+		self sky_flat();
+		self sky_on (200 / self.turn, self.turn * s, 0, 0 - s * 48);
+		self sky_to (over, 220);
+		self sky_leave (4);
+	}
+	else if (m == "zigzag")
+	{
+		self sky_to (over - (d[0] * 1700, d[1] * 1700, 0), 220);
+		k = s;
+		self sky_on (0.5, self.turn * k, 0 - self.py, 0 - k * 52);
+		for (i = 0; i < 4; i++)
+		{
+			k = 0 - k;
+			self sky_on (1, self.turn * k, (i % 2) * 16 - 8, 0 - k * 52);
+		}
+		self sky_on (0.5, 0 - self.turn * k, 0, k * 52);
+		self sky_leave (5);
+	}
+	else if (m == "climb")
+	{
+		self sky_to (to + (0, 0, 420) - (d[0] * 400, d[1] * 400, 0), 200);
+		self sky_leave (52);
+	}
+	else if (m == "hurt")
+	{
+		self sky_to (over - (d[0] * 500, d[1] * 500, 0), 220);
+		self sky_hit();
+		self sky_on (0.4, 0, 30, s * 40);
+		self sky_on (0.6, 0, -14, 0 - s * 22);
+		self.sp = self.sp * 0.8;
+		self sky_on (1, 6 * s, -4, 0 - s * 12);
+		self sky_leave (0 - 3);
+	}
+	else if (m == "boom")
+	{
+		self sky_to (over, 220);
+		self sky_hit();
+		wait (0.05);
+		level thread sky_blast (self.at, 0);
+		self playsound (level.fe_sky["die"]);
+		for (i = 0; i < 5; i++)
+			level thread sky_piece (self.at, d);
+		self sky_gone();
+	}
+	else if (m == "chased")
+	{
+		self thread sky_hunter();
+		self sky_to (over - (d[0] * 1800, d[1] * 1800, 0), 220);
+		k = s;
+		for (i = 0; i < 3; i++)
+		{
+			k = 0 - k;
+			self sky_on (0.9, self.turn * k * 0.7, 0, 0 - k * 45);
+		}
+		self sky_to (over + (d[0] * 200, d[1] * 200, 0), 220);
+		self.to = to + (d[0] * 1700, d[1] * 1700, 0);
+		self sky_fall (s);
+	}
+	else if (m == "crash")
+	{
+		if (!isdefined (self.shot))
+			self sky_to (over - (d[0] * (600 + h * 0.9), d[1] * (600 + h * 0.9), 0), 220);
+		self sky_fall (s);
+	}
+	else if (m == "land" || m == "belly")
+		self sky_down_on (m);
+	else if (m == "takeoff")
+	{
+		self sky_rise();
+		self sky_leave (13);
+	}
+	else if (m == "taxi")
+	{
+		self.sp = 260;
+		self.ground = 1;
+		for (i = 0; i < 900 && distance ((self.at[0], self.at[1], 0), (to[0], to[1], 0)) > 90; i++)
+		{
+			w = vectortoangles (to - self.at);
+			dy = sky_near (w[1] - self.ya);
+			if (dy > 3)
+				dy = 3;
+			if (dy < -3)
+				dy = -3;
+			self sky_ground (dy);
+		}
+		self sky_stop (0.94);
+	}
+	else
+	{
+		self sky_to (over, 220);
+		self sky_leave (3);
+	}
+}
+
+sky_flat()
+{
+	self endon ("fe_newmove");
+	for (i = 0; i < 20 && positive (self.py) > 0.5; i++)
+	{
+		k = 0 - self.py;
+		if (k > 4)
+			k = 4;
+		if (k < -4)
+			k = -4;
+		self sky_tick (0, k, 0);
+	}
+	self.py = 0;
+	self.ro = 0;
+}
+
+// the plane now flies the other way: heading and pitch are counted anew
+sky_flip (sign)
+{
+	self.ya = self.ya + 180;
+	self.py = 0;
+	if (sign < 0)
+	{
+		// on its back
+		self.fo = -180;
+		self.ro = -180;
+	}
+	else
+	{
+		self.fo = 180;
+		self.ro = 0;
+	}
+}
+
+// engine dead: spins down to its place and blows up
+sky_fall (s)
+{
+	self endon ("fe_newmove");
+	self.falling = 1;
+	self sky_hit();
+	self playsound (level.fe_sky["die"]);
+	if (self.kind.dead != "")
+		self setmodel (self.kind.dead);
+	to = self.to;
+	roll = 0;
+	z = self.kind.low;
+	for (i = 0; i < 150; i++)
+	{
+		w = vectortoangles (to - self.at);
+		dy = sky_near (w[1] - self.ya);
+		dp = sky_near (w[0]) - self.py;
+		if (dy > 5)
+			dy = 5;
+		if (dy < -5)
+			dy = -5;
+		if (dp > 4)
+			dp = 4;
+		if (dp < -4)
+			dp = -4;
+		roll = roll + 13 * s;
+		f = anglestoforward ((self.py, self.ya, 0));
+		x = bullettrace (self.at, self.at + (f[0] * 260, f[1] * 260, f[2] * 260), false, self.t);
+		if (x["fraction"] < 1 && !sky_self (x["entity"]) || self.at[2] < to[2] + 90)
+			break;
+		self sky_tick (dy, dp, roll);
+	}
+	g = sky_g (self.at, self.t);
+	level thread sky_blast (g, self.dmg);
+	f = anglestoforward ((0, self.ya, 0));
+	for (i = 0; i < 3; i++)
+		level thread sky_piece (g + (0, 0, 60), f);
+	level thread sky_second (g + (f[0] * 90, f[1] * 90, 20));
+	pulse ("fe_planecrash");
+	println ("FE SKY down ", g);
+	self.at = (g[0], g[1], g[2] + 22);
+	self.origin = self.at;
+	self.angles = (14, self.ya, 9 * s);
+	if (self.kind.dead == "")
+	{
+		self sky_gone();
+		return;
+	}
+	self thread sky_wreck();
+}
+
+// pieces of a plane that blew up in the air
+sky_piece (org, d)
+{
+	o = spawn ("script_origin", org);
+	o movegravity ((d[0] * 500 + randomint (900) - 450, d[1] * 500 + randomint (900) - 450, randomint (300)), 4);
+	for (t = 0; t < 30; t++)
+	{
+		playfx (level._effect["fe_planesmoke"], o.origin);
+		wait (0.12);
+	}
+	o delete();
+}
+
+// a second plane on its tail, firing
+sky_hunter()
+{
+	h = sky_new ("stuka", 0, self.sp * 1.02);
+	h.m = "hunter";
+	h sky_put (self.at - (self.d[0] * 1300, self.d[1] * 1300, -60), self.d, 0);
+	h.side = "";
+	for (i = 0; i < 400 && isdefined (self) && !isdefined (self.falling); i++)
+	{
+		if (i % 12 == 0)
+			h thread sky_burst (self);
+		w = vectortoangles (self.at - h.at);
+		dy = sky_near (w[1] - h.ya);
+		k = h.turn * 0.12;
+		if (dy > k)
+			dy = k;
+		if (dy < 0 - k)
+			dy = 0 - k;
+		dp = sky_near (w[0]) - h.py;
+		if (dp > 3)
+			dp = 3;
+		if (dp < -3)
+			dp = -3;
+		h sky_tick (dy, dp, 0 - dy * 10);
+	}
+	h sky_leave (14);
+}
+
+sky_burst (s)
+{
+	for (i = 0; i < 7; i++)
+	{
+		if (!isdefined (self) || !isdefined (s) || !isdefined (s.at))
+			return;
+		a = anglestoforward (self.angles);
+		bullettracer (self.origin + (a[0] * 130, a[1] * 130, a[2] * 130 - 20), s.at + (randomint (160) - 80, randomint (160) - 80, randomint (120) - 60));
+		self playsound ("fe_snd_shot");
+		wait (0.1);
+	}
+}
+
+// ---- on the ground
+sky_ground (dy)
+{
+	self endon ("fe_newmove");
+	self.ya = self.ya + dy;
+	f = anglestoforward ((0, self.ya, 0));
+	k = self.sp * 0.1;
+	n = (self.at[0] + f[0] * k, self.at[1] + f[1] * k, self.at[2]);
+	g = sky_g (n, self.t);
+	z = g[2] + self.kind.low - self.at[2];
+	// bumps, not steps
+	if (z > 10)
+		z = 10;
+	if (z < -10)
+		z = -10;
+	self.at = n + (0, 0, z);
+	self.py = 0;
+	self moveto (self.at, 0.1);
+	self rotateto ((self.kind.sit, self.ya, 0), 0.1);
+	if (isdefined (self.t))
+		self.t.origin = self.origin;
+	wait (0.1);
+}
+
+sky_stop (k)
+{
+	self endon ("fe_newmove");
+	for (i = 0; i < 200 && self.sp > 25; i++)
+	{
+		self.sp = self.sp * k;
+		self sky_ground (0);
+	}
+	self.ground = 1;
+	self.did = 1;
+	println ("FE SKY stands ", self.at);
+	wait (1.5);
+	if (isdefined (self.snd))
+		self.snd delete();
+}
+
+// faster and faster, then the wheels leave the ground
+sky_rise()
+{
+	self endon ("fe_newmove");
+	full = self.kind.speed * 0.72;
+	self.sp = 40;
+	while (self.sp < full)
+	{
+		self.sp = self.sp + full * 0.028;
+		self sky_ground (0);
+		if (randomint (3) == 0)
+			playfx (level._effect["fe_strafe"], self.at - (0, 0, self.kind.low));
+	}
+	self.ground = 0;
+	self.py = self.kind.sit;
+	println ("FE SKY up ", self.at);
+	self sky_on (1.6, 0, -7, 0);
+	self.sp = self.kind.speed * 0.85;
+}
+
+sky_down_on (m)
+{
+	self endon ("fe_newmove");
+	to = self.to;
+	d = self.d;
+	z = self.kind.low;
+	if (m == "belly")
+		z = 24;
+	g = sky_g (to + (0, 0, 200), self.t);
+	self.sp = self.sp * 0.75;
+	self sky_to ((to[0] - d[0] * 2600, to[1] - d[1] * 2600, g[2] + 800), 260);
+	if (m == "belly")
+		self sky_hit();
+	self.sp = self.kind.speed * 0.55;
+	// down the slope, at the end almost level
+	for (i = 0; i < 200; i++)
+	{
+		left = vectordot ((to[0], to[1], 0) - (self.at[0], self.at[1], 0), d);
+		hi = self.at[2] - g[2] - z;
+		if (left < 60 || hi < 8)
+			break;
+		aim = (to[0], to[1], g[2] + z);
+		if (left > 500)
+			aim = aim + (0, 0, left * 0.08);
+		w = vectortoangles (aim - self.at);
+		dy = sky_near (w[1] - self.ya);
+		dp = sky_near (w[0]) - self.py;
+		if (dy > 3)
+			dy = 3;
+		if (dy < -3)
+			dy = -3;
+		if (dp > 2.5)
+			dp = 2.5;
+		if (dp < -2.5)
+			dp = -2.5;
+		self sky_tick (dy, dp, 0);
+	}
+	println ("FE SKY touches ", self.at, " ", m);
+	if (m == "land")
+	{
+		playfx (level._effect["fe_strafe"], self.at - (0, 0, z));
+		self sky_stop (0.95);
+		return;
+	}
+	// no wheels: dirt flies until it lies still
+	self playsound (level.fe_sky["crash"]);
+	earthquake (0.4, 2.5, self.at, 2000);
+	for (i = 0; i < 90 && self.sp > 30; i++)
+	{
+		self.sp = self.sp * 0.93;
+		f = anglestoforward ((0, self.ya, 0));
+		n = self.at + (f[0] * self.sp * 0.1, f[1] * self.sp * 0.1, 0);
+		g = sky_g (n, self.t);
+		self.at = (n[0], n[1], g[2] + z);
+		self.ya = self.ya + 0.7;
+		self moveto (self.at, 0.1);
+		self rotateto ((4, self.ya, 5), 0.1);
+		playfx (level._effect["fe_strafe"], self.at - (0, 0, z));
+		wait (0.1);
+	}
+	self thread sky_wreck();
+}
+
+#using_animtree ("generic_human");
 
 a_skyflak (p, r, h, sec) { level thread sky_flak (self place (p), r, h, sec); }
 

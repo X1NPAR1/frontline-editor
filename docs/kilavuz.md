@@ -157,6 +157,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **İçeride kapı yoksa:** başında **+** olan boş geçişi seç. Program oraya bir kapı koyar ve asker onu kırar.
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
+- **Çift kapı:** geniş boşluğa iki kanat takılır; sol kanat sola, sağ kanat sağa açılır, ikisi de ortaya bakar.
 
 ## Evde mevzi aldırmak
 Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
@@ -168,7 +169,7 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - **Kapılar tek tek:** giriş kapıları ve iç kapılar adıyla sıralanır, adı haritada da görünür. Her birinin yanında 0 ile 4 arası kişi durur. 0 yazarsan o kapıda kimse durmaz.
 - **Katlar:** hangi katta kaç kişi olacağını yaz. Bu sayıya o kattaki kapılarda duranlar da dahildir.
 - **MG:** yakındaki bir makineliyi seçersen en yakın asker başına geçer. **MG'deki ölünce yerine başkası geçsin** açıksa gruptan en yakını devralır, grup bitene kadar böyle sürer.
-- **Yerlerinden ayrılmasınlar:** kapatırsan vardıktan sonra çevredeki siperlere geçebilirler.
+- **Yerlerinden ayrılmasınlar:** açıksa herkes noktasında kalır. Kapalıysa çatışmada pencereden pencereye, siperden sipere yer değiştirirler ama evden uzaklaşmazlar.
 - Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
 
@@ -193,6 +194,16 @@ Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
 **Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
+
+## Uçaklar
+**Sahne kur › Uçak gelsin**: yerine tıkla, uçağı ve hareketini kutudan seç. Bütün ayarlar için Senaryo'da **Uçak gelsin ve hareket yapsın** eylemini kullan: nereden gelsin, kaç uçak, nasıl dizilsinler, yükseklik, hasar.
+- **Uçaklar:** Stuka, C-47 nakliye uçağı, Condor.
+- **Saldırı:** pike yapıp bomba, düz uçup sıra sıra bomba, makineliyle tarama, alçak geçiş.
+- **Gösteri:** daire, sekiz, dalga dalga, takla, yuvarlanma, yarım takla, ters dönüp dalış, geri dönüş, zikzak, tırmanış.
+- **Düşme ve patlama:** vurulup dumanla uzaklaşma, dönerek yere çakılma (parçalar saçılır, enkaz yanar), havada patlama, gövde üstüne iniş, arkasında avcı uçağıyla kaçış.
+- **Yerde:** iniş, kalkış, yerde yürüme, park. Nakliye uçağı paraşütle sandık da atar.
+- **Haritadaki uçak:** Araç sayfasından Stuka, C-47 ya da Condor koy, **Uçak ne yapsın?** ayarından hareketini seç. Görev sırasında **Uçağa hareket yaptır** ile yenisini ver.
+- Uçak vurulabilir: canı bitince düşer.
 
 ## Paraşütçüler
 **Asker › Paraşütçüler** kartını haritaya koy ya da bir askerde **Paraşütle insin** ayarını aç. Uçak gelir, askerler atlar.
@@ -249,7 +260,12 @@ Oyundaki bütün yol dokuları toprak, taş, asfalt ve kar diye gruplanır. Doku
 **Kaldırımlı yol:** **Zemin › Yol çiz › Kaldırımlı yol**. Ortası yol, iki yanı yükseltilmiş kaldırım olur. Başka bir yolun kaldırımını da sağdaki **Kaldırım** bölümünden aç: dar, orta, geniş; iki yanda, yalnız solda ya da sağda; altında kaldırımın dokusu. Yan yolun geldiği yerde ve evin altında kendiliğinden açılır. Asker ve eşya kaldırımın üstüne oturur.
 
 ## Haritaya biçim vermek
-Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini seç (kare, uzun, yuvarlak, L, T, U, kıvrımlı yol, doğal) ya da **Çiz › Harita biçimi** ile elle çiz.
+Harita kare olmak zorunda değil. En kolayı **Zemin** sayfasının en üstündeki iki düğme:
+- **Zemini kendim çizeyim:** haritayı kalem gibi çevrele. Zemin tam o biçimi alır; dışında kalan yer yok olur, kenarına ağaç dizilir.
+- **Yolları ve evleri izlesin:** program zemini yollarının ve evlerinin çevresine göre biçer. Köşeler boş kalmaz. **Dar / Orta / Geniş** ile kenar payını seç.
+- **Sarı noktalardan düzelt** sınırı elle değiştirir, **Yeniden kare yap** eskiye döndürür.
+
+Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (kare, uzun, yuvarlak, L, T, U, kıvrımlı yol, doğal) ya da **Çiz › Harita biçimi** ile elle çiz.
 
 - **Sarı noktayı çek:** sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Çift tık: sivri ya da yuvarlak. Sağ tık: sil.
 - Oyuncu bu çizginin dışına çıkamaz. Dışarısı tepe olur, sınır boyunca ağaç ya da çalı dizilir; haritanın bittiği yer görünmez. İkisini de sağdan değiştirebilirsin.
@@ -271,6 +287,12 @@ Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini s
 - **Kol:** bir ucu başka bir nehrin içine götür, suları aynı yükseklikte birleşir.
 - 44 birime kadar derin suda askerler yürüyerek geçer; daha derin yere kendiliğinden yol noktası konmaz.
 - Orijinal haritalarda zemin değişmediği için su yalnız yüzeye serilir, yatak kazılmaz.
+
+## Köprü kurmak
+**Zemin › Köprü çiz** içinden birini seç (ahşap, tahta yaya geçidi, taş, çelik), bir kıyıdan öbür kıyıya çiz, çift tıkla bitir. **Çiz › Köprü** de aynısıdır.
+- **Yolların geçtiği yere köprü koy** düğmesi, nehirden geçen her yola yolun genişliğinde bir köprü kurar.
+- Askerler köprüden kendiliğinden geçer, araç yolu da üstünden gidebilir. Yol, köprünün altında kendiliğinden kesilir.
+- Sağdan genişlik, kemer, korkuluk ve üst yüzeyin dokusu değişir. **Ortası yıkık** açılırsa köprüden kimse geçemez.
 
 ## Kırılacak yer çizmek
 1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
@@ -339,10 +361,24 @@ Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe 
 ## Sis
 **Işık, ses** sekmesindeki **Sis** düğmeleri: Yok, Hafif, Puslu, Sisli, Yoğun sis. Askerler de sisin arkasını göremez, uzaktan ateş etmez. Sisi görmek için **İçinde yürü**'ye bas.
 
+## GitHub'a göndermek
+**Sol üstteki menü › GitHub'a gönder…** görevini kendi GitHub hesabına düz dosyalar olarak koyar.
+1. **GitHub hesabımla giriş yap** de; tarayıcıda onayla. Bunun için bilgisayarda Git for Windows kurulu olmalı. Yoksa **Anahtar al** ile aldığın anahtarı (API key) yapıştır. Anahtar bu bilgisayarda şifreli saklanır, yalnız GitHub'a gider.
+2. Deponun adını yaz, gizli olup olmayacağını seç, **Gönder** de. Sonraki gönderişte yalnız değişen dosyalar gider.
+
+Depoda ne olur: Radiant'ta açılan `.map`, `.gsc` betikleri, ses, yazı ve malzeme tabloları, `.femap` projen ve **`derleme.bat`**. Program İngilizceyse adı `compile.bat` olur. Bu dosyaya çift tıklayınca harita derlenir, oyuna konur ve açılır; bunun için oyun ve CoD Tools gerekir.
+- **Klasöre kaydet** aynı dosyaları internetsiz, bilgisayarındaki bir klasöre yazar.
+- Radiant'ta yaptığın değişiklik `.femap` projesine geri gelmez.
+- Oyunun kendi dosyaları gönderilmez. Hazır oyun binası koyduysan duvarları `.map` içindedir ve Activision'ındır; depoyu herkese açmadan önce bunu düşün. Orijinal görevin üstüne yapılan projeler gönderilemez.
+
 ## Güncelleme
 Program her açılışta GitHub'daki son sürüme bakar. Yenisi varsa kendisi indirir, doğru indiğini denetler ve programı kapatınca kurar. Beklemek istemezsen üstteki **Yeniden başlat ve güncelle** düğmesine bas. Görevlerin ve ayarların yerinde kalır.
 
 Bunu istemiyorsan **Ayarlar › Kendini otomatik güncellesin** düğmesini kapat. O zaman yalnız sen **Güncellemeyi denetle** ve **Güncelle** deyince güncellenir. Kurulumsuz (portable) sürüm kendini değiştiremez, indirme sayfasını açar. 0.1.2 ve öncesinde bu özellik yok; yeni sürümü bir kez elle kurman gerekir.
+
+## Oyna: hızlı açma
+- Duvar, zemin ya da ışık değişmediyse harita baştan derlenmez; asker, olay ve ayar değişiklikleri birkaç saniyede oyuna girer.
+- **Oyna'nın yanındaki ok › Derlemeden aç:** oyunu kapattıysan haritayı en son kurulan hâliyle hemen açar.
 
 ## Oyna'ya basınca hata çıkarsa
 Program önce kendisi çözmeye çalışır: harita çok doluysa bitkileri o derleme için seyreltip yeniden kurar. Projen değişmez, sonunda ne yaptığını yazar. Kendisi çözemezse pencerede **Neden** ve **Çözüm** yazar. Oyun aracının kendi yazısı en alttaki açılır satırdadır.

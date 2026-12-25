@@ -1,10 +1,10 @@
 /** What a click means when several things lie under the pointer. Knows nothing of the screen, so it can be tested. */
 import type { Obj } from '../core/schema.ts'
 /** things that only move with their arrows or the Move button */
-export const BIG = new Set(['house', 'building', 'rubble', 'block', 'wall', 'road', 'river', 'water', 'plants', 'zone', 'battle', 'border', 'edge', 'alarm', 'part', 'door', 'coverzone'])
+export const BIG = new Set(['house', 'building', 'rubble', 'block', 'wall', 'road', 'river', 'bridge', 'water', 'plants', 'zone', 'battle', 'border', 'edge', 'alarm', 'part', 'door', 'coverzone'])
 /** areas: only their outline and their name can be clicked, never what lies in them */
 export const AREA = new Set(['plants', 'zone', 'battle'])
-const SOLID = new Set(['house', 'building', 'rubble', 'block', 'wall']), FLAT = new Set(['road', 'river', 'water', 'border', 'edge'])
+const SOLID = new Set(['house', 'building', 'rubble', 'block', 'wall', 'bridge']), FLAT = new Set(['road', 'river', 'water', 'border', 'edge'])
 export const isBig = (o: Obj) => BIG.has(o.t)
 export interface Hit {
   id: string; t: string; /** distance from the eye */ d: number
