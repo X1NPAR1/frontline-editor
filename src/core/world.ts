@@ -322,6 +322,22 @@ export function climbSnap(o: Obj, objs: Obj[], fwd: number): [number, number, nu
   for (const w of objs) { if (w.t !== 'wall') continue; const P = linePts(w); if (w.d.closed && P.length > 2) P.push(P[0]); if (P.length < 2) continue; const [d, s, t] = distToLine(mx, my, P); if (d >= best) continue; const a = P[s], b = P[s + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (nx * Math.cos(f) + ny * Math.sin(f) < 0) { nx = -nx; ny = -ny } if (nx * Math.cos(f) + ny * Math.sin(f) < .5) continue; best = d; const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; r = [x - nx * fwd / 2, y - ny * fwd / 2, (Math.atan2(ny, nx) * 180 / Math.PI + 360) % 360] }
   return r
 }
+/** what a man climbs over: anything he can stand in front of */
+export const OVERS = ['fence_climb', 'wall_dive', 'jump_over_high_wall']
+/** the highest wall soldiers cross on their own way. Over a higher one they go by order only */
+export const NATURAL = 96
+/** how high the wall is where he crosses it, seen from his feet. 0: nothing found there */
+export function climbTop(o: Obj, objs: Obj[], fwd: number, g: Ground): number {
+  const s = climbSnap(o, objs, fwd) ?? [o.p[0], o.p[1], o.yaw], f = s[2] * Math.PI / 180, x = s[0] + Math.cos(f) * fwd / 2, y = s[1] + Math.sin(f) * fwd / 2, foot = g.floor ? o.p[2] : g.at(s[0], s[1]) + o.p[2]; let top = 0
+  for (const w of objs) {
+    if (w.hidden) continue
+    if (w.t === 'wall') { const P = linePts(w); if (w.d.closed && P.length > 2) P.push(P[0]); if (P.length < 2 || !['wall', 'row'].includes(LINES[w.d.line]?.group)) continue; if (distToLine(x, y, P)[0] < Math.max(10, LINES[w.d.line].w / 2 + 4)) top = Math.max(top, g.at(x, y) + (LINES[w.d.line].group === 'wall' ? w.d.h ?? LINES[w.d.line].h : LINES[w.d.line].h) - foot) }
+    else if (w.t === 'block' && w.d.shape !== 'frame') { const a = w.yaw * Math.PI / 180, dx = x - w.p[0], dy = y - w.p[1], i = dx * Math.cos(a) + dy * Math.sin(a), j = dy * Math.cos(a) - dx * Math.sin(a); if (Math.abs(i) < w.d.w / 2 + 4 && Math.abs(j) < w.d.l / 2 + 4) top = Math.max(top, worldPos(g, w)[2] + w.d.h - foot) }
+  }
+  return Math.round(top)
+}
+/** the height he really crosses at: never lower than the wall */
+export const climbOver = (o: Obj, objs: Obj[], fwd: number, g: Ground): number => Math.max(climbTop(o, objs, fwd, g), +(o.d.top ?? 0) || 0)
 /** sows an area; keeps clear of buildings, roads, walls and water */
 /** all sown areas of a map together; the game's own largest map has about 3700 models */
 export const PLANTMAX = 4500

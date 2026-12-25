@@ -32,6 +32,9 @@ tables()
 	level.fe_quote = [];
 	level.fe_anim = [];
 	level.fe_door = [];
+	level.fe_kept = [];
+	level.fe_looks = [];
+	level.fe_siege = [];
 	level.fe_brk = [];
 	level.fe_brkids = [];
 	level.fe_relief = [];
@@ -47,6 +50,9 @@ tables()
 	level.fe_at = [];
 	level.fe_ev = [];
 	level.fe_came = [];
+	level.fe_officer = [];
+	if (getcvar ("fe_cheats") == "1")
+		level thread cheats_on();
 	level.fe_talk = [];
 	level.fe_events = [];
 	level.fe_dead = [];
@@ -105,6 +111,7 @@ veh (id)
 	v.sit = [];
 	v.out = [];
 	v.gunner = [];
+	v.seatno = [];
 	level.fe_v[id] = v;
 	level.fe_vehids[level.fe_vehids.size] = id;
 	return v;
@@ -377,6 +384,50 @@ ents (ref)
 	return out;
 }
 
+// orders for soldiers: a tag may also be on a truck or a tank. Then the men who got out of it are meant
+men_of (ref)
+{
+	list = self ents (ref);
+	out = [];
+	for (i = 0; i < list.size; i++)
+	{
+		g = list[i];
+		if (isdefined (g.fe_crew))
+		{
+			for (k = 0; k < g.fe_crew.size; k++)
+				if (isdefined (g.fe_crew[k]) && isalive (g.fe_crew[k]) && isdefined (g.fe_crew[k].fe_out))
+					out = once (out, g.fe_crew[k]);
+			continue;
+		}
+		if (!issentient (g) || g == level.player || !isalive (g))
+			continue;
+		// a soldier of the original mission belongs to no unit of ours
+		if (!isdefined (g.fe_unit))
+		{
+			u = spawnstruct();
+			u.id = "";
+			u.calm = 0;
+			u.radius = g.goalradius;
+			u.team = g.team;
+			u.task = "hold";
+			u.tags = [];
+			g.fe_unit = u;
+			g.team_fe = g.team;
+		}
+		out = once (out, g);
+	}
+	return out;
+}
+
+once (l, g)
+{
+	for (i = 0; i < l.size; i++)
+		if (l[i] == g)
+			return l;
+	l[l.size] = g;
+	return l;
+}
+
 living (u, out)
 {
 	for (i = 0; i < u.guys.size; i++)
@@ -556,7 +607,8 @@ quiet_one (sp)
 {
 	home = sp.origin;
 	turn = sp.angles;
-	end = gettime() + self.late * 1000;
+	begin = gettime();
+	end = begin + self.late * 1000;
 	org = undefined;
 	while (1)
 	{
@@ -565,6 +617,20 @@ quiet_one (sp)
 			break;
 		if (self.late > 0 && gettime() > end)
 			break;
+		// behind a wall nobody sees him, however near it is; a door or a tank may be waiting for him
+		if (gettime() - begin > 3000 && self unseen_near (home, 110))
+		{
+			org = home;
+			break;
+		}
+		if (isdefined (self.fe_hurry) && gettime() - self.fe_hurry > 5000)
+		{
+			org = self hidden_node (home, 200);
+			if (isdefined (org))
+				break;
+			if (gettime() - self.fe_hurry > 20000)
+				break;
+		}
 		wait (0.25);
 	}
 	if (isdefined (org))
@@ -605,7 +671,12 @@ quiet_place (home)
 		}
 		return undefined;
 	}
-	// near: the closest of a few tries, so the search stays cheap
+	return self hidden_node (home, self.away);
+}
+
+// near: one of a few tries, so the search stays cheap
+hidden_node (home, away)
+{
 	if (!isdefined (level.fe_allnodes))
 		level.fe_allnodes = getallnodes();
 	if (level.fe_allnodes.size)
@@ -615,11 +686,22 @@ quiet_place (home)
 			n = level.fe_allnodes[randomint (level.fe_allnodes.size)];
 			if (distance (n.origin, home) > 1400)
 				continue;
-			if (self out_of_sight (n.origin) && roomy (n.origin))
+			if (self unseen_near (n.origin, away) && roomy (n.origin))
 				return n.origin + (0, 0, 4);
 		}
 	}
 	return undefined;
+}
+
+// a task waits for these men: they may not wait for ever themselves
+hurry (u)
+{
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if ((q.id == u || isdefined (q.tags[u])) && !isdefined (q.crew) && !isdefined (q.fe_hurry))
+			q.fe_hurry = gettime();
+	}
 }
 
 // nobody stands on it
@@ -633,9 +715,11 @@ roomy (org)
 }
 
 // feet, chest and head are all behind something or outside the view
-out_of_sight (org)
+out_of_sight (org) { return self unseen_near (org, self.away); }
+
+unseen_near (org, away)
 {
-	if (distance (org, level.player.origin) < self.away)
+	if (distance (org, level.player.origin) < away)
 		return false;
 	if (player_sees (org + (0, 0, 12), 9000))
 		return false;
@@ -673,6 +757,10 @@ spawn_one (sp)
 	self.guys[self.guys.size] = guy;
 	self.born++;
 	guy.fe_land = sp.fe_land;
+	if (isdefined (sp.script_friendname))
+		guy.fe_name = sp.script_friendname;
+	if (isdefined (sp.script_noteworthy) && isdefined (level.fe_looks[sp.script_noteworthy]))
+		guy.fe_look = level.fe_looks[sp.script_noteworthy];
 	if (isdefined (self.lead) && isdefined (sp.script_noteworthy) && sp.script_noteworthy == "fe_lead")
 		guy.fe_lead = 1;
 	guy thread dress (self);
@@ -691,7 +779,13 @@ dress (u)
 	self.grenadeammo = u.nades;
 	self.goalradius = u.radius;
 	self.team_fe = u.team;
-	if (isdefined (u.look) && !isdefined (self.fe_lead))
+	if (isdefined (self.fe_look))
+	{
+		self character\_utility::new();
+		self [[self.fe_look]]();
+		println ("FE HERO ", u.id, " ", self.fe_name);
+	}
+	else if (isdefined (u.look) && !isdefined (self.fe_lead))
 	{
 		self character\_utility::new();
 		self [[u.look]]();
@@ -712,6 +806,15 @@ dress (u)
 	// the game names every ally after the campaign of its own mission: here that would be American
 	if (isdefined (u.nat) && isdefined (self.name))
 		self nation_name (u.nat);
+	// the game calls every man with a Thompson a lieutenant; here only officers are
+	else if (isdefined (self.name) && self.weapon == "thompson" && !isdefined (level.fe_officer[self.classname]) && u.team == "allies")
+	{
+		if (!isdefined (game["americannames"]))
+			game["americannames"] = randomint (130);
+		self.weapon = "m1garand";
+		self maps\_names::get_american_name();
+		self.weapon = "thompson";
+	}
 	if (u.uname != "")
 		self.name = u.uname;
 	if (isdefined (self.fe_lead))
@@ -719,6 +822,10 @@ dress (u)
 		self.name = u.lead + " " + u.lname;
 		println ("FE LEADER ", u.id, " ", self.name, " ", self.weapon);
 	}
+	if (isdefined (self.fe_name))
+		self.name = self.fe_name;
+	if (isdefined (self.name) && u.team == "allies")
+		println ("FE NAME ", u.id, " ", self.name, " ", self.weapon);
 	if (u.calm)
 		self.pacifist = true;
 	if (isdefined (u.spare))
@@ -817,6 +924,8 @@ task (u)
 		self thread follow_player();
 	else if (u.task == "guard")
 		self setgoalpos (self place (u.post));
+	else if (u.task == "siege" && isdefined (level.fe_siege[u.id]))
+		self thread siege_man (level.fe_siege[u.id]);
 }
 
 // a man who listens to his leader fights back as soon as he is hit
@@ -836,7 +945,7 @@ newtask()
 	self.fe_to = undefined;
 	self.fe_busy = undefined;
 	self gait ("run");
-	if (!self.fe_unit.calm && !isdefined (self.fe_hold))
+	if (isdefined (self.fe_unit) && !self.fe_unit.calm && !isdefined (self.fe_hold))
 	{
 		self.pacifist = false;
 		self.ignoreme = false;
@@ -957,18 +1066,64 @@ follow_player (dist)
 			self.goalradius = dist * 0.45;
 			if (self.goalradius < 48)
 				self.goalradius = 48;
-			self setgoalpos (beside_player (side, dist * 0.7));
+			self setgoalpos (beside (level.player, side, dist * 0.7));
 		}
 		wait (1 + randomfloat (1));
 	}
 }
 
-// a place on this side of the player; walls and drops bring it nearer to him
-beside_player (side, far)
+// goes with somebody else, or with the player on one side of him. When that one is gone he returns to his task
+follow_ref (ref, how, dist, n)
 {
-	org = level.player.origin;
-	f = anglestoforward ((0, level.player.angles[1] + side, 0));
-	t = bullettrace (org + (0, 0, 40), org + (f[0] * far, f[1] * far, 40), false, undefined);
+	self endon ("death");
+	self endon ("fe_newtask");
+	side = 140 + (n % 5) * 55;
+	if (how == "back")
+		side = 180 + ((n + 1) % 3 - 1) * 28;
+	else if (how == "front")
+		side = ((n + 1) % 3 - 1) * 28;
+	last = (0, 0, -9999);
+	seen = 0;
+	while (1)
+	{
+		list = self ents (ref);
+		e = undefined;
+		for (i = 0; i < list.size; i++)
+			if (list[i] != self && (!issentient (list[i]) || isalive (list[i])))
+			{
+				e = list[i];
+				break;
+			}
+		if (!isdefined (e))
+		{
+			if (seen)
+				break;
+		}
+		else
+		{
+			if (!seen)
+				println ("FE FOLLOW ", self.fe, " ", ref);
+			seen = 1;
+			if (distance (last, e.origin) > dist * 0.4)
+			{
+				last = e.origin;
+				self.goalradius = dist * 0.3;
+				if (self.goalradius < 48)
+					self.goalradius = 48;
+				self setgoalpos (beside (e, side, dist * 0.7 + (n / 3) * 40));
+			}
+		}
+		wait (0.7 + randomfloat (0.5));
+	}
+	self thread task (self.fe_unit);
+}
+
+// a place on this side of somebody; walls and drops bring it nearer to him
+beside (e, side, far)
+{
+	org = e.origin;
+	f = anglestoforward ((0, e.angles[1] + side, 0));
+	t = bullettrace (org + (0, 0, 40), org + (f[0] * far, f[1] * far, 40), false, e);
 	k = far * t["fraction"];
 	if (t["fraction"] < 1)
 		k = k - 30;
@@ -986,10 +1141,26 @@ hunt (ref)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
+	// a friend never hunts the player: "attack" means the enemy for him
+	if (ref == "@player" && self.team != "axis")
+		ref = "@axis";
 	while (1)
 	{
+		// the nearest one who is alive. With nobody left he stays where he is
+		foe = undefined;
+		list = self ents (ref);
+		for (i = 0; i < list.size; i++)
+		{
+			if (issentient (list[i]) && !isalive (list[i]))
+				continue;
+			if (!isdefined (foe) || distance (self.origin, list[i].origin) < distance (self.origin, foe.origin))
+				foe = list[i];
+		}
 		self.goalradius = 420;
-		self setgoalpos (self place (ref));
+		if (isdefined (foe))
+			self setgoalpos (foe.origin);
+		else if (isdefined (level.fe_org[ref]))
+			self setgoalpos (level.fe_org[ref]);
 		wait (4 + randomfloat (3));
 	}
 }
@@ -1248,14 +1419,18 @@ a_spawn (u) { self thread bring (u); }
 
 a_go (u, w, pace)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		list[i] thread walk (w, pace, 0);
 }
 
 a_attack (u, t)
 {
-	list = self ents (u);
+	cars = self ents (u);
+	for (i = 0; i < cars.size; i++)
+		if (isdefined (cars[i].fe_crew))
+			cars[i].fe_crewjob = t;
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
@@ -1269,7 +1444,7 @@ a_attack (u, t)
 a_defend (u, p, r)
 {
 	org = self place (p);
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
@@ -1281,7 +1456,7 @@ a_defend (u, p, r)
 a_retreat (u, p)
 {
 	org = self place (p);
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		list[i] thread fall_back (org);
 }
@@ -1300,20 +1475,23 @@ fall_back (org)
 	self.goalradius = 256;
 }
 
-a_follow (u, dist)
+a_follow (u, t, how, dist)
 {
 	self till_born (u);
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
-		list[i] thread follow_player (dist);
+		if (t == "@player" && how == "")
+			list[i] thread follow_player (dist);
+		else
+			list[i] thread follow_ref (t, how, dist, i);
 	}
 }
 
 a_stay (u)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		if (list[i] != self)
@@ -1325,7 +1503,7 @@ a_stay (u)
 
 a_stance (u, m)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		if (m == "any")
@@ -1338,7 +1516,7 @@ a_stance (u, m)
 a_look (u, p, sec)
 {
 	o = spawn ("script_origin", self place (p) + (0, 0, 50));
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] gaze (o, sec + 0.5);
@@ -1360,7 +1538,7 @@ a_fire (u, p, sec, n)
 	}
 	foe = self ents (p);
 	org = self place (p);
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		list[i] thread fire_at (foe, org, sec);
 	wait (sec);
@@ -1369,7 +1547,7 @@ a_fire (u, p, sec, n)
 // every man fires n shots, the block is over when the last one is done
 fire_count (u, p, n)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	b = spawnstruct();
 	b.left = 0;
 	for (i = 0; i < list.size; i++)
@@ -1439,7 +1617,17 @@ fire_at (foe, org, sec)
 		self.pacifist = false;
 		self.favoriteenemy = foe[randomint (foe.size)];
 		wait (sec);
-		self.favoriteenemy = undefined;
+		// the game does not let a favourite be taken away again, so the nearest enemy takes his place
+		if (self.team == "axis")
+			list = getaiarray ("allies");
+		else
+			list = getaiarray ("axis");
+		best = undefined;
+		for (i = 0; i < list.size; i++)
+			if (isalive (list[i]) && (!isdefined (best) || distance (self.origin, list[i].origin) < distance (self.origin, best.origin)))
+				best = list[i];
+		if (isdefined (best))
+			self.favoriteenemy = best;
 		self.pacifist = self.fe_unit.calm;
 		return;
 	}
@@ -1464,7 +1652,7 @@ fire_at (foe, org, sec)
 a_nade (u, p)
 {
 	org = self place (p);
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		list[i] thread nade_at (org);
 	wait (2);
@@ -1489,7 +1677,7 @@ nade_at (org)
 
 a_mg (u, m)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	if (!list.size)
 		return;
 	list[0] newtask_soft (self);
@@ -1611,6 +1799,21 @@ till_born (u)
 }
 
 // men on their way into a house open the doors that open at all; a locked one stays shut
+other_way (list, n)
+{
+	for (i = 0; i < list.size; i++)
+	{
+		if (i == n || !isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]) || !isdefined (level.fe_door[list[i].target].inn))
+			continue;
+		if (isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			return true;
+		k = list[i] door_kind();
+		if (k != "locked" && k != "bomb" && !isdefined (level.fe_kept[list[i].target]))
+			return true;
+	}
+	return false;
+}
+
 post_doors (o, men, skip)
 {
 	list = door_list (o);
@@ -1626,6 +1829,9 @@ post_doors (o, men, skip)
 			continue;
 		k = list[i] door_kind();
 		if (k == "locked" || k == "bomb" || isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			continue;
+		// somebody else is going to break this one in: hands off as long as there is another way
+		if (isdefined (list[i].target) && isdefined (level.fe_kept[list[i].target]) && other_way (list, i))
 			continue;
 		list[i] connectpaths();
 		way[way.size] = list[i];
@@ -1708,6 +1914,7 @@ door_pushed (from)
 		v = from - self.origin;
 		if (cos (d.leaf) * v[1] - sin (d.leaf) * v[0] > 0)
 			turn = -95;
+		turn = door_room (d, turn);
 	}
 	self playsound ("fe_snd_door");
 	self rotateyaw (turn, 0.4, 0.05, 0.1);
@@ -1907,7 +2114,7 @@ mg_nest (id)
 a_anim (u, an, sec)
 {
 	a = level.fe_anim[an];
-	list = self ents (u);
+	list = self men_of (u);
 	if (!isdefined (a) || !list.size)
 		return;
 	for (i = 0; i < list.size; i++)
@@ -2008,7 +2215,7 @@ play_anim (a, sec)
 
 a_calm (u, on)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i].pacifist = !on;
@@ -2046,7 +2253,7 @@ truce_men (u)
 {
 	if (u == "")
 		return getaiarray ("axis", "allies");
-	return level ents (u);
+	return level men_of (u);
 }
 
 truce_cars (u)
@@ -2128,6 +2335,7 @@ truce_hit (u)
 // goes on when they have come and done what they were told, or when the time is over
 a_until (u, sec)
 {
+	hurry (u);
 	end = gettime() + sec * 1000;
 	wait (0.1);
 	while (gettime() < end && working (u))
@@ -2168,7 +2376,7 @@ working (u)
 // one behaviour of a unit on or off, also for men who come later
 a_trait (u, what, on)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		g = list[i];
@@ -2254,7 +2462,7 @@ a_sethp (u, n)
 
 a_acc (u, n)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		list[i].accuracy = n * 0.01;
 }
@@ -2555,35 +2763,37 @@ setup_halftrack_mg (t)
 // everybody on his own place: the vehicle carries a point for each seat
 take_seats (v)
 {
+	for (i = 0; i < self.fe_crew.size; i++)
+		self take_seat (v, self.fe_crew[i]);
+	self.fe_loaded = 1;
+}
+
+take_seat (v, g)
+{
 	f = anglestoforward (self.angles);
 	r = anglestoright (self.angles);
-	for (i = 0; i < self.fe_crew.size; i++)
+	k = g.fe_seat;
+	s = spawn ("script_origin", self.origin);
+	if (v.tag[k] != "")
 	{
-		g = self.fe_crew[i];
-		k = g.fe_seat;
-		s = spawn ("script_origin", self.origin);
-		if (v.tag[k] != "")
-		{
-			s.origin = self gettagorigin (v.tag[k]);
-			s.angles = self gettagangles (v.tag[k]);
-		}
-		else
-		{
-			o = v.off[k];
-			s.origin = self.origin + (f[0] * o[0] - r[0] * o[1], f[1] * o[0] - r[1] * o[1], o[2]);
-			s.angles = (0, self.angles[1] + v.turn[k], 0);
-		}
-		s linkto (self);
-		g.fe_place = s;
-		g teleport (s.origin, s.angles);
-		g linkto (s);
-		if (v.gunner[k] || v.tag[k] == "tag_driver")
-			g animscripts\shared::putguninhand ("none");
-		g thread sit_there (v.sit[k]);
-		if (v.gunner[k] && isdefined (self.mgturret))
-			self thread gunner_gone (g);
+		s.origin = self gettagorigin (v.tag[k]);
+		s.angles = self gettagangles (v.tag[k]);
 	}
-	self.fe_loaded = 1;
+	else
+	{
+		o = v.off[k];
+		s.origin = self.origin + (f[0] * o[0] - r[0] * o[1], f[1] * o[0] - r[1] * o[1], o[2]);
+		s.angles = (0, self.angles[1] + v.turn[k], 0);
+	}
+	s linkto (self);
+	g.fe_place = s;
+	g teleport (s.origin, s.angles);
+	g linkto (s);
+	if (v.gunner[k] || v.tag[k] == "tag_driver")
+		g animscripts\shared::putguninhand ("none");
+	g thread sit_there (v.sit[k]);
+	if (v.gunner[k] && isdefined (self.mgturret))
+		self thread gunner_gone (g);
 }
 
 sit_there (a)
@@ -2640,12 +2850,47 @@ stand_up (t, late)
 			to = t.origin - (f[0] * (150 + late * 40), f[1] * (150 + late * 40), 0) + (r[0] * side * 0.4, r[1] * side * 0.4, 0);
 		else
 			to = t.origin + (f[0] * o[0] + r[0] * side, f[1] * o[0] + r[1] * side, 0);
-		self teleport (ground_at (to + (0, 0, 40)));
+		self step_down (t, to);
 	}
 	self animscripts\shared::putguninhand ("right");
 	s delete();
 	self.fe_place = undefined;
 	self notify ("jumpedout");
+}
+
+// the game refuses to put a man where the player looks: then he is moved there, over the side of the vehicle
+step_down (t, to)
+{
+	a = self.origin;
+	to = ground_at (to + (0, 0, 40));
+	self teleport (to);
+	wait (0.05);
+	if (distance (self.origin, a) > 40)
+		return;
+	// not all to one spot
+	list = getaiarray();
+	for (n = 0; n < 8; n++)
+	{
+		near = 0;
+		for (i = 0; i < list.size; i++)
+			if (isalive (list[i]) && list[i] != self && distance (list[i].origin, to) < 36)
+				near = 1;
+		if (!near)
+			break;
+		y = t.angles[1] + 180 + n * 47;
+		to = ground_at (t.origin + (cos (y) * 175, sin (y) * 175, 40));
+	}
+	m = spawn ("script_origin", self.origin);
+	m.angles = self.angles;
+	self linkto (m);
+	top = (self.origin[0] * 0.5 + to[0] * 0.5, self.origin[1] * 0.5 + to[1] * 0.5, self.origin[2] + 20);
+	m moveto (top, 0.25);
+	wait (0.25);
+	m moveto (to + (0, 0, 2), 0.25);
+	wait (0.3);
+	self unlink();
+	m delete();
+	println ("FE STEP down ", t.fe, " ", distance (self.origin, a));
 }
 
 // own damage count: the stock health threads are different for every vehicle
@@ -2873,7 +3118,7 @@ flip_watch (v)
 	wait (1);
 	g = undefined;
 	for (i = 0; i < self.fe_crew.size; i++)
-		if (isdefined (self.fe_crew[i]) && self.fe_crew[i].fe_seat == 0)
+		if (isdefined (self.fe_crew[i]) && (self.fe_crew[i].fe_seat == 0 || self.fe_crew[i].fe_seat == 100))
 			g = self.fe_crew[i];
 	if (!isdefined (g))
 		return;
@@ -3446,7 +3691,7 @@ a_breakdoor (o, how)
 		if (how == "kick")
 			d thread door_kicked (undefined);
 		else if (how == "smash")
-			d thread door_smash (d.origin);
+			d thread door_smash (undefined);
 		else if (how == "blast")
 		{
 			boom (d getorigin() + (0, 0, 50), 150, 90);
@@ -3786,12 +4031,16 @@ crew_out (t)
 	self.allowdeath = 1;
 	self allowedstances ("stand", "crouch", "prone");
 	self.goalradius = 600;
-	if (t.fe_v.crewwp != "")
+	if (isdefined (t.fe_crewjob))
+		self thread hunt (t.fe_crewjob);
+	else if (t.fe_v.crewwp != "")
 		self thread walk (t.fe_v.crewwp, "", 0);
-	else if (self.fe_unit.team == "axis")
-		self thread hunt ("@player");
-	else
+	else if (t.fe_v.crewdo == "follow")
 		self thread follow_player();
+	else if (t.fe_v.crewdo == "stay")
+		self setgoalpos (self.origin);
+	else
+		self thread hunt ("@player");
 }
 
 out_guard()
@@ -3887,7 +4136,7 @@ gun_loop (v)
 			self shot (foe, v.miss, 1);
 			foe delete();
 			if (isdefined (level.fe_brk[self.fe_target]))
-				brk_hit (self.fe_target, "tank", self.origin, 0);
+				brk_hit (self.fe_target, "tank", self.origin, 1);
 		}
 		else
 			self shot (foe, v.miss, 0);
@@ -3907,6 +4156,9 @@ shot (foe, miss, force)
 	for (i = 0; i < 50 && !isdefined (self.fe_aimed) && !isdefined (self.fe_hunt); i++)
 		wait (0.1);
 	self notify ("fe_aimstop");
+	// an ordered shot goes first
+	if (!force && isdefined (self.fe_order))
+		return;
 	if (!isdefined (foe) || isdefined (self.fe_hunt) || (!self.fe_gun && !force))
 	{
 		self clearturrettarget();
@@ -3975,14 +4227,44 @@ a_vshot (v, p)
 		{
 			k = list[i];
 			k.fe_shotdone = undefined;
+			k.fe_order = 1;
 			k thread shot_run (o);
 			for (j = 0; j < 80 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotdone); j++)
 				wait (0.1);
 			if (isdefined (level.fe_brk[p]) && isdefined (k.fe_shotdone))
 				brk_hit (p, "tank", k.origin, 1);
+			if (isdefined (k))
+				k.fe_order = undefined;
 		}
 	wait (0.5);
 	o delete();
+}
+
+// 100 + number: a place that somebody takes during the mission
+free_seat (v)
+{
+	for (s = 0; s < v.seats; s++)
+	{
+		if (v.gunner[100 + s])
+			continue;
+		taken = 0;
+		for (i = 0; i < self.fe_crew.size; i++)
+		{
+			g = self.fe_crew[i];
+			if (!isdefined (g) || !isalive (g) || isdefined (g.fe_out))
+				continue;
+			k = g.fe_seat;
+			if (k >= 100)
+				k = k - 100;
+			else
+				k = v.seatno[k];
+			if (k == s)
+				taken = 1;
+		}
+		if (!taken)
+			return 100 + s;
+	}
+	return -1;
 }
 
 a_board (u, v)
@@ -3991,13 +4273,14 @@ a_board (u, v)
 	t = level.fe_v[v].ent;
 	if (!isdefined (t))
 		return;
-	if (level.fe_v[v].mod != "truck")
+	q = level.fe_v[v];
+	if (!isdefined (q.seats))
 	{
-		println ("FE WARN board needs a truck ", v);
+		println ("FE WARN nobody can get into ", v);
 		return;
 	}
-	list = self ents (u);
-	for (i = 0; i < list.size && i < 8; i++)
+	list = self men_of (u);
+	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask_soft (self);
 		list[i].goalradius = 140;
@@ -4013,29 +4296,38 @@ a_board (u, v)
 			break;
 		wait (0.25);
 	}
-	ok = [];
-	for (i = 0; i < list.size && i < 8; i++)
-	{
-		if (!isalive (list[i]))
-			continue;
-		list[i].pacifist = true;
-		list[i].ignoreme = true;
-		list[i].fe_out = undefined;
-		ok[ok.size] = list[i];
-	}
-	if (!ok.size)
+	if (!isdefined (t) || q.lost)
 		return;
-	t.fe_crew = ok;
-	t thread maps\_truck::handle_attached_guys (ok);
-	wait (0.5);
-	for (i = 0; i < ok.size; i++)
+	n = 0;
+	for (i = 0; i < list.size; i++)
 	{
-		if (!isalive (ok[i]) || !isdefined (ok[i].exittag))
+		g = list[i];
+		if (!isalive (g))
 			continue;
-		ok[i] unlink();
-		ok[i] linkto (t, ok[i].exittag, (0, 0, 0), (0, 0, 0));
+		s = t free_seat (q);
+		if (s < 0)
+		{
+			println ("FE WARN no free place in ", v);
+			break;
+		}
+		g.pacifist = true;
+		g.ignoreme = true;
+		g.fe_out = undefined;
+		g.fe_seat = s;
+		// one who got out before and comes back is in the list already
+		old = 0;
+		for (k = 0; k < t.fe_crew.size; k++)
+			if (isdefined (t.fe_crew[k]) && t.fe_crew[k] == g)
+				old = 1;
+		if (!old)
+			t.fe_crew[t.fe_crew.size] = g;
+		t take_seat (q, g);
+		n++;
+		println ("FE BOARD ", v, " seat ", s - 100, " ", g.name);
 	}
-	t.fe_loaded = 1;
+	if (n)
+		t.fe_loaded = 1;
+	wait (0.5);
 }
 
 anglestoup_of (a)
@@ -4561,6 +4853,8 @@ veh_copy (v)
 	c.lead = v.lead;
 	c.space = v.space;
 	c.spn = v.spn;
+	c.seatno = v.seatno;
+	c.seats = v.seats;
 	c.tag = v.tag;
 	c.off = v.off;
 	c.turn = v.turn;
@@ -4568,6 +4862,7 @@ veh_copy (v)
 	c.out = v.out;
 	c.gunner = v.gunner;
 	c.crewwp = v.crewwp;
+	c.crewdo = v.crewdo;
 	c.start = v.start;
 	c.delay = v.delay;
 	c.hidden = v.hidden;
@@ -5172,39 +5467,35 @@ a_freeze (on)
 
 a_black (on, sec)
 {
+	// words still stand on the black screen: it opens after them
+	while (!on && isdefined (level.fe_introing))
+		wait (0.05);
 	level.fe_clearing = undefined;
 	if (!on)
 		level.fe_clearing = 1;
-	if (!isdefined (level.fe_black))
-	{
-		h = newhudelem();
-		h.x = 0;
-		h.y = 0;
-		h setshader ("black", 640, 480);
-		h.alpha = !on;
-		level.fe_black = h;
-	}
+	h = black_get (!on);
 	if (sec > 0)
 	{
-		level.fe_black fadeovertime (sec);
-		level.fe_black.alpha = on;
+		h fadeovertime (sec);
+		h.alpha = on;
 		wait (sec);
 	}
-	level.fe_black.alpha = on;
-	if (!on)
+	// somebody else may have opened it in the meantime
+	if (isdefined (level.fe_black))
 	{
-		level.fe_black destroy();
-		level.fe_black = undefined;
-		pulse ("fadeclear");
+		level.fe_black.alpha = on;
+		if (!on)
+			black_off();
 	}
+	if (!on)
+		pulse ("fadeclear");
 	else
 		pulse ("fadedark");
 	pulse ("fadeany");
 	println ("FE FADED ", on);
 }
 
-// the words on the black screen before a mission, timed as in _introscreen
-a_intro (key, how, sec, out, freeze, open)
+black_get (a)
 {
 	if (!isdefined (level.fe_black))
 	{
@@ -5212,10 +5503,27 @@ a_intro (key, how, sec, out, freeze, open)
 		h.x = 0;
 		h.y = 0;
 		h setshader ("black", 640, 480);
-		h.alpha = 1;
+		h.alpha = a;
 		level.fe_black = h;
 	}
-	level.fe_black.alpha = 1;
+	return level.fe_black;
+}
+
+black_off()
+{
+	if (isdefined (level.fe_black))
+		level.fe_black destroy();
+	level.fe_black = undefined;
+}
+
+// the words on the black screen before a mission, timed as in _introscreen
+a_intro (key, how, sec, out, freeze, open)
+{
+	while (isdefined (level.fe_introing))
+		wait (0.05);
+	level.fe_introing = 1;
+	b = black_get (1);
+	b.alpha = 1;
 	if (freeze)
 		level.player freezecontrols (true);
 	h = [];
@@ -5256,12 +5564,14 @@ a_intro (key, how, sec, out, freeze, open)
 	wait (1.2 + sec);
 	if (open)
 	{
-		level.fe_black fadeovertime (out + 0.05);
-		level.fe_black.alpha = 0;
+		b = black_get (1);
+		b fadeovertime (out + 0.05);
+		b.alpha = 0;
+		level.fe_clearing = 1;
 		wait (out + 0.05);
-		level.fe_black destroy();
-		level.fe_black = undefined;
+		black_off();
 	}
+	level.fe_introing = undefined;
 	for (i = 0; i < h.size; i++)
 	{
 		h[i] fadeovertime (1.5);
@@ -6491,7 +6801,7 @@ c_sees (u, t)
 	b = self ents (t);
 	for (i = 0; i < a.size; i++)
 		for (k = 0; k < b.size; k++)
-			if (a[i] cansee (b[k]))
+			if (issentient (a[i]) && a[i] cansee (b[k]))
 				return true;
 	return false;
 }
@@ -6536,6 +6846,21 @@ a_setvar (v, m, n)
 		level.fe_var[v] = n;
 	else
 		level.fe_var[v] = getvar (v) + n;
+}
+
+// started with "Play" in the editor: the console cheats stay allowed, also after a saved game is loaded
+cheats_on()
+{
+	println ("FE CHEATS ", getcvar ("sv_cheats"));
+	while (1)
+	{
+		if (getcvar ("sv_cheats") != "1")
+		{
+			setcvar ("sv_cheats", "1");
+			println ("FE CHEATS again ", getcvar ("sv_cheats"));
+		}
+		wait (1);
+	}
 }
 
 a_runev (e, w)
@@ -6669,6 +6994,19 @@ a_topple (o)
 	h delete();
 }
 
+// how far the leaf can turn that way before it would stand in a wall
+door_room (d, turn)
+{
+	n = 95;
+	if (isdefined (d) && turn > 0 && isdefined (d.tl))
+		n = d.tl;
+	else if (isdefined (d) && isdefined (d.tr) && turn < 0)
+		n = d.tr;
+	if (turn < 0)
+		return 0 - n;
+	return n;
+}
+
 door_kicked (from)
 {
 	if (isdefined (self.fe_open) && self.fe_open)
@@ -6679,19 +7017,45 @@ door_kicked (from)
 	d = undefined;
 	if (isdefined (self.target))
 		d = level.fe_door[self.target];
+	// nobody in particular did it: as if from outside
+	if (isdefined (d) && !isdefined (from) && isdefined (d.inn))
+		from = d.org - (d.inn[0] * 100, d.inn[1] * 100, 0);
 	if (isdefined (d) && isdefined (from))
 	{
-		v = from - self.origin;
+		// the leaf always flies away from the one who kicks
+		v = from - d.org;
 		if (cos (d.leaf) * v[1] - sin (d.leaf) * v[0] > 0)
 			turn = -100;
+		if (isdefined (d.inn))
+		{
+			a = d.leaf + turn;
+			if (cos (a) * d.inn[0] + sin (a) * d.inn[1] > 0)
+				println ("FE DOOR ", self.target, " opens inwards");
+			else
+				println ("FE DOOR ", self.target, " opens outwards");
+		}
 	}
 	self playsound ("fe_snd_kick");
+	turn = door_room (d, turn);
+	println ("FE DOOR ", self.target, " turns ", turn);
+	// no room to open: it comes off its hinges
+	if (positive (turn) < 50 && !isdefined (self.fe_gone))
+	{
+		self.fe_gone = 1;
+		self.fe_moving = undefined;
+		if (isdefined (from))
+			d.from = from;
+		self notsolid();
+		self connectpaths();
+		self thread door_land (d);
+		return;
+	}
 	self rotateyaw (turn, 0.3, 0.05, 0.05);
 	wait (0.32);
-	self rotateyaw (turn * -0.08, 0.25, 0.05, 0.1);
+	self rotateyaw (turn * -0.06, 0.25, 0.05, 0.1);
 	wait (0.27);
 	self connectpaths();
-	self.fe_turned = turn * 0.92;
+	self.fe_turned = turn * 0.94;
 	self.fe_moving = undefined;
 }
 
@@ -6822,13 +7186,30 @@ door_land (d)
 		out = (0 - out[0], 0 - out[1], 0);
 	mid = d.org + (0, 0, 50);
 	far = 110 + randomint (90);
-	t = bullettrace (mid + (out[0] * 14, out[1] * 14, 0), mid + (out[0] * (far + 50), out[1] * (far + 50), 0), false, self);
-	free = 14 + (far + 36) * t["fraction"] - 50;
-	if (free < far)
-		far = free;
-	if (far < 34)
-		far = 34;
+	side = (0 - out[1], out[0], 0);
+	// the whole panel has to fit: ahead with its length and the last slide, and on both sides
+	for (i = -1; i < 2; i++)
+	{
+		b = mid + (out[0] * 14 + side[0] * 24 * i, out[1] * 14 + side[1] * 24 * i, 0);
+		t = bullettrace (b, b + (out[0] * (far + 62), out[1] * (far + 62), 0), false, self);
+		free = 14 + (far + 62) * t["fraction"] - 76;
+		if (free < far)
+			far = free;
+	}
+	if (far < 6)
+		far = 6;
 	p = mid + (out[0] * far, out[1] * far, 0);
+	spin = randomint (50) - 25;
+	t = bullettrace (p, p + (side[0] * 48, side[1] * 48, 0), false, self);
+	l = 48 * t["fraction"];
+	t = bullettrace (p, p - (side[0] * 48, side[1] * 48, 0), false, self);
+	r = 48 * t["fraction"];
+	if (l < 47 || r < 47)
+		spin = 0;
+	if (l < 29 && r > l)
+		p = p - (side[0] * (29 - l), side[1] * (29 - l), 0);
+	else if (r < 29 && l > r)
+		p = p + (side[0] * (29 - r), side[1] * (29 - r), 0);
 	t = bullettrace (p, p - (0, 0, 500), false, self);
 	floor = t["position"] + (0, 0, 2);
 	h = spawn ("script_origin", mid);
@@ -6838,7 +7219,7 @@ door_land (d)
 	if (randomint (2))
 		turn = -90;
 	up = mid + (out[0] * far * 0.5, out[1] * far * 0.5, 34);
-	h rotateto ((0, d.leaf + randomint (50) - 25, turn), 0.85, 0.1, 0);
+	h rotateto ((0, d.leaf + spin, turn), 0.85, 0.1, 0);
 	h moveto (up, 0.38, 0, 0.2);
 	wait (0.38);
 	h moveto (floor, 0.47, 0.3, 0);
@@ -6867,15 +7248,18 @@ door_smash (from)
 bring_men (u)
 {
 	list = [];
+	hurry (u);
+	// also those who were called before and still look for a place to appear
 	for (i = 0; i < level.fe_unitids.size; i++)
 	{
 		q = level.fe_u[level.fe_unitids[i]];
-		if ((level.fe_unitids[i] == u || isdefined (q.tags[u])) && !isdefined (q.came) && !isdefined (q.crew))
+		if ((level.fe_unitids[i] == u || isdefined (q.tags[u])) && !isdefined (q.crew) && (!isdefined (q.came) || isdefined (q.coming) && q.coming > 0))
 			list[list.size] = q;
 	}
 	for (i = 0; i < list.size; i++)
-		level thread unit_spawn (list[i]);
-	for (t = 0; list.size && t < 100; t++)
+		if (!isdefined (list[i].came))
+			level thread unit_spawn (list[i]);
+	for (t = 0; list.size && t < 900; t++)
 	{
 		wait (0.1);
 		n = 0;
@@ -6891,10 +7275,10 @@ bring_men (u)
 // men of a reference who are free for a job
 free_men (u)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	out = [];
 	for (i = 0; i < list.size; i++)
-		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && isdefined (list[i].fe_unit) && !isdefined (list[i].fe_busy) && !isdefined (list[i].fe_unit.crew))
+		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && isdefined (list[i].fe_unit) && !isdefined (list[i].fe_busy) && (!isdefined (list[i].fe_unit.crew) || isdefined (list[i].fe_out)))
 			out[out.size] = list[i];
 	return out;
 }
@@ -6939,6 +7323,17 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 	for (i = 1; i < doors.size; i++)
 		if (distance (level.fe_door[doors[i].target].org, guy.origin) < distance (level.fe_door[best.target].org, guy.origin))
 			best = doors[i];
+	// nobody kicks at a door that is open already
+	if (isdefined (best.fe_gone) || isdefined (best.fe_open) && best.fe_open)
+	{
+		println ("FE KICK open already");
+		if (w != "")
+		{
+			for (i = 0; i < list.size; i++)
+				list[i] after_job (w);
+		}
+		return;
+	}
 	d = level.fe_door[best.target];
 	mid = d.org;
 	n = kick_side (d, guy.origin);
@@ -7046,7 +7441,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 		{
 			// he cannot get there: the door gives way all the same, so the mission goes on
 			println ("FE KICK stuck ", distance (guy.origin, spot));
-			best thread door_kicked (undefined);
+			best thread door_kicked (d.org + (n[0] * 46, n[1] * 46, 0));
 			break;
 		}
 		println ("FE KICK ", guy.fe, " cover ", men.size);
@@ -7087,6 +7482,14 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 // the way out of a door on the side of a point
 kick_side (d, org)
 {
+	// an outer door: whoever stands in the house kicks from inside, everybody else from outside
+	if (isdefined (d.inn))
+	{
+		v = org - d.bc;
+		if (positive (v[0] * d.bx[0] + v[1] * d.bx[1]) < d.bw && positive (v[1] * d.bx[0] - v[0] * d.bx[1]) < d.bl)
+			return d.inn;
+		return (0 - d.inn[0], 0 - d.inn[1], 0);
+	}
 	n = (cos (d.leaf + 90), sin (d.leaf + 90), 0);
 	v = org - d.org;
 	if (v[0] * n[0] + v[1] * n[1] < 0)
@@ -7131,7 +7534,7 @@ kick_next (team, mid, men)
 	for (i = 0; i < list.size; i++)
 	{
 		m = list[i];
-		if (!isalive (m) || !isdefined (m.fe_unit) || isdefined (m.fe_unit.crew) || isdefined (m.fe_unit.sc))
+		if (!isalive (m) || !isdefined (m.fe_unit) || (isdefined (m.fe_unit.crew) && !isdefined (m.fe_out)) || isdefined (m.fe_unit.sc))
 			continue;
 		if (isdefined (m.fe_busy))
 		{
@@ -7216,23 +7619,33 @@ after_job (w)
 }
 
 // ---- men who jump over a wall or a fence, one after the other
-a_hop (u, o, n, gap, then, w, call)
+// more: other places; the men take them in turn. gap: from one jump to the next
+a_hop (u, o, n, gap, then, w, call, more)
 {
-	c = level.fe_climb[o];
-	if (!isdefined (c))
+	at = [];
+	if (isdefined (level.fe_climb[o]))
+		at[0] = level.fe_climb[o];
+	if (isdefined (more))
+		for (i = 0; i < more.size; i++)
+			if (isdefined (level.fe_climb[more[i]]))
+				at[at.size] = level.fe_climb[more[i]];
+	if (!at.size)
 		return;
+	q = spawnstruct();
+	q.gap = gap * 1000;
+	q.next = 0;
 	new = 0;
 	if (call)
 		new = self bring_men (u);
 	men = self free_men (u);
 	if (n > 0 && men.size > n)
 	{
-		q = [];
+		few = [];
 		for (i = 0; i < n; i++)
-			q[i] = men[i];
-		men = q;
+			few[i] = men[i];
+		men = few;
 	}
-	println ("FE HOP ", o, " ", men.size);
+	println ("FE HOP ", o, " ", men.size, " places ", at.size);
 	level.fe_hopping = men.size;
 	for (i = 0; i < men.size; i++)
 	{
@@ -7240,9 +7653,10 @@ a_hop (u, o, n, gap, then, w, call)
 			continue;
 		men[i] newtask();
 		men[i].fe_busy = 1;
-		men[i] thread hop_one (c, then, w, new);
+		c = at[i % at.size];
+		men[i] thread hop_one (c, then, w, new, q, i >= at.size);
 		if (i < men.size - 1)
-			wait (gap + 0.05);
+			wait (0.2);
 	}
 	for (t = 0; t < 400; t++)
 	{
@@ -7256,7 +7670,7 @@ a_hop (u, o, n, gap, then, w, call)
 	}
 }
 
-hop_one (c, then, w, new)
+hop_one (c, then, w, new, q, late)
 {
 	self endon ("death");
 	calm = self.pacifist;
@@ -7266,27 +7680,67 @@ hop_one (c, then, w, new)
 	if (!new)
 	{
 		self setgoalpos (c.org);
-		for (t = 0; t < 150 && distance (self.origin, c.org) > 40; t++)
+		// those who are not the first at their place wait behind him
+		near = 40;
+		if (late)
+			near = 110;
+		for (t = 0; t < 150 && distance (self.origin, c.org) > near; t++)
 			wait (0.1);
 	}
+	// everybody gets his moment when he is ready
+	t = gettime();
+	if (q.next > t)
+		t = q.next;
+	q.next = t + q.gap;
+	while (gettime() < t)
+		wait (0.05);
 	// one man at a time on the same spot
 	while (isdefined (c.busy))
 		wait (0.05);
+	println ("FE HOP jump ", self.fe, " ", gettime(), " at ", c.org);
 	c.busy = 1;
 	self thread hop_free (c);
-	self teleport (c.org, (0, c.yaw, 0));
-	wait (0.05);
+	// the last steps on foot: nobody can be put there while the player looks
+	if (distance (self.origin, c.org) > 14)
+	{
+		self setgoalpos (c.org);
+		for (t = 0; t < 30 && distance (self.origin, c.org) > 14; t++)
+			wait (0.05);
+	}
+	if (distance (self.origin, c.org) > 60)
+	{
+		self teleport (c.org, (0, c.yaw, 0));
+		wait (0.05);
+	}
+	if (distance (self.origin, c.org) > 130)
+	{
+		// he found no way to the wall: better no jump than one in the open field
+		println ("FE HOP lost ", self.fe, " ", distance (self.origin, c.org));
+		c.busy = undefined;
+		self notify ("fe_hopfree");
+		self.pacifist = calm;
+		self after_job ("");
+		return;
+	}
+	s = spawn ("script_origin", self.origin);
+	self linkto (s);
+	t = 0.05 + distance (self.origin, c.org) / 200;
+	s moveto (c.org, t);
+	wait (t + 0.05);
+	self unlink();
+	s delete();
+	// peak: the lowest part of the body while it crosses the middle, measured in the game
 	name = "fenceclimb";
-	peak = 48;
+	peak = 36;
 	if (c.how == "jump_over_high_wall")
 	{
 		name = "jump_over_high_wall";
-		peak = 131;
+		peak = 86;
 	}
 	else if (c.how == "wall_dive")
 	{
 		name = "jump_over_low_wall";
-		peak = 48;
+		peak = 42;
 	}
 	else if (c.how == "window_climb")
 		name = "windowclimb";
@@ -7296,63 +7750,88 @@ hop_one (c, then, w, new)
 	if (c.how == "jump_over_high_wall" || c.how == "fence_climb" || c.how == "wall_dive")
 	{
 		m = c.org + (f[0] * c.fwd * 0.5, f[1] * c.fwd * 0.5, 0);
-		t = bullettrace (m + (0, 0, 320), m, false, undefined);
-		h = t["position"][2] - c.org[2];
-		if (h > 270)
-			h = peak;
-		if (name != "jump_over_high_wall" && h > 72)
+		// the editor knows the top of the wall. A building or a wreck is measured here
+		h = c.top;
+		if (h <= 0)
+		{
+			t = bullettrace (m + (0, 0, 320), m, false, undefined);
+			h = t["position"][2] - c.org[2];
+			if (h > 270)
+				h = peak;
+		}
+		if (name != "jump_over_high_wall" && h > 66)
 		{
 			name = "jump_over_high_wall";
-			peak = 131;
+			peak = 86;
 		}
-		if (h > peak + 24)
+		if (h > peak)
 			up = h - peak;
 	}
-	if (up > 0)
+	over = c.how == "jump_over_high_wall" || c.how == "fence_climb" || c.how == "wall_dive";
+	if (over)
 	{
-		// higher than the jump of the game: he climbs the rest first
+		// he hangs on a point that lifts him over the top and sets him down when his legs are past the wall
 		s = spawn ("script_origin", c.org);
 		self linkto (s);
-		self animscripted ("fe_climb", self.origin, (0, c.yaw, 0), level.fe_anim["ladder_climbup"]);
-		s moveto (c.org + (0, 0, up), up / 95 + 0.1);
-		wait (up / 95 + 0.1);
-		self unlink();
-		s delete();
-	}
-	self animscripted ("fe_hop", c.org + (0, 0, up), (0, c.yaw, 0), level.fe_anim[name]);
-	self.allowdeath = 1;
-	self setgoalpos (floor_at (c.org + (f[0] * (c.fwd + 34), f[1] * (c.fwd + 34), up + 40)));
-	if (up > 0)
-	{
-		// past the wall he lets go and falls the rest of the way
-		for (t = 0; t < 34; t++)
+		self thread hop_drop (s);
+		back = 0;
+		if (name == "jump_over_high_wall")
+			back = -13;
+		low = c.org + (f[0] * back, f[1] * back, 0);
+		first = 0;
+		if (up > 60)
+		{
+			// too high for one jump: he climbs the first part
+			first = up - 45;
+			self animscripted ("fe_climb", self.origin, (0, c.yaw, 0), level.fe_anim["ladder_climbup"]);
+			s moveto (low + (0, 0, first), first / 110 + 0.1);
+			wait (first / 110 + 0.1);
+		}
+		self animscripted ("fe_hop", self.origin, (0, c.yaw, 0), level.fe_anim[name]);
+		self.allowdeath = 1;
+		self thread hop_end();
+		if (up > 0 || back)
+			s moveto (low + (0, 0, up), 0.3);
+		wait (0.45);
+		if (back)
+			s moveto (c.org + (0, 0, up), 0.35);
+		for (t = 0; t < 40 && !isdefined (self.fe_hopend); t++)
 		{
 			v = self.origin - c.org;
-			if (v[0] * f[0] + v[1] * f[1] > c.fwd * 0.5 + 30)
+			if (v[0] * f[0] + v[1] * f[1] > c.fwd * 0.5 + 34)
 				break;
 			wait (0.05);
 		}
-		v = self.origin - c.org;
-		d = v[0] * f[0] + v[1] * f[1];
-		if (d < c.fwd + 14)
-			d = c.fwd + 14;
-		p = c.org + (f[0] * d, f[1] * d, 0);
-		t = bullettrace (p + (0, 0, self.origin[2] - c.org[2]), p - (0, 0, 600), false, self);
-		p = t["position"];
-		s = spawn ("script_origin", self.origin);
-		h = self.origin[2] - p[2];
-		self stopanimscripted();
-		self linkto (s);
-		if (h < 8)
-			h = 8;
-		t = 0.2 + h / 450;
-		s moveto (p + (0, 0, 1), t, t * 0.9, 0);
-		wait (t + 0.05);
+		// the ground behind the wall may be higher or lower
+		p = c.org + (f[0] * (c.fwd + 26), f[1] * (c.fwd + 26), 0);
+		t = bullettrace (p + (0, 0, up + 60), p - (0, 0, 600), false, self);
+		z = t["position"][2] - c.org[2];
+		if (t["fraction"] == 1)
+			z = 0;
+		h = up - z;
+		if (h < 0)
+			h = 0 - h;
+		if (h > 1)
+		{
+			t = 0.1 + h / 260;
+			s moveto (c.org + (0, 0, z + 0.5), t, t * 0.6, 0);
+			wait (t + 0.1);
+		}
+		while (!isdefined (self.fe_hopend))
+			wait (0.05);
+		self.fe_hopend = undefined;
 		self unlink();
+		self notify ("fe_hopdown");
 		s delete();
+		self setgoalpos (floor_at (self.origin + (f[0] * 34, f[1] * 34, 40)));
 	}
 	else
+	{
+		self animscripted ("fe_hop", c.org, (0, c.yaw, 0), level.fe_anim[name]);
+		self.allowdeath = 1;
+		self setgoalpos (floor_at (c.org + (f[0] * (c.fwd + 34), f[1] * (c.fwd + 34), 40)));
 		self waittillmatch ("fe_hop", "end");
+	}
 	v = self.origin - c.org;
 	d = v[0] * f[0] + v[1] * f[1];
 	println ("FE HOPPED ", self.fe, " ", name, " climb ", up, " past ", d, " z ", v[2]);
@@ -7378,6 +7857,23 @@ hop_one (c, then, w, new)
 	}
 	else
 		self after_job ("");
+}
+
+hop_end()
+{
+	self endon ("death");
+	self waittillmatch ("fe_hop", "end");
+	self.fe_hopend = 1;
+}
+
+// shot in the middle of the jump: he falls off
+hop_drop (s)
+{
+	self endon ("fe_hopdown");
+	self waittill ("death");
+	if (isdefined (self))
+		self unlink();
+	s delete();
 }
 
 // a man who is shot on the wall must not block the others
@@ -7572,7 +8068,7 @@ a_avoid (p, r, on)
 
 a_dropgun (u)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		if (issentient (list[i]) && list[i] != level.player)
 		{
@@ -7583,7 +8079,7 @@ a_dropgun (u)
 
 a_carry (u, m)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		if (issentient (list[i]) && list[i] != level.player)
 			list[i] attach (m, "tag_weapon_left");
@@ -8638,7 +9134,10 @@ chute_player (id, land)
 	while (!isdefined (level.player) || !isdefined (level.fe_air) || !isdefined (level.fe_air[id]))
 		wait (0.05);
 	c = level.fe_air[id];
-	own = !isdefined (level.fe_black);
+	// a mission that begins with words on a black screen puts it up in this same moment
+	if (!isdefined (level.fe_black))
+		wait (0.05);
+	own = !isdefined (level.fe_black) && !isdefined (level.fe_introing);
 	if (own)
 		thread a_black (1, 0);
 	level.player allowprone (false);
@@ -8760,10 +9259,10 @@ a_circle (u, w, p, shape, r, pose, near, looks)
 {
 	org = ground_at (self place (p));
 	lead = undefined;
-	l = self ents (w);
+	l = self men_of (w);
 	if (w != "" && l.size)
 		lead = l[0];
-	all = self ents (u);
+	all = self men_of (u);
 	men = [];
 	for (i = 0; i < all.size; i++)
 		if (all[i] != level.player && (!isdefined (lead) || all[i] != lead))
@@ -8860,7 +9359,7 @@ ring_looks (men)
 
 a_dismiss (u)
 {
-	list = self ents (u);
+	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
 		if (!isdefined (list[i].fe_unit))
@@ -8878,14 +9377,14 @@ a_dismiss (u)
 // a man drags a wounded friend to safety (burnville, stalingrad)
 a_drag (u, w, p)
 {
-	a = self ents (u);
-	b = self ents (w);
+	a = self men_of (u);
+	b = self men_of (w);
 	// at the start of the mission the two may not stand on the map yet
 	for (i = 0; i < 50 && (!a.size || !b.size); i++)
 	{
 		wait (0.1);
-		a = self ents (u);
-		b = self ents (w);
+		a = self men_of (u);
+		b = self men_of (w);
 	}
 	if (!a.size || !b.size)
 		return;
@@ -9023,8 +9522,8 @@ drag_both (a, b)
 // a commissar shoots a man who runs (stalingrad, redsquare)
 a_execute (u, t)
 {
-	a = self ents (u);
-	b = self ents (t);
+	a = self men_of (u);
+	b = self men_of (t);
 	for (i = 0; i < b.size && a.size; i++)
 	{
 		if (!isalive (a[0]))
@@ -9476,13 +9975,14 @@ scene_watch (u, org)
 a_tankhunt (u, v, w, sec, call)
 {
 	veh_ready (v);
-	if (call && isdefined (level.fe_u[u]) && !isdefined (level.fe_u[u].came))
+	hurry (u);
+	if (call && isdefined (level.fe_u[u]) && (!isdefined (level.fe_u[u].came) || isdefined (level.fe_u[u].coming) && level.fe_u[u].coming > 0))
 	{
 		level thread bring (u);
-		for (i = 0; i < 100; i++)
+		for (i = 0; i < 400; i++)
 		{
 			wait (0.1);
-			q = self ents (u);
+			q = self men_of (u);
 			if (q.size >= 2 || q.size && !level.fe_u[u].coming)
 				break;
 		}
@@ -9494,7 +9994,7 @@ a_tankhunt (u, v, w, sec, call)
 		wait (0.1);
 		t = self ents (v);
 	}
-	m = self ents (u);
+	m = self men_of (u);
 	if (!m.size || !t.size)
 	{
 		println ("FE TANKHUNT nobody ", m.size, " ", t.size);
@@ -9975,7 +10475,8 @@ brk_hit (id, kind, from, force)
 		println ("FE BRK hit ", id, " ", kind);
 		pulse ("brkhit" + id);
 	}
-	if (s.stay || (s.by == "none" && !force))
+	// a shot that was ordered at this very place breaks it whatever is set for chance hits
+	if (!force && (s.stay || s.by == "none"))
 		return;
 	brk_down (id, from);
 }
@@ -10068,4 +10569,322 @@ a_smash (o)
 {
 	if (isdefined (level.fe_brk[o]))
 		brk_down (o, undefined);
+}
+
+// ---------------------------------------------------------------------------- sieges: men come from chosen points until a number of them has fallen, a time is over or an objective is done
+a_siege (id)
+{
+	s = level.fe_siege[id];
+	u = level.fe_u[id];
+	if (!isdefined (s) || !isdefined (u) || isdefined (s.on))
+		return;
+	s.on = 1;
+	s.lost = undefined;
+	s.stop = undefined;
+	s.fed = undefined;
+	s.called = undefined;
+	s.n = 0;
+	s.old = u.guys.size;
+	u.due = 1;
+	println ("FE SIEGE start ", id, " ", s.goal, " ", s.end, " ", gettime());
+	pulse ("siegeon" + id);
+	if (s.o > 0)
+	{
+		level notify ("fe_obj" + s.o);
+		at = level.fe_org[id];
+		if (s.goal == "place" || s.to != "")
+			at = s.org;
+		objective_add (s.o, "active", level.fe_full[s.text], at);
+		objective_current (s.o);
+		level.fe_objis[s.o] = "open";
+		level.player playsound ("fe_snd_note");
+		if (s.left)
+			level thread siege_count (s, u);
+	}
+	level thread siege_feed (s, u);
+	level thread siege_doors (s, u);
+	if (s.goal == "place" && s.take > 0)
+		level thread siege_watch (s, u);
+	t0 = gettime();
+	while (!isdefined (s.lost))
+	{
+		wait (0.25);
+		if (isdefined (s.called))
+			break;
+		alive = siege_men (s, u).size;
+		if (s.end == "count")
+		{
+			if (isdefined (s.fed) && !alive)
+				break;
+			continue;
+		}
+		if (s.end == "time" && gettime() - t0 < s.sec * 1000)
+			continue;
+		if (s.end == "obj" && !(isdefined (level.fe_objis[s.obj]) && level.fe_objis[s.obj] == "done"))
+			continue;
+		if (s.end == "call")
+			continue;
+		s.stop = 1;
+		if (!s.clean || isdefined (s.fed) && !alive)
+			break;
+	}
+	s.stop = 1;
+	s.on = undefined;
+	u.due = 0;
+	how = "won";
+	if (isdefined (s.lost))
+		how = "lost";
+	else if (isdefined (s.called) && s.called == "off")
+		how = "off";
+	println ("FE SIEGE ", how, " ", id, " came ", s.n, " ", gettime());
+	if (how == "off")
+		return;
+	if (s.o > 0)
+	{
+		if (how == "won")
+			a_objdone (s.o);
+		else
+			a_objfail (s.o);
+	}
+	pulse ("siege" + how + id);
+	if (how == "lost" && s.lose)
+		a_lose (s.ltext);
+}
+
+a_siegestop (id, how)
+{
+	s = level.fe_siege[id];
+	if (isdefined (s) && isdefined (s.on))
+		s.called = how;
+}
+
+e_siegeon (ev, o) { return fresh (ev, "siegeon" + o); }
+e_siegewon (ev, o) { return fresh (ev, "siegewon" + o); }
+e_siegelost (ev, o) { return fresh (ev, "siegelost" + o); }
+
+// those of this siege who live
+siege_men (s, u)
+{
+	out = [];
+	for (i = s.old; i < u.guys.size; i++)
+		if (isalive (u.guys[i]))
+			out[out.size] = u.guys[i];
+	return out;
+}
+
+// every man is of a random type and comes from a random point the player does not see
+siege_feed (s, u)
+{
+	last = -1;
+	while (!isdefined (s.stop) && !isdefined (s.lost) && !isdefined (s.called))
+	{
+		if (s.end == "count" && s.n >= s.total)
+			break;
+		if (siege_men (s, u).size >= s.alive)
+		{
+			wait (0.25);
+			continue;
+		}
+		sp = u next_sp();
+		old = u.guys.size;
+		u.coming = 1;
+		if (isdefined (u.quiet))
+			u quiet_one (sp);
+		else
+		{
+			k = randomint (s.from.size);
+			if (k == last)
+				k = (k + 1) % s.from.size;
+			last = k;
+			home = sp.origin;
+			for (i = 0; i < 20 && !roomy (level.fe_org[s.from[k]]); i++)
+				wait (0.25);
+			sp.origin = level.fe_org[s.from[k]] + (0, 0, 4);
+			u spawn_one (sp);
+			sp.origin = home;
+		}
+		u.coming = 0;
+		if (u.guys.size > old)
+		{
+			s.n++;
+			println ("FE SIEGE man ", s.n, " ", u.guys[old].weapon, " ", u.guys[old].origin);
+		}
+		else
+			wait (1);
+		wait (s.gap * (0.7 + randomfloat (0.6)));
+	}
+	s.fed = 1;
+}
+
+siege_man (s)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	if (s.goal == "player")
+	{
+		self.favoriteenemy = level.player;
+		self hunt ("@player");
+		return;
+	}
+	if (s.goal == "allies")
+	{
+		while (1)
+		{
+			foe = siege_foe (s, self);
+			self.goalradius = 380;
+			if (isdefined (foe))
+			{
+				self.favoriteenemy = foe;
+				self setgoalpos (foe.origin);
+			}
+			else
+				self setgoalpos (level.player.origin);
+			wait (4 + randomfloat (3));
+		}
+	}
+	// first he fights his way up to it, then he goes in
+	self.goalradius = s.r + 260;
+	self setgoalpos (s.org);
+	for (i = 0; i < 100 && distance (self.origin, s.org) > s.r + 300; i++)
+		wait (0.25);
+	wait (3 + randomfloat (7));
+	while (1)
+	{
+		p = s.org;
+		if (s.pts.size)
+			p = s.pts[randomint (s.pts.size)];
+		self.goalradius = 70;
+		self setgoalpos (p);
+		wait (12 + randomfloat (8));
+	}
+}
+
+siege_foe (s, me)
+{
+	other = "allies";
+	if (me.team == "allies")
+		other = "axis";
+	men = getaiarray (other);
+	best = undefined;
+	bd = 999999;
+	for (i = 0; i < men.size; i++)
+	{
+		d = distance (men[i].origin, me.origin);
+		if (isdefined (s.zone) && !inside (men[i].origin, s.zone))
+			d += 6000;
+		if (d < bd)
+		{
+			bd = d;
+			best = men[i];
+		}
+	}
+	return best;
+}
+
+// more of them inside than of the others, long enough: the place is lost
+siege_watch (s, u)
+{
+	held = 0;
+	told = -99999;
+	while (isdefined (s.on) && !isdefined (s.stop))
+	{
+		wait (0.5);
+		men = siege_men (s, u);
+		in = 0;
+		for (i = 0; i < men.size; i++)
+			if (inside (men[i].origin, s.zone))
+				in++;
+		def = 0;
+		other = "allies";
+		if (u.team == "allies")
+			other = "axis";
+		else if (inside (level.player.origin, s.zone))
+			def++;
+		foe = getaiarray (other);
+		for (i = 0; i < foe.size; i++)
+			if (inside (foe[i].origin, s.zone))
+				def++;
+		if (in >= s.takers && in > def)
+		{
+			held += 0.5;
+			if (gettime() - told > 12000 && s.warn != "")
+			{
+				told = gettime();
+				iprintlnbold (level.fe_full[s.warn]);
+				println ("FE SIEGE holding ", in, " against ", def);
+			}
+		}
+		else if (held > 0)
+			held -= 0.5;
+		if (held >= s.take)
+		{
+			println ("FE SIEGE taken ", in, " against ", def);
+			s.lost = 1;
+			return;
+		}
+	}
+}
+
+// the way into the house: shut doors are pushed open by whoever gets there, locked ones are broken in
+siege_doors (s, u)
+{
+	if (s.goal != "place" || s.to == "")
+		return;
+	list = door_list (s.to);
+	way = [];
+	hard = [];
+	for (i = 0; i < list.size; i++)
+	{
+		k = list[i] door_kind();
+		if (k == "bomb" || !isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]))
+			continue;
+		if (isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			continue;
+		list[i] connectpaths();
+		if (k == "locked")
+			hard[hard.size] = list[i];
+		else
+			way[way.size] = list[i];
+	}
+	if (!way.size && !hard.size)
+		return;
+	while (isdefined (s.on))
+	{
+		wait (0.05);
+		men = getaiarray ("axis", "allies");
+		for (i = 0; i < men.size; i++)
+			men[i] door_ahead (way);
+		men = siege_men (s, u);
+		for (k = 0; k < hard.size; k++)
+		{
+			if (isdefined (hard[k].fe_gone) || isdefined (hard[k].fe_open) && hard[k].fe_open)
+				continue;
+			for (i = 0; i < men.size; i++)
+				if (distance (men[i].origin, level.fe_door[hard[k].target].org) < 75)
+				{
+					println ("FE SIEGE door broken");
+					hard[k] thread door_kicked (men[i].origin);
+					break;
+				}
+		}
+	}
+	for (k = 0; k < hard.size; k++)
+		way[way.size] = hard[k];
+	for (k = 0; k < way.size; k++)
+		if (!isdefined (way[k].fe_gone) && !(isdefined (way[k].fe_open) && way[k].fe_open))
+			way[k] disconnectpaths();
+}
+
+// how many are still to fall, behind the text of the objective
+siege_count (s, u)
+{
+	old = -1;
+	while (isdefined (s.on))
+	{
+		n = s.total - s.n + siege_men (s, u).size;
+		if (n != old)
+			objective_string (s.o, level.fe_full[s.text], n);
+		old = n;
+		wait (0.5);
+	}
 }

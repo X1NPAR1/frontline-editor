@@ -137,6 +137,25 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.3
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 272/272 |
+| Savunma: sayıyla kazanma, kaybetme, görevle ve süreyle bitme | geçti, oyunda günlükle doğrulandı |
+| Takip: arkada, önde, kamyonu, oyuncuyu; karışık rütbeler; hileler açık | geçti, oyunda |
+| Kapı yönü: dışarıdan içeri, içeriden dışarı | geçti, oyunda |
+| Özel karakterlerin kamyon, yarım palet, Kübelwagen ve motosiklete binmesi, inmesi | geçti, oyunda |
+| Olaydan sonra söylenen konuşma | geçti, oyunda |
+| Duvardan atlama: 72, 128, 180 ve 200 birim yükseklik | geçti: vücut duvarın üstünden geçiyor (oyunda kemik ölçümü ve görüntü). 104 birimlik duvarda bacak, yükselirken duvar yüzüne kısa süre değiyor; 56 birimlik çitte ayak oyunun kendi hareketindeki gibi alçaktan geçiyor |
+| Üç yerden üç asker, 1,5 saniye arayla | geçti, oyunda |
+| Atlama yüksekliğini haritada çekme, paraşüt iniş hızı ayarı | geçti (arayüzde ve testte) |
+| Paraşütle iniş süresi | geçti, oyunda: çok hızlı 5 sn, normal 9 sn, çok yavaş 19 sn |
+| Betik hatası veren kullanıcı görevi: paraşütle başlama, siyah ekranda yazı, kamyonla aynı etiketi taşıyan askerler | geçti: aynı görevin kopyası 0 betik hatasıyla oynandı; kamyondan inen 9 asker düşmanla çatıştı |
+| Kamyon ve askerlerde ortak etikete 13 ayrı emir | geçti. “Ateş etsin” emrinin sonunda bir betik hatası bulundu, düzeltildi, yeniden denendi |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

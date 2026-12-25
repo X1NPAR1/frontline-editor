@@ -12,9 +12,13 @@ export function sqAt(T: Terrain, x: number, y: number) { const m = sqSide(T), h 
 export function sqPos(T: Terrain, k: number): [number, number] { const m = sqSide(T); return [(k % m) * SQ - m * SQ / 2, Math.floor(k / m) * SQ - m * SQ / 2] }
 /** paints or cleans every square whose middle lies in the circle, and always the one under the middle */
 export function brushSquares(T: Terrain, x: number, y: number, r: number, off: boolean): number[] | undefined {
-  const S = new Set(T.cut ?? []), n = S.size, put = (k: number) => { if (k >= 0) off ? S.delete(k) : S.add(k) }; put(sqAt(T, x, y))
-  for (let a = x - r; a <= x + r + SQ; a += SQ) for (let b = y - r; b <= y + r + SQ; b += SQ) { const k = sqAt(T, a, b); if (k < 0) continue; const [u, v] = sqPos(T, k); if (Math.hypot(u + SQ / 2 - x, v + SQ / 2 - y) <= r) put(k) }
+  const S = new Set(T.cut ?? []), n = S.size; for (const k of squaresAt(T, x, y, r)) off ? S.delete(k) : S.add(k)
   return S.size === n ? undefined : [...S].sort((a, b) => a - b)
+}
+export function squaresAt(T: Terrain, x: number, y: number, r: number): number[] {
+  const o: number[] = [], c = sqAt(T, x, y); if (c >= 0) o.push(c)
+  for (let a = x - r; a <= x + r + SQ; a += SQ) for (let b = y - r; b <= y + r + SQ; b += SQ) { const k = sqAt(T, a, b); if (k < 0 || k === c) continue; const [u, v] = sqPos(T, k); if (Math.hypot(u + SQ / 2 - x, v + SQ / 2 - y) <= r) o.push(k) }
+  return o
 }
 /** the same squares on a map of another size */
 export function moveSquares(a: Terrain, b: Terrain): number[] | undefined { const L = (a.cut ?? []).map(k => { const [x, y] = sqPos(a, k); return sqAt(b, x + SQ / 2, y + SQ / 2) }).filter(k => k >= 0); return L.length ? L : undefined }
@@ -48,12 +52,18 @@ export function cutGround(P: Patch[], T: Terrain): Patch[] {
   } return out
 }
 /** The game lets everything fall through a surface of caulk, so blocks with exactly the shape of the ground take its place. */
-export function caulkFloor(q: Patch): Brush[] {
+export function caulkFloor(q: Patch, slack = .02): Brush[] {
   const R = q.rows, up = R[1][0][0] > R[0][0][0], right = R[0][1][1] > R[0][0][1], nu = R.length - 1, nv = R[0].length - 1, V = (u: number, v: number) => R[up ? u : nu - u][right ? v : nv - v], out: Brush[] = []
   const put = (l: PVert[]) => out.push(prism(l.map(v => [v[0], v[1]] as [number, number]), Math.floor(Math.min(...l.map(v => v[2]))) - 16, l.map(v => v[2]), CAULK))
   const go = (a: number, b: number, c: number, d: number) => {
     const A = V(a, b), B = V(c, b), D = V(a, d), E = V(c, d), sx = (B[2] - A[2]) / (B[0] - A[0]), sy = (D[2] - A[2]) / (D[1] - A[1]); let flat = true
-    for (let u = a; u <= c && flat; u++) for (let v = b; v <= d; v++) { const w = V(u, v); if (Math.abs(A[2] + (w[0] - A[0]) * sx + (w[1] - A[1]) * sy - w[2]) > .02) { flat = false; break } }
-    if (flat) put([A, B, E, D]); else if (c - a === 1 && d - b === 1) { put([A, B, D]); put([B, E, D]) } else if (c - a >= d - b) { const m = (a + c) >> 1; go(a, b, m, d); go(m, b, c, d) } else { const m = (b + d) >> 1; go(a, b, c, m); go(a, m, c, d) }
+    for (let u = a; u <= c && flat; u++) for (let v = b; v <= d; v++) { const w = V(u, v); if (Math.abs(A[2] + (w[0] - A[0]) * sx + (w[1] - A[1]) * sy - w[2]) > slack) { flat = false; break } }
+    if (flat) put([A, B, slack > .02 ? E.map((n, k) => k === 2 ? B[2] + D[2] - A[2] : n) as PVert : E, D]); else if (c - a === 1 && d - b === 1) { put([A, B, D]); put([B, E, D]) } else if (c - a >= d - b) { const m = (a + c) >> 1; go(a, b, m, d); go(m, b, c, d) } else { const m = (b + d) >> 1; go(a, b, c, m); go(a, m, c, d) }
   }; go(0, 0, nu, nv); return out
+}
+/** The game holds 65536 brush sides in all. On hills a large painted area would need more: far from everything the unseen floor may then be a little coarser. */
+export const FLOORSIDES = 22000
+export function caulkFloors(P: Patch[], busy: (x: number, y: number) => number, most = FLOORSIDES): Brush[] {
+  const near = P.map(q => { const v = q.rows.flat(), X = v.map(a => a[0]), Y = v.map(a => a[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); return busy((a + b) / 2, (c + d) / 2) - Math.hypot(b - a, d - c) / 2 < 500 }); let out: Brush[] = []
+  for (const s of [.02, 1, 3, 8, 16, 32, 64, 128]) { out = P.flatMap((q, i) => caulkFloor(q, near[i] ? Math.min(s, 1) : s)); if (out.reduce((n, b) => n + b.faces.length, 0) <= most) break } return out
 }

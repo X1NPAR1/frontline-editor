@@ -45,7 +45,7 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 /** starts the game, returns when it ends, when the pattern was seen in its log, or after the time limit */
 async function startGame(map: string, mod: string, extra: string[], until?: RegExp, limit = 120, sig?: AbortSignal) {
   const log = path.join(S.game, mod, 'console.log'); for (const f of [log, path.join(S.game, '__CoDSP')]) fs.rmSync(f, { force: true })
-  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'logfile', '2', ...(mod === 'Main' ? [] : ['+set', 'fs_game', mod]), ...extra, '+devmap', map]
+  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'fe_cheats', '1', '+set', 'sv_cheats', '1', '+set', 'monkeytoy', '0', '+set', 'logfile', '2', ...(mod === 'Main' ? [] : ['+set', 'fs_game', mod]), ...extra, '+devmap', map]
   play = spawn(path.join(S.game, 'CoDSP.exe'), args, { cwd: S.game }); const me = play; let out = false; me.on('exit', () => out = true); me.on('error', () => out = true); const t0 = Date.now()
   const text = () => { try { return fs.readFileSync(log, 'latin1') } catch { return '' } }
   if (!until) { return text }
@@ -53,7 +53,7 @@ async function startGame(map: string, mod: string, extra: string[], until?: RegE
   if (!out) me.kill(); await wait(600); fs.rmSync(path.join(S.game, '__CoDSP'), { force: true }); return text
 }
 /** script errors in the game log, with the place in the generated script */
-const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n/); L.forEach((l, i) => { if (/script (compile|runtime) error|unknown function|bad syntax|could not find|unknown sound alias|exceeded maximum|Hunk_Alloc failed/i.test(l)) o.push(L.slice(i, i + 4).join(' ').trim().slice(0, 300)) }); return [...new Set(o)].slice(0, 8) }
+const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n/); L.forEach((l, i) => { if (!/^\s*cvar set/.test(l) && /script (compile|runtime) error|unknown function|bad syntax|could not find|unknown sound alias|exceeded maximum|Hunk_Alloc failed/i.test(l)) o.push(L.slice(i, i + 4).join(' ').trim().slice(0, 300)) }); return [...new Set(o)].slice(0, 8) }
 
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })

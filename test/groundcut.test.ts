@@ -19,9 +19,9 @@ for (const river of [false, true]) test('the hole has the exact shape' + (river 
   for (const q of l) if (q.sh !== CAULK) for (let i = 0; i + 1 < q.rows.length; i++) for (let j = 0; j + 1 < q.rows[0].length; j++) assert.ok(!p.terrain.cut.includes(sqAt(p.terrain, (q.rows[i][j][0] + q.rows[i + 1][j][0]) / 2, (q.rows[i][j][1] + q.rows[i][j + 1][1]) / 2)))
 })
 test('blocks of caulk carry at the height of the ground', () => {
-  const p = hills(), g = new Ground(p); p.terrain.cut = brushSquares(p.terrain, 200, 150, 420, false)!; const B = terrainPatches(p, g).filter(q => q.sh === CAULK).flatMap(caulkFloor), inside = (x: number, y: number, z: number) => B.some(b => b.planes().every(([n, d]) => n[0] * x + n[1] * y + n[2] * z <= d + .001))
+  const p = hills(), g = new Ground(p); p.terrain.cut = brushSquares(p.terrain, 200, 150, 420, false)!; const B = terrainPatches(p, g).filter(q => q.sh === CAULK).flatMap(q => caulkFloor(q)), inside = (x: number, y: number, z: number) => B.some(b => b.planes().every(([n, d]) => n[0] * x + n[1] * y + n[2] * z <= d + .001))
   for (const k of p.terrain.cut) { const [a, b] = sqPos(p.terrain, k); for (const [u, v] of [[9, 13], [50, 55], [40, 11]]) { const z = g.at(a + u, b + v); assert.ok(inside(a + u, b + v, z - .3), `${a + u} ${b + v}`); assert.ok(!inside(a + u, b + v, z + .3), `${a + u} ${b + v} above`) } }
-  const f = newProject('t', 41); f.terrain.cut = brushSquares(f.terrain, 0, 0, 300, false)!; assert.ok(terrainPatches(f, new Ground(f)).filter(q => q.sh === CAULK).flatMap(caulkFloor).length < 30)
+  const f = newProject('t', 41); f.terrain.cut = brushSquares(f.terrain, 0, 0, 300, false)!; assert.ok(terrainPatches(f, new Ground(f)).filter(q => q.sh === CAULK).flatMap(q => caulkFloor(q)).length < 30)
 })
 test('nothing painted, nothing changed', () => { const p = hills(), l = terrainPatches(p, new Ground(p)); assert.equal(cutGround(l, p.terrain), l); assert.ok(!l.some(q => q.sh === CAULK)) })
 test('a closed border has no gap, stands outside and stays small enough', () => {

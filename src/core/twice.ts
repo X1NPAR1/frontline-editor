@@ -7,11 +7,11 @@ import type { Act, Cond, Ev, L, Obj, Project } from './schema.ts'
 export interface Spot { ev: string; scene?: string; /** number of the step or action */ i: number; name: string }
 export interface Twin { k: 'same' | 'clash'; key: string; what: L; /** the second thing of a clash */ other?: L; at: [Spot, Spot]; together: boolean; /** two events that start at one moment */ par?: boolean; when: L; obj?: string }
 /** doing these a second time is never meant */
-const ONCE = new Set(['spawn', 'garrison', 'kick', 'breakdoor', 'obj', 'say', 'talk', 'tankhunt', 'board', 'collapse', 'wreck', 'vwaves', 'title', 'intro', 'smash', 'topple'])
+const ONCE = new Set(['spawn', 'garrison', 'kick', 'breakdoor', 'obj', 'say', 'talk', 'tankhunt', 'board', 'collapse', 'wreck', 'siege', 'vwaves', 'title', 'intro', 'smash', 'topple'])
 /** these are no work of their own */
 const SKIP = new Set(['wait', 'until', 'signal', 'waitsig', 'runev', 'setvar', 'truce', 'loop', 'pick', 'code', 'onotify', 'oflag', 'otrigger', 'save', 'calm', 'trait'])
 /** what follows has to wait for these */
-const LONG = new Set(['wait', 'until', 'waitsig', 'talk', 'say', 'kick', 'hop', 'mg', 'board', 'nade', 'tankhunt', 'vwaves', 'cam', 'black'])
+const LONG = new Set(['wait', 'until', 'waitsig', 'talk', 'say', 'kick', 'hop', 'mg', 'board', 'nade', 'tankhunt', 'siege', 'vwaves', 'cam', 'black'])
 /** a man can only do one of these at a time */
 const MOVE = new Set(['go', 'attack', 'defend', 'retreat', 'follow', 'stay', 'garrison', 'mg', 'kick', 'hop', 'board', 'tankhunt'])
 /** settings that do not make it another thing */

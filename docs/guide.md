@@ -63,6 +63,20 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - Each vehicle can have a star on the compass, removed when it is destroyed.
 - The next step starts when all waves are over.
 
+## Defence: hold off the enemy
+
+For “the paratroopers have taken the house, the tank is here, now Germans come from three sides to take it”.
+
+1. Put the places the enemy comes from with **Zones › Spawn point**. Use several, away from the target.
+2. Place **Zones › Defence** and click it.
+3. **When does it start?** When the scenario starts it, when an event is over (the one that brings the tank, for example), when you enter a zone, or at the start of the game.
+4. **Who comes?** Kar98k, MP40, STG44… Add as many types as you like. Plus and minus set who comes more often.
+5. **What do they go for?** Take a place (house, zone or point), kill you, or kill the friendly soldiers.
+6. **When is it over?** When a number of enemies is dead, an objective is done, the time is over, or the scenario ends it.
+7. At the bottom are its **Events**: add what happens when it begins, when it is won and when the enemy takes the place.
+
+Taking a place: the time runs while there are more of them inside than of us, and runs back when you push them out.
+
 ## Soldiers do not appear before your eyes
 Every soldier who comes later, and every battle zone, has the setting **How he appears**:
 - **On his spot, while I am not looking:** he waits until you look elsewhere or a wall stands between. The original missions do the same, and it is the default.
@@ -85,14 +99,16 @@ On the Dialogue page **Speech of the game** lists every line of the game by pers
 The game draws the subtitles itself, so their place, font and line breaks are those of the original missions. A player who turns subtitles off in the game options does not see yours either; use **Message on screen** or an **objective** for a text he must not miss.
 
 - Select a soldier, vehicle, radio or object on the map and press **Make it speak**: it says the chosen lines when you come near. Change the moment on the Scenario page.
+- **When is it spoken?** Choose it in the box above the lines: when the game starts, when an event starts or is over, when a soldier dies, when a tank is destroyed, when the player enters a zone. Next to it you set how many seconds later. A dialogue can have several moments.
 - Anybody can say any line: change **Speaker** in the row of the dialogue.
 
 ## Vehicles: seats, convoys, chases, crashes
-- **Who is inside:** pick a soldier for each seat or leave it empty. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
+- **Who is inside:** pick a soldier for each seat or leave it empty. Foley, Price and the others are under **Heroes**. To put a soldier or hero from the map into a vehicle, select him and right click the vehicle: **Get in this vehicle**. They take the free seats of a truck, halftrack, Kübelwagen or motorcycle. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
 - **Soviet truck:** on the *Vehicles* page. Like the German one it carries a driver and eight men, Soviet soldiers by default. The game has no wreck of this truck, so it burns as it is.
 - **Which weapons does it use:** select a tank: main gun and machine gun, main gun only, machine gun only, or never. **When does it fire** sets both. In Expert mode the machine gun can have a time of its own.
 - **Orders to a tank in a scene:** *Opens fire* (the button in the box chooses the weapon), *Aims at this*, *Fires one shell*, *Ceases fire*. With a tank selected you can also right click something on the map (a house, a soldier, an object) to aim its gun or fire one shell there.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
+- **What they do after getting out:** they fight the enemy, unless you choose that they follow you or stay where they got out.
 - **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
 - **A tank that pushes a wreck:** turn on **When a vehicle pushes it** on an object and place it on the route. It swings aside or slides in front. The scene of Dawnville comes ready as “Tiger pushes a wreck”.
 - **When the driver dies:** drive on, flip over, spin and burn, leave the road, blow up, or stop.
@@ -129,7 +145,10 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 ## Breaking doors and jumping walls
 
 - **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks. If he dies on the way, the nearest soldier of his side takes over. With **Cannot die until the door is open** he survives until then and can die again afterwards. A soldier you set to **Cannot die** (Foley or Moody, for example) stays that way.
-- **Send men over a wall:** place a **Climb-over point** from the Route tab and turn its arrow the way they jump. The card sends a unit, a tag or a team over one after another. Men who are not on the map yet appear behind the wall. Afterwards they fight, go to a place, or go there and disappear.
+- **The easy way:** choose the recipe **Germans over the wall** in Make a scene and show on the map where they come from and which wall they jump. **Ready scenes › Germans over the wall** brings the wall too. In a scene you already have, use **Come over a wall**. For a soldier on the map, select him and right click the wall: **Jump over it**.
+- **Several places and men:** after choosing the wall press **Add another place**. Three places mean three men. **Seconds between two men** set to 0 lets them all jump at once. The green ring is the place, the arrow is the way they jump.
+- **Where does he cross?** The program finds the top of the wall; the yellow ring on the map is the place and the green line is his way. Select the climb-over point and drag the blue cube up to make him jump higher. It never goes below the top of the wall, or he would pass through it.
+- **Send men over a wall (Scenario):** place a **Climb-over point** from the Route tab and turn its arrow the way they jump. The card sends a unit, a tag or a team over one after another. Men who are not on the map yet appear behind the wall. Afterwards they fight, go to a place, or go there and disappear.
 
 ## Doors one by one
 - **Which door gets broken?** When a scene asks for a door, the doors of the building are listed by name: Front door, Back door, Inner door... Point at a name and that door lights up on the map. You can also click the door itself.
@@ -171,13 +190,14 @@ Choose **Follows me** in a scene and set the distance with the button below it: 
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
-With **Nobody can go in** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
+With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
 
 ## Paratroopers
 Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute** for a soldier. A plane comes and the men jump.
 - **Where the plane comes from and goes to:** press the button and click the place on the map. Without it the program chooses.
 - **Landing places:** click a blue ring, then drag it: that man comes down there. Or press **Add a place** and click the ground. Without any they spread around the soldier's own spot.
 - Height and speed of the plane are in the same panel. How many jump is the number of men.
+- **How fast the parachute comes down:** five steps from very slow to very fast, for soldiers and for the player's start.
 - **The player jumps too:** select the player's start and switch on **Lands by parachute**. The mission begins as if you had just left the plane.
 - To drop them during the mission use **Make a scene › Paratroopers land**.
 - **Who jumps:** a card for every man, like the seats of a truck. Click a card to choose his type or take him out. **Add a man** adds one more (12 at most). All groups of soldiers have these cards.

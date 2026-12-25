@@ -43,6 +43,11 @@ export function expand(p: Project): Project {
       for (const m of S.tag ? [] : S.props ?? []) objs.push({ id: `${o.id}_${m}`, t: 'prop', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.prop.fields), model: m, solid: false, live: true } } as Obj)
       continue
     }
+    if (o.t === 'siege' && !o.hidden) { // how it starts becomes an event
+      const d = { ...defaults(KINDS.siege.fields), ...o.d }, go = [A('siege', { o: o.id })], x = { delay: d.delay }
+      if (d.start === 'begin') ev(o.id + '_run', o.name || o.id, { t: 'start', a: {} }, go, x); else if (d.start === 'enter' && d.zone) ev(o.id + '_run', o.name || o.id, { t: 'enter', a: { u: '@player', z: d.zone, n: 1 } }, go, x); else if (d.start === 'after' && d.after) ev(o.id + '_run', o.name || o.id, { t: 'called', a: {} }, go, { ...x, par: true, host: { o: d.after, k: 'end' } })
+      continue
+    }
     if (o.t !== 'battle' || o.hidden) continue
     const d = { ...defaults(KINDS.battle.fields), ...o.d }, refs = (l: string[]) => (l ?? []).map(i => by.get(i)).filter(Boolean) as Obj[], at = refs(d.from), n = Math.max(1, d.loops), nm = o.name || o.id, go = refs(d.to)
     objs.push({ ...o, t: 'zone', d: { ...defaults(KINDS.zone.fields), w: d.w, l: d.l, h: d.h } })
@@ -55,7 +60,7 @@ export function expand(p: Project): Project {
     if (vehs.length) ev(o.id + '_h', nm + ' +', { t: 'left', a: { u: '#' + grp(Math.max(0, Math.min(n, d.helpat) - 1)), n: d.few } }, vehs.map(v => A('spawn', { u: v.id })))
     ev(o.id + '_end', nm + ' .', { t: 'dead', a: { u: '#' + grp(n - 1) } }, [...(d.sayoff ? [A('signal', { name: d.sayoff })] : []), ...(d.obj ? [A('objdone', { n: d.obj })] : []), ...(d.save ? [A('save', {})] : []), A('signal', { name: o.id + '_bitti' })])
   }
-  if (!objs.length) return p
+  if (!objs.length && !events.length) return p
   const m = new Map(objs.filter(o => by.has(o.id)).map(o => [o.id, o])); return { ...p, objs: [...p.objs.map(o => m.get(o.id) ?? o), ...objs.filter(o => !by.has(o.id))], events: [...p.events, ...events] }
 }
 export type { V3 }

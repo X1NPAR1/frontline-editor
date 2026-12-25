@@ -11,6 +11,7 @@ export function slotsOf(o: Obj): Slot[] {
     case 'zone': return [S('in', ['Oyuncu girince', 'When the player enters'], 'enter', { u: '@player', z: u, n: 1 }), S('out', ['Oyuncu çıkınca', 'When the player leaves'], 'leave', { u: '@player', z: u })]
     case 'soldier': return [S('spot', ['Düşmanı görünce', 'On seeing an enemy'], 'spot', { u }), S('hurt', ['Vurulunca', 'When hit'], 'hurt', { u }), S('dead', o.d.count > 1 ? ['Hepsi ölünce', 'When all are dead'] : ['Ölünce', 'When dead'], 'dead', { u })]
     case 'vehicle': return [S('dead', ['Yok olunca', 'When destroyed'], 'dead', { u })]
+    case 'siege': return [S('go', ['Savunma başlayınca', 'When the defence begins'], 'siegeon', { o: u }), S('won', ['Savunma kazanılınca', 'When the defence is won'], 'siegewon', { o: u }), ...(o.d.goal === 'place' && o.d.take > 0 ? [S('lost', ['Düşman orayı ele geçirince', 'When the enemy takes the place'], 'siegelost', { o: u })] : [])]
     case 'use': return [o.d.mode === 'bomb' ? S('do', ['Patlayınca', 'When it blows up'], 'blown', { o: u }) : S('do', ['Kullanılınca', 'When used'], 'used', { o: u })]
     case 'item': return [S('do', ['Alınınca', 'When picked up'], 'used', { o: u })]; case 'flak': return [S('do', ['Yok olunca', 'When destroyed'], 'blown', { o: u })]
     case 'door': return [S('do', ['Açılınca', 'When opened'], 'dooropen', { o: u })]; case 'alarm': return [S('do', ['Alarm verilince', 'When the alarm goes'], 'alarmed', { o: u })]

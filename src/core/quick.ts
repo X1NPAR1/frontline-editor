@@ -2,6 +2,7 @@
  *  apply() turns it into ordinary events, so the scenario page and the game know nothing new. */
 import { ACTS } from './blocks.ts'
 import { newObj } from './defaults.ts'
+import { climbSnap } from './world.ts'
 import { VEH, defaults, tagsOf } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
 export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'mark' | 'text' | 'sec' | 'objn' | 'air' | 'home' | 'grp'
@@ -31,11 +32,11 @@ export const STEPS: Record<string, StepKind> = {
   attack: { l: ['Saldırsın', 'Attacks'], icon: 'warn', for: 'man', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} saldırsın`, `${n(a.u)} attacks`), acts: (a, p) => [A('attack', { u: a.u, t: a.t || (String(p.objs.find(o => o.id === a.u)?.d.ai).startsWith('ally') ? '@axis' : '@player') })] },
   guard: { l: ['Bir yeri korusun', 'Guards a place'], icon: 'zone', for: 'man', easy: true, ask: [{ ...WHERE, q: ['Nereyi korusun? Haritada bir yere tıkla.', 'What does he guard? Click the map.'] }], s: n => S('Orayı korusun', 'Guards the place'), acts: a => [A('defend', { u: a.u, p: a.p })] },
   garrison: { l: ['Evde mevzi alsınlar', 'Take position in a house'], icon: 'house', for: 'man', easy: true, ask: [{ k: 'o', q: ['Nerede mevzi alsınlar? Bir eve, binaya ya da bölgeye tıkla.', 'Where do they take position? Click a house, a building or an area.'], m: 'home' }], s: (n, a) => S(`${n(a.u)}, ${n(a.o)} içinde mevzi alsın`, `${n(a.u)} take position in ${n(a.o)}`), acts: a => [A('garrison', { u: a.u, o: a.o, plan: a.plan ?? {}, m: a.gun ?? '', relief: a.relief ?? true, stay: a.stay ?? true })] },
-  follow: { l: ['Beni izlesin', 'Follows me'], icon: 'pick', for: 'man', easy: true, ask: [], s: (n, a) => (a.dist ?? 280) < 200 ? S(`${n(a.u)} hemen yanımda gelsin`, `${n(a.u)} stays right beside me`) : (a.dist ?? 280) > 450 ? S(`${n(a.u)} beni uzaktan izlesin`, `${n(a.u)} follows me at a distance`) : S(`${n(a.u)} beni izlesin`, `${n(a.u)} follows me`), acts: a => [A('follow', { u: a.u, dist: a.dist ?? 280 })] },
+  follow: { l: ['Beni takip etsin', 'Follows me'], icon: 'pick', for: 'man', easy: true, ask: [], s: (n, a) => (a.dist ?? 280) < 200 ? S(`${n(a.u)} hemen yanımda gelsin`, `${n(a.u)} stays right beside me`) : (a.dist ?? 280) > 450 ? S(`${n(a.u)} beni uzaktan takip etsin`, `${n(a.u)} follows me at a distance`) : S(`${n(a.u)} beni takip etsin`, `${n(a.u)} follows me`), acts: a => [A('follow', { u: a.u, dist: a.dist ?? 280 })] },
   say: { l: ['Konuşsun', 'Speaks'], icon: 'talk', for: 'man', easy: true, ask: [{ k: 'text', q: ['Ne desin?', 'What does he say?'], m: 'text' }], s: (n, a) => S(`${n(a.u)}: “${a.text ?? ''}”`, `${n(a.u)}: “${a.text ?? ''}”`), acts: a => [A('say', { u: a.u, text: a.text, snd: a.snd ?? '' })] },
   nade: { l: ['Bomba atsın', 'Throws a grenade'], icon: 'fx', for: 'man', easy: true, ask: [WHERE], s: (n, a) => S(`${n(a.u)} bomba atsın`, `${n(a.u)} throws a grenade`), acts: a => [A('nade', { u: a.u, p: a.p })] },
-  hop: { l: ['Duvardan atlasın', 'Jumps a wall'], icon: 'up', for: 'man', easy: true, ask: [{ k: 'o', q: ['Hangi duvar ya da çit? Önüne tıkla.', 'Which wall or fence? Click in front of it.'], m: 'climb' }], s: (n, a) => S(`${n(a.u)} üstünden atlasın`, `${n(a.u)} jumps over`), acts: a => [A('hop', { u: a.u, o: a.o, call: false })] },
-  board: { l: ['Araca binsin', 'Gets in a truck'], icon: 'vehicle', for: 'man', easy: true, ask: [{ k: 'v', q: ['Hangi kamyon? Parlayan birine tıkla.', 'Which truck? Click a shining one.'], m: 'car' }], s: (n, a) => S(`${n(a.u)} kamyona binsin`, `${n(a.u)} gets in the truck`), acts: a => [A('board', { u: a.u, v: a.v })] },
+  hop: { l: ['Duvardan atlasın', 'Jumps a wall'], icon: 'up', for: 'man', easy: true, ask: [{ k: 'o', q: ['Hangi duvar ya da çit? Atlayacakları yere tıkla.', 'Which wall or fence? Click where they jump.'], m: 'climb' }], s: (n, a) => a.more?.length ? S(`${n(a.u)} ${a.more.length + 1} yerden atlasın${a.gap ? `, ${a.gap} saniye arayla` : ', hepsi birden'}`, `${n(a.u)} jump in ${a.more.length + 1} places${a.gap ? `, ${a.gap} seconds apart` : ', all at once'}`) : S(`${n(a.u)} üstünden atlasın`, `${n(a.u)} jumps over`), acts: a => [A('hop', { u: a.u, o: a.o, call: false, gap: a.gap ?? 1.2, more: a.more ?? [] })] },
+  board: { l: ['Araca binsin', 'Gets in a vehicle'], icon: 'vehicle', for: 'man', easy: true, ask: [{ k: 'v', q: ['Hangi araç? Parlayan birine tıkla.', 'Which vehicle? Click a shining one.'], m: 'car' }], s: (n, a) => S(`${n(a.u)} araca binsin`, `${n(a.u)} gets in the vehicle`), acts: a => [A('board', { u: a.u, v: a.v })] },
   unload: { l: ['Askerleri indirsin', 'Men get out'], icon: 'soldier', for: 'veh', easy: true, ask: [], s: () => S('Askerler insin', 'The men get out'), acts: a => [A('unload', { v: a.u })] },
   fire: { l: ['Ateşe başlasın', 'Opens fire'], icon: 'fx', for: 'veh', easy: true, ask: [], s: (n, a) => a.with === 'gun' ? S(`${n(a.u)} topuyla ateşe başlasın`, `${n(a.u)} opens fire with the main gun`) : a.with === 'mg' ? S(`${n(a.u)} makinelisiyle ateşe başlasın`, `${n(a.u)} opens fire with the machine gun`) : S(`${n(a.u)} ateşe başlasın`, `${n(a.u)} opens fire`), acts: a => [A('vfire', { v: a.u, on: a.with !== 'mg' }), A('vmg', { v: a.u, on: a.with !== 'gun' })] },
   aim: { l: ['Topunu buna çevirsin', 'Aims at this'], icon: 'target', for: 'veh', easy: true, ask: [{ k: 'p', q: ['Topuyla neye ateş etsin? Haritada bir şeye ya da bir yere tıkla.', 'What does the main gun fire at? Click a thing or a place.'], m: 'mark' }], s: (n, a) => S(`${n(a.u)} topunu ${n(a.p)} hedefine çevirsin`, `${n(a.u)} aims at ${n(a.p)}`), acts: a => [A('vtarget', { v: a.u, p: a.p })] },
@@ -167,14 +168,22 @@ export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: 
     case 'mg': return [newObj(p, 'mg', at, (face(pl) + 180) % 360, { manned: false })]
     case 'wp': return [newObj(p, 'wp', at, face(who))]
     case 'place': case 'thing': case 'mark': case 'air': return [newObj(p, 'point', at, 0)]
-    case 'climb': return [newObj(p, 'climb', at, face(who))]
+    case 'climb': return [overWall(p, newObj(p, 'climb', at, face(who), {}, 'Atlama yeri'))]
     case 'to': { if (!who) return []; const z = VEH[who.d.veh]?.air ? 900 : 0, yaw = face(who), a = newObj(p, 'vwp', [who.p[0], who.p[1], who.p[2] + z], yaw), b = newObj(p, 'vwp', [at[0], at[1], at[2] + z], yaw); a.d.links = [{ to: b.id, w: 1 }]; return [a, b] }
   } return []
 }
+/** the place to jump goes to the foot of the wall that was clicked, on the side the man comes from */
+export function overWall(p: Project, o: Obj): Obj {
+  for (const t of [0, 45, -45, 90, -90]) { const y = (o.yaw + t + 360) % 360, r = y * Math.PI / 180, q = { ...o, yaw: y, p: [o.p[0] - Math.cos(r) * 27, o.p[1] - Math.sin(r) * 27, 0] as Vec }, s = climbSnap(q, p.objs.filter(x => !x.hidden), 54); if (s) return { ...q, p: [Math.round(s[0]), Math.round(s[1]), 0], yaw: Math.round(s[2]) } }
+  return o
+}
+/** men come, jump a wall and attack */
+export const OVER = [{ t: 'come', team: 'axis' }, { t: 'hop' }, { t: 'attack' }]
 /** ready recipes: the strip only asks what is missing */
 export interface Recipe { id: string; l: L; s: L; icon: string; when: 'zone' | 'thing'; whenQ?: L; truce?: boolean; steps: { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L; same?: boolean }[] }
 export const RECIPES: Recipe[] = [
   { id: 'breach', icon: 'door', l: ['Kapı kırma baskını', 'Door raid'], s: ['Sen gelince asker gelir, seçtiğin kapıyı kırar ve içeri dalar.', 'When you arrive a soldier comes, breaks your door in and storms the house.'], when: 'zone', steps: [{ t: 'come', team: 'us' }, { t: 'kick' }, { t: 'attack' }] },
+  { id: 'over', icon: 'up', l: ['Duvardan atlayan Almanlar', 'Germans over the wall'], s: ['Sen gelince Almanlar seçtiğin duvarın ya da çitin üstünden atlayıp saldırır.', 'When you arrive Germans jump over the wall or fence you choose and attack.'], when: 'zone', steps: OVER },
   { id: 'mgtrap', icon: 'mg', l: ['MG pususu', 'Machine gun trap'], s: ['Kimse ateş etmez. Sen gelince bir Alman koşup MG’nin başına geçer.', 'All is quiet. When you arrive a German runs to a machine gun.'], when: 'zone', truce: true, steps: [{ t: 'come', team: 'axis' }, { t: 'mg' }] },
   { id: 'quiet', icon: 'time', l: ['Sessiz bekleyiş, sonra çatışma', 'Silence, then a fight'], s: ['Herkes bekler. Sen bölgeye girince ateş başlar.', 'Everybody waits. The shooting starts when you enter.'], when: 'zone', truce: true, steps: [{ t: 'text', text: ['Ateş serbest!', 'Open fire!'] }] },
   { id: 'truck', icon: 'vehicle', l: ['Kamyonla takviye', 'Truck with men'], s: ['Sen gelince kamyon gelir, askerler iner ve saldırır.', 'When you arrive a truck comes, the men get out and attack.'], when: 'zone', steps: [{ t: 'car', car: 'truck' }] },

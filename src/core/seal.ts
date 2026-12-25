@@ -1,5 +1,5 @@
 /** Buildings nobody goes into: what cannot be seen from outside is painted with caulk and left out. */
-import { Brush, CAULK, Patch, dot } from './mapfile.ts'
+import { box, Brush, CAULK, Patch, dot } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
 
 const THRU = /masked|blend|glass@|decal|clip|trigger|origin|hint|curtain/
@@ -32,4 +32,22 @@ export function hideInside(prims: Prim[]): { prims: Prim[]; sees: (p: V3) => boo
     if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; return q
   })
   return { prims: out, sees: p => see(p, null), hidden }
+}
+/** Fills what nobody can see from outside with a few large blocks of caulk: nothing is drawn behind them and the game does not look into the building. */
+export function fillInside(prims: Prim[], sees: (p: V3) => boolean, most = 60): Brush[] {
+  const L = prims.filter((b): b is Brush => b instanceof Brush && !b.faces.some(f => /clip|trigger|origin|hint/.test(f.sh))), V = L.flatMap(b => b.verts()); if (V.length < 8) return []
+  const C = 16, lo = [0, 1, 2].map(k => Math.floor(Math.min(...V.map(v => v[k])) / C) * C), n = [0, 1, 2].map(k => Math.max(1, Math.ceil((Math.max(...V.map(v => v[k])) - lo[k]) / C))), at = (i: number, j: number, k: number) => (k * n[1] + j) * n[0] + i; if (n[0] * n[1] * n[2] > 4e5) return []
+  // 1: something stands here, 2: open air that reaches the outside, 0: closed in
+  const G = new Uint8Array(n[0] * n[1] * n[2])
+  for (const b of L) { const v = b.verts(), P = b.planes(), a = [0, 1, 2].map(k => Math.max(0, Math.floor((Math.min(...v.map(q => q[k])) - lo[k]) / C))), e = [0, 1, 2].map(k => Math.min(n[k] - 1, Math.floor((Math.max(...v.map(q => q[k])) - .01 - lo[k]) / C))); for (let k = a[2]; k <= e[2]; k++) for (let j = a[1]; j <= e[1]; j++) for (let i = a[0]; i <= e[0]; i++) { if (G[at(i, j, k)]) continue; const m: V3 = [lo[0] + (i + .5) * C, lo[1] + (j + .5) * C, lo[2] + (k + .5) * C]; if (P.every(([u, d]) => dot(u, m) - d < (Math.abs(u[0]) + Math.abs(u[1]) + Math.abs(u[2])) * C / 2 - .05)) G[at(i, j, k)] = 1 } }
+  const Q: number[][] = [], put = (i: number, j: number, k: number) => { if (i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2] || G[at(i, j, k)]) return; G[at(i, j, k)] = 2; Q.push([i, j, k]) }
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) if (!i || !j || k === n[2] - 1 || i === n[0] - 1 || j === n[1] - 1) put(i, j, k)
+  while (Q.length) { const [i, j, k] = Q.pop()!; put(i + 1, j, k); put(i - 1, j, k); put(i, j + 1, k); put(i, j - 1, k); put(i, j, k + 1); put(i, j, k - 1) }
+  const out: Brush[] = [], free = (i: number, j: number, k: number) => G[at(i, j, k)] === 0
+  for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { if (!free(i, j, k)) continue
+    let a = i + 1, b = j + 1, c = k + 1; while (a < n[0] && free(a, j, k)) a++; const row = (y: number, z: number) => { for (let x = i; x < a; x++) if (!free(x, y, z)) return false; return true }; while (b < n[1] && row(b, k)) b++; const slab = (z: number) => { for (let y = j; y < b; y++) if (!row(y, z)) return false; return true }; while (c < n[2] && slab(c)) c++
+    for (let z = k; z < c; z++) for (let y = j; y < b; y++) for (let x = i; x < a; x++) G[at(x, y, z)] = 3
+    const m: V3 = [lo[0] + (i + a) / 2 * C, lo[1] + (j + b) / 2 * C, lo[2] + (k + c) / 2 * C]; if ((a - i) * (b - j) * (c - k) < 8 || sees(m)) continue; out.push(box(lo[0] + i * C, lo[1] + j * C, lo[2] + k * C, lo[0] + a * C, lo[1] + b * C, lo[2] + c * C, CAULK)) }
+  const size = (b: Brush) => { const v = b.verts(); return [0, 1, 2].reduce((s, k) => s * (Math.max(...v.map(q => q[k])) - Math.min(...v.map(q => q[k]))), 1) }
+  return out.map(b => [size(b), b] as const).sort((a, b) => b[0] - a[0]).slice(0, most).map(q => q[1])
 }

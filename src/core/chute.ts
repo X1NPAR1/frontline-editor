@@ -3,6 +3,8 @@
 import { newObj } from './defaults.ts'
 import type { Obj, Project } from './schema.ts'
 import type { V3 } from './mapfile.ts'
+/** how much longer or shorter he hangs in the air */
+export const FALLS: Record<string, number> = { vslow: 2, slow: 1.45, mid: 1, fast: .7, vfast: .5 }
 export interface Jump { /** flight direction above the landing place, degrees */ yaw: number; dir: [number, number]; /** the point above the landing place */ mid: V3; /** way of the plane */ path: V3[]; /** index of the point the player's plane starts from */ cut: number; land: V3[]; /** seconds from the plane to the ground */ fall: number; drift: number; speed: number }
 export const DRIFT = 500, SPEEDS: Record<string, number> = { slow: 700, mid: 1000, fast: 1500 }
 export const jumps = (o: Obj) => (o.t === 'soldier' || o.t === 'player') && !!o.d.chute && !o.d.scn
@@ -35,5 +37,5 @@ export function jumpPlan(o: Obj, p: Project, at: (x: number, y: number) => numbe
   let top = at(m[0], m[1]) + h; for (let i = 0; i + 1 < way.length; i++) for (let k = 0; k <= 8; k++) top = Math.max(top, at(way[i][0] + (way[i + 1][0] - way[i][0]) * k / 8, way[i][1] + (way[i + 1][1] - way[i][1]) * k / 8) + 500)
   const V = way.map((q): V3 => [q[0], q[1], top]); let cut = keep.length
   if (edge) { const s = outTo(V[0], unit(V[0][0] - V[1][0], V[0][1] - V[1][1]), edge), e = outTo(V[V.length - 1], unit(V[V.length - 1][0] - V[V.length - 2][0], V[V.length - 1][1] - V[V.length - 2][1]), edge); if (Math.hypot(s[0] - V[0][0], s[1] - V[0][1]) > 200) { V.unshift(s); cut++ } if (Math.hypot(e[0] - V[V.length - 1][0], e[1] - V[V.length - 1][1]) > 200) V.push(e) }
-  return { yaw: Math.atan2(d[1], d[0]) * 180 / Math.PI, dir: d, mid: [m[0], m[1], top], path: V, cut, land, drift: DRIFT, speed: SPEEDS[o.d.cspeed ?? 'mid'] ?? 1000, fall: Math.round(Math.min(16, Math.max(5.5, (top - at(m[0], m[1]) - 700) / 90)) * 10) / 10 }
+  return { yaw: Math.atan2(d[1], d[0]) * 180 / Math.PI, dir: d, mid: [m[0], m[1], top], path: V, cut, land, drift: DRIFT, speed: SPEEDS[o.d.cspeed ?? 'mid'] ?? 1000, fall: Math.round(Math.max(3.6, Math.min(16, Math.max(5.5, (top - at(m[0], m[1]) - 700) / 90)) * (FALLS[o.d.cfall ?? 'mid'] ?? 1)) * 10) / 10 }
 }

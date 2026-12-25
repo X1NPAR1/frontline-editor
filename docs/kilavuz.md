@@ -63,6 +63,20 @@ Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: hava
 - Gelen her araca minik haritada yıldız konabilir; araç patlayınca yıldızı kalkar.
 - Bütün dalgalar bitince sıradaki adıma geçilir.
 
+## Savunma: gelen düşmanı püskürt
+
+“Paraşütçüler evde mevzi aldı, tank geldi, şimdi Almanlar üç yerden evi almaya gelsin” demek için.
+
+1. **Bölge › Doğuş noktası** ile düşmanın geleceği yerleri koy. Birkaç tane koy, hedeften uzak dursunlar.
+2. **Bölge › Savunma** koy ve ona tıkla.
+3. **Ne zaman başlasın?** Senaryo başlatınca, bir olay bitince (örneğin tankı getiren olay), sen bir bölgeye girince ya da oyun başlayınca.
+4. **Kimler gelsin?** Kar98k, MP40, STG44… İstediğin kadar tip ekle. Artı ve eksi ile hangisinin daha sık geleceğini seç.
+5. **Neyi hedef alsınlar?** Bir yeri ele geçirsinler (ev, bölge ya da nokta), seni ya da dost askerleri öldürsünler.
+6. **Ne zaman bitsin?** Belirli sayıda düşman ölünce, bir görev tamamlanınca, süre dolunca ya da senaryo bitirince.
+7. En altta **Olaylar** var: savunma başlayınca, kazanılınca, düşman orayı ele geçirince ne olacağını oraya ekle.
+
+Ele geçirme şöyle işler: içeride bizden daha kalabalık olurlarsa süre dolmaya başlar, onları püskürtürsen geri sayar.
+
 ## Askerler gözünün önünde doğmaz
 Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vardır:
 - **Ben görmüyorken, kendi yerinde:** sen başka yere bakana ya da araya duvar girene kadar bekler. Orijinal görevler böyle yapar; hazır ayar budur.
@@ -85,10 +99,12 @@ Konuşma sayfasında **Oyundaki konuşmalar** düğmesi oyunun bütün replikler
 Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal görevlerle aynıdır. Oyuncu oyunun ayarlarından altyazıyı kapatırsa seninkiler de kapanır; mutlaka görülmesi gereken yazıyı **Ortada yazı** ya da **Görev** ile ver.
 
 - Haritadaki asker, araç, telsiz ya da eşyayı seçip **Konuştur** dersen, yanına gelince seçtiğin replikleri söyler. Ne zaman söyleyeceğini Senaryo sayfasından değiştirirsin.
+- **Ne zaman söylensin?** Konuşmanın üstündeki kutudan seçilir: oyun başlayınca, bir olay başlayınca ya da bitince, bir asker ölünce, tank yok olunca, oyuncu bir bölgeye girince. Yanındaki kutuya kaç saniye sonra başlayacağını yaz. Bir konuşmaya birden çok an ekleyebilirsin.
 - Bir repliği başka birine de söyletebilirsin: konuşma satırındaki **Konuşan** kutusunu değiştir.
 
 ## Araçlar: koltuk, konvoy, takip, kaza
-- **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
+- **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Foley, Price gibi karakterler **Özel karakterler** sekmesindedir. Haritadaki askeri ya da karakteri bindirmek için onu seç, araca sağ tıkla: **Bu araca binsin**. Boş koltuklara otururlar; kamyon, yarım paletli, Kübelwagen ve motosiklet olur. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
+- **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler ya da indikleri yerde kalırlar.
 - **Sovyet kamyonu:** *Araç* sayfasında. Alman kamyonu gibi sekiz asker ve şoför taşır, içindekiler hazır olarak Sovyet askeridir. Oyunda bu kamyonun enkaz modeli yoktur; patlayınca kendi haliyle yanar.
 - **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
 - **Sahnede tanka emir:** *Ateşe başlasın* (kutudaki düğmeyle silahını seç), *Topunu buna çevirsin*, *Bir top atışı yapsın*, *Ateşi kessin*. Tank seçiliyken haritadaki bir şeye (bina, asker, eşya) sağ tıklayarak da topunu ona çevirebilir, oraya bir mermi attırabilirsin.
@@ -129,7 +145,10 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 ## Kapı kırdırma ve duvardan atlatma
 
 - **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer. Asker kapıya varmadan ölürse aynı taraftan en yakın asker işi devralır. **Kapı kırılana kadar ölmesin** açıksa vurulsa da ölmez, kapı kırılınca yine ölebilir olur. Baştan **Ölmez** yaptığın asker (mesela Foley ya da Moody) kapıdan sonra da ölmez kalır.
-- **Duvardan / çitten atlat:** önce Yol sekmesinden **Askerin aşacağı yer** koy ve okunu atlayacakları yöne çevir. Kart, seçtiğin askerleri, etiketi ya da takımı sırayla atlatır. Haritada değillerse duvarın arkasında belirirler. Atlayınca çatışmaya girer, bir noktaya gider ya da gidip kaybolurlar.
+- **En kolayı:** Sahne kur'da **Duvardan atlayan Almanlar** tarifini seç; nereden geleceklerini ve hangi duvarın üstünden atlayacaklarını haritada gösterirsin. Duvarıyla birlikte hazır koymak için **Hazır sahneler › Duvardan atlayan Almanlar**. Süren bir sahneye eklemek için **Duvardan atlayıp gelsinler**. Haritadaki askere yaptırmak için onu seç, duvara sağ tıkla: **Üstünden atlasın**.
+- **Birden çok yer ve asker:** duvarı seçince açılan kutuda **Bir yer daha ekle** de. Üç yer seçersen üç asker atlar. **Aralarında kaç saniye olsun?** sorusuna 0 yaparsan hepsi birden atlar. Yeşil halka atlanacak yer, ok atlama yönüdür.
+- **Nereden atlasın?** Program duvarın en üstünü kendi bulur; haritadaki sarı halka atlama yeridir, yeşil çizgi askerin yoludur. Atlama yerini seçip mavi küpü yukarı çekersen daha yüksekten atlar. Duvardan alçağa inmez, yoksa asker duvarın içinden geçerdi.
+- **Duvardan / çitten atlat (Senaryo'da):** önce Yol sekmesinden **Askerin aşacağı yer** koy ve okunu atlayacakları yöne çevir. Kart, seçtiğin askerleri, etiketi ya da takımı sırayla atlatır. Haritada değillerse duvarın arkasında belirirler. Atlayınca çatışmaya girer, bir noktaya gider ya da gidip kaybolurlar.
 
 ## Kapılar tek tek
 - **Hangi kapı kırılsın?** Sahnede **Kapıyı kırsın** deyince binadaki kapılar adıyla sıralanır: Ön kapı, Arka kapı, İç kapı... Adın üstüne gelince o kapı haritada parlar. Haritada kapının kendisine de tıklayabilirsin.
@@ -162,16 +181,16 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 
 - **Çağrılana kadar görünmesinler** açıksa grup sahne başlayana kadar haritada hiç yoktur.
 - Kapıyı ona en yakın asker açar ve oradan ilerler. Vurulursa en yakındaki başkası devralır. Ötekiler yerinde kalır.
-- Aynı gruba sonra başka işler de verebilirsin: saldırsın, bir yere gitsin, beni izlesin.
+- Aynı gruba sonra başka işler de verebilirsin: saldırsın, bir yere gitsin, beni takip etsin.
 - **Haritadakiler** listesinin başındaki **Gruplar** bölümünden bir gruba tıklarsan hepsi seçilir. Bir asker birden çok grupta olabilir.
 
-## Beni izlesinler
-Sahnede **Beni izlesin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
+## Beni takip etsinler
+Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
 
 ## Pencereler ve panjurlar
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
-**İçine girilemesin** açılırsa kapılar ve pencereler kapanır, binanın içi haritaya hiç girmez. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
+**Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
 
 ## Paraşütçüler
 **Asker › Paraşütçüler** kartını haritaya koy ya da bir askerde **Paraşütle insin** ayarını aç. Uçak gelir, askerler atlar.
@@ -179,6 +198,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 - **İniş yerleri:** mavi halkaya tıkla ve sürükle (o asker oraya iner) ya da **Yer ekle** ile istediğin kadar nokta göster. Göstermezsen askerin çevresine dağılırlar.
 - Uçağın yüksekliği ve hızı aynı paneldedir. Kaç kişi atlayacağı **Kaç kişi?** ayarıdır.
 - **Kimler insin:** her asker için bir kart vardır, kamyondaki koltuklar gibi. Karta tıkla, tipini seç ya da askeri çıkar. **Asker ekle** bir kişi daha ekler (en çok 12). Aynı kartlar bütün asker gruplarında da vardır.
+- **İniş hızı:** *Ne kadar hızlı insin?* ayarı çok yavaştan çok hızlıya beş basamaktır. Oyuncu ve asker için ayrı ayrı seçilir.
 - **Oyuncu da atlasın:** oyuncu başlangıcını seç, **Paraşütle insin** de. Görev uçaktan yeni atlamış gibi başlar.
 - Görevin ortasında indirmek için **Sahne kur › Paraşütçüler insin**.
 
