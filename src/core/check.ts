@@ -43,7 +43,15 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if ((q.t === 'wp' || q.t === 'vwp') && (q.d.links ?? []).some((l: any) => !ids.has(l.to))) add('warn', `${w[0]} silinmiş bir noktaya bağlı.`, `${w[1]} links to a deleted point.`, { ...x, fix: [fix('links')] })
   }
   if (men > 40) add('warn', `Başlangıçta ${men} asker var. Oyun aynı anda yaklaşık 40 askeri kaldırır; kalanı sıra bekler.`, `${men} soldiers at the start. The game handles about 40 at once; the rest wait.`)
-  for (const e of p.events) { const w: [string, string] = [e.name || EVENTS[e.on.t].l[0], e.name || EVENTS[e.on.t].l[1]], x = { ev: e.id }; fields(EVENTS[e.on.t].f, e.on.a, w, x); for (const c of e.conds) fields(CONDS[c.t].f, c.a, w, x); acts(e.acts, w, x); if (!e.acts.length) add('warn', `${w[0]}: yapılacak bir şey eklenmemiş.`, `${w[1]}: no actions.`, { ...x, fix: [fix('drop')] }) }
+  for (const e of p.events) { const w: [string, string] = [e.name || EVENTS[e.on.t].l[0], e.name || EVENTS[e.on.t].l[1]], x = { ev: e.id }; fields(EVENTS[e.on.t].f, e.on.a, w, x); for (const c of e.conds) fields(CONDS[c.t].f, c.a, w, x); acts(e.acts, w, x); if (!e.acts.length) add('warn', `${w[0]}: yapılacak bir şey eklenmemiş.`, `${w[1]}: no actions.`, { ...x, fix: [fix('drop')] })
+    // one man alone at a door with enemies about: when he falls nobody opens it
+    for (const c of e.acts) {
+      if (c.t !== 'kick' || c.a.safe) continue
+      const o = live.find(q => q.id === c.a.u && q.t === 'soldier'); if (!o || o.d.god || o.d.count > 1) continue
+      const side = String(o.d.ai).split('_')[0], men = live.filter(q => q.t === 'soldier' && q !== o)
+      if (men.some(q => String(q.d.ai).split('_')[0] === side)) continue
+      if (side === 'axis' || men.some(q => String(q.d.ai).startsWith('axis'))) { const n = [nm(o), nme(o)]; add('warn', `${n[0]} kapıyı kırmadan vurulursa kapı kapalı kalır, çünkü yerine geçecek başka asker yok.`, `If ${n[1]} is shot before the door is open it stays shut: there is no other man of that side.`, { ...x, obj: o.id, fix: [fix('guard')] }) }
+    } }
   for (const t of p.talks) for (const l of t.lines) { if (!l.sound && !l.text) add('warn', `${t.name}: boş bir replik var.`, `${t.name}: a line is empty.`, { talk: t.id, fix: [fix('lines')] }); if (l.who && !refOk(l.who)) add('error', `${t.name}: konuşan silinmiş.`, `${t.name}: the speaker was deleted.`, { talk: t.id }) }
   if (!p.whole && !p.events.some(e => JSON.stringify(e.acts).includes('"t":"win"'))) add('info', 'Bölümü bitiren bir olay yok. Oyun sen kapatana kadar sürer.', 'No event ends the mission. It runs until you quit.', { fix: [fix('win')] })
   if (b) { for (const i of b.empty) { const q = ids.get(i)!; add('error', `${nm(q)}: arkasında kesilecek duvar yok. Bir binanın, duvarın ya da bloğun üstüne çiz${p.base ? ' (orijinal haritanın kendi duvarları kesilemez)' : ''}.`, `${nme(q)}: there is no wall behind it. Draw it on a building, a wall or a block${p.base ? ' (walls of the original map itself cannot be cut)' : ''}.`, { obj: i }) }

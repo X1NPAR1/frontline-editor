@@ -5,6 +5,7 @@ import type { Issue } from '../src/core/check.ts'
 import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
 import { BYHAND, applyFix } from '../src/core/fixes.ts'
 import type { Fix } from '../src/core/fixes.ts'
+import { newScene, putScene } from '../src/core/quick.ts'
 import type { Project } from '../src/core/schema.ts'
 
 const A = { building: () => null } as any
@@ -26,3 +27,10 @@ test('links to deleted points go', () => { const p = mk(); put(p, 'player', [0, 
 test('empty lines of a talk go', () => { const p = mk(); put(p, 'player', [0, 0, 0]); p.talks.push({ id: 't1', name: 'k', lines: [{ sound: '', text: '' }, { sound: '', text: 'a' }] } as any); assert.equal(mends(p, 'lines').talks[0].lines.length, 1) })
 test('a truck that goes nowhere is told', () => { const p = mk(); put(p, 'player', [0, 0, 0]); const v = put(p, 'vehicle', [500, 0, 0], { veh: 'truck', start: 'event' }); assert.ok(find(p, 'route')); const w = put(p, 'vwp', [900, 0, 0]); v.d.route = w.id; assert.ok(!find(p, 'route')) })
 test('buttons that need the map are marked', () => { for (const k of ['zone', 'route', 'win'] as const) assert.ok(BYHAND.has(k)) })
+test('a man alone at a door may be kept alive, by hand and in a scene', () => {
+  const p = mk(); put(p, 'player', [0, -900, 0]); const m = put(p, 'soldier', [300, 0, 0], { ai: 'ally_airborne_garand_82nd', count: 1 }), d = put(p, 'door', [500, 0, 0]), e = newEvent(p, 'start', {}); e.acts = [{ t: 'kick', a: { u: m.id, o: d.id } }]; p.events.push(e)
+  assert.ok(!find(p, 'guard'), 'nobody shoots at him'); const foe = put(p, 'soldier', [900, 0, 0], { ai: 'axis_wehrmacht_soldier_kar98k', count: 1 }); assert.equal(mends(p, 'guard').events[0].acts[0].a.safe, true)
+  put(p, 'soldier', [0, 300, 0], { ai: 'ally_airborne_garand_82nd', count: 1 }); assert.ok(!find(p, 'guard'), 'another man takes over'); void foe
+  const z = mk(); put(z, 'player', [0, -900, 0]); const n = put(z, 'soldier', [300, 0, 0], { ai: 'ally_airborne_garand_82nd', count: 1 }), g = put(z, 'door', [500, 0, 0]); put(z, 'soldier', [900, 0, 0], { ai: 'axis_wehrmacht_soldier_kar98k', count: 1 })
+  const sc = newScene(z, 'S'); sc.when = { t: 'start', a: {} }; sc.steps = [{ t: 'kick', a: { u: n.id, o: g.id } }]; const q = mends(putScene(z, sc), 'guard'); assert.equal(q.scenes![0].steps[0].a.safe, true); assert.equal(q.events[0].acts.find(a => a.t === 'kick')!.a.safe, true)
+})

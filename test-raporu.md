@@ -64,7 +64,7 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri | geçti, 206/206 |
+| Birim testleri | geçti, 207/207 |
 | Öğretici: Türkçe ve İngilizce 74 adımın hepsi | geçti, konsolda hata yok, kullanıcının projesi geri geliyor |
 | Akış şeması: bağla, uç değiştir, kopar, sil, geri al | geçti |
 | Görünüş: Türkçe ve İngilizce, 1280x720 ve 1920x1080 | geçti, taşan ya da kesilen yazı bulunmadı |
@@ -74,6 +74,7 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Kapıyı kıran asker yolda ölünce en yakının devralması | geçti |
 | Kapı kırılana kadar ölmesin; baştan ölmez olan asker sonra da ölmez | geçti |
 | Kırılabilir kapı: üç mermi, senaryonun patlaması | geçti; önceden kırılmıyordu |
+| 5 görevle kurulan harita | sonuna kadar gitti, 0 betik hatası; tek asker vurulduğu için kapı açılmadı, bu yüzden Denetle’ye uyarı ve “Kapı kırılana kadar ölmesin” düğmesi eklendi |
 | Tank avcıları sahnesi | geçti, art arda üç tur |
 
 ## Bilinen sınırlar
