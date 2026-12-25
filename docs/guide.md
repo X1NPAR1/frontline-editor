@@ -229,7 +229,7 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 ## Barricades, wire, tank traps, mines
 **Objects › Barricades**: draw a row of crates and barrels, tank traps, barbed wire, sandbags or wood piles by clicking, double click to end. The pictures below place single ones. Typing “barricade” in the search shows them all.
 
-**Minefield** is in the same place and on the **Zones** tab: hold and drag from corner to corner. The player steps on a mine at once, soldiers after a while. Put mine signs at its edge as a warning.
+**Minefield** is in the same place and on the **Zones** tab: hold and drag from corner to corner. For any other shape choose **Minefield, with the pen** and draw its outline. Whoever walks in, the player or a soldier, hears a click and the mine goes off. You choose who is harmed: the zone’s settings have a switch each for the **player**, the **allies** and the **enemies**. Those you switch off set off no mine and are not hurt by one next to them either. Mine signs line up just in front of all four sides by themselves. To leave them out, switch off **Put up mine signs around it** in the zone’s settings.
 
 ## Tank hunters
 **Make a scene › Tank hunters blow up a tank**: click where the team comes from, choose the tank and, if you like, where they go afterwards. When and on what condition they come is chosen at the start of the scene. Two men climb on, drop a grenade through the hatch, climb off and go to that place.

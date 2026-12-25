@@ -24,7 +24,7 @@ import { SpeakSet } from './speech.tsx'
 import { LineSet, Outlines } from './lineset.tsx'
 import { bridgesFor } from '../core/bridge.ts'
 import { BRIDGES } from '../core/schema.ts'
-import { BARLINES, MINES, obstacleZ } from '../core/obstacles.ts'
+import { BARLINES, MINEPEN, MINES, obstacleZ } from '../core/obstacles.ts'
 import { holeShape, outlineBox } from '../core/breach.ts'
 import { CardPic, FieldRow, AiGrid, aiKey, Fields, ModelGrid, Thumb, hear, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
@@ -187,7 +187,8 @@ function HoleSet({ o }: { o: Obj }) {
     <div className="shapes">{HOLES.map(h => <button key={h[0]} onClick={() => h[0] === 'pen' ? set({ tool: { k: 'breach', shape: 'pen', w: W, h: H, id: o.id } }) : setD([o.id], { pts: holeShape(h[0], W, H) })}><Icon n={h[3]} s={18} />{t(h[0] === 'pen' ? ['Yeniden çiz', 'Draw again'] : h[1])}</button>)}</div>
     <p className="tip">{t(['Tutup sürükle: aynı ya da başka bir duvarda yerini değiştir. Bina taşınınca onunla gider. Askere “Şuraya ateş et” ya da “El bombası at”, tanka “Tek top atışı” verip hedef olarak burayı seçebilirsin.', 'Drag it to another place on this or another wall. It moves with its building. Give a soldier “Shoot at” or “Throw a grenade”, or a tank “One cannon shot”, and choose this as the target.'])}</p></section>
 }
-const Mines = () => <Kind t="zone" name={MINES.l} sub={MINES.s} d={MINES.d} named />
+const Mines = () => <><Kind t="zone" name={MINES.l} sub={MINES.s} d={MINES.d} named /><PenMines /></>
+function PenMines() { const t = useT(), tool = useS(s => s.tool), on = tool.k === 'line' && tool.t === 'zone'; return <button className={'kind' + (on ? ' on' : '')} onClick={() => pick(on ? { k: 'select' } : { k: 'line', t: 'zone', d: { ...MINEPEN.d }, name: t(MINES.l), pts: [] })}><i style={{ color: KINDS.zone.color }}><Icon n="pen" s={22} /></i><span><b>{t(MINEPEN.l)}</b><small>{t(MINEPEN.s)}</small></span></button> }
 /** rows that block the way, drawn from point to point, and the minefield */
 const Barriers = () => { const t = useT(); return <div className="bars"><h3>{t(['Çizerek koy', 'Draw a row'])}</h3>{BARLINES.map(k => <Kind key={k} t="wall" name={LINES[k].l} icon="cover" sub={['Tıklayarak çiz, çift tıkla bitir', 'Click to draw, double click to end']} d={{ line: k }} />)}<Mines /><h3>{t(['Tek tek koy', 'Place one by one'])}</h3></div> }
 function BuildTab() {

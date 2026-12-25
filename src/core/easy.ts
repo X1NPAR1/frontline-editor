@@ -18,7 +18,7 @@ export const EASY: Record<string, Q[]> = {
   mg: [q('manned', 'Başında asker var', 'A soldier is at it'), q('ai', 'Kim kullansın?', 'Who uses it?'), q('refill', 'Ölünce kaç kez daha gelsin?', 'How many more come after a death?'), q('gap', 'Öldükten kaç saniye sonra gelsin?', 'How many seconds after the death?')],
   coverzone: [q('cov', 'Nasıl siper?', 'What kind of cover?'), q('side', 'Kim kullansın?', 'Who uses it?')],
   cover: [q('cov', 'Nasıl siper?', 'What kind of cover?'), q('side', 'Kim kullansın?', 'Who uses it?')],
-  zone: [q('fx', 'Burası tehlikeli mi?', 'Is it dangerous?')], point: [],
+  zone: [q('fx', 'Burası tehlikeli mi?', 'Is it dangerous?'), q('hitme', 'Oyuncu zarar görsün mü?', 'Does it harm the player?'), q('hitally', 'Dostlar zarar görsün mü?', 'Does it harm allies?'), q('hitaxis', 'Düşmanlar zarar görsün mü?', 'Does it harm enemies?'), q('signs', 'Önüne mayın levhaları konsun mu?', 'Put up mine signs around it?')], point: [],
   use: [q('mode', 'Oyuncu ne yapsın?', 'What does the player do?'), q('obj', 'Haritadaki hangi eşya?', 'Which object on the map?'), q('fuse', 'Kaç saniyede patlasın?', 'Fuse'), q('kills', 'Patlayınca bunlara olsun', 'What it blows up'), q('acts', 'Sonra ne olsun?', 'What happens then?'), q('glow', 'Yanıp sönsün', 'Pulses')],
   item: [q('item', 'Hangi eşya?', 'Which item?'), q('box', 'Tek mi, kutu mu?', 'Single or a box?'), q('cnt', 'Kaç tane?', 'How many?'), q('glow', 'Yanıp sönsün', 'Pulses')],
   prop: [q('model', 'Hangi eşya?', 'Which object?'), q('scale', 'Ne kadar büyük?', 'How large?'), q('solid', 'İçinden geçilmesin', 'Cannot be walked through'), q('shove', 'Araç çarpınca?', 'When a vehicle hits it?')],

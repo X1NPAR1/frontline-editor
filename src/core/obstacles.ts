@@ -1,5 +1,8 @@
 /** Things that block a road or a field, with names people look for. The game itself only knows them by short English codes. */
-import type { L } from './schema.ts'
+import type { L, Obj } from './schema.ts'
+import { inArea, outlineOf } from './area.ts'
+import { gunHouse } from './covers.ts'
+import { worldPos, type Ground, type Placed } from './world.ts'
 /** z: how far the model is moved so that it stands on the ground */
 export const OBSTACLES: Record<string, { l: L; z?: number; more?: string }> = {
   hedgehog_lp: { l: ['Tank tuzağı', 'Tank trap'], z: -14, more: 'çelik kirpi engel barikat hedgehog obstacle barricade' },
@@ -21,3 +24,26 @@ export const obstacleZ = (n: string) => obstacleOf(n)?.z ?? 0
 /** rows drawn from point to point that block the way */
 export const BARLINES = ['barricade', 'traps', 'wire', 'sandbag', 'logs']
 export const MINES: { l: L; s: L; d: Record<string, any> } = { l: ['Mayın tarlası', 'Minefield'], s: ['Basılı tut, köşeden köşeye çek: içine giren mayına basar', 'Hold and drag from corner to corner: whoever walks in steps on a mine'], d: { fx: 'mines' } }
+/** Signs that warn of a minefield: a row on each side, a step in front of the mines, their faces to whoever comes. None in a house or in another minefield */
+export function mineSigns(o: Obj, g: Ground, objs: Obj[], boxOf: (q: Obj) => ArrayLike<number> | null | undefined, snow = false): Placed[] {
+  if (o.t !== 'zone' || o.d.fx !== 'mines' || o.d.signs === false) return []
+  const f = o.yaw * Math.PI / 180, c = Math.cos(f), s = Math.sin(f), P = outlineOf(o), z0 = worldPos(g, o)[2], out: Placed[] = [], round = P.reduce((q, a, i) => q + Math.hypot(P[(i + 1) % P.length][0] - a[0], P[(i + 1) % P.length][1] - a[1]), 0); let k = 0, run = 0
+  const others = objs.filter(q => q.id !== o.id && q.t === 'zone' && q.d.fx === 'mines' && !q.hidden), step = Math.max(220, round / 48), four = !o.d.area
+  const put = (a: [number, number], b: [number, number], t: number, L: number) => {
+    // outline runs counter clockwise: outwards is to the right
+    const nx = (b[1] - a[1]) / L, ny = (a[0] - b[0]) / L, lx = a[0] + (b[0] - a[0]) * t + nx * 24, ly = a[1] + (b[1] - a[1]) * t + ny * 24, x = o.p[0] + lx * c - ly * s, y = o.p[1] + lx * s + ly * c
+    if (inArea(o, x, y) || others.some(q => inArea(q, x, y))) return
+    g.from(z0); const z = g.at(x, y); if (gunHouse({ ...o, t: 'mg', p: [x, y, g.floor ? z + 10 : 10] }, objs, g, boxOf)) return
+    out.push({ model: `minen${k++ % 4 + 1}${snow ? '_snow' : ''}`, p: [x, y, z], ang: [0, (Math.atan2(ny, nx) * 180 / Math.PI + o.yaw + 360) % 360, 0], scale: 1, solid: true })
+  }
+  P.forEach((a, i) => {
+    const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1) return
+    if (four) { const n = Math.max(1, Math.round(L / step)); for (let q = 0; q < n; q++) put(a, b, (q + .5) / n, L) }
+    else { for (let at = step / 2 - run; at < L; at += step) if (at >= 0) put(a, b, at / L, L); run = (run + L) % step }
+  })
+  return out
+}
+/** snow on the ground: the signs wear it too */
+export const snowy = (paint: string[] | undefined) => /snow|winter/i.test(paint?.[0] ?? '')
+/** the same minefield, drawn freely with the pen */
+export const MINEPEN: { l: L; s: L; d: Record<string, any> } = { l: ['Mayın tarlası, kalemle', 'Minefield, with the pen'], s: ['Basılı tut, çevresini kalem gibi çiz', 'Hold and draw its outline like with a pen'], d: { fx: 'mines' } }

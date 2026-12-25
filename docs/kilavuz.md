@@ -229,7 +229,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 ## Barikat, tel, tank tuzağı, mayın
 **Eşya › Barikat, engel**: barikat, tank tuzağı, dikenli tel, kum torbası ve odun yığınını tıklayarak sıra hâlinde çiz, çift tıkla bitir. Altındaki resimlerden tek tek de koyabilirsin. Aramaya “barikat” yazınca hepsi çıkar.
 
-**Mayın tarlası** aynı yerde ve **Bölge** sekmesindedir: basılı tutup köşeden köşeye çek. Oyuncu girince hemen, askerler bir süre sonra mayına basar. İçine girilmemesi için kenarına mayın levhası koy.
+**Mayın tarlası** aynı yerde ve **Bölge** sekmesindedir: basılı tutup köşeden köşeye çek. Dört köşe olmasın istersen **Mayın tarlası, kalemle** düğmesiyle çevresini kalem gibi çiz. İçine kim girerse girsin, oyuncu ya da asker, bir tık sesi duyar ve mayın patlar. Kimin zarar göreceğini sen seçersin: bölgenin ayarlarında **oyuncu**, **dostlar** ve **düşmanlar** için ayrı düğme vardır. Kapattığın taraf mayına basmaz, yanında patlayandan da zarar görmez. Mayın levhaları dört kenarın hemen önüne kendiliğinden dizilir. İstemezsen bölgenin ayarlarından **Önüne mayın levhaları koy** seçeneğini kapat.
 
 ## Tank ekibi
 **Sahne kur › Tank ekibi tankı patlatsın**: ekibin nereden geleceğine tıkla, tankı seç, istersen sonra gidecekleri yeri göster. Ne zaman ve hangi şartla geleceklerini sahnenin başında seçersin. İki asker tanka çıkar, kapağından bomba atar, iner ve gösterdiğin yere gider.

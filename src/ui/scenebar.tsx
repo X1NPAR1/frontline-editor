@@ -1,4 +1,5 @@
 /** The scene strip: a scene is put together by answering short questions on the map. */
+import { MINEPEN, MINES } from '../core/obstacles.ts'
 import { MenSet } from './menset.tsx'
 import { Doubles, useTwins } from './twins.tsx'
 import { DoorPick } from './doorset.tsx'
@@ -231,6 +232,7 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Köprü', 'Bridge'], s: ['Nehrin bir yanından öbür yanına çiz', 'Draw it from one bank to the other'], icon: 'bridge', tool: { k: 'line', t: 'bridge', d: { line: 'wood', w: 240, arch: 10, rail: 'wood' }, pts: [] } },
   { l: ['Harita biçimi', 'Map outline'], s: ['Haritanın sınırını elle çiz, dışı tepe olur', 'Draw the border of the map, outside becomes hills'], icon: 'zone', tool: { k: 'line', t: 'edge', d: { closed: true }, pts: [] } },
   { l: ['Görünmez duvar', 'Invisible wall'], s: ['Oyuncu ya da askerler geçemez', 'Stops the player or the soldiers'], icon: 'border', tool: { k: 'line', t: 'border', d: {}, pts: [] } },
+  { l: MINES.l, s: MINEPEN.s, icon: 'pen', tool: { k: 'line', t: 'zone', d: { ...MINEPEN.d }, name: MINES.l[0], pts: [] } },
   { l: ['Siper alanı', 'Cover area'], s: ['Çiz: askerler orada saklanıp ateş eder', 'Draw it: soldiers hide and fire there'], icon: 'cover', tool: { k: 'place', t: 'coverzone', d: {} } },
   { l: ['Zemini sil', 'Erase ground'], s: ['Üstünden geç: zemin orada hiç yokmuş gibi olur', 'Brush over it: as if there had never been ground'], icon: 'trash', tool: { k: 'caulk', hole: true, r: 72 } },
   { l: ['Caulk boya', 'Paint caulk'], s: ['Görünmeyecek yüzeyin üstünden geç', 'Brush over faces nobody sees'], icon: 'pen', tool: { k: 'caulk' } },
@@ -238,7 +240,7 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
 export function DrawButton() {
   const t = useT(), scn = useS(s => s.scn), tool = useS(s => s.tool), [m, sm] = useState(false); useEffect(() => { if (!m) return; const f = () => sm(false); addEventListener('click', f); return () => removeEventListener('click', f) }, [m]); if (scn) return null
   const on = DRAW.find(d => d.tool.k === tool.k && d.tool.t === (tool as any).t && (tool.k !== 'place' || d.tool.d.look === tool.d.look))
-  return <div className="mw">{on ? <button className="btn drawb lit" onClick={() => set({ tool: { k: 'select' } })}><Icon n={on.icon} />{t(on.l)}<Icon n="x" s={14} /></button> : <button className="btn drawb" onClick={e => { e.stopPropagation(); sm(!m) }}><Icon n="pen" />{t(['Çiz', 'Draw'])}<Icon n="down" s={13} /></button>}{m && <div className="menu">{DRAW.map(d => <button key={d.l[1]} onClick={() => set({ tool: structuredClone(d.tool), sel: [] })}><Icon n={d.icon} s={19} /><span>{t(d.l)}<small>{t(d.s)}</small></span></button>)}</div>}</div>
+  return <div className="mw">{on ? <button className="btn drawb lit" onClick={() => set({ tool: { k: 'select' } })}><Icon n={on.icon} />{t(on.l)}<Icon n="x" s={14} /></button> : <button className="btn drawb" onClick={e => { e.stopPropagation(); sm(!m) }}><Icon n="pen" />{t(['Çiz', 'Draw'])}<Icon n="down" s={13} /></button>}{m && <div className="menu">{DRAW.map(d => <button key={d.l[1]} onClick={() => set({ tool: { ...structuredClone(d.tool), ...(d.tool.name ? { name: t(d.l) } : {}) }, sel: [] })}><Icon n={d.icon} s={19} /><span>{t(d.l)}<small>{t(d.s)}</small></span></button>)}</div>}</div>
 }
 /** button on the map: a new scene, or one of those that are there */
 export function SceneButton() {

@@ -514,7 +514,21 @@ inside (org, z)
 		return false;
 	x = d[0] * z.c + d[1] * z.s;
 	y = d[1] * z.c - d[0] * z.s;
-	return (x > (0 - z.w) && x < z.w && y > (0 - z.l) && y < z.l);
+	if (!(x > (0 - z.w) && x < z.w && y > (0 - z.l) && y < z.l))
+		return false;
+	if (!isdefined (z.px))
+		return true;
+	// a zone drawn with the pen: how often does a line to the right cross its outline
+	r = false;
+	j = z.px.size - 1;
+	for (i = 0; i < z.px.size; i++)
+	{
+		if ((z.py[i] > y) != (z.py[j] > y))
+			if (x < (z.px[j] - z.px[i]) * (y - z.py[i]) / (z.py[j] - z.py[i]) + z.px[i])
+				r = !r;
+		j = i;
+	}
+	return r;
 }
 
 count_in (ref, zone)
@@ -693,11 +707,20 @@ hidden_node (home, away)
 			n = level.fe_allnodes[randomint (level.fe_allnodes.size)];
 			if (distance (n.origin, home) > 1400)
 				continue;
+			// in another house the doors may be shut and nobody would get out
+			if (distance (n.origin, home) > 350 && indoors (n.origin))
+				continue;
 			if (self unseen_near (n.origin, away) && roomy (n.origin))
 				return n.origin + (0, 0, 4);
 		}
 	}
 	return undefined;
+}
+
+indoors (org)
+{
+	tr = bullettrace (org + (0, 0, 60), org + (0, 0, 500), false, undefined);
+	return tr["fraction"] < 1;
 }
 
 // a task waits for these men: they may not wait for ever themselves
@@ -1629,6 +1652,7 @@ a_spawn (u) { self thread bring (u); }
 
 a_go (u, w, pace)
 {
+	self till_born (u);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
@@ -1640,6 +1664,7 @@ a_go (u, w, pace)
 
 a_attack (u, t)
 {
+	self till_born (u);
 	cars = self ents (u);
 	for (i = 0; i < cars.size; i++)
 		if (isdefined (cars[i].fe_crew))
@@ -1659,6 +1684,7 @@ a_attack (u, t)
 
 a_defend (u, p, r)
 {
+	self till_born (u);
 	org = self place (p);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
@@ -1672,6 +1698,7 @@ a_defend (u, p, r)
 
 a_retreat (u, p)
 {
+	self till_born (u);
 	org = self place (p);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
@@ -1724,6 +1751,7 @@ a_stay (u)
 
 a_stance (u, m)
 {
+	self till_born (u);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
@@ -1872,6 +1900,7 @@ fire_at (foe, org, sec)
 
 a_nade (u, p)
 {
+	self till_born (u);
 	org = self place (p);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
@@ -1898,6 +1927,7 @@ nade_at (org)
 
 a_mg (u, m)
 {
+	self till_born (u);
 	list = self men_of (u);
 	if (!list.size)
 		return;
@@ -2519,6 +2549,69 @@ at_gun (g)
 	return (distance ((self.origin[0], self.origin[1], 0), (g.origin[0], g.origin[1], 0)) < 130 && z > -40 && z < 110);
 }
 
+clear_line (a, b)
+{
+	tr = bullettrace (a + (0, 0, 50), (b[0], b[1], a[2] + 50), false, undefined);
+	return tr["fraction"] == 1;
+}
+
+jump_to (p)
+{
+	s = spawn ("script_origin", self.origin);
+	self linkto (s);
+	s moveto (p, 0.05);
+	wait (0.15);
+	if (isdefined (self))
+		self unlink();
+	s delete();
+}
+
+last_steps (p, d)
+{
+	s = spawn ("script_origin", self.origin);
+	self linkto (s);
+	sec = d / 150;
+	if (sec < 0.1)
+		sec = 0.1;
+	z = p[2] + 1;
+	if (z - self.origin[2] > 40 || self.origin[2] - z > 40)
+		z = self.origin[2];
+	s moveto ((p[0], p[1], z), sec);
+	wait (sec + 0.05);
+	if (isdefined (self))
+		self unlink();
+	s delete();
+	println ("FE MG steps ", d);
+}
+
+// the path point number n around a gun, the nearest first
+gun_node (g, back, n)
+{
+	last = -1;
+	best = back;
+	for (k = 0; k < n; k++)
+	{
+		near = 130;
+		found = false;
+		for (i = 0; i < level.fe_allnodes.size; i++)
+		{
+			o = level.fe_allnodes[i].origin;
+			z = g.origin[2] - o[2];
+			d = distance ((o[0], o[1], 0), (back[0], back[1], 0));
+			if (z < -10 || z > 90 || d <= last || d >= near)
+				continue;
+			near = d;
+			spot = o;
+			found = true;
+		}
+		if (!found)
+			return best;
+		last = near;
+		best = spot;
+	}
+	return best;
+}
+
 gun_mine (m) { return isdefined (self.fe_guntok) && self.fe_guntok == m; }
 
 // A man who sees an enemy on his way stops and fights with the pistol. So he does not look at anybody until he has the
@@ -2540,18 +2633,37 @@ gun_mount (g, m)
 		one[0] = self;
 		level thread post_doors (level.fe_gunhouse[m], one);
 	}
+	moved = 0;
 	for (t = 0; t < 8 && isdefined (g) && self gun_mine (m); t++)
 	{
+		was = self.origin;
 		self.pacifist = true;
 		self.goalradius = 16;
-		self setgoalpos (back);
-		self arrive (back);
+		// nobody can walk straight to that spot: the path points around the gun will do, one after the other
+		spot = back;
+		if (t > 0)
+			spot = gun_node (g, back, t);
+		self setgoalpos (spot);
+		self arrive (spot);
 		if (!isdefined (g) || !(self gun_mine (m)))
 			return;
 		d = distance ((self.origin[0], self.origin[1], 0), (back[0], back[1], 0));
-		// a chair or a corner keeps him one step away
-		if (t > 1 && d > 20 && d < 90 && self.origin[2] < g.origin[2] && g.origin[2] - self.origin[2] < 70)
-			self teleport ((back[0], back[1], self.origin[2]), (0, g.angles[1], 0));
+		// born where no way leads out: as long as nobody looks he starts again from another place
+		if (d > 300 && moved < 5 && distance (was, self.origin) < 16 && isdefined (self.fe_unit) && !player_sees (self.origin + (0, 0, 40), 6000))
+		{
+			org = self.fe_unit hidden_node (g.origin, 200);
+			if (isdefined (org))
+			{
+				moved++;
+				t = -1;
+				self jump_to (org);
+				println ("FE MG elsewhere ", self.fe, " ", org);
+				continue;
+			}
+		}
+		// in the same room, but furniture or a missing path point keeps him a few steps away: those are taken for him
+		if (d > 14 && (d < 90 || t > 0 && d < 190) && self.origin[2] < g.origin[2] && g.origin[2] - self.origin[2] < 70 && clear_line (self.origin, back))
+			self last_steps (back, d);
 		// the game lets a man fire a gun from the other end of the map: only somebody who stands at it gets it
 		if (!(self at_gun (g)))
 		{
@@ -2727,6 +2839,7 @@ play_anim (a, sec)
 
 a_calm (u, on)
 {
+	self till_born (u);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2894,6 +3007,7 @@ working (u)
 // one behaviour of a unit on or off, also for men who come later
 a_trait (u, what, on)
 {
+	self till_born (u);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 	{
@@ -2980,6 +3094,7 @@ a_sethp (u, n)
 
 a_acc (u, n)
 {
+	self till_born (u);
 	list = self men_of (u);
 	for (i = 0; i < list.size; i++)
 		list[i].accuracy = n * 0.01;
@@ -6701,6 +6816,55 @@ noise_set (id, on)
 	n.on = on;
 }
 
+// a zone may leave the player, the allies or the enemies alone
+spares (who)
+{
+	if (who == level.player)
+		return isdefined (self.safe_me);
+	if (who.team == "allies")
+		return isdefined (self.safe_allies);
+	return isdefined (self.safe_axis);
+}
+
+// the way of the stock minefields: a click, a breath, and whoever still stands among the mines is blown up
+step_on_mine (z)
+{
+	self.fe_onmine = 1;
+	self playsound ("fe_snd_mine");
+	wait (0.4 + randomfloat (0.3));
+	if (isdefined (self) && isalive (self) && inside (self.origin, z))
+	{
+		org = self.origin;
+		println ("FE MINE ", org);
+		playfx (level._effect["impacts/newimps/minefield"], org);
+		o = spawn ("script_origin", org);
+		o playsound ("fe_snd_mineboom");
+		o thread late_remove();
+		earthquake (0.4, 1, org, 1200);
+		if (self == level.player)
+			setcvar ("ui_deadquote", "@MINEFIELDS_MINEDIED");
+		if (!isdefined (z.safe_me) && !isdefined (z.safe_allies) && !isdefined (z.safe_axis))
+			radiusdamage (org, 300, 2000, 50);
+		else
+		{
+			// the blast must not touch those the author has spared either
+			all = getaiarray ("axis", "allies");
+			all[all.size] = level.player;
+			for (i = 0; i < all.size; i++)
+			{
+				d = distance (all[i].origin, org);
+				if (all[i] == self || !isalive (all[i]) || d > 300 || z spares (all[i]))
+					continue;
+				all[i] dodamage (2000 - d * 6.5, org);
+			}
+			self dodamage (2000, org);
+		}
+		wait (1);
+	}
+	if (isdefined (self))
+		self.fe_onmine = undefined;
+}
+
 zone_effects()
 {
 	while (1)
@@ -6713,16 +6877,12 @@ zone_effects()
 			ai[ai.size] = level.player;
 			for (k = 0; k < ai.size; k++)
 			{
-				if (!isalive (ai[k]) || !inside (ai[k].origin, z))
+				if (!isalive (ai[k]) || z spares (ai[k]) || !inside (ai[k].origin, z))
 					continue;
 				if (z.fx == "hurt")
 					ai[k] dodamage (12, ai[k].origin);
-				else if (ai[k] == level.player || randomint (100) < 4)
-				{
-					ai[k] playsound ("fe_snd_mine");
-					wait (0.35);
-					boom (ai[k].origin, 220, 400);
-				}
+				else if (!isdefined (ai[k].fe_onmine))
+					ai[k] thread step_on_mine (z);
 			}
 		}
 	}

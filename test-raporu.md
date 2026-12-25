@@ -143,12 +143,14 @@ Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri | geçti, 319/319 |
+| Birim testleri | geçti, 322/322 |
 | Başında kimse olmayan MG | önce: yerine gelen asker silahı 746 birim uzaktan "kullanıyordu", MG boş başına ateş ediyordu (görüntü alındı). Şimdi: nişancı dört kez öldürüldü, silah her seferinde en geç 0,1 saniyede sustu |
-| MG'yi devralma | geçti: üç yeni asker de MG'ye geçip ateş etti |
+| MG’yi devralma | geçti: yerine gelen asker kapıyı açıp üst kata çıktı ve ateş etti; bir denemede üç kez arka arkaya. Oyuncu silahın hemen arkasında dururken asker silahı bırakıp onunla dövüşüyor. Çıkışı olmayan yerde doğurulan asker, kimse görmezken başka yere alındı ve yürüdü; o denemede silaha varmadan çatışmada öldü |
 | Tank ekibi gelirken tankın ateşi | geçti, iki denemede: ekip koşarken ve tırmanırken top ateş etti, taret ekibe dönmedi, kapaktan ateş edilince sustu, tank patladı. Tırmanma karanlıkta kaldı, görüntüden denetlenemedi |
 | Barikat, tank tuzağı, dikenli tel, kum torbası, odun yığını | geçti, arayüzde ve oyunda |
-| Mayın tarlası | geçti: içindeki altı asker öldü. Oyuncu ölümsüzken denendi, oyuncunun ölmesi ayrıca denenmedi |
+| Mayın tarlası | geçti: levhalar dört kenarda, yüzleri dışarı bakıyor (görüntü alındı); oyuncu girince mayın patladı; kalemle çizilen bölgenin girintisinde mayın yok. Tarlaya yürüyen üç asker öldü |
+| Mayın kime zarar versin | geçti, üç ayrı bölgede: yalnız düşman, yalnız dost, yalnız oyuncu. Ölümsüzlük kapalıyken oyuncu öldü, yanındaki dört asker sağ kaldı |
+| “Getir” ardından “Yola gönder” | geçti: önceden askerler yerinde kalıyordu |
 | Araç çarpınca kırılan duvara çizilen kırılacak yer | geçti: hata kalktı, tank duvarı 15 parçaya ayırıp geçti, askerler arkasından girdi |
 
 ## 0.3.6
