@@ -84,6 +84,21 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Beni izlesin: yakın ve uzak | geçti: yaklaşık 70 ve 455 birim, oyuncu yer değiştirince de |
 | Mevzi ve takip, düşman ateşi altında | ayrıca ölçülmedi |
 
+## 0.3.0
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 225/225 |
+| Merdiven yanındaki delikler | giderildi; bütün hazır evler ve 256-1200 genişlik testle tarandı |
+| Asker sokaktan en üst kattaki yan odaya çıkıyor (4 ev, 2 ve 3 katlı) | geçti, 4/4, takılan yok; önceden 1/4 |
+| Grup: 8 gizli asker, biri MG'de, biri kapıyı kırıyor, biri sessizce açıyor | geçti: çağrılmadan önce haritada 0 asker vardı, kapıyı açan dışarı ilerledi, ötekiler kaldı |
+| Harita biçimi ve yol dokusu | geçti, görüntü alındı; sınırın boşluksuz olduğu testle ölçüldü, oyuncuyla elle üstüne yürünmedi |
+| Caulk fırçası: boya, sil | geçti (arayüzde) |
+| Öğretici, Türkçe ve İngilizce, 70 adım | geçti, konsolda hata yok |
+| Kapıyı açan asker yolda ölürse gruptan başkasının devralması | bu sürümde ayrıca denenmedi |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

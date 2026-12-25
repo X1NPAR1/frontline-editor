@@ -1,4 +1,4 @@
-/** An L shaped map with an earth and a cobbled road of a chosen look, an annex house and caulk. node tools/edgetest.ts <game> */
+/** A map with a natural outline with an earth and a cobbled road of a chosen look, an annex house and caulk. node tools/edgetest.ts <game> */
 import fs from 'node:fs'
 import path from 'node:path'
 import { Game } from '../src/core/assets.ts'
@@ -13,7 +13,7 @@ import type { Act, Obj } from '../src/core/schema.ts'
 const R = path.join(import.meta.dirname, '..'), game = process.argv[2], A = new Game(game, JSON.parse(fs.readFileSync(path.join(R, 'catalog/buildings.json'), 'utf8'))), p = newProject('Sinir', 82); p.map = 'fe_sinir'
 const O = (t: string, x: number, y: number, yaw = 0, d: any = {}): Obj => { const o = newObj(p, t, [x, y, 0], yaw, d); p.objs.push(o); return o }, H = (p.terrain.n - 1) * p.terrain.cell / 2 - 700
 const a = (t: string, x: any = {}): Act => ({ t, a: { ...defaults(ACTS[t].f), ...x }, bg: false }), code = (c: string) => a('code', { code: c }), wait = (sec: number) => a('wait', { sec, rnd: 0 }), shot = (n: string, x: number, y: number, z: number, yaw: number, pitch = 8) => [code(`level.player setorigin ((${x}, ${y}, ${z}));\nlevel.player setplayerangles ((${pitch}, ${yaw}, 0));\nprintln ("FE SHOT ${n}");`), wait(2)]
-O('edge', 0, 0, 0, { pts: OUTLINES[3][2].map(q => [q[0] * H, q[1] * H]), bend: OUTLINES[3][3], closed: true }); O('player', -900, -900, 90)
+O('edge', 0, 0, 0, { pts: OUTLINES.at(-1)![2].map(q => [q[0] * H, q[1] * H]), bend: OUTLINES.at(-1)![3], closed: true }); O('player', -900, -900, 90)
 O('road', -1100, -700, 0, { line: 'dirtroad', w: 220, bend: 100, tex: ROADTEX[2][0], pts: [[0, 0], [600, 120], [1400, 0]] }); O('road', -1100, -1200, 0, { line: 'stoneroad', w: 220, tex: ROADTEX.at(-1)![0], pts: [[0, 0], [1400, 0]] }); O('house', -500, -200, 0, { ...PRESET_HOUSES.find(h => h.id === 'us_farm')!.d })
 const e = newEvent(p, 'start', defaults(EVENTS.start.f), 'dene'); e.acts = [a('god', { u: '@player', on: true }), code('level.player takeallweapons();'), wait(3), ...shot('sin_yol', -1000, -1000, 60, 20, 14), ...shot('sin_sinir', -900, -900, 60, 180, 0), ...shot('sin_kose', -300, -600, 60, 45, 0), ...shot('sin_ek', -130, -290, 8, 90, 4), a('win')]; p.events.push(e)
 const dirs = { game, tools: game + '/Tools/bin', runtime: path.join(R, 'game/_fe.gsc') }, q = writeSources(p, A, dirs, { trace: true }); console.log(q.stats, q.missing); const r: any = await compileMap(p, q, dirs, 'fast', () => { }); console.log(r.ok, r.errors ?? '')
