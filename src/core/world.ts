@@ -32,8 +32,10 @@ export const LINEMAT: Record<string, { side: string; top: string; scale: number 
   hedge: { side: 'normandy/ground/grass@lp_brecort1b', top: 'normandy/ground/grass@lp_brecort1b', scale: .5 },
   dirtroad: { side: '', top: 'normandy/ground/dirt_oldpacked', scale: 0 }, stoneroad: { side: '', top: 'normandy/floors/rock@cobbl_patrn1a', scale: 0 }, path: { side: '', top: 'normandy/ground/dirt_earthbase', scale: 0 }, kerbroad: { side: '', top: 'normandy/road/asphalt@road01', scale: 0 },
 }
-export const ROW: Record<string, { models: string[]; step: number; jit: number; turn: number; /** half length of a straight piece; these models lie along their own Y */ half?: number }> = {
+export const ROW: Record<string, { models: string[]; step: number; jit: number; turn: number; /** half length of a straight piece; these models lie along their own Y */ half?: number; /** the model is moved up or down to stand on the ground */ z?: number }> = {
   sandbag: { models: ['sandbags_long'], step: 186, jit: 0, turn: 0, half: 97 }, wire: { models: ['obstacle_spiralbarbwire'], step: 112, jit: 0, turn: 0, half: 58 },
+  traps: { models: ['hedgehog_lp'], step: 96, jit: 5, turn: 0, z: -14 }, logs: { models: ['obstacle_woodcord'], step: 118, jit: 0, turn: 0, half: 60, z: 28 },
+  barricade: { models: ['crate_misc1', 'crate_misc1a', 'barrel_black1', 'barrel_grey', 'crate_misc_green1'], step: 40, jit: 3, turn: 0 },
   trees: { models: ['tallleafytreenormal', 'fulltreea', 'tallskinnytreea', 'tree_towntree1', 'largeheavytreea'], step: 190, jit: 44, turn: 360 }, bushes: { models: ['fullspikeyshrub', 'genericshrub', 'roundfullshrub', 'tallshrub'], step: 78, jit: 22, turn: 360 },
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -334,7 +336,7 @@ export function rowModels(o: Obj, g: Ground, /** wider steps when there would be
   const R = rng(hash(o.id)), out: Placed[] = []
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, (r.half ? Math.ceil : Math.round)(l / r.step)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
-    for (let j = 0; j < k; j++) { const t = r.half && k > 1 && l > r.half * 2 ? (r.half + (l - 2 * r.half) * j / (k - 1)) / l : (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: next(), p: [x, y, g.at(x, y) - (r.jit ? 3 : 0)], ang: [0, r.turn ? R() * r.turn : r.half ? yaw - 90 : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true }) }
+    for (let j = 0; j < k; j++) { const t = r.half && k > 1 && l > r.half * 2 ? (r.half + (l - 2 * r.half) * j / (k - 1)) / l : (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: next(), p: [x, y, g.at(x, y) + (r.z ?? (r.turn ? -3 : 0))], ang: [0, r.turn ? R() * r.turn : r.half ? yaw - 90 : r.jit ? yaw + 90 + (R() - .5) * 24 : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true }) }
   }
   return out
 }

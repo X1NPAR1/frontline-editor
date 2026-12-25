@@ -226,10 +226,16 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 - To start something after **Fade out / in**, use the event **A fade is over**.
 - **Start a countdown** puts the clock at the right middle (as in the mission that rescues Ingram) or at the top right. **When the time is over** the mission can fail, or the event “Countdown ends” runs. With **Stop when this event happens** you name the event of the job: done in time, the clock goes away and “Done before the countdown ended” runs.
 
+## Barricades, wire, tank traps, mines
+**Objects › Barricades**: draw a row of crates and barrels, tank traps, barbed wire, sandbags or wood piles by clicking, double click to end. The pictures below place single ones. Typing “barricade” in the search shows them all.
+
+**Minefield** is in the same place and on the **Zones** tab: hold and drag from corner to corner. The player steps on a mine at once, soldiers after a while. Put mine signs at its edge as a warning.
+
 ## Tank hunters
 **Make a scene › Tank hunters blow up a tank**: click where the team comes from, choose the tank and, if you like, where they go afterwards. When and on what condition they come is chosen at the start of the scene. Two men climb on, drop a grenade through the hatch, climb off and go to that place.
 
 - **Set up the team** in the box of the step chooses their weapons and the leader. New teams all carry Thompsons (MP40 for Germans, PPSh for Soviets, Sten for the British) and one of them is a lieutenant. An American leader has the II mark on his helmet; you can type his name. The leader opens the hatch and fires inside, the other man drops the grenade.
+- The tank fights on while they come: its machine gun and its main gun keep firing, only the main gun never aims at the team. When they climb, the turret stops turning but the gun goes on firing the way it points. It falls silent when the leader fires through the hatch. If an event has switched the main gun off before, it stays off.
 - Every soldier has the same two settings: **Which weapon** and **Is there a leader**.
 
 To use men already on the map, select one, right click the tank and choose **Climb this tank and blow it up**.

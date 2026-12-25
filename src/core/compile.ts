@@ -7,7 +7,7 @@ import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
-import { COVKINDS, covClass, coversOf, zoneCovers } from './covers.ts'
+import { COVKINDS, covClass, coversOf, gunHouse, zoneCovers } from './covers.ts'
 import { areaPosts, garrisons, placeAt, placeOf, planKey, planPosts, stockOf } from './posts.ts'
 import { breach, outlineBox } from './breach.ts'
 import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, stretchOf, caulked } from './mapfile.ts'
@@ -282,8 +282,8 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         if (LINES[o.d.line]?.group === 'card') { world.push(...lineCards(o, g, cardCol)); break }
         if (o.d.crush && !falls.has(o.id)) { // short pieces, so that only the part that was hit breaks
           if (LINES[o.d.line].group === 'row') { rowModels(o, g).forEach(m => model(m, { ...o, d: { ...o.d, crushed: 1 } })); break }
-          let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
-          for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 84)), q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let j = 0; j < n; j++) { const c = q((j + .5) / n), bits = wallBrushes({ ...o, p: [0, 0, o.p[2]], yaw: 0, d: { ...o.d, closed: false, pts: [q(j / n), q((j + 1) / n)] } }, g); E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, script_noteworthy: 'fe_crush', spawnflags: 1 }, [...bits, org4([Math.round(c[0]), Math.round(c[1]), Math.round(g.at(c[0], c[1]) + (o.d.h ?? 48) / 2)])]); blocks.push(...bits) } }
+          let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; const holes = live.filter(q => q.t === 'brk')
+          for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 84)), q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let j = 0; j < n; j++) { const c = q((j + .5) / n), bits = wallBrushes({ ...o, p: [0, 0, o.p[2]], yaw: 0, d: { ...o.d, closed: false, pts: [q(j / n), q((j + 1) / n)] } }, g); /* a hole was drawn here: this piece stays in the wall so that the hole can be cut out of it */ if (holes.some(h => breach(bits, h, worldPos(g, h)).hit)) { world.push(...bits); blocks.push(...bits); continue } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, script_noteworthy: 'fe_crush', spawnflags: 1 }, [...bits, org4([Math.round(c[0]), Math.round(c[1]), Math.round(g.at(c[0], c[1]) + (o.d.h ?? 48) / 2)])]); blocks.push(...bits) } }
           doorCode.push(`\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`); break
         }
         const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
@@ -421,7 +421,7 @@ const flak = new Set<string>(); let chutes = false
     } else if (o.t === 'zone') {
       const f = o.yaw * Math.PI / 180; org(o); gen.push('\tz = spawnstruct();', `\tz.org = level.fe_org["${o.id}"];`, `\tz.c = ${Math.round(Math.cos(f) * 1e4) / 1e4};`, `\tz.s = ${Math.round(Math.sin(f) * 1e4) / 1e4};`, `\tz.w = ${o.d.w / 2};`, `\tz.l = ${o.d.l / 2};`, `\tz.h = ${o.d.h};`, `\tz.fx = "${o.d.fx}";`, `\tlevel.fe_zone["${o.id}"] = z;`); if (o.d.fx !== 'none') hurts.push(o.id)
     } else if (o.t === 'mg') {
-      org(o); if (!o.d.manned) continue
+      org(o); const host = gunHouse(o, live, g, foot); if (host) gen.push(`\tlevel.fe_gunhouse["${o.id}"] = "${host}";`); if (!o.d.manned) continue
       const f = o.yaw * Math.PI / 180, b: V3 = [at[0] - Math.cos(f) * 48, at[1] - Math.sin(f) * 48, at[2]]; b[2] = Math.max(g.at(b[0], b[1]), at[2] - 60); unitCode(o.id, `fe_${o.id}_s`, { start: 'event', hp: 100, radius: 32 }, o.d.ai); aiEnt(o.d.ai, `fe_${o.id}_s`, b, o.yaw); gen.push('\tm = spawnstruct();', `\tm.refill = ${o.d.refill};`, `\tm.gap = ${o.d.gap ?? 10};`, `\tlevel.fe_mg["${o.id}"] = m;`); mgs.push(o.id)
     } else if (o.t === 'use') {
       const d = o.d, md = d.mode, ob = d.obj ? by.get(d.obj) : undefined; if (ob) { const a = worldPos(g, ob), q = A.model(ob.d.model), z = q ? (q.mins[2] + q.maxs[2]) / 2 * (ob.d.scale ?? 1) : 20; gen.push(`\tlevel.fe_org["${o.id}"] = (${N(a[0])}, ${N(a[1])}, ${N(a[2] + z)});`) } else org(o, 10)

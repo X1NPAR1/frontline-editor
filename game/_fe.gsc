@@ -59,6 +59,7 @@ tables()
 		level thread cheats_on();
 	level.fe_talk = [];
 	level.fe_gunner = [];
+	level.fe_gunhouse = [];
 	level.fe_events = [];
 	level.fe_dead = [];
 	level.fe_usetext = [];
@@ -2457,10 +2458,49 @@ man_gun (m)
 	if (!isdefined (g))
 		return;
 	level.fe_gunner[m] = self;
+	if (!isdefined (g.fe_watched))
+	{
+		g.fe_watched = 1;
+		g thread gun_quiet (m);
+	}
 	self.fe_guntok = m;
 	self thread gun_drop();
 	self gun_mount (g, m);
 	self thread gun_stay (g, m);
+}
+
+// The game lets a gun go on firing when its man is shot in the middle of a burst. Nobody at it: it falls silent
+gun_quiet (m)
+{
+	manned = 0;
+	while (isdefined (self))
+	{
+		wait (0.1);
+		if (!isdefined (self))
+			return;
+		g = level.fe_gunner[m];
+		if (isdefined (g) && isalive (g) && isdefined (g getturret()))
+		{
+			if (g at_gun (self))
+			{
+				manned = 1;
+				continue;
+			}
+			g stopuseturret();
+			manned = 1;
+		}
+		if (manned)
+			println ("FE MG silent ", m);
+		// the player may stand at it himself: then only the end of the old burst counts
+		if (manned || self isfiringturret() && distance (level.player.origin, self.origin) > 130)
+		{
+			self stopfiring();
+			self setmode ("manual");
+			// ends the burst that is still running
+			self notify ("turretstatechange");
+		}
+		manned = 0;
+	}
 }
 
 // another task ends his duty at the gun
@@ -2473,6 +2513,12 @@ gun_drop()
 	self.fe_guntok = undefined;
 }
 
+at_gun (g)
+{
+	z = g.origin[2] - self.origin[2];
+	return (distance ((self.origin[0], self.origin[1], 0), (g.origin[0], g.origin[1], 0)) < 130 && z > -40 && z < 110);
+}
+
 gun_mine (m) { return isdefined (self.fe_guntok) && self.fe_guntok == m; }
 
 // A man who sees an enemy on his way stops and fights with the pistol. So he does not look at anybody until he has the
@@ -2482,6 +2528,18 @@ gun_mount (g, m)
 	self endon ("death");
 	f = anglestoforward (g.angles);
 	back = g.origin - (f[0] * 40, f[1] * 40, 0);
+	// on the floor the gun stands on, not below it
+	tr = bullettrace (back + (0, 0, 10), back - (0, 0, 90), false, undefined);
+	if (tr["fraction"] < 1)
+		back = tr["position"];
+	// the gun is in a house and he comes from outside or from another room: the doors on his way open
+	if (isdefined (level.fe_gunhouse[m]) && !isdefined (self.fe_gar) && !(self at_gun (g)))
+	{
+		self.fe_way = 1;
+		one = [];
+		one[0] = self;
+		level thread post_doors (level.fe_gunhouse[m], one);
+	}
 	for (t = 0; t < 8 && isdefined (g) && self gun_mine (m); t++)
 	{
 		self.pacifist = true;
@@ -2494,6 +2552,13 @@ gun_mount (g, m)
 		// a chair or a corner keeps him one step away
 		if (t > 1 && d > 20 && d < 90 && self.origin[2] < g.origin[2] && g.origin[2] - self.origin[2] < 70)
 			self teleport ((back[0], back[1], self.origin[2]), (0, g.angles[1], 0));
+		// the game lets a man fire a gun from the other end of the map: only somebody who stands at it gets it
+		if (!(self at_gun (g)))
+		{
+			println ("FE MG far ", self.fe, " ", m, " d ", d, " at ", self.origin);
+			wait (0.5);
+			continue;
+		}
 		g setmode ("auto_ai");
 		self useturret (g);
 		wait (0.5);
@@ -2591,6 +2656,8 @@ own_note (note)
 	{
 		playfxontag (level._effect["fe_pistol"], self, "tag_flash");
 		self playsound (self.fe_bang);
+		if (isdefined (self.fe_hunter))
+			self.fe_shotin = 1;
 		println ("FE NOTE fire");
 	}
 	else if (note == "grenade attach" && isdefined (self.fe_egg))
@@ -3225,11 +3292,11 @@ mg_loop (v)
 		if (fires && !was)
 			println ("FE HULL fires ", v.id);
 		foe = undefined;
-		if (isdefined (self.fe_mgwant) && self.fe_mgwant && !isdefined (self.fe_hunt) && !isdefined (self.fe_order))
+		if (isdefined (self.fe_mgwant) && self.fe_mgwant && !isdefined (self.fe_quiet) && !isdefined (self.fe_order))
 			foe = self mg_foe (v, 0);
 		if (!isdefined (foe))
 		{
-			if (aimed && !isdefined (self.fe_shooting))
+			if (aimed && !isdefined (self.fe_shooting) && !isdefined (self.fe_still))
 				self clearturrettarget();
 			aimed = 0;
 			continue;
@@ -3242,8 +3309,8 @@ mg_loop (v)
 			if (isdefined (near))
 				self hull_shoot (near);
 		}
-		// a shot of the main gun goes first
-		if (isdefined (self.fe_shooting))
+		// a shot of the main gun goes first, and nobody climbs a turret that turns
+		if (isdefined (self.fe_shooting) || isdefined (self.fe_still))
 			continue;
 		self setturrettargetent (foe, (0, 0, 40));
 		aimed = 1;
@@ -3312,7 +3379,7 @@ hull_burst (foe)
 	wait (0.3);
 	n = 8 + randomint (12);
 	println ("FE HULL burst ", n);
-	for (i = 0; i < n && isdefined (m) && isdefined (foe) && isalive (foe) && self.fe_mgwant && self hull_reach (foe); i++)
+	for (i = 0; i < n && isdefined (m) && isdefined (foe) && isalive (foe) && self.fe_mgwant && !isdefined (self.fe_quiet) && self hull_reach (foe); i++)
 	{
 		m shootturret();
 		wait (0.1);
@@ -3339,7 +3406,8 @@ mg_foe (v, front)
 	for (i = 0; i < list.size; i++)
 	{
 		g = list[i];
-		if (!isalive (g) || g.ignoreme)
+		// the turret never looks at the men who come to blow up the tank
+		if (!isalive (g) || g.ignoreme || isdefined (g.fe_hunter))
 			continue;
 		d = distance (g.origin, self.origin);
 		if (d >= best || d < 150)
@@ -4723,7 +4791,7 @@ mg_set (on)
 		return;
 	self.fe_mgwant = on;
 	// in a Tiger and a T-34 the gun of front_gun fires in its place
-	if (on && !isdefined (self.fe_hunt) && !isdefined (self.fe_front))
+	if (on && !isdefined (self.fe_quiet) && !isdefined (self.fe_front))
 		self maps\_tankgun::mgon();
 	else
 		self maps\_tankgun::mgoff();
@@ -4769,31 +4837,49 @@ permission (v)
 	}
 }
 
+// the nearest target of the main gun, never one of the men who come to blow up the tank
+tank_foe()
+{
+	list = self ents (self.fe_target);
+	best = 7000;
+	if (level.fe_fog * 0.8 < best)
+		best = level.fe_fog * 0.8;
+	foe = undefined;
+	for (i = 0; i < list.size; i++)
+	{
+		if (isdefined (list[i].fe_hunter))
+			continue;
+		d = distance (list[i].origin, self.origin);
+		if (d < best && d > 150)
+		{
+			best = d;
+			foe = list[i];
+		}
+	}
+	return foe;
+}
+
 gun_loop (v)
 {
 	self endon ("death");
 	while (1)
 	{
 		wait (0.25);
-		if (!self.fe_gun || isdefined (self.fe_hunt))
+		if (!self.fe_gun || isdefined (self.fe_quiet))
 			continue;
-		list = self ents (self.fe_target);
-		org = undefined;
-		best = 7000;
-		if (level.fe_fog * 0.8 < best)
-			best = level.fe_fog * 0.8;
-		foe = undefined;
-		for (i = 0; i < list.size; i++)
+		foe = self tank_foe();
+		if (isdefined (self.fe_still))
 		{
-			d = distance (list[i].origin, self.origin);
-			if (d < best && d > 150)
-			{
-				best = d;
-				foe = list[i];
-			}
+			// men are on the turret: it keeps its direction and the gun goes on firing that way
+			if (!isdefined (self.fe_aimspot) || !isdefined (foe) && !isdefined (level.fe_org[self.fe_target]))
+				continue;
+			self notify ("turret_fire");
+			pulse ("shot" + self.fe);
+			println ("FE SHOT still ", self.fe);
 		}
-		if (!isdefined (foe))
+		else if (!isdefined (foe))
 		{
+			list = self ents (self.fe_target);
 			if (!isdefined (level.fe_org[self.fe_target]) || list.size)
 				continue;
 			foe = spawn ("script_origin", level.fe_org[self.fe_target]);
@@ -4808,6 +4894,30 @@ gun_loop (v)
 	}
 }
 
+// The turret stops turning so that men can climb it. It stays on the enemy it has now and may go on firing at that place
+turret_still()
+{
+	self.fe_still = 1;
+	p = self gettagorigin ("tag_turret");
+	foe = undefined;
+	if (self.fe_v.gun)
+		foe = self tank_foe();
+	if (isdefined (foe))
+		at = foe.origin + (0, 0, 40);
+	else if (self.fe_v.gun && isdefined (level.fe_org[self.fe_target]))
+		at = level.fe_org[self.fe_target];
+	else
+	{
+		f = anglestoforward (self gettagangles ("tag_turret"));
+		at = p + (f[0] * 2000, f[1] * 2000, f[2] * 2000);
+	}
+	o = spawn ("script_origin", at);
+	if (isdefined (foe) || self.fe_v.gun && isdefined (level.fe_org[self.fe_target]))
+		self.fe_aimspot = o;
+	self setturrettargetent (o, (0, 0, 0));
+	return o;
+}
+
 shot (foe, miss, force)
 {
 	self endon ("death");
@@ -4818,15 +4928,16 @@ shot (foe, miss, force)
 	self setturrettargetent (foe, off);
 	self.fe_aimed = undefined;
 	self thread aim_wait();
-	for (i = 0; i < 50 && !isdefined (self.fe_aimed) && !isdefined (self.fe_hunt); i++)
+	for (i = 0; i < 50 && !isdefined (self.fe_aimed) && !isdefined (self.fe_still); i++)
 		wait (0.1);
 	self notify ("fe_aimstop");
 	// an ordered shot goes first
 	if (!force && isdefined (self.fe_order))
 		return;
-	if (!isdefined (foe) || isdefined (self.fe_hunt) || (!self.fe_gun && !force))
+	if (!isdefined (foe) || isdefined (self.fe_still) || (!self.fe_gun && !force))
 	{
-		self clearturrettarget();
+		if (!isdefined (self.fe_still))
+			self clearturrettarget();
 		self.fe_shooting = undefined;
 		return;
 	}
@@ -4834,7 +4945,8 @@ shot (foe, miss, force)
 	pulse ("shot" + self.fe);
 	println ("FE SHOT ", self.fe, " ", distance (self.origin, foe.origin));
 	wait (0.6);
-	self clearturrettarget();
+	if (!isdefined (self.fe_still))
+		self clearturrettarget();
 	self.fe_shooting = undefined;
 }
 
@@ -8297,6 +8409,9 @@ arrive (p)
 		if (!isalive (self))
 			return;
 		d = distance ((self.origin[0], self.origin[1], 0), (p[0], p[1], 0));
+		up = self.origin[2] - p[2];
+		if (up > 70 || up < -70)
+			d = d + 200;
 		if (d < 24)
 			return;
 		// close by he gives up soon, on the way only after five seconds without a step
@@ -11939,6 +12054,8 @@ a_tankhunt (u, v, w, sec, call)
 		{
 			wait (0.1);
 			q = self men_of (u);
+			for (k = 0; k < q.size; k++)
+				q[k].fe_hunter = 1;
 			if (q.size >= 2 || q.size && !level.fe_u[u].coming)
 				break;
 		}
@@ -11959,12 +12076,10 @@ a_tankhunt (u, v, w, sec, call)
 	tank = t[0];
 	held = tank.fe_hold;
 	tank.fe_hold = 1;
-	// nobody climbs a turret that turns: the guns rest and the barrel goes back to the front
-	tank.fe_hunt = 1;
 	tank setspeed (0, 15);
-	tank clearturrettarget();
-	if (isdefined (tank.mgturret))
-		tank maps\_tankgun::mgoff();
+	// the tank fights on, but its turret does not look at these men
+	for (i = 0; i < m.size; i++)
+		m[i].fe_hunter = 1;
 	// the leader opens the hatch and fires inside
 	for (i = 1; i < m.size; i++)
 		if (isdefined (m[i].fe_lead) && !isdefined (m[0].fe_lead))
@@ -11992,6 +12107,10 @@ a_tankhunt (u, v, w, sec, call)
 			m[i].fe_role = "grenadeguy";
 		hunt_kit (m[i]);
 	}
+	hunt_near (tank, m, n);
+	spot = undefined;
+	if (tank_up (tank))
+		spot = tank turret_still();
 	hatch_still (tank);
 	if (tank_up (tank))
 	{
@@ -12026,8 +12145,13 @@ a_tankhunt (u, v, w, sec, call)
 		{
 			busy = 0;
 			for (i = 0; i < n; i++)
+			{
 				if (isalive (m[i]) && !isdefined (m[i].fe_hunted))
 					busy++;
+				// shots through the hatch: nobody inside fires any more
+				if (isdefined (m[i]) && isdefined (m[i].fe_shotin) && !isdefined (tank.fe_quiet))
+					tank tank_quiet();
+			}
 			if (!busy)
 				break;
 			wait (0.05);
@@ -12035,6 +12159,8 @@ a_tankhunt (u, v, w, sec, call)
 	}
 	if (left && tank_up (tank))
 	{
+		if (!isdefined (tank.fe_quiet))
+			tank tank_quiet();
 		badplace_cylinder ("fe_hunt", sec + 1, tank.origin, 400, 400, "allies", "axis");
 		for (i = 0; i < n; i++)
 			if (isalive (m[i]))
@@ -12064,13 +12190,24 @@ a_tankhunt (u, v, w, sec, call)
 	{
 		// nobody is left to do it: the tank fights on
 		println ("FE TANKHUNT lost");
-		tank.fe_hunt = undefined;
+		tank.fe_still = undefined;
+		tank.fe_quiet = undefined;
+		tank.fe_aimspot = undefined;
+		tank clearturrettarget();
 		tank.fe_hold = held;
 		if (!held && !isdefined (tank.fe_parked))
 			tank go_speed (0);
 		if (isdefined (tank.fe_mgwant))
 			tank mg_set (tank.fe_mgwant);
 	}
+	if (isdefined (spot))
+		spot delete();
+	for (i = 0; i < m.size; i++)
+		if (isdefined (m[i]))
+		{
+			m[i].fe_hunter = undefined;
+			m[i].fe_shotin = undefined;
+		}
 	for (i = 0; i < n; i++)
 	{
 		if (!isalive (m[i]))
@@ -12091,6 +12228,51 @@ a_tankhunt (u, v, w, sec, call)
 				m[i].pacifist = false;
 		}
 	}
+}
+
+tank_quiet()
+{
+	self.fe_quiet = 1;
+	if (isdefined (self.mgturret))
+		self maps\_tankgun::mgoff();
+	println ("FE TANKHUNT guns silent");
+}
+
+// they run up to the tank while it goes on fighting: until one is near, nobody is left or nobody gets any farther
+hunt_near (tank, m, n)
+{
+	for (i = 0; i < n; i++)
+		if (isalive (m[i]) && tank_up (tank))
+		{
+			m[i] gait ("run");
+			m[i].goalradius = 64;
+			m[i] setgoalpos (tank hunt_spot (getstartorigin (hatch_org (tank), hatch_ang (tank), level.fe_anim["tigertank_runup_" + m[i].fe_role])));
+			m[i].fe_was = m[i].origin;
+		}
+	idle = 0;
+	for (k = 0; k < 120 && idle < 16 && tank_up (tank); k++)
+	{
+		wait (0.5);
+		idle++;
+		left = 0;
+		for (i = 0; i < n; i++)
+		{
+			if (!isalive (m[i]))
+				continue;
+			left++;
+			if (tank_up (tank) && distance (m[i].origin, tank.origin) < 500)
+			{
+				println ("FE TANKHUNT near ", k);
+				return;
+			}
+			if (distance (m[i].origin, m[i].fe_was) > 10)
+				idle = 0;
+			m[i].fe_was = m[i].origin;
+		}
+		if (!left)
+			return;
+	}
+	println ("FE TANKHUNT near no ", k);
 }
 
 tank_up (tank) { return isdefined (tank) && isdefined (tank.fe_v) && !tank.fe_v.lost && tank.health > 0; }

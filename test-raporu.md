@@ -137,6 +137,20 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.7
+
+Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 319/319 |
+| Başında kimse olmayan MG | önce: yerine gelen asker silahı 746 birim uzaktan "kullanıyordu", MG boş başına ateş ediyordu (görüntü alındı). Şimdi: nişancı dört kez öldürüldü, silah her seferinde en geç 0,1 saniyede sustu |
+| MG'yi devralma | geçti: üç yeni asker de MG'ye geçip ateş etti |
+| Tank ekibi gelirken tankın ateşi | geçti, iki denemede: ekip koşarken ve tırmanırken top ateş etti, taret ekibe dönmedi, kapaktan ateş edilince sustu, tank patladı. Tırmanma karanlıkta kaldı, görüntüden denetlenemedi |
+| Barikat, tank tuzağı, dikenli tel, kum torbası, odun yığını | geçti, arayüzde ve oyunda |
+| Mayın tarlası | geçti: içindeki altı asker öldü. Oyuncu ölümsüzken denendi, oyuncunun ölmesi ayrıca denenmedi |
+| Araç çarpınca kırılan duvara çizilen kırılacak yer | geçti: hata kalktı, tank duvarı 15 parçaya ayırıp geçti, askerler arkasından girdi |
+
 ## 0.3.6
 
 Oyunda, otomatik olarak denendi:

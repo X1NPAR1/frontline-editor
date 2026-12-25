@@ -1,7 +1,8 @@
 /** One search for everything: things on the map, everything that can be placed, scenario cards and places in the program. */
 import { useMemo, useRef, useState } from 'react'
 import { PRESET_HOUSES } from '../core/presets.ts'
-import { KINDS, VEH } from '../core/schema.ts'
+import { KINDS, LINES, VEH } from '../core/schema.ts'
+import { BARLINES, MINES, obstacleName, obstacleOf } from '../core/obstacles.ts'
 import type { L } from '../core/schema.ts'
 import { SCN } from '../core/scenes.ts'
 import { Modal } from './fields.tsx'
@@ -20,7 +21,9 @@ export function Find() {
     for (const s of SCN) add(t(s.l), put, KINDS.live.icon, place('live', { scn: s.id }, 'soldier'), s.l.join(' ') + ' sahne scene')
     for (const a of ix?.ai ?? []) add(t(a.name), put, KINDS.soldier.icon, place('soldier', { ai: a.id }, 'soldier'), a.id)
     for (const [k, K] of Object.entries(KINDS)) if (!['part', 'player', 'building', 'house', 'soldier', 'vehicle', 'live', 'prop'].includes(k)) add(t(K.l), put, K.icon, K.poly ? () => set({ modal: '', view: 'map', tab: K.tool as any, sel: [], tool: { k: 'line', t: k, d: {}, pts: [] } }) : k === 'brk' ? () => set({ modal: '', view: 'map', tab: 'build', sel: [], tool: { k: 'breach', shape: 'pen', w: 112, h: 96 } }) : place(k, {}, K.tool), K.l.join(' ') + ' ' + t(K.desc))
-    for (const m of ix?.models ?? []) if (m.cat !== 'hidden') add(m.n.replace(/_/g, ' '), ['Eşya', 'Object'], 'prop', place('prop', { model: m.n }, 'prop'), m.n)
+    for (const m of ix?.models ?? []) if (m.cat !== 'hidden') { const o = obstacleOf(m.n), l = obstacleName(m.n); add(l ? t(l) : m.n.replace(/_/g, ' '), ['Eşya', 'Object'], 'prop', place('prop', { model: m.n, ...(o?.z ? { z: o.z } : {}) }, 'prop'), m.n + (o ? ' ' + o.l.join(' ') + ' ' + o.more : '')) }
+    for (const k of BARLINES) add(t(LINES[k].l), put, 'cover', () => set({ modal: '', view: 'map', tab: 'prop', sel: [], tool: { k: 'line', t: 'wall', d: { line: k }, pts: [] } }), LINES[k].l.join(' ') + ' barikat engel barricade obstacle')
+    add(t(MINES.l), put, 'zone', place('zone', MINES.d, 'zone', t(MINES.l)), MINES.l.join(' ') + ' mayın bölgesi mines')
     for (const [l, k] of [[['Görev ayarları, silahlar, ışık ve hava', 'Mission, weapons, light and weather'], 'mission'], [['Konuşmalar', 'Dialogue'], 'talk'], [['Senaryo ve hazır sahneler', 'Scenario and ready scenes'], 'story']] as [L, any][]) add(t(l), ['Bölüm', 'Page'], k, () => set({ modal: '', view: k }))
     add(t(['Yardım ve kısayollar', 'Help and shortcuts']), ['Bölüm', 'Page'], 'help', () => set({ modal: 'help' })); add(t(['Ayarlar', 'Settings']), ['Bölüm', 'Page'], 'settings', () => set({ modal: 'settings' })); return o
   }, [p, ix])

@@ -14,6 +14,17 @@ export interface Cov { cls: string; o: V3; yaw: number; side: Side }
 export const SIDES: [string, L][] = [['both', ['Herkes', 'Everyone']], ['axis', ['Yalnız Almanlar', 'Germans only']], ['allies', ['Yalnız dostlar', 'Allies only']]]
 export interface Deps { model(n: string): { mins: ArrayLike<number>; maxs: ArrayLike<number> } | null; building(id: string): { cls: string; o: V3; yaw: number }[] | null }
 export const COVKINDS = ['wall', 'block', 'rubble', 'house', 'building', 'prop']
+/** the house a gun stands in: whoever is sent to it has to get through the doors */
+export function gunHouse(o: Obj, objs: Obj[], g: Ground, boxOf: (q: Obj) => ArrayLike<number> | null | undefined): string {
+  const a = worldPos(g, o)
+  for (const b of objs) {
+    if (b.hidden || b.d.noin || b.t !== 'house' && b.t !== 'building') continue
+    const X = b.t === 'house' ? null : boxOf(b), more = b.d.annex ? Math.max(b.d.annex.w ?? 0, b.d.annex.l ?? 0) : 0, e = b.t === 'house' ? [-b.d.w / 2 - more, -b.d.l / 2 - more, b.d.w / 2 + more, b.d.l / 2 + more] : X; if (!e) continue
+    const f = -b.yaw * Math.PI / 180, dx = a[0] - b.p[0], dy = a[1] - b.p[1], x = dx * Math.cos(f) - dy * Math.sin(f), y = dx * Math.sin(f) + dy * Math.cos(f), z = a[2] - worldPos(g, b)[2]
+    if (x > e[0] - 24 && x < e[2] + 24 && y > e[1] - 24 && y < e[3] + 24 && z > -80 && z < (b.t === 'house' ? b.d.fl * 136 + 60 : 700)) return b.id
+  }
+  return ''
+}
 /** editor names of the engine's classes */
 export const covName = (cls: string) => cls.includes('conceal') ? 'conceal' : cls.replace('node_cover_', '').replace('wide_', '').replace(/crouch_window/, 'crouch')
 /** class of the engine for a cover type of the editor */
@@ -41,7 +52,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
   // stand beside each face of the corner, looking along the other face
   const corner = (sx: number, sy: number, W: number, D2: number, X = 0, Y = 0) => { if (W < 17 || D2 < 17) return; const a: [V3, number][] = [[[sx * (W - 15) + X, sy * (D2 + 17) + Y, 0], sy > 0 ? 270 : 90], [[sx * (W + 17) + X, sy * (D2 - 15) + Y, 0], sx > 0 ? 180 : 0]]; a.forEach(([q, yaw], i) => { const f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0]; put(-Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0 ? 'left' : 'right', q, yaw) }) }
   if (o.t === 'wall') {
-    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
+    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire', 'barricade'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
     for (let i = 0; h && i + 1 < P.length; i++) {
       const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue
       const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, pw = (cls: string, s: number, sd: number, off = 19) => { const px = a[0] + dx * s - dy * sd * (half + off), py = a[1] + dy * s + dx * sd * (half + off); out.push({ cls: 'node_cover_' + cls, o: [px, py, g.at(px, py)], yaw: (yaw - sd * 90 + 720) % 360, side }) }

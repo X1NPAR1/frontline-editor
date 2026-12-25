@@ -226,10 +226,16 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 - **Ekranı karart / aç** sonrasında bir şey başlatmak için **Kararma / açılma bitince** olayını kullan.
 - **Geri sayım başlat** sayacı sağ ortaya (Ingram’ı kurtarma görevindeki gibi) ya da sağ üste koyar. **Süre dolunca** görev başarısız olabilir ya da “Geri sayım bitince” olayı çalışır. **Şu olay yaşanırsa sayaç dursun** alanına yapılması gereken işin olayını seçersen iş süresinde yapılınca sayaç kalkar ve “İş, geri sayım bitmeden yapılınca” olayı çalışır.
 
+## Barikat, tel, tank tuzağı, mayın
+**Eşya › Barikat, engel**: barikat, tank tuzağı, dikenli tel, kum torbası ve odun yığınını tıklayarak sıra hâlinde çiz, çift tıkla bitir. Altındaki resimlerden tek tek de koyabilirsin. Aramaya “barikat” yazınca hepsi çıkar.
+
+**Mayın tarlası** aynı yerde ve **Bölge** sekmesindedir: basılı tutup köşeden köşeye çek. Oyuncu girince hemen, askerler bir süre sonra mayına basar. İçine girilmemesi için kenarına mayın levhası koy.
+
 ## Tank ekibi
 **Sahne kur › Tank ekibi tankı patlatsın**: ekibin nereden geleceğine tıkla, tankı seç, istersen sonra gidecekleri yeri göster. Ne zaman ve hangi şartla geleceklerini sahnenin başında seçersin. İki asker tanka çıkar, kapağından bomba atar, iner ve gösterdiğin yere gider.
 
 - Sahne kutusundaki **Ekibi ayarla** ile silahlarını ve komutanı seç. Yeni ekiplerin hepsinde Thompson olur (Almanda MP40, Sovyette PPSh, İngilizde Sten) ve biri teğmendir. Amerikan komutanın kaskında II işareti vardır; adını da yazabilirsin. Kapağı komutan açar ve içeri ateş eder, öbürü bombayı atar.
+- Ekip gelirken tank savaşmaya devam eder: makinelisi ve topu ateş eder, top yalnız ekibi nişan almaz. Askerler tırmanınca taret dönmez ama top baktığı yöne atar. Komutan kapaktan içeri ateş edince tank susar. **Top ateşi** daha önce bir olayla kapatıldıysa kapalı kalır.
 - Aynı iki ayar her askerde vardır: **Silahı ne olsun** ve **Komutanı olsun mu**.
 
 Haritadaki askerlere yaptırmak için askeri seç, tanka sağ tıkla, **Bu tanka çıkıp patlatsın** de.

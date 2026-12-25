@@ -186,3 +186,5 @@ kbd{font-size:14px}
 .pbody > .tog, .seg + .tog { text-align: left; margin: 8px 12px; height: auto; min-height: 36px }
 .ghbox{display:grid;gap:10px;min-width:0}.ghbox>*{min-width:0}.ghbox p,.ghbox h3{margin:0}.ghbox h3{margin-top:6px}.ghbox .btn{justify-self:start}.ghbox .bad{color:var(--bad)}.ghbox .good{display:flex;align-items:center;gap:8px}.ghkey{display:flex;gap:8px}.ghkey input{flex:1;min-width:0}.ghbox .chk{display:flex;gap:9px;align-items:center}.ghbox .bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden}.ghbox .bar i{display:block;height:100%;background:var(--ac);transition:width .2s}
 .scn select.optb{max-width:100%;min-width:0;box-sizing:border-box;padding-right:4px}
+
+.bars { flex: none; max-height: 52%; overflow: auto; padding-right: 12px }
