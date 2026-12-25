@@ -1,5 +1,6 @@
 /** One hand-drawn line icon set, 20x20. */
 const I: Record<string, string> = {
+  target: 'M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12M10 1v6M10 13v6M1 10h6M13 10h6',
   breach: 'M3 3h14v14H3zM10 6l2 2.5 3 .2-2 2.3 1 3-3-.8-2.6 1.6-.4-3L5.500 10l2.700-1.200z', pen: 'M4 16l1-4 8.500-8.500 3 3L8 15zM12 5l3 3',
   chute: 'M2 9a8 7 0 0 1 16 0zM2 9l7 6M18 9l-7 6M7.5 9l2 6M12.5 9l-2 6M9 15h2v3H9z',
   window: 'M4 3h12v14H4zM10 3v14M4 10h12',

@@ -99,6 +99,23 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Öğretici, Türkçe ve İngilizce, 70 adım | geçti, konsolda hata yok |
 | Kapıyı açan asker yolda ölürse gruptan başkasının devralması | bu sürümde ayrıca denenmedi |
 
+## 0.3.1
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 238/238 |
+| Tank silahları: Tiger top ve makineli, Panzer IV yalnız top, T-34 yalnız makineli | geçti, her tank yalnız seçilen silahını kullandı |
+| Tank ekibi: Tiger, Panzer IV, T-34 | geçti: koştular, komutan Thompson ya da MP40 taşıdı, üç tank da patladı |
+| Kapak animasyonu | Tiger’da görüldü; T-34 modelinde açılan kapak yok |
+| Kullanıcı görevinde kapı | geçti, kapalı kapıdan geçen asker 0 |
+| Sovyet kamyonu: şoför ve 8 asker, sürüş, iniş, patlama | geçti; oyunda enkaz modeli yok, kendi haliyle yanar |
+| Kapı kırma, evde mevzi, grup, araç ve sayaç sahneleri yeniden | geçti |
+| Karışık orman, kendi seçilen ağaçlar, 16 düz resim, harita çevresi | geçti, gündüz ve gece görüntü alındı |
+| Öğretici, Türkçe ve İngilizce, 78 adım | geçti, konsolda hata yok |
+| Tiger’ın rölanti, geliş ve kapak sesleri | bağlandı ama kulakla dinlenmedi |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

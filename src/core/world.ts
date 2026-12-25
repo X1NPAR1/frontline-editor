@@ -1,5 +1,5 @@
 /** Project -> solid geometry. Shared by the 3D view (triangles) and the compiler (.map text). */
-import { PLANTS } from './plants.ts'
+import { CARDS, PLANTS, SPECIES } from './plants.ts'
 import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfile.ts'
 import type { Prim, PVert, V3 } from './mapfile.ts'
 import { LINES } from './schema.ts'
@@ -13,6 +13,11 @@ export const BASES: [string, [string, string]][] = [['normandy/ground/dirt@earth
 /** ground looks the game has no soft-edged material for: our own material over a picture of the user's game */
 export const OWNMAT: Record<string, string> = { 'fe/ground_rock': 'global_use/rock@stonecore', 'fe/ground_stones': 'normandy/ground/rock@rubble_dirty2a', 'fe/ground_gravel': 'normandy/ground/gravel@gravelfill_tan', 'fe/ground_cobble': 'normandy/floors/rock@oldrock' }
 export const OWNDECAL: Record<string, string> = { 'fe/burnmark': 'decals/decal@blastmark1' }
+/** flat trees whose own material takes shadows: seen against the sun they would be black walls */
+export const OWNCARD: Record<string, string> = { 'fe/card_leafy': 'normandy/foliage/foliage_clampy@treeline2_cntr', 'fe/card_bocage': 'normandy/foliage/foliage_clampy@treeline3_cntr', 'fe/card_bare': 'russia/background/foliage_masked@russian_treeline', 'fe/card_hedge': 'global_use/foliage_masked@bushwall1agrass', 'fe/card_hedge2': 'global_use/foliage_masked@bushwall1grass' }
+/** flat pictures get no light of their own, so they are given the light of the map: bright by day, dark at night */
+export const cardLight = (sun: number, sunc: number[], amb: number, ambc: number[]) => [0, 1, 2].map(i => Math.round(255 * clamp(sun * sunc[i] * .28 + amb * ambc[i] * .9, .06, 1))) as V3
+export const cardShaders = () => Object.entries(OWNCARD).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nomarks\r\n\tsurfaceparm nolightmap\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap clampy textures/${m}.tga\r\n\t\trgbgen vertex\r\n\t\talphaFunc GE128\r\n\t\tdepthWrite\r\n\t}\r\n}\r\n`).join('\r\n')
 export const ownShaders = () => Object.entries(OWNMAT).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm ${n === 'fe/ground_gravel' ? 'gravel' : 'rock'}\r\n\tsurfaceparm noncolliding\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\trgbGen exactVertex\r\n\t\talphagen vertex\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n') + '\r\n' + Object.entries(OWNDECAL).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n')
 export const LAYERS: [string, [string, string]][] = [['normandy/ground/a_grass1b', ['Çim', 'Grass']], ['normandy/ground/dirt_oldpacked', ['Sıkışmış toprak', 'Packed dirt']], ['normandy/ground/dirt_earthbase', ['Çıplak toprak', 'Bare earth']], ['russia/ground/brickrubble1_russia', ['Tuğla moloz', 'Brick rubble']], ['belgium/ground/snow_1024lightfill', ['Kar', 'Snow']], ['normandy/road/asphalt_road01', ['Asfalt', 'Asphalt']], ['fe/ground_rock', ['Kaya', 'Rock']], ['fe/ground_stones', ['Taşlı toprak', 'Stony earth']], ['fe/ground_gravel', ['Çakıl', 'Gravel']], ['fe/ground_cobble', ['Eski taş', 'Old stone']]]
 export const LINEMAT: Record<string, { side: string; top: string; scale: number }> = {
@@ -23,7 +28,7 @@ export const LINEMAT: Record<string, { side: string; top: string; scale: number 
 }
 export const ROW: Record<string, { models: string[]; step: number; jit: number; turn: number; /** half length of a straight piece; these models lie along their own Y */ half?: number }> = {
   sandbag: { models: ['sandbags_long'], step: 186, jit: 0, turn: 0, half: 97 }, wire: { models: ['obstacle_spiralbarbwire'], step: 112, jit: 0, turn: 0, half: 58 },
-  trees: { models: ['tallleafytreenormal', 'fulltreea', 'tallskinnytreea'], step: 190, jit: 44, turn: 360 }, bushes: { models: ['fullspikeyshrub', 'genericshrub', 'roundfullshrub'], step: 78, jit: 22, turn: 360 },
+  trees: { models: ['tallleafytreenormal', 'fulltreea', 'tallskinnytreea', 'tree_towntree1', 'largeheavytreea'], step: 190, jit: 44, turn: 360 }, bushes: { models: ['fullspikeyshrub', 'genericshrub', 'roundfullshrub', 'tallshrub'], step: 78, jit: 22, turn: 360 },
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -279,10 +284,12 @@ export function rowModels(o: Obj, g: Ground): Placed[] {
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
   if (curved(o)) P = evenly(P, r.step)
+  // the author's own choice, and never the same one twice in a row
+  const mine = r.turn ? ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]?.r) : [], models = mine.length ? mine : r.models; let last = ''; const next = () => { const L = models.length > 1 ? models.filter(m => m !== last) : models; return last = L[Math.floor(R() * L.length)] }
   const R = rng(hash(o.id)), out: Placed[] = []
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, (r.half ? Math.ceil : Math.round)(l / r.step)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
-    for (let j = 0; j < k; j++) { const t = r.half && k > 1 && l > r.half * 2 ? (r.half + (l - 2 * r.half) * j / (k - 1)) / l : (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: r.models[Math.floor(R() * r.models.length)], p: [x, y, g.at(x, y) - (r.jit ? 3 : 0)], ang: [0, r.turn ? R() * r.turn : r.half ? yaw - 90 : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true }) }
+    for (let j = 0; j < k; j++) { const t = r.half && k > 1 && l > r.half * 2 ? (r.half + (l - 2 * r.half) * j / (k - 1)) / l : (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: next(), p: [x, y, g.at(x, y) - (r.jit ? 3 : 0)], ang: [0, r.turn ? R() * r.turn : r.half ? yaw - 90 : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true }) }
   }
   return out
 }
@@ -294,15 +301,52 @@ export function climbSnap(o: Obj, objs: Obj[], fwd: number): [number, number, nu
 }
 /** sows an area; keeps clear of buildings, roads, walls and water */
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): Placed[] {
-  const P = PLANTS[o.d.mix] ?? PLANTS.meadow, R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = P.gap * 100 / Math.max(10, o.d.dens ?? 100), reach = Math.hypot(W2, D) + 900, sum = P.m.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
+  const mix = PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
+  const gap = own.length ? Math.max(44, Math.min(210, Math.max(...M.map(q => q[2])) * 1.6)) : mix.gap, dens = Math.max(10, o.d.dens ?? 100), R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = gap * 100 / dens, reach = Math.hypot(W2, D) + 900, sum = M.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
   const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 + (q.t === 'river' ? 20 : 0) })).filter(q => q.P.length > 1)
-  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) {
-    let r = R() * sum, m = P.m[0]; for (const q of P.m) { r -= q[1]; if (r <= 0) { m = q; break } } const jx = (R() - .5) * step * .95, jy = (R() - .5) * step * .95, turn = R() * 360, sc = .82 + R() * .4, u = x + jx, v = y + jy; if (out.length >= 900) return out
-    if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const [px, py] = X.pt([u, v, 0]), pad = m[2] ? Math.max(24, m[2] * .55) : 10
-    if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) continue
-    if (lines.some(l => distToLine(px, py, l.P)[0] < l.w + pad)) continue; if (m[2]) { if (big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + m[2]) * .8)) continue; big.push([px, py, m[2]]) }
-    out.push({ model: m[0], p: [px, py, g.at(px, py) - (m[2] > 60 ? 5 : 2)], ang: [0, turn, 0], scale: sc, solid: m[2] > 60 })
-  } return out
+  // a dense wood lets its crowns grow into each other
+  const near = .8 * Math.max(.45, Math.min(1, 100 / dens)), C: [number, number][] = [], taken = new Set<number>()
+  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); C.push([q[0], q[1]]) }
+  for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [C[i], C[j]] = [C[j], C[i]] }
+  const free = (i: number, r: number) => { const [px, py] = C[i], pad = r ? Math.max(24, r * .55) : 10
+    if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) return false
+    return !lines.some(l => distToLine(px, py, l.P)[0] < l.w + pad) && (!r || !big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + r) * near)) }
+  // everybody gets his share: the one furthest behind picks the next place. A kind that finds no room any more holds the small ones back too, or they would fill the whole wood
+  const all = Math.min(900, C.length), K = M.map(q => ({ m: q[0], r: q[2], want: all * q[1] / sum, n: 0, at: 0, full: false })).sort((a, b) => b.r - a.r), T = K.filter(q => q.r), W = K.filter(q => !q.r)
+  for (const L of [T, W]) for (;;) {
+    const open = L.filter(q => !q.full && q.n < Math.round(q.want)); if (!open.length || out.length >= 900) break; const stuck = L.filter(q => q.full), low = stuck.length ? Math.min(...stuck.map(q => q.n / q.want)) : 1
+    const k = open.reduce((a, b) => b.n / b.want < a.n / a.want ? b : a); if (L === T && k.n / k.want > low * 1.35 + 2 / k.want) break
+    while (k.at < C.length && (taken.has(k.at) || !free(k.at, k.r))) k.at++; if (k.at >= C.length) { k.full = true; continue }
+    const [px, py] = C[k.at]; taken.add(k.at); k.n++; if (k.r) big.push([px, py, k.r]); out.push({ model: k.m, p: [px, py, g.at(px, py) - (k.r > 60 ? 5 : 2)], ang: [0, R() * 360, 0], scale: .8 + R() * .45, solid: k.r > 60 })
+  }
+  return out
+}
+/** flat pictures of trees along a line. Every kind has a row of its own, one behind the other */
+export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: number; gap?: number; both?: boolean; seed?: number; sink?: number; col?: V3; ok?: (x: number, y: number) => boolean } = {}): Patch[] {
+  const out: Patch[] = [], size = (o.size ?? 100) / 100, R = rng((o.seed ?? 7) * 31 + 5), L = [0]; for (let i = 0; i + 1 < P.length; i++) L.push(L[i] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])); const len = L[L.length - 1]; if (!(len > 8)) return out
+  const at = (d: number, off: number): XY => { d = clamp(d, 0, len); let i = 0; while (i < P.length - 2 && L[i + 1] < d) i++; const l = L[i + 1] - L[i] || 1, t = (d - L[i]) / l, dx = (P[i + 1][0] - P[i][0]) / l, dy = (P[i + 1][1] - P[i][1]) / l; return [P[i][0] + dx * l * t - dy * off, P[i][1] + dy * l * t + dx * off] }
+  kinds.filter(k => CARDS[k]).sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
+    const c = CARDS[k], h = c.h * size, w0 = h * c.w, off = row * (o.gap ?? 60), n = Math.max(1, Math.round(len / (c.run ? w0 : w0 * .8))), stepw = len / n, w = c.run ? stepw : Math.min(w0, len)
+    for (let i = 0; i < n; i++) {
+      const m = (i + .5) * stepw + (c.run ? 0 : (R() - .5) * stepw * .3), s = c.run ? 1 : .8 + R() * .35, flip = !c.run && R() < .5, A = m - w * s / 2, cols = Math.max(2, Math.ceil(w * s / 128) + 1), jog = c.run ? 0 : (R() - .5) * 60, pt = Array.from({ length: cols }, (_, j) => { const t = j / (cols - 1), q = at(A + w * s * t, off + jog); return { q, t: flip ? 1 - t : t } })
+      if (o.ok && pt.some(v => !o.ok!(v.q[0], v.q[1]))) continue; const z = pt.map(v => g.at(v.q[0], v.q[1]) - (o.sink ?? 10))
+      const rows = [0, 1].map(up => pt.map((v, j) => [v.q[0], v.q[1], z[j] + up * h * s, v.t, 1 - up, ...(o.col ?? [255, 255, 255]), 255] as PVert))
+      out.push(new Patch(c.sh, rows, 16)); if (o.both !== false) out.push(new Patch(c.sh, [...rows].reverse(), 16))
+    }
+  })
+  return out
+}
+/** the drawn screen of flat trees */
+export const lineCards = (o: Obj, g: Ground, col?: V3): Patch[] => { g.from(o.p[2]); let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; return cardPatches(P, o.d.cards?.length ? o.d.cards : ['leafy'], g, { size: o.d.csize, col, seed: hash(o.id) % 997 }) }
+/** flat trees all around the map, outside its border */
+export function edgeCards(o: Obj, g: Ground, col?: V3): Patch[] {
+  if (!o.d.cards?.length) return []; const P = edgeLine(o), out: Patch[] = []; if (P.length < 4) return out; let area = 0; for (let i = 0; i + 1 < P.length; i++) area += P[i][0] * P[i + 1][1] - P[i + 1][0] * P[i][1]
+  const Q = area > 0 ? P : [...P].reverse(), D = densify(Q, 96);   // left hand side is inside, so the pictures stand to the right
+  ;(o.d.cards as string[]).filter(k => CARDS[k]).sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
+    const off = (CARDS[k].h < 200 ? 60 : o.d.deco === 'trees' ? 400 : 180) + row * 130, S: XY[] = []
+    for (let i = 0; i < D.length - 1; i++) { const a = D[(i + D.length - 2) % (D.length - 1)], b = D[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = D[i][0] + (b[1] - a[1]) / l * off, y = D[i][1] - (b[0] - a[0]) / l * off; if (inLine(x, y, P) || distToLine(x, y, P)[0] < off * .94) continue; S.push([x, y]) }
+    if (S.length > 2) out.push(...cardPatches([...S, S[0]], [k], g, { size: o.d.csize, col, both: false, seed: hash(o.id + k) % 997, sink: 24 }))
+  }); return out
 }
 export function wallBrushes(o: Obj, g: Ground): Brush[] {
   const L = LINES[o.d.line]; if (!L || L.group !== 'wall') return []

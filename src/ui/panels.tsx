@@ -8,7 +8,7 @@ import { BASEMAPS } from '../core/base.ts'
 import { COVKINDS, SIDES, covName } from '../core/covers.ts'
 import { useEffect, useState } from 'react'
 import { newObj } from '../core/defaults.ts'
-import { PLANTS } from '../core/plants.ts'
+import { CARDS, PLANTCATS, PLANTS, SPECIES } from '../core/plants.ts'
 import { GUNS, doorBomb, HEROES, KINDS, LINES, PRESETS, VEH, defaults } from '../core/schema.ts'
 import type { Obj, Vec } from '../core/schema.ts'
 import { BASES, LAYERS, linePts } from '../core/world.ts'
@@ -18,7 +18,7 @@ import { getBuilding } from './assets3d.ts'
 import { SpeakSet } from './speech.tsx'
 import { LineSet, Outlines } from './lineset.tsx'
 import { holeShape, outlineBox } from '../core/breach.ts'
-import { AiGrid, aiKey, Fields, ModelGrid, Thumb, hear, objName } from './fields.tsx'
+import { CardPic, FieldRow, AiGrid, aiKey, Fields, ModelGrid, Thumb, hear, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { pct, call, edit, get, lockAll, veilAll, obj, paste, remove, set, setD, setObj, useS, useT } from './store.ts'
 import { easyFields } from '../core/easy.ts'
@@ -60,13 +60,22 @@ function GroundTab() {
     <h3>{t(['Zemin boya', 'Paint'])}</h3><div className="cards c2"><button className={'card' + (tool.k === 'paint' && tool.layer === 0 ? ' on' : '')} onClick={() => pick({ k: 'paint', layer: 0 })}><Swatch sh={T0.paint[0]} /><span>{t(['Boyayı sil', 'Erase paint'])}</span></button>{LAYERS.map(([sh, l]) => <button key={sh} className={'card' + (tool.k === 'paint' && T0.paint[tool.layer] === sh && tool.layer ? ' on' : '')} onClick={() => layer(sh)}><Swatch sh={sh} /><span>{t(l)}</span></button>)}</div>
     <h3>{t(['Ana zemin', 'Base ground'])}</h3><select className="wide" value={T0.paint[0]} onChange={e => edit(p => ({ ...p, terrain: { ...p.terrain, paint: [e.target.value, ...p.terrain.paint.slice(1)] } }))}>{BASES.map(x => <option key={x[0]} value={x[0]}>{t(x[1])}</option>)}</select>
     <h3>{t(['Harita biçimi', 'Map outline'])}</h3><p className="tip">{t(['Birini seç, sonra sarı noktalarını çekip istediğin biçime sok.', 'Pick one, then drag its yellow points into any shape you like.'])}</p><Outlines id={edgeId} />{edgeId && <button className="btn s" onClick={() => set({ sel: [edgeId], tool: { k: 'select' } })}><Icon n="zone" s={15} />{t(['Sınırı düzenle', 'Edit the border'])}</button>}
+    <h3>{t(['Harita çevresi', 'Around the map'])}</h3><Around id={edgeId} />
     <h3>{t(['Harita boyu', 'Map size'])}</h3><div className="seg full">{([[41, ['Küçük', 'Small']], [65, ['Orta', 'Medium']], [97, ['Büyük', 'Large']]] as [number, [string, string]][]).map(([n, l]) => <button key={n} className={T0.n === n ? 'on' : ''} onClick={() => size(n)}>{t(l)}</button>)}</div></div>
 }
+/** flat woods around the whole map; a map without an outline gets a square one */
+function Around({ id }: { id?: string }) {
+  const p = useS(s => s.p), f = KINDS.edge.fields.find(q => q.k === 'cards')!, o = p.objs.find(q => q.id === id), v = o?.d.cards ?? []
+  const on = (l: string[]) => { if (o) { setD([o.id], { cards: l }); return } const H = (p.terrain.n - 1) * p.terrain.cell / 2 - 700; edit(q => { const n = newObj(q, 'edge', [0, 0, 0], 0, { pts: [[-H, -H], [H, -H], [H, H], [-H, H]], bend: 0, closed: true, cards: l }); return { ...q, objs: [...q.objs, n] } }) }
+  return <FieldRow f={{ ...f, l: ['Çevrede ne görünsün', 'What is seen around it'] }} v={v} on={on} all={{}} />
+}
 /** single plants and whole areas of them */
+const HEDGES: Record<string, [string, string]> = { brush_straight: ['Düz çit çalısı', 'Straight hedge'], brush_hedgrowmid: ['Sık çit çalısı', 'Thick hedgerow'], brush_hedgrowwall1: ['Çalı duvar', 'Hedgerow wall'], boxhedge: ['Budanmış çit', 'Trimmed hedge'] }
 function PlantTab() {
-  const t = useT(), tool = useS(s => s.tool), G: [[string, string], string[]][] = [[['Çimen ve ot', 'Grass and weeds'], ['grasstuft', 'grasstuft2', 'grasstuft3', 'grasstuft_small3']], [['Çalı', 'Bushes'], ['fullspikeyshrub', 'genericshrub', 'roundfullshrub', 'tallshrub', 'brush_gnarly', 'brush_straight', 'brush_hedgrowmid', 'brush_hedgrowwall1', 'boxhedge']], [['Ağaç', 'Trees'], ['tallskinnytreea', 'fulltreea', 'tallleafytreenormal', 'tallleafytreetall', 'largeheavytreea', 'tree_towntree1', 'tree_towntree2', 'pine', 'tree_pine_mid', 'tree_shortpine', 'hurtgentallpine', 'tree_tallfir', 'tree_firhighbranch', 'tree_shortspruce', 'tree_tallspruce', 'hurtgendeadtree', 'highsplittree']], [['Karlı', 'Snowy'], ['tree_winter_firhighbranch', 'tree_winter_pine', 'tree_winter_shortpine', 'tree_winter_tallfir', 'tree_spruce_winter', 'tree_shortspruce_winter', 'tree_wintertree1', 'tree_wintertree2']]]
+  const t = useT(), tool = useS(s => s.tool), G = Object.entries(PLANTCATS).map(([c, l]) => [l, [...Object.keys(SPECIES).filter(k => SPECIES[k].c === c), ...(c === 'bush' ? Object.keys(HEDGES) : [])]] as [[string, string], string[]])
   return <div className="scroll"><h3>{t(['Alana serp', 'Sow an area'])}</h3>{Object.entries(PLANTS).map(([k, v]) => <Kind key={k} t="plants" name={v.l} sub={['Haritaya tıkla; boyutu ve sıklığı sağda', 'Click the map; size and density on the right']} d={{ mix: k, ...(v.gap > 150 ? { w: 1600, l: 1600 } : {}) }} />)}<h3>{t(['Sıra çiz', 'Draw a row'])}</h3><Kind t="wall" name={LINES.trees.l} icon="tree" sub={['Tıklayarak çiz, çift tıkla bitir', 'Click to draw, double click to end']} d={{ line: 'trees' }} /><Kind t="wall" name={LINES.bushes.l} icon="tree" sub={['Tıklayarak çiz, çift tıkla bitir', 'Click to draw, double click to end']} d={{ line: 'bushes' }} />
-    {G.map(([l, m]) => <section key={l[1]}><h3>{t(l)}</h3><div className="cards c2">{m.map(n => <button key={n} className={'card' + (same(tool, 'prop', { model: n }) ? ' on' : '')} onClick={() => pick({ k: 'place', t: 'prop', d: { model: n, solid: !/grass/.test(n) }, name: '' })}><Thumb k={'m:' + n} /><span>{n.replace(/^tree_|a$|_/g, ' ').trim()}</span></button>)}</div></section>)}</div>
+    <h3>{t(['2D ağaç ve çalı görselleri', 'Flat trees and bushes'])}</h3><p className="tip">{t(['Orijinal haritaların kenarındaki orman resimleri. Birini seç, haritada tıklayarak çiz, çift tıkla bitir. Bütün çevreye koymak için Zemin sayfasındaki “Harita çevresi”ni kullan.', 'The pictures of woods at the edge of the original maps. Choose one, click along the map, double click to end. For the whole border use “Around the map” on the Ground page.'])}</p><div className="cards c2">{Object.entries(CARDS).map(([k, q]) => <button key={k} className={'card' + (tool.k === 'line' && tool.t === 'wall' && tool.d.cards?.[0] === k ? ' on' : '')} onClick={() => pick({ k: 'line', t: 'wall', d: { line: 'card', cards: [k] }, pts: [] })}><CardPic sh={q.sh} /><span>{t(q.l)}</span></button>)}</div>
+    {G.map(([l, m]) => <section key={l[1]}><h3>{t(l)}</h3><div className="cards c2">{m.map(n => <button key={n} className={'card' + (same(tool, 'prop', { model: n }) ? ' on' : '')} onClick={() => pick({ k: 'place', t: 'prop', d: { model: n, solid: !/grass/.test(n) }, name: '' })}><Thumb k={'m:' + n} /><span>{t(SPECIES[n]?.l ?? HEDGES[n])}</span></button>)}</div></section>)}</div>
 }
 function Swatch({ sh }: { sh: string }) { return <div className="thumb"><Tex sh={sh} /></div> }
 export function Tex({ sh }: { sh: string }) { const [u, su] = useState(''); useEffect(() => { let on = true; window.fe.call('tex', sh).then(r => { if (!r || !on) return; if (r.jpg) su(URL.createObjectURL(new Blob([r.jpg]))); else { const c = document.createElement('canvas'); c.width = r.pw; c.height = r.ph; const d = new Uint8ClampedArray(r.data); for (let i = 3; i < d.length; i += 4) d[i] = 255; c.getContext('2d')!.putImageData(new ImageData(d, r.pw, r.ph), 0, 0); su(c.toDataURL()) } }); return () => { on = false } }, [sh]); return u ? <img src={u} alt="" className="cover" /> : null }

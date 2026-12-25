@@ -672,6 +672,8 @@ spawn_one (sp)
 	self.guys[self.guys.size] = guy;
 	self.born++;
 	guy.fe_land = sp.fe_land;
+	if (isdefined (self.lead) && isdefined (sp.script_noteworthy) && sp.script_noteworthy == "fe_lead")
+		guy.fe_lead = 1;
 	guy thread dress (self);
 	return guy;
 }
@@ -688,7 +690,7 @@ dress (u)
 	self.grenadeammo = u.nades;
 	self.goalradius = u.radius;
 	self.team_fe = u.team;
-	if (isdefined (u.look))
+	if (isdefined (u.look) && !isdefined (self.fe_lead))
 	{
 		self character\_utility::new();
 		self [[u.look]]();
@@ -706,8 +708,16 @@ dress (u)
 		self.suppressionwait = 0;
 	if (isdefined (u.keepgun))
 		self.dropweapon = 0;
+	// the game names every ally after the campaign of its own mission: here that would be American
+	if (isdefined (u.nat) && isdefined (self.name))
+		self nation_name (u.nat);
 	if (u.uname != "")
 		self.name = u.uname;
+	if (isdefined (self.fe_lead))
+	{
+		self.name = u.lead + " " + u.lname;
+		println ("FE LEADER ", u.id, " ", self.name, " ", self.weapon);
+	}
 	if (u.calm)
 		self.pacifist = true;
 	if (isdefined (u.spare))
@@ -731,6 +741,27 @@ dress (u)
 		u.slots++;
 	}
 	self thread task (u);
+}
+
+nation_name (nat)
+{
+	if (!isdefined (game["fe_" + nat]))
+		game["fe_" + nat] = randomint (130);
+	game["fe_" + nat]++;
+	if (nat == "russian")
+	{
+		if (game["fe_russian"] > 139)
+			game["fe_russian"] = 1;
+		game["russiannames"] = game["fe_russian"];
+		self maps\_names::get_russian_name();
+	}
+	else
+	{
+		if (game["fe_british"] > 141)
+			game["fe_british"] = 1;
+		game["britishnames"] = game["fe_british"];
+		self maps\_names::get_british_name();
+	}
 }
 
 guy_death (u)
@@ -825,7 +856,7 @@ reinforce()
 			self.waves--;
 			self.coming = 1;
 			one = [];
-			one[0] = self.sp[randomint (self.sp.size)];
+			one[0] = self next_sp();
 			self chute_stick (one);
 			self.coming = 0;
 			continue;
@@ -834,7 +865,7 @@ reinforce()
 		{
 			self.waves--;
 			self.coming = 1;
-			self quiet_one (self.sp[randomint (self.sp.size)]);
+			self quiet_one (self next_sp());
 			self.coming = 0;
 			continue;
 		}
@@ -848,6 +879,25 @@ reinforce()
 	}
 }
 
+// a group has one leader at a time: his spawner rests while he lives
+led (sp)
+{
+	if (!isdefined (self.lead) || self.sp.size < 2 || !isdefined (sp.script_noteworthy) || sp.script_noteworthy != "fe_lead")
+		return false;
+	for (i = 0; i < self.guys.size; i++)
+		if (isalive (self.guys[i]) && isdefined (self.guys[i].fe_lead))
+			return true;
+	return false;
+}
+
+next_sp()
+{
+	s = randomint (self.sp.size);
+	if (self led (self.sp[s]))
+		s = (s + 1) % self.sp.size;
+	return self.sp[s];
+}
+
 // a spawner the player cannot see and that is not right next to him
 hidden_spawn()
 {
@@ -855,6 +905,8 @@ hidden_spawn()
 	for (i = 0; i < self.sp.size; i++)
 	{
 		sp = self.sp[(s + i) % self.sp.size];
+		if (self led (sp))
+			continue;
 		if (distance (sp.origin, level.player.origin) < 350)
 			continue;
 		if (!player_sees (sp.origin + (0, 0, 50), 6000))
@@ -1022,7 +1074,8 @@ gait (p)
 {
 	if (!isdefined (level.fe_gait))
 		gaits();
-	self.walkdist = 512;
+	// a goal nearer than this is walked to: the original missions use 16, more makes a runner stroll
+	self.walkdist = 16;
 	self.walk_noncombatanim = undefined;
 	self.walk_noncombatanim2 = undefined;
 	self.run_noncombatanim = undefined;
@@ -1420,6 +1473,7 @@ nade_at (org)
 	self endon ("death");
 	yaw = vectortoangles ((org[0], org[1], 0) - (self.origin[0], self.origin[1], 0));
 	self animscripted ("fe_nade", self.origin, yaw, %stand_grenade_throw);
+	self thread hear ("fe_nade");
 	wait (1.1);
 	from = self.origin + (0, 0, 62);
 	t = distance (from, org) / 700;
@@ -1509,22 +1563,24 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	{
 		g = getent ("fe_" + m, "targetname");
 		k = near_man (men, g.origin);
-		level thread gun_keep (m, mark, men[k], all, relief);
+		level thread gun_keep (m, mark, men[k], all, relief, o);
+		men[k].fe_way = 1;
 		men = without (men, k);
 	}
 	list = [];
 	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
 		list = level.fe_posts[id].list;
-	went = [];
 	for (i = 0; i < list.size && men.size; i++)
 	{
 		k = near_man (men, list[i].org);
 		men[k].fe_way = 1;
-		went[went.size] = men[k];
 		men[k] thread post_hold (list[i], stay);
 		men = without (men, k);
 	}
-	level thread post_doors (o, went, skip);
+	// also the man at the gun and those without a place come through the doors
+	for (i = 0; i < men.size; i++)
+		men[i] thread way_mid();
+	level thread post_doors (o, all, skip);
 	println ("FE POST ", id, " men ", all.size, " places ", list.size, " left ", men.size);
 	// more men than places: they stay in the middle
 	for (i = 0; i < men.size; i++)
@@ -1574,29 +1630,89 @@ post_doors (o, men, skip)
 	}
 	if (!way.size)
 		return;
-	for (t = 0; t < 400; t++)
+	// as long as the way through is free for them nobody may walk through a shut leaf, whoever he is
+	for (t = 0; t < 900; t++)
 	{
-		wait (0.15);
+		wait (0.05);
 		going = 0;
 		for (i = 0; i < men.size; i++)
-		{
-			m = men[i];
-			if (!isalive (m) || !isdefined (m.fe_way))
-				continue;
-			going++;
-			for (k = 0; k < way.size; k++)
-				if (!isdefined (way[k].fe_gone) && !(isdefined (way[k].fe_open) && way[k].fe_open) && distance (m.origin, way[k] getorigin()) < 88)
-				{
-					println ("FE POST door opened by ", m.fe);
-					way[k] thread door_set (1);
-				}
-		}
+			if (isalive (men[i]) && isdefined (men[i].fe_way))
+				going++;
+		all = getaiarray ("axis", "allies");
+		for (i = 0; i < all.size; i++)
+			all[i] door_ahead (way);
 		if (!going)
 			break;
 	}
 	for (k = 0; k < way.size; k++)
 		if (!isdefined (way[k].fe_gone) && !(isdefined (way[k].fe_open) && way[k].fe_open))
 			way[k] disconnectpaths();
+}
+
+way_mid()
+{
+	self endon ("death");
+	self.fe_way = 1;
+	wait (0.1);
+	self waittill_any_sec (30);
+	self.fe_way = undefined;
+}
+
+// a man who walks up to a shut door opens it before he is there, away from himself
+door_ahead (way)
+{
+	old = self.fe_step0;
+	self.fe_step0 = self.origin;
+	if (!isalive (self) || !isdefined (old))
+		return;
+	s = self.origin - old;
+	s = (s[0], s[1], 0);
+	if (distance (s, (0, 0, 0)) < 1.5)
+		return;
+	s = vectornormalize (s);
+	for (k = 0; k < way.size; k++)
+	{
+		if (!isdefined (way[k]) || isdefined (way[k].fe_gone) || isdefined (way[k].fe_moving) || isdefined (way[k].fe_open) && way[k].fe_open)
+			continue;
+		mid = way[k] getorigin();
+		if (isdefined (way[k].target) && isdefined (level.fe_door[way[k].target]))
+			mid = level.fe_door[way[k].target].org;
+		v = mid - self.origin;
+		if (v[2] > 70 || v[2] < -70)
+			continue;
+		v = (v[0], v[1], 0);
+		far = distance (v, (0, 0, 0));
+		if (far > 150)
+			continue;
+		v = vectornormalize (v);
+		if (far > 45 && s[0] * v[0] + s[1] * v[1] < 0.7)
+			continue;
+		println ("FE POST door opened by ", self.fe, " ", far);
+		way[k] thread door_pushed (self.origin);
+	}
+}
+
+// opened by hand by somebody who comes from a point
+door_pushed (from)
+{
+	if (isdefined (self.fe_moving) || isdefined (self.fe_gone) || isdefined (self.fe_open) && self.fe_open)
+		return;
+	self.fe_open = 1;
+	self.fe_moving = 1;
+	turn = 95;
+	if (isdefined (self.target) && isdefined (level.fe_door[self.target]))
+	{
+		d = level.fe_door[self.target];
+		v = from - self.origin;
+		if (cos (d.leaf) * v[1] - sin (d.leaf) * v[0] > 0)
+			turn = -95;
+	}
+	self playsound ("fe_snd_door");
+	self rotateyaw (turn, 0.4, 0.05, 0.1);
+	wait (0.45);
+	self connectpaths();
+	self.fe_turned = turn;
+	self.fe_moving = undefined;
 }
 
 // a man goes to a door, opens it and moves on. When he falls the nearest of the others does it
@@ -1634,8 +1750,7 @@ door_out (guy, rest, leaves, w)
 	for (i = 0; i < leaves.size; i++)
 		if (!isdefined (leaves[i].fe_gone))
 		{
-			leaves[i] connectpaths();
-			leaves[i] thread door_set (1);
+			leaves[i] thread door_pushed (guy.origin);
 		}
 	println ("FE POST door open by ", guy.fe, " ", distance (guy.origin, mid));
 	wait (0.8);
@@ -1694,7 +1809,7 @@ post_hold (p, stay)
 }
 
 // somebody of the group is always at the gun, as long as one lives and nobody gave them another task
-gun_keep (m, mark, guy, all, relief)
+gun_keep (m, mark, guy, all, relief, o)
 {
 	while (1)
 	{
@@ -1716,8 +1831,18 @@ gun_keep (m, mark, guy, all, relief)
 		if (!free.size || !isdefined (g))
 			return;
 		guy = free[near_man (free, g.origin)];
+		one = [];
+		one[0] = guy;
+		level thread gun_way (o, one);
 		println ("FE POST gun ", guy.fe, " takes over");
 	}
+}
+
+gun_way (o, one)
+{
+	wait (0.05);
+	one[0].fe_way = 1;
+	post_doors (o, one);
 }
 
 man_gun_run (m)
@@ -1744,6 +1869,7 @@ man_gun (m)
 	self.goalradius = 16;
 	self setgoalpos (back);
 	self arrive (back);
+	self.fe_way = undefined;
 	g setmode ("auto_ai");
 	self useturret (g);
 	println ("FE MG ", self.fe, " ", m);
@@ -1796,20 +1922,85 @@ anim_guard (sec)
 		self notify ("fe_animend");
 }
 
+// the marks inside an animation: which hand holds the gun, steps, falls, shots
+hear (flag)
+{
+	self notify ("fe_hear");
+	self endon ("fe_hear");
+	self endon ("death");
+	self animscripts\shared::DoNoteTracks (flag, ::own_note);
+}
+
+own_note (note)
+{
+	if (note == "fire" && isdefined (self.fe_bang))
+	{
+		playfxontag (level._effect["fe_pistol"], self, "tag_flash");
+		self playsound (self.fe_bang);
+		println ("FE NOTE fire");
+	}
+	else if (note == "grenade attach" && isdefined (self.fe_egg))
+	{
+		self attach (self.fe_egg, "tag_weapon_right");
+		self.fe_held = 1;
+		println ("FE NOTE grenade");
+	}
+	else if (note == "attach shell = left" && !isdefined (self.fe_shell))
+	{
+		self.fe_shell = "xmodel/scripted_granatwerfer_shell";
+		self attach (self.fe_shell, "tag_weapon_left");
+		println ("FE NOTE shell");
+	}
+	else if (note == "detach shell = left")
+		self shell_gone();
+	else if (note == "attach gun left")
+	{
+		if (isdefined (self.gun_on_ground))
+			self maps\_anim::gun_pickup_left();
+		println ("FE NOTE gun left");
+	}
+	else if (note == "grenade throw")
+	{
+		self egg_gone();
+		println ("FE NOTE throw");
+	}
+}
+
+shell_gone()
+{
+	if (!isdefined (self.fe_shell))
+		return;
+	self detach (self.fe_shell, "tag_weapon_left");
+	self.fe_shell = undefined;
+}
+
+egg_gone()
+{
+	if (!isdefined (self.fe_held))
+		return;
+	self detach (self.fe_egg, "tag_weapon_right");
+	self.fe_held = undefined;
+}
+
 play_anim (a, sec)
 {
 	self endon ("death");
 	end = gettime() + sec * 1000;
 	self.fe_hold = 1;
+	hand = self.anim_gunhand;
 	while (1)
 	{
 		self animscripted ("fe_anim", self.origin, self.angles, a);
+		self thread hear ("fe_anim");
 		self waittillmatch ("fe_anim", "end");
 		if (gettime() >= end)
 			break;
 	}
 	self.fe_hold = undefined;
 	self stopanimscripted();
+	self notify ("fe_hear");
+	if (isdefined (hand) && isdefined (self.anim_gunhand) && hand != self.anim_gunhand)
+		self animscripts\shared::putguninhand (hand);
 	self notify ("fe_animend");
 }
 
@@ -1844,7 +2035,7 @@ a_truce (u, on, back)
 			continue;
 		list[i].fe_gun = list[i].fe_kept;
 		if (isdefined (list[i].mgturret))
-			list[i] maps\_tankgun::mgon();
+			list[i] mg_set (1);
 		list[i].fe_kept = undefined;
 	}
 }
@@ -1894,7 +2085,7 @@ truce_keep (u, back)
 			{
 				list[i].fe_kept = 0;
 				if (isdefined (list[i].mgturret))
-					list[i] maps\_tankgun::mgoff();
+					list[i] mg_set (0);
 			}
 			if (list[i].fe_gun)
 				list[i].fe_kept = list[i].fe_gun;
@@ -2198,7 +2389,14 @@ veh_spawn (v)
 	t.fe_gun = 0;
 	if (isdefined (n))
 		t attachpath (n);
-	if (v.mod == "truck" || v.mod == "halftrack")
+	if (v.mod == "truck" && v.dead == "")
+	{
+		// the Soviet truck has no wreck of its own, and the stock script would turn it into a German one
+		t maps\_truck::life();
+		t thread maps\_truck::bulletregenpercent();
+		t thread maps\_treads::main();
+	}
+	else if (v.mod == "truck" || v.mod == "halftrack")
 		t maps\_truck::init();
 	else if (v.mod == "tiger")
 		setup_tiger (t);
@@ -2279,6 +2477,9 @@ load_crew (v)
 		g = self.fe_crew[i];
 		if (!isalive (g) || !isdefined (g.exittag))
 			continue;
+		// the stock list has the place of the seventh man twice
+		if (i == 8)
+			g.exittag = "tag_guy08";
 		g unlink();
 		g linkto (self, g.exittag, (0, 0, 0), (0, 0, 0));
 	}
@@ -2288,7 +2489,9 @@ load_crew (v)
 setup_tiger (t)
 {
 	t.treaddist = 16;
+	// this one waits for the death of the tank before it gets to the part that fires, so that part is started here
 	t thread maps\_tiger::init_noattack();
+	t thread maps\_tiger::shoot();
 	t thread maps\_treads::main();
 	// one gun in the front of the hull, as in the original missions. The plate of the Tiger is thicker: 6 forward and it stands out as far as on a Panzer IV
 	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
@@ -2308,6 +2511,7 @@ setup_panzeriv (t)
 {
 	t.treaddist = 16;
 	t thread maps\_panzeriv::init_noattack();
+	t thread maps\_panzeriv::shoot();
 	t thread maps\_treads::main();
 	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
 	t maps\_tankgun::mgoff();
@@ -2409,6 +2613,7 @@ stand_up (t, late)
 	{
 		self unlink();
 		self animscripted ("outdone", s.origin, s.angles, level.fe_anim[v.out[k]]);
+		self thread hear ("outdone");
 		self waittillmatch ("outdone", "end");
 	}
 	else
@@ -3590,20 +3795,31 @@ out_guard()
 }
 
 // ---- tank guns
+mg_set (on)
+{
+	if (!isdefined (self.mgturret))
+		return;
+	self.fe_mgwant = on;
+	if (on && !isdefined (self.fe_hunt))
+		self maps\_tankgun::mgon();
+	else
+		self maps\_tankgun::mgoff();
+}
+
 permission (v)
 {
 	self endon ("death");
 	if (v.fire == "begin")
 		self.fe_gun = 1;
 	if (v.mgfire == "begin" && isdefined (self.mgturret))
-		self maps\_tankgun::mgon();
+		self mg_set (1);
 	if (v.fire == "wp" || v.mgfire == "wp")
 	{
 		self waittill ("fe_at_" + v.firewp);
 		if (v.fire == "wp")
 			self.fe_gun = 1;
 		if (v.mgfire == "wp" && isdefined (self.mgturret))
-			self maps\_tankgun::mgon();
+			self mg_set (1);
 		println ("FE FIRE ALLOWED ", v.id);
 	}
 	if (v.fire != "zone" && v.mgfire != "zone")
@@ -3621,9 +3837,9 @@ permission (v)
 			if (v.mgfire == "zone" && isdefined (self.mgturret))
 			{
 				if (now)
-					self maps\_tankgun::mgon();
+					self mg_set (1);
 				else
-					self maps\_tankgun::mgoff();
+					self mg_set (0);
 			}
 		}
 		wait (0.25);
@@ -3636,7 +3852,7 @@ gun_loop (v)
 	while (1)
 	{
 		wait (0.25);
-		if (!self.fe_gun)
+		if (!self.fe_gun || isdefined (self.fe_hunt))
 			continue;
 		list = self ents (self.fe_target);
 		org = undefined;
@@ -3678,10 +3894,10 @@ shot (foe, miss, force)
 	self setturrettargetent (foe, off);
 	self.fe_aimed = undefined;
 	self thread aim_wait();
-	for (i = 0; i < 50 && !isdefined (self.fe_aimed); i++)
+	for (i = 0; i < 50 && !isdefined (self.fe_aimed) && !isdefined (self.fe_hunt); i++)
 		wait (0.1);
 	self notify ("fe_aimstop");
-	if (!isdefined (foe) || (!self.fe_gun && !force))
+	if (!isdefined (foe) || isdefined (self.fe_hunt) || (!self.fe_gun && !force))
 	{
 		self clearturrettarget();
 		return;
@@ -3718,9 +3934,9 @@ a_vmg (v, on)
 		if (!isdefined (list[i].mgturret))
 			continue;
 		if (on)
-			list[i] maps\_tankgun::mgon();
+			list[i] mg_set (1);
 		else
-			list[i] maps\_tankgun::mgoff();
+			list[i] mg_set (0);
 	}
 }
 
@@ -3804,6 +4020,8 @@ a_board (u, v)
 	wait (0.5);
 	for (i = 0; i < ok.size; i++)
 	{
+		if (i == 8 && isdefined (ok[i]))
+			ok[i].exittag = "tag_guy08";
 		if (!isalive (ok[i]) || !isdefined (ok[i].exittag))
 			continue;
 		ok[i] unlink();
@@ -4433,7 +4651,7 @@ wave_keep (v)
 			if (stuck == 12 && !ahead.fe_v.lost && v.fire == "wp")
 				self.fe_gun = 1;
 			if (stuck == 12 && !ahead.fe_v.lost && v.mgfire == "wp" && isdefined (self.mgturret))
-				self maps\_tankgun::mgon();
+				self mg_set (1);
 			if (stuck > 12 && ahead.fe_v.lost)
 				wreck_clear (ahead);
 		}
@@ -6807,7 +7025,8 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 			at = (spot[0], spot[1], at[2]);
 		guy animscripted ("fe_kick", at, (0, ang[1], 0), level.fe_anim["chateau_kickdoor1"]);
 		guy.allowdeath = 1;
-		wait (0.65);
+		// the foot meets the door 0.43 seconds in
+		wait (0.45);
 		// shot in the middle of the kick: the door is still shut and somebody else has to do it
 		if (!isalive (guy))
 			continue;
@@ -9070,6 +9289,17 @@ scene_role (u)
 		p setmodel (u.sc_prop);
 		p.angles = n gettagangles (u.sc_tag);
 		n delete();
+		if (u.sc_prop == "xmodel/chessgame_animrig")
+			level.fe_pieces[u.sc] = p;
+	}
+	// his rifle leans beside him until he needs it
+	if (isdefined (u.sc_lean))
+	{
+		p = spawn ("script_model", org);
+		p setmodel ("xmodel/piss_sequence_gunpose");
+		p.angles = ang;
+		t["tag"] = "TAG_GUN";
+		p maps\_anim::gun_leave_behind (self, t);
 	}
 	if (u.sc_chute != "")
 	{
@@ -9099,6 +9329,9 @@ scene_role (u)
 		if (isdefined (u.sc_mortar) && k == u.sc_loop.size - 1)
 			self thread scene_fire (u, org);
 		self animscripted ("scenedone", org, ang, level.fe_anim[a]);
+		self thread hear ("scenedone");
+		if (u.sc_i == 0)
+			chess_move (u.sc, a);
 		self.allowdeath = 1;
 		wait (0.05);
 		self waittillmatch ("scenedone", "end");
@@ -9107,6 +9340,30 @@ scene_role (u)
 			k = 0;
 	}
 }
+
+// the pieces move with the hands of the players, and fall when they jump up (pathfinder)
+#using_animtree ("animation_rig_chessgame");
+chess_move (sc, a)
+{
+	if (!isdefined (level.fe_pieces) || !isdefined (level.fe_pieces[sc]))
+		return;
+	p = level.fe_pieces[sc];
+	x = undefined;
+	if (a == "chess_sitguy_move01")
+		x = %chess_pieces_move01;
+	else if (a == "chess_sitguy_move02")
+		x = %chess_pieces_move02;
+	else if (a == "chess_sitguy_move03")
+		x = %chess_pieces_move03;
+	else if (a == "over")
+		x = %chess_props_leapforgun;
+	if (!isdefined (x))
+		return;
+	p useanimtree (#animtree);
+	p animscripted ("fe_pieces", p.origin, p.angles, x);
+	println ("FE NOTE pieces ", a);
+}
+#using_animtree ("generic_human");
 
 #using_animtree ("animation_rig_parachute");
 chute_hang (model, org, ang)
@@ -9151,10 +9408,14 @@ scene_alarm (u, org)
 		level thread scene_watch (u, org);
 	level waittill ("fe_scene" + u.sc);
 	self notify ("fe_scenebreak");
+	self shell_gone();
 	self stoploopsound();
 	if (isdefined (u.sc_out))
 	{
 		self animscripted ("scenedone", org, (0, u.sc_yaw, 0), level.fe_anim[u.sc_out]);
+		self thread hear ("scenedone");
+		if (u.sc_i == 0)
+			chess_move (u.sc, "over");
 		self waittillmatch ("scenedone", "end");
 	}
 	self stopanimscripted();
@@ -9179,7 +9440,7 @@ scene_watch (u, org)
 	level notify ("fe_scene" + u.sc);
 }
 
-// ---- two men climb a tank and drop a grenade in (dawnville, credits)
+// ---- two men climb a tank, open the hatch, fire in and drop a grenade (dawnville, credits)
 // w: where they go when they are off the tank; sec: from there to the explosion; call: bring the men when they are not on the map yet
 a_tankhunt (u, v, w, sec, call)
 {
@@ -9209,40 +9470,72 @@ a_tankhunt (u, v, w, sec, call)
 		return;
 	}
 	tank = t[0];
+	held = tank.fe_hold;
 	tank.fe_hold = 1;
+	// nobody climbs a turret that turns: the guns rest and the barrel goes back to the front
+	tank.fe_hunt = 1;
 	tank setspeed (0, 15);
-	wait (1);
-	run[0] = level.fe_anim["tigertank_runup_gunguy"];
-	run[1] = level.fe_anim["tigertank_runup_grenadeguy"];
-	hit[0] = level.fe_anim["tigertank_hatchopencloseandrun_gunguy"];
-	hit[1] = level.fe_anim["tigertank_hatchopencloseandrun_grenadeguy"];
-	org = tank gettagorigin ("tag_hatch");
-	ang = tank gettagangles ("tag_hatch");
+	tank clearturrettarget();
+	if (isdefined (tank.mgturret))
+		tank maps\_tankgun::mgoff();
+	// the leader opens the hatch and fires inside
+	for (i = 1; i < m.size; i++)
+		if (isdefined (m[i].fe_lead) && !isdefined (m[0].fe_lead))
+		{
+			q = m[0];
+			m[0] = m[i];
+			m[i] = q;
+		}
 	n = m.size;
 	if (n > 2)
 		n = 2;
 	for (i = 0; i < n; i++)
 	{
-		if (!isalive (m[i]))
-			return;
 		m[i] newtask();
 		m[i].fe_busy = 1;
+		m[i].fe_up = undefined;
+		m[i].fe_run = undefined;
 		m[i].fe_hunted = undefined;
 		m[i].pacifist = true;
 		m[i].fe_old = m[i].health;
 		m[i].health = 500000;
-		m[i].goalradius = 24;
-		m[i] setgoalpos (getstartorigin (org, ang, run[i]));
+		// the second one, or the only one, has the grenade
+		m[i].fe_role = "gunguy";
+		if (i == n - 1)
+			m[i].fe_role = "grenadeguy";
+		hunt_kit (m[i]);
 	}
-	m[0] waittill_any_sec (12);
-	if (n > 1 && isalive (m[1]))
-		m[1] waittill_any_sec (4);
-	if (isdefined (tank) && tank.health > 0)
+	hatch_still (tank);
+	if (tank_up (tank))
 	{
+		org = hatch_org (tank);
+		ang = hatch_ang (tank);
 		for (i = 0; i < n; i++)
 			if (isalive (m[i]))
-				m[i] thread hunter (org, ang, run[i], hit[i]);
-		for (k = 0; k < 300; k++)
+				m[i] thread hunt_climb (tank, m[0], org, ang);
+		for (k = 0; k < 400 && tank_up (tank); k++)
+		{
+			busy = 0;
+			for (i = 0; i < n; i++)
+				if (isalive (m[i]) && !isdefined (m[i].fe_up))
+					busy++;
+			if (!busy)
+				break;
+			wait (0.05);
+		}
+	}
+	left = 0;
+	for (i = 0; i < n; i++)
+		if (isalive (m[i]))
+			left++;
+	if (left && tank_up (tank))
+	{
+		println ("FE TANKHUNT hatch ", left);
+		tank thread hatch_open();
+		for (i = 0; i < n; i++)
+			if (isalive (m[i]))
+				m[i] thread hunt_hit (org, ang);
+		for (k = 0; k < 400 && tank_up (tank); k++)
 		{
 			busy = 0;
 			for (i = 0; i < n; i++)
@@ -9250,8 +9543,11 @@ a_tankhunt (u, v, w, sec, call)
 					busy++;
 			if (!busy)
 				break;
-			wait (0.1);
+			wait (0.05);
 		}
+	}
+	if (left && tank_up (tank))
+	{
 		badplace_cylinder ("fe_hunt", sec + 1, tank.origin, 400, 400, "allies", "axis");
 		for (i = 0; i < n; i++)
 			if (isalive (m[i]))
@@ -9262,10 +9558,39 @@ a_tankhunt (u, v, w, sec, call)
 		println ("FE TANKHUNT");
 		wait (1);
 	}
+	else if (left)
+	{
+		// it blew up under them
+		println ("FE TANKHUNT too late");
+		for (i = 0; i < n; i++)
+			if (isalive (m[i]) && (isdefined (m[i].fe_up) || isdefined (m[i].fe_run)))
+			{
+				m[i] notify ("fe_huntend");
+				m[i] egg_gone();
+				m[i] stopanimscripted();
+				m[i].allowdeath = 1;
+				m[i].deathanim = level.fe_anim["death_explosion_back13"];
+				m[i] dodamage (m[i].health + 100, m[i].origin);
+			}
+	}
+	else if (tank_up (tank))
+	{
+		// nobody is left to do it: the tank fights on
+		println ("FE TANKHUNT lost");
+		tank.fe_hunt = undefined;
+		tank.fe_hold = held;
+		if (!held && !isdefined (tank.fe_parked))
+			tank go_speed (0);
+		if (isdefined (tank.fe_mgwant))
+			tank mg_set (tank.fe_mgwant);
+	}
 	for (i = 0; i < n; i++)
 	{
 		if (!isalive (m[i]))
 			continue;
+		m[i] notify ("fe_huntend");
+		m[i] egg_gone();
+		m[i].fe_bang = undefined;
 		m[i].health = m[i].fe_old;
 		if (w == "")
 		{
@@ -9280,6 +9605,173 @@ a_tankhunt (u, v, w, sec, call)
 		}
 	}
 }
+
+tank_up (tank) { return isdefined (tank) && isdefined (tank.fe_v) && !tank.fe_v.lost && tank.health > 0; }
+
+// the T-34 has no mark for its hatch: the place is measured from the turret
+hatch_org (tank)
+{
+	if (tank.fe_v.mod != "t34")
+		return tank gettagorigin ("tag_hatch");
+	a = tank gettagangles ("tag_turret");
+	f = anglestoforward (a);
+	return (tank gettagorigin ("tag_turret")) + (f[0] * -12, f[1] * -12, 40);
+}
+
+hatch_ang (tank)
+{
+	if (tank.fe_v.mod != "t34")
+		return tank gettagangles ("tag_hatch");
+	return tank gettagangles ("tag_turret");
+}
+
+// until the tank stands and the turret rests
+hatch_still (tank)
+{
+	old = (0, 0, 0);
+	good = 0;
+	for (k = 0; k < 80 && good < 4 && tank_up (tank); k++)
+	{
+		now = hatch_org (tank);
+		if (distance (now, old) < 0.4)
+			good++;
+		else
+			good = 0;
+		old = now;
+		wait (0.1);
+	}
+	println ("FE TANKHUNT still ", k);
+}
+
+// what the two carry, by their army
+hunt_kit (g)
+{
+	g.fe_bang = "fe_snd_tommy";
+	g.fe_egg = "xmodel/weapon_mk2fraggrenade";
+	if (g.team == "axis")
+	{
+		g.fe_bang = "fe_snd_shot";
+		g.fe_egg = "xmodel/weapon_nebelhandgrenate";
+	}
+	else if (g.weapon == "ppsh" || g.weapon == "mosin_nagant" || g.weapon == "mosin_nagant_sniper")
+	{
+		g.fe_bang = "fe_snd_ppsh";
+		g.fe_egg = "xmodel/weapon_russian_handgrenade";
+	}
+	if (g.fe_role == "grenadeguy")
+		g.fe_bang = undefined;
+}
+
+// to the tank and up; the first one waits on the turret for the second
+// somebody stands in the way or the first order was lost: he is sent again
+// with the turret to the front the climb may start inside the hull, where nobody can walk: beside it then
+hunt_spot (p)
+{
+	v = self.fe_v;
+	if (!isdefined (v))
+		return p;
+	d = p - self.origin;
+	f = anglestoforward ((0, self.angles[1], 0));
+	r = anglestoright ((0, self.angles[1], 0));
+	a = d[0] * f[0] + d[1] * f[1];
+	b = d[0] * r[0] + d[1] * r[1];
+	front = v.front + 34 - a;
+	back = v.back + 34 + a;
+	right = v.half + 34 - b;
+	left = v.half + 34 + b;
+	if (front <= 0 || back <= 0 || right <= 0 || left <= 0)
+		return p;
+	if (front <= back && front <= right && front <= left)
+		return p + maps\_utility::vectormultiply (f, front);
+	if (back <= right && back <= left)
+		return p - maps\_utility::vectormultiply (f, back);
+	if (right <= left)
+		return p + maps\_utility::vectormultiply (r, right);
+	return p - maps\_utility::vectormultiply (r, left);
+}
+
+hunt_pace (from, goal)
+{
+	self endon ("death");
+	self endon ("goal");
+	self endon ("fe_huntend");
+	idle = 0;
+	tries = 0;
+	at = goal;
+	println ("FE TANKHUNT goal ", self.fe_role, " ", self.origin, " ", goal, " ", from);
+	for (i = 0; i < 24; i++)
+	{
+		a = self.origin;
+		wait (0.5);
+		d = distance (a, self.origin) * 2;
+		if (i < 6)
+			println ("FE TANKHUNT pace ", self.fe_role, " ", d);
+		idle++;
+		if (d > 20)
+			idle = 0;
+		if (idle < 2 || isdefined (self.fe_run))
+			continue;
+		idle = 0;
+		tries++;
+		// no way to that very spot: a little farther from the tank there is one
+		out = vectornormalize ((goal[0] - from[0], goal[1] - from[1], 0));
+		at = goal + maps\_utility::vectormultiply (out, 30 * tries);
+		println ("FE TANKHUNT stuck ", self.fe_role, " ", self.origin, " try ", tries, " ", at);
+		self.goalradius = 24 + 12 * tries;
+		self setgoalpos (at);
+	}
+}
+
+hunt_climb (tank, first, org, ang)
+{
+	self endon ("death");
+	self endon ("fe_huntend");
+	run = level.fe_anim["tigertank_runup_" + self.fe_role];
+	self.goalradius = 24;
+	// they run, however near the tank is
+	self gait ("run");
+	self thread animscripts\shared::setincombat (20);
+	goal = tank hunt_spot (getstartorigin (org, ang, run));
+	self setgoalpos (goal);
+	self thread hunt_pace (tank.origin, goal);
+	self waittill_any_sec (12);
+	if (first != self)
+		for (k = 0; k < 160 && isalive (first) && !isdefined (first.fe_run); k++)
+			wait (0.1);
+	self.fe_run = 1;
+	self animscripted ("huntdone", org, ang, run);
+	self thread hear ("huntdone");
+	self waittillmatch ("huntdone", "end");
+	self.fe_up = 1;
+	while (1)
+	{
+		self animscripted ("huntidle", org, ang, level.fe_anim["tigertank_waitloop_gunguy"]);
+		self waittillmatch ("huntidle", "end");
+	}
+}
+
+hunt_hit (org, ang)
+{
+	self notify ("fe_huntend");
+	self endon ("death");
+	self endon ("fe_huntend");
+	self animscripted ("huntdone", org, ang, level.fe_anim["tigertank_hatchopencloseandrun_" + self.fe_role]);
+	self thread hear ("huntdone");
+	self waittillmatch ("huntdone", "end");
+	self egg_gone();
+	self.fe_hunted = 1;
+}
+
+#using_animtree ("panzerIV");
+hatch_open()
+{
+	self endon ("death");
+	self setflaggedanim ("fe_hatch", %tigertank_hatchopencloseandrun_hatch);
+	self waittillmatch ("fe_hatch", "\"sound\"");
+	self playsound ("fe_snd_hatch");
+	println ("FE NOTE hatch");
+}
+#using_animtree ("generic_human");
 
 hunt_away (org, w)
 {
@@ -9298,15 +9790,6 @@ hunt_away (org, w)
 	}
 	v = vectornormalize (self.origin - org);
 	self setgoalpos (ground_at (self.origin + (v[0] * 500, v[1] * 500, 0)));
-}
-
-hunter (org, ang, a, b)
-{
-	self animscripted ("huntdone", org, ang, a);
-	self waittillmatch ("huntdone", "end");
-	self animscripted ("huntdone", org, ang, b);
-	self waittillmatch ("huntdone", "end");
-	self.fe_hunted = 1;
 }
 
 // ---- a figure of an original scene (wounded, dead, on the phone): moves, but does not think

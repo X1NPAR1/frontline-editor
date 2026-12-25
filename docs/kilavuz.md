@@ -81,6 +81,9 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 
 ## Araçlar: koltuk, konvoy, takip, kaza
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
+- **Sovyet kamyonu:** *Araç* sayfasında. Alman kamyonu gibi sekiz asker ve şoför taşır, içindekiler hazır olarak Sovyet askeridir. Oyunda bu kamyonun enkaz modeli yoktur; patlayınca kendi haliyle yanar.
+- **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
+- **Sahnede tanka emir:** *Ateşe başlasın* (kutudaki düğmeyle silahını seç), *Topunu buna çevirsin*, *Bir top atışı yapsın*, *Ateşi kessin*. Tank seçiliyken haritadaki bir şeye (bina, asker, eşya) sağ tıklayarak da topunu ona çevirebilir, oraya bir mermi attırabilirsin.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
 - **Binince inebilsin mi:** yolun sonuna kadar inemez (hazır ayar), hiç inemez ya da istediği an iner. “Araçtan inme izni” eylemi görev sırasında değiştirir.
 - **Enkazı iten tank:** eşyada **Araç dayanınca** ayarını aç ve eşyayı aracın yoluna enine, biraz yana kaydırarak koy. Araç bir ucundan iter, eşya kapı gibi kenara döner ya da aracın önünde sürüklenir. Dawnville’deki sahne “Enkazı iten Tiger” adıyla hazır gelir.
@@ -179,6 +182,9 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 ## Tank ekibi
 **Sahne kur › Tank ekibi tankı patlatsın**: ekibin nereden geleceğine tıkla, tankı seç, istersen sonra gidecekleri yeri göster. Ne zaman ve hangi şartla geleceklerini sahnenin başında seçersin. İki asker tanka çıkar, kapağından bomba atar, iner ve gösterdiğin yere gider.
 
+- Sahne kutusundaki **Ekibi ayarla** ile silahlarını ve komutanı seç. Yeni ekiplerin hepsinde Thompson olur (Almanda MP40, Sovyette PPSh, İngilizde Sten) ve biri teğmendir. Amerikan komutanın kaskında II işareti vardır; adını da yazabilirsin. Kapağı komutan açar ve içeri ateş eder, öbürü bombayı atar.
+- Aynı iki ayar her askerde vardır: **Silahı ne olsun** ve **Komutanı olsun mu**.
+
 Haritadaki askerlere yaptırmak için askeri seç, tanka sağ tıkla, **Bu tanka çıkıp patlatsın** de.
 
 ## Seçmek, taşımak, kilitlemek
@@ -211,7 +217,13 @@ Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini s
 
 - **Sarı noktayı çek:** sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Çift tık: sivri ya da yuvarlak. Sağ tık: sil.
 - Oyuncu bu çizginin dışına çıkamaz. Dışarısı tepe olur, sınır boyunca ağaç ya da çalı dizilir; haritanın bittiği yer görünmez. İkisini de sağdan değiştirebilirsin.
+- **Harita çevresi:** *Zemin* sayfasında **Görsel seç** de, 2D orman ve çalı resimlerinden istediklerini işaretle. Haritanın bütün çevresine arka arkaya dizilir, orijinal haritalardaki gibi uzakta orman görünür. Haritanın biçimi yoksa kare bir sınır da konur.
 - Bir haritanın tek biçimi olur; yenisini çizersen eskisinin yerine geçer.
+
+## Ağaç, çalı ve 2D orman
+- **Bitki › Alana serp:** hazır karışımlardan birini koy. Sıklığı artırsan da her ağaç türü payını korur.
+- **Kendi karışımın:** alanı seç, **Hangileri olsun?** altından ağaç, çalı ve çimen işaretle. Ağaç ve çalı sırasında, harita sınırında da aynı seçim vardır.
+- **2D ağaç ve çalı görselleri:** *Bitki* sayfasından birini seç, haritada tıklayarak çiz, çift tıkla bitir. Uzaktan bakılacak yerlere koy; yakından düz bir resim olduğu anlaşılır ve içinden geçilir.
 
 ## Nehir, dere, kanal çizmek
 **Zemin › Nehir çiz** içinden birini seç, yol gibi çiz: tıklayarak, basılı tutup kalemle, dümdüz ya da kıvrımlı. Yatağını ve kıyısını araziye kendisi kazar; sağdan genişlik, derinlik, kıyının yumuşaklığı, suyun kıyıdan ne kadar aşağıda duracağı ve yatağın dokusu ayarlanır.

@@ -8,6 +8,7 @@ import { ITEMS, WEAPONS, needsPlain } from '../core/compile.ts'
 import { ActorPlayer, getAnim, thumb } from './assets3d.ts'
 import { Icon } from './icons.tsx'
 import { EASYACTS } from '../core/easy.ts'
+import { CARDS, PLANTCATS, SPECIES } from '../core/plants.ts'
 import { useExpert, T, call, get, set, t2, useS, useT } from './store.ts'
 import * as THREE from 'three'
 import { doorsOf } from '../core/house.ts'
@@ -81,6 +82,9 @@ function Seats({ L, all, on }: { L: ReactNode; all: any; on: (v: any) => void })
     {open >= 0 && <Pop title={open === 99 ? t(['Bütün yerlere kim otursun', 'Who takes every place']) : t(S[open]?.l) } close={() => so(-1)}>{open !== 99 && <button className="btn" onClick={() => put(open, '')}><Icon n="x" />{t(['Boş bırak', 'Leave empty'])}</button>}<AiGrid cols={6} v={open === 99 ? '' : M[open]} on={a => put(open, a)} /></Pop>}</div>
 }
 
+type L2 = [string, string]
+/** a flat tree before a piece of sky */
+export function CardPic({ sh }: { sh: string }) { const [u, su] = useState(''); useEffect(() => { let on = true; call('tex', sh).then((r: any) => { if (!r?.data || !on) return; const c = document.createElement('canvas'); c.width = r.pw; c.height = r.ph; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(r.data), r.pw, r.ph), 0, 0); su(c.toDataURL()) }); return () => { on = false } }, [sh]); return <div className="thumb skyb">{u && <img src={u} alt="" />}</div> }
 export function FieldRow({ f, v, on, all }: { f: Field; v: any; on: (v: any, key?: string) => void; all: any }) {
   const t = useT(), [open, so] = useState(false), p = useS(s => s.p); if (f.show && !f.show(all)) return null
   const L = <span className="lb" title={t(f.help) || undefined}>{t(f.l)}{f.help && <i className="q"><Icon n="help" s={13} /></i>}</span>, choose = (txt: ReactNode, icon: string) => <button className={'choose' + (!v && !f.opt ? ' need' : '')} onClick={() => so(true)}><span>{txt || t(['Seç…', 'Choose…'])}</span><Icon n={icon} s={16} /></button>, clear = f.opt && v ? <button className="ib s" onClick={() => on('')} title={t(['Temizle', 'Clear'])}><Icon n="x" s={14} /></button> : null
@@ -102,6 +106,10 @@ export function FieldRow({ f, v, on, all }: { f: Field; v: any; on: (v: any, key
     case 'keys': return <Keys L={L} v={v ?? []} on={on} />
     case 'pairs': return <Pairs v={v ?? {}} on={x => on(x, f.k)} />
     case 'posts': return all.o ? <div className="f col">{L}<PostSet u={String(all.u ?? '')} o={all.o} plan={v ?? {}} gun={+!!all.m + +!!all.dr} on={on} /></div> : null
+    case 'species': case 'cards': { const cur = (v ?? []) as string[], S = f.f === 'species', put = (k: string) => on(cur.includes(k) ? cur.filter(q => q !== k) : [...cur, k]), only = S && f.show && ['trees', 'bushes'].includes(all.line ?? all.deco) ? Object.keys(PLANTCATS).filter(c => c !== 'grass') : Object.keys(PLANTCATS), title = (l: L2) => t(l)
+      return <div className="f col">{L}<div className="chips wrap refs">{cur.map(k => <span key={k} className="chip"><button onClick={() => so(true)}>{title(S ? SPECIES[k]?.l ?? [k, k] : CARDS[k]?.l ?? [k, k])}</button><button className="ib s" title={t(['Çıkar', 'Remove'])} onClick={() => put(k)}><Icon n="x" s={12} /></button></span>)}<button className="addref" onClick={() => so(true)}><Icon n="plus" s={13} />{t(cur.length ? ['Ekle, değiştir', 'Add, change'] : S ? ['Kendin seç', 'Choose yourself'] : ['Görsel seç', 'Choose pictures'])}</button></div>
+        {open && <Modal wide title={t(f.l)} onClose={() => so(false)} foot={<><span className="tip">{t(cur.length ? [`${cur.length} tane seçili`, `${cur.length} chosen`] : S ? ['Hiçbiri seçili değil: hazır karışım kullanılır', 'None chosen: the ready mix is used'] : ['Hiçbiri seçili değil', 'None chosen'])}</span>{!!cur.length && <button className="btn" onClick={() => on([])}>{t(['Hepsini çıkar', 'Remove all'])}</button>}<button className="btn go" onClick={() => so(false)}>{t(['Tamam', 'OK'])}</button></>}>
+          <div className="scroll picks"><p className="tip">{t(f.help ?? ['', ''])}</p>{S ? only.map(c => <section key={c}><h3>{t(PLANTCATS[c])}</h3><div className="cards c4">{Object.entries(SPECIES).filter(q => q[1].c === c).map(([k, q]) => <button key={k} aria-pressed={cur.includes(k)} className={'card' + (cur.includes(k) ? ' on' : '')} onClick={() => put(k)}><Thumb k={'m:' + k} /><span>{t(q.l)}</span></button>)}</div></section>) : <div className="cards c4">{Object.entries(CARDS).map(([k, q]) => <button key={k} aria-pressed={cur.includes(k)} className={'card' + (cur.includes(k) ? ' on' : '')} onClick={() => put(k)}><CardPic sh={q.sh} /><span>{t(q.l)}</span></button>)}</div>}</div></Modal>}</div> }
     case 'seats': return <Seats L={L} all={all} on={on} />
     case 'ai': { const a = get().ix?.ai.find(x => x.id === v); return <div className="f col">{L}<button className="choose big" onClick={() => so(true)}>{a && <Thumb k={'a:' + aiKey(a)} />}<span>{a ? t(a.name) : v}</span><Icon n="down" s={16} /></button>{open && <Pop title={t(['Asker seç', 'Choose a soldier'])} close={() => so(false)}><AiGrid cols={6} v={v} on={n => { on(n); so(false) }} /></Pop>}</div> }
     case 'sound': case 'music': return <div className="f">{L}<span className="in">{v && <button className="ib" onClick={() => hear(v)} title={t(['Dinle', 'Listen'])}><Icon n="play" /></button>}{choose(v && nice(v.replace(/^wav:/, '')), 'sound')}{clear}</span>{open && <SoundPicker kind={f.f === 'music' ? f.k === 'ambient' || t(f.l) === t(['Arka plan sesi', 'Background sound']) ? 'ambient' : 'music' : all.range !== undefined ? 'all' : 'voice'} v={v} done={on} close={() => so(false)} />}</div>

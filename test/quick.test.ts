@@ -1,8 +1,9 @@
+import { SEATS, firing, manAi, menOf } from '../src/core/schema.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
 import { ACTS, CONDS, EVENTS } from '../src/core/blocks.ts'
-import { RECIPES, STEPS, TEAMS, afterScene, answer, apply, dropScene, freeScene, mend, needOf, newScene, offer, putScene, putTimer, warnOf, whenOf } from '../src/core/quick.ts'
+import { fitsStep, settle, RECIPES, STEPS, TEAMS, afterScene, answer, apply, dropScene, freeScene, mend, needOf, newScene, offer, putScene, putTimer, warnOf, whenOf } from '../src/core/quick.ts'
 import type { Project, Scene } from '../src/core/schema.ts'
 const make = () => { const p = newProject(), add = (t: string, x = 0, d = {}) => { const o = newObj(p, t, [x, 0, 0], 0, d); p.objs.push(o); return o }; return { p, add, zone: add('zone'), man: add('soldier', 500), house: add('house', 900), mg: add('mg', 700, { manned: true }), tank: add('vehicle', 1500, { veh: 'tiger' }) } }
 const act = (p: Project, id: string) => p.events.find(e => e.id === id)!.acts.map(a => a.t).join()
@@ -43,4 +44,22 @@ test('a timer between two steps: the next thing happens that many seconds later'
   const q = putScene(p, putTimer(s, 1, 7.5)); assert.equal(act(q, s.id), 'spawn,until,wait,kick'); assert.equal(q.events[0].acts[2].a.sec, 7.5); assert.ok(!q.events[0].acts[2].bg)
   // counted from the start of the step before: that one is not waited for
   const z = putTimer(s, 1, 4); z.steps[0].bg = true; assert.equal(act(putScene(p, z), s.id), 'spawn,wait,kick'); assert.equal(act(putScene(p, putTimer(s, 0, 3)), s.id), 'wait,spawn,kick')
+})
+
+test('tank hunters get Thompsons and a leader, what the author changed stays', () => {
+  const { p, man, tank } = make(), s = newScene(p, 'A'); s.when = { t: 'start', a: {} } as any; s.steps = [{ t: 'hunt', a: { u: man.id, v: tank.id, w: 'w' } }, { t: 'fire', a: { u: tank.id } }]; p.scenes = [s]; tank.d.arms = 'gun'
+  const q = settle(p), m = q.objs.find(o => o.id === man.id)!; assert.equal(m.d.arm, 'smg'); assert.equal(m.d.lead, 'Lt.'); assert.equal(q.scenes![0].steps[1].a.with, 'gun')
+  const own = settle({ ...q, objs: q.objs.map(o => o.id === man.id ? { ...o, d: { ...o.d, arm: '', lead: '' } } : o) }); assert.equal(own.objs.find(o => o.id === man.id)!.d.arm, ''); assert.equal(settle(own), own)
+  assert.deepEqual(STEPS.fire.acts({ u: 't', with: 'gun' }, p).map(a => a.a.on), [true, false]); assert.deepEqual(STEPS.fire.acts({ u: 't' }, p).map(a => a.a.on), [true, true])
+})
+test('leader and weapons change the soldier type inside his own army', () => {
+  const A = (ai: string, d: any = { arm: 'smg', lead: 'Lt.' }) => [manAi({ ai, ...d }, 0), manAi({ ai, ...d }, 1)]
+  assert.deepEqual(A('ally_airborne_garand_82nd'), ['ally_airborne_officer_thompson_82nd', 'ally_airborne_thompson_82nd']); assert.deepEqual(A('ally_airborne_snow_bar'), ['ally_airborne_snow_officer_thompson', 'ally_airborne_snow_thompson'])
+  assert.deepEqual(A('ally_russianarmy_mosin'), ['ally_russianarmy_officer_ppsh', 'ally_russianarmy_ppsh']); assert.deepEqual(A('ally_british_commando_bren'), ['ally_british_officer_sten', 'ally_british_commando_sten']); assert.deepEqual(A('axis_wehrmacht_soldier_kar98k'), ['axis_wehrmacht_officer_mp40', 'axis_wehrmacht_soldier_mp40']); assert.deepEqual(A('ally_airborne_garand', {}), ['ally_airborne_garand', 'ally_airborne_garand'])
+})
+test('a tank fires with the weapons it was given', () => {
+  const f = (d: any) => firing({ veh: 'tiger', fire: 'begin', ...d }); assert.deepEqual(f({}), ['begin', 'begin']); assert.deepEqual(f({ arms: 'gun' }), ['begin', 'never']); assert.deepEqual(f({ arms: 'mg', fire: 'zone' }), ['never', 'zone']); assert.deepEqual(f({ arms: 'none' }), ['never', 'never']); assert.deepEqual(f({ fire: 'wp', mgfire: 'begin' }), ['wp', 'begin']); assert.deepEqual(firing({ veh: 'halftrack' }), ['never', 'begin'])
+})
+test('the Soviet truck carries Soviet men and takes the orders of a truck', () => {
+  const p = newProject('t', 65), v = newObj(p, 'vehicle', [0, 0, 0], 0, { veh: 'sovtruck' }), m = menOf(v.d); assert.equal(m.length, 9); assert.ok(m.filter(Boolean).every(a => a.startsWith('ally_russian'))); assert.ok(fitsStep('unload', v)); assert.ok(!fitsStep('fire', v)); assert.equal(SEATS.sovtruck.length, SEATS.truck.length)
 })

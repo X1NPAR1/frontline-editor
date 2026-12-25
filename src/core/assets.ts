@@ -1,4 +1,4 @@
-import { OWNDECAL, OWNMAT, ownShaders } from './world.ts'
+import { OWNCARD, OWNDECAL, OWNMAT, ownShaders } from './world.ts'
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
 import { HEROES } from './schema.ts'
 import { speeches } from './speech.ts'
@@ -32,10 +32,11 @@ export class Game implements Assets {
   constructor(dir: string, defs: BuildingDef[] = []) { this.dir = dir; this.fs = new Vfs(dir, { stockOnly: true }); this.defs = defs; this.readShaders(); this.readSounds() }
   private readShaders() {
     for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
+    for (const [n, m] of Object.entries(OWNCARD)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: true, blend: false, add: false, two: false, env: undefined } as any)
     for (const f of this.fs.list('scripts/', '.shader')) {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0
       while (true) { const a = t.indexOf('{', i); if (a < 0) break; const name = t.slice(i, a).trim().split(/\s+/).pop()!; let d = 1, e = a + 1; while (d && e < t.length) { if (t[e] === '{') d++; else if (t[e] === '}') d--; e++ } const b = t.slice(a, e); i = e
-        const img = [...b.matchAll(/(?:clampmap[xy]?|map|animmap\s+[\d.]+)\s+([\w@/.\-]+)/gi)].map(m => m[1]).find(m => !m.startsWith('$') && m !== 'clamp') ?? b.match(/qer_editorimage\s+(\S+)/i)?.[1]
+        const img = [...b.matchAll(/\b(?:clampmap[xy]?|map|animmap\s+[\d.]+)\s+(?:clamp[xy]?\s+)?([\w@/.\-]+)/gi)].map(m => m[1]).find(m => !m.startsWith('$') && !/^clamp[xy]?$/i.test(m)) ?? b.match(/qer_editorimage\s+(\S+)/i)?.[1]
         if (name) this.bodies.set(name.toLowerCase().replaceAll('\\', '/'), b)
         if (name) this.shaders.set(name.toLowerCase().replaceAll('\\', '/'), { img: img ?? '', alpha: /alphafunc/i.test(b), blend: /blendfunc\s+(blend|gl_src_alpha)/i.test(b), add: /blendfunc\s+(add|gl_one\s+gl_one)/i.test(b), two: /cull\s+(none|disable|twosided)/i.test(b), env: b.match(/skyparms\s+(env\/\S+)/i)?.[1].toLowerCase() }) }
     }
@@ -66,7 +67,7 @@ export class Game implements Assets {
   /** picture file for a map shader or a model skin */
   image(sh: string): { file: string; alpha: number; two: boolean } | null {
     const n = sh.toLowerCase().replaceAll('\\', '/'), c = [n, 'textures/' + n, 'skins/' + n], s = c.map(q => this.shaders.get(q)).find(Boolean), base = s?.img ? [s.img.toLowerCase(), ...c] : c
-    for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_clamp|foliage_detail|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
+    for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_|foliage@|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
     return null
   }
   /** how a texture with a shader of its own is drawn, to give the same look a second name */

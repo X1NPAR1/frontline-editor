@@ -81,6 +81,9 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 
 ## Vehicles: seats, convoys, chases, crashes
 - **Who is inside:** pick a soldier for each seat or leave it empty. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
+- **Soviet truck:** on the *Vehicles* page. Like the German one it carries a driver and eight men, Soviet soldiers by default. The game has no wreck of this truck, so it burns as it is.
+- **Which weapons does it use:** select a tank: main gun and machine gun, main gun only, machine gun only, or never. **When does it fire** sets both. In Expert mode the machine gun can have a time of its own.
+- **Orders to a tank in a scene:** *Opens fire* (the button in the box chooses the weapon), *Aims at this*, *Fires one shell*, *Ceases fire*. With a tank selected you can also right click something on the map (a house, a soldier, an object) to aim its gun or fire one shell there.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
 - **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
 - **A tank that pushes a wreck:** turn on **When a vehicle pushes it** on an object and place it on the route. It swings aside or slides in front. The scene of Dawnville comes ready as “Tiger pushes a wreck”.
@@ -179,6 +182,9 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 ## Tank hunters
 **Make a scene › Tank hunters blow up a tank**: click where the team comes from, choose the tank and, if you like, where they go afterwards. When and on what condition they come is chosen at the start of the scene. Two men climb on, drop a grenade through the hatch, climb off and go to that place.
 
+- **Set up the team** in the box of the step chooses their weapons and the leader. New teams all carry Thompsons (MP40 for Germans, PPSh for Soviets, Sten for the British) and one of them is a lieutenant. An American leader has the II mark on his helmet; you can type his name. The leader opens the hatch and fires inside, the other man drops the grenade.
+- Every soldier has the same two settings: **Which weapon** and **Is there a leader**.
+
 To use men already on the map, select one, right click the tank and choose **Climb this tank and blow it up**.
 
 ## Selecting, moving, locking
@@ -211,7 +217,13 @@ A map does not have to be a square. Choose a shape in **Ground › Map outline**
 
 - **Drag a yellow point** to stretch the border. Drag a small point between them for a new corner. Double click: sharp or round. Right click: remove.
 - The player cannot leave this line. The land outside rises and trees or bushes stand along the border, so nobody sees where the map ends. Both can be changed on the right.
+- **Around the map:** on the *Ground* page press **Choose pictures** and mark the flat woods and hedges you want. They stand all around the map, one behind the other, as in the original maps. A map without an outline gets a square one.
 - A map has one outline; drawing a new one replaces the old one.
+
+## Trees, bushes and flat woods
+- **Plants › Sow an area:** place one of the ready mixes. However dense you make it, every kind of tree keeps its share.
+- **Your own mix:** select the area and mark trees, bushes and grass under **Which ones?** Rows of trees and bushes and the border of the map have the same choice.
+- **Flat trees and bushes:** choose one on the *Plants* page, click along the map, double click to end. Put them where they are seen from afar; close up they are plainly flat, and one can walk through them.
 
 ## Drawing rivers, streams and canals
 Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or like with a pen, straight or curved. It digs its bed and banks into the ground by itself. On the right you set the width, the depth, how gentle the bank is, how far the water lies below it and the look of the bed.

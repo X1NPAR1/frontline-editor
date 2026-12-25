@@ -4,7 +4,7 @@ import { ACTS } from './blocks.ts'
 import { newObj } from './defaults.ts'
 import { VEH, defaults, tagsOf } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
-export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn' | 'air' | 'home' | 'grp'
+export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'mark' | 'text' | 'sec' | 'objn' | 'air' | 'home' | 'grp'
 /** the soldiers behind a reference: one, or everybody with a tag (#house) */
 export const squad = (p: Project, u: string): Obj[] => p.objs.filter(o => o.t === 'soldier' && (u.startsWith('#') ? tagsOf(o.d).includes(u.slice(1)) : o.id === u))
 /** every tag soldiers carry, with the number of men */
@@ -37,7 +37,10 @@ export const STEPS: Record<string, StepKind> = {
   hop: { l: ['Duvardan atlasın', 'Jumps a wall'], icon: 'up', for: 'man', easy: true, ask: [{ k: 'o', q: ['Hangi duvar ya da çit? Önüne tıkla.', 'Which wall or fence? Click in front of it.'], m: 'climb' }], s: (n, a) => S(`${n(a.u)} üstünden atlasın`, `${n(a.u)} jumps over`), acts: a => [A('hop', { u: a.u, o: a.o, call: false })] },
   board: { l: ['Araca binsin', 'Gets in a truck'], icon: 'vehicle', for: 'man', easy: true, ask: [{ k: 'v', q: ['Hangi kamyon? Parlayan birine tıkla.', 'Which truck? Click a shining one.'], m: 'car' }], s: (n, a) => S(`${n(a.u)} kamyona binsin`, `${n(a.u)} gets in the truck`), acts: a => [A('board', { u: a.u, v: a.v })] },
   unload: { l: ['Askerleri indirsin', 'Men get out'], icon: 'soldier', for: 'veh', easy: true, ask: [], s: () => S('Askerler insin', 'The men get out'), acts: a => [A('unload', { v: a.u })] },
-  fire: { l: ['Ateşe başlasın', 'Opens fire'], icon: 'fx', for: 'veh', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} ateşe başlasın`, `${n(a.u)} opens fire`), acts: a => [A('vfire', { v: a.u, on: true }), A('vmg', { v: a.u, on: true })] },
+  fire: { l: ['Ateşe başlasın', 'Opens fire'], icon: 'fx', for: 'veh', easy: true, ask: [], s: (n, a) => a.with === 'gun' ? S(`${n(a.u)} topuyla ateşe başlasın`, `${n(a.u)} opens fire with the main gun`) : a.with === 'mg' ? S(`${n(a.u)} makinelisiyle ateşe başlasın`, `${n(a.u)} opens fire with the machine gun`) : S(`${n(a.u)} ateşe başlasın`, `${n(a.u)} opens fire`), acts: a => [A('vfire', { v: a.u, on: a.with !== 'mg' }), A('vmg', { v: a.u, on: a.with !== 'gun' })] },
+  aim: { l: ['Topunu buna çevirsin', 'Aims at this'], icon: 'target', for: 'veh', easy: true, ask: [{ k: 'p', q: ['Topuyla neye ateş etsin? Haritada bir şeye ya da bir yere tıkla.', 'What does the main gun fire at? Click a thing or a place.'], m: 'mark' }], s: (n, a) => S(`${n(a.u)} topunu ${n(a.p)} hedefine çevirsin`, `${n(a.u)} aims at ${n(a.p)}`), acts: a => [A('vtarget', { v: a.u, p: a.p })] },
+  shot: { l: ['Bir top atışı yapsın', 'Fires one shell'], icon: 'fx', for: 'veh', easy: true, ask: [{ k: 'p', q: ['Top mermisi nereye gitsin? Haritada bir şeye ya da bir yere tıkla.', 'Where does the shell go? Click a thing or a place.'], m: 'mark' }], s: (n, a) => S(`${n(a.u)} buraya bir top mermisi atsın: ${n(a.p)}`, `${n(a.u)} fires one shell at ${n(a.p)}`), acts: a => [A('vshot', { v: a.u, p: a.p })] },
+  hold: { l: ['Ateşi kessin', 'Ceases fire'], icon: 'x', for: 'veh', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} ateşi kessin`, `${n(a.u)} ceases fire`), acts: a => [A('vfire', { v: a.u, on: false }), A('vmg', { v: a.u, on: false })] },
   drive: { l: ['Yola devam etsin', 'Drives on'], icon: 'vwp', for: 'veh', ask: [], s: (n, a) => S(`${n(a.u)} yola devam etsin`, `${n(a.u)} drives on`), acts: a => [A('vgo', { v: a.u }), until(a.u, 90)] },
   boom: { l: ['Patlama olsun', 'Something explodes'], icon: 'fx', for: 'none', easy: true, ask: [{ ...WHERE, q: ['Nerede patlasın? Haritada bir yere tıkla.', 'Where? Click the map.'] }], s: () => S('Patlama olsun', 'An explosion'), acts: a => [A('boom', { p: a.p })] },
   blast: { l: ['Kapı patlasın', 'A door blows up'], icon: 'breach', for: 'none', easy: true, ask: [{ k: 'o', q: ['Hangi kapı? Parlayan kapılardan birine tıkla.', 'Which door? Click one of the shining doors.'], m: 'door' }], s: () => S('Kapı patlasın', 'The door blows up'), acts: a => [A('breakdoor', { o: a.o, how: 'blast' })] },
@@ -52,7 +55,7 @@ export const STEPS: Record<string, StepKind> = {
 }
 /** the steps offered next: what the one who came last can do, then what needs nobody */
 export const offer = (p: Project, sc: Scene): { who: string; own: string[]; free: string[] } => { const who = [...sc.steps].reverse().find(s => s.a.u)?.a.u ?? '', o = p.objs.find(q => q.id === who), f = o?.t === 'vehicle' ? 'veh' : o || who.startsWith('#') ? 'man' : ''; return { who, own: Object.keys(STEPS).filter(k => STEPS[k].for === f && fitsStep(k, o)), free: Object.keys(STEPS).filter(k => STEPS[k].for === 'none') } }
-export const fitsStep = (k: string, o?: Obj) => !o || !(k === 'unload' && !['truck', 'halftrack', 'kubel'].includes(o.d.veh) || k === 'fire' && !VEH[o.d.veh]?.gun && !VEH[o.d.veh]?.mg)
+export const fitsStep = (k: string, o?: Obj) => !o || !(k === 'unload' && !['truck', 'sovtruck', 'halftrack', 'kubel'].includes(o.d.veh) || (k === 'fire' || k === 'hold') && !VEH[o.d.veh]?.gun && !VEH[o.d.veh]?.mg || (k === 'aim' || k === 'shot') && !VEH[o.d.veh]?.gun)
 export const doneStep = (s: Act) => { const K = STEPS[s.t]; return !!K && (!K.ok || K.ok(s.a)) && K.ask.every(q => s.a[q.k] !== undefined && s.a[q.k] !== '') }
 export const missing = (s: Act): Ask | undefined => STEPS[s.t]?.ask.find(q => s.a[q.k] === undefined || s.a[q.k] === '')
 
@@ -69,6 +72,17 @@ export function warnOf(c: Cond, p: Project): L {
   if (c.t === 'wasblown') return S('Önce bombayı patlat.', 'Blow it up first.'); if (c.t === 'wasopen') return S('Önce kapıyı aç.', 'Open the door first.'); if (c.t === 'wasused') return n ? S(`Önce şunu yap: ${n}`, `Do this first: ${n}`) : S('Önce gerekli şeyi yap ya da al.', 'Do or take what is needed first.')
   return S('Daha zamanı değil.', 'Not yet.')
 }
+/** a new step gets its sensible start: tank hunters carry Thompsons and have a leader, a tank fires with the weapons it was given */
+export function settle(p: Project): Project {
+  const kit = new Set<string>(), old = new Set<string>(), arms = (u: string) => { const o = p.objs.find(q => q.id === u); return ['gun', 'mg'].includes(o?.d.arms) ? o!.d.arms : 'both' }; let hit = false
+  const scenes = p.scenes?.map(s => ({ ...s, steps: s.steps.map(x => { if (x.t === 'hunt' && x.a.u && !x.a.kit) { hit = true; kit.add(x.a.u); return { ...x, a: { ...x.a, kit: 1 } } } if (x.t === 'fire' && x.a.u && !x.a.with) { hit = true; return { ...x, a: { ...x.a, with: arms(x.a.u) } } } return x }) }))
+  const walk = (l: Act[]) => l?.forEach(x => { if (x.t === 'tankhunt' && x.a.u) old.add(x.a.u); if (Array.isArray(x.a?.acts)) walk(x.a.acts) }); p.events.forEach(e => walk(e.acts)); p.scenes?.forEach(s => s.steps.forEach(x => { if (Array.isArray(x.a.acts)) walk(x.a.acts) }))
+  const men = (u: string) => squad(p, u).map(o => o.id), K = new Set([...kit].flatMap(men)), D = new Set([...old].flatMap(men)), fresh = (o: Obj) => K.has(o.id) && !o.d.arm && !o.d.lead || D.has(o.id) && o.d.arm === undefined && o.d.lead === undefined
+  if (!hit && !p.objs.some(fresh)) return p
+  return { ...p, scenes, objs: p.objs.map(o => fresh(o) ? { ...o, d: { ...o.d, arm: 'smg', lead: 'Lt.' } } : o) }
+}
+/** earlier versions wrote this text by themselves: the player only reads what the author typed */
+export function hush(p: Project): Project { const old = (s: Scene) => !!s.warn && !!s.need.length && s.need.some(c => (warnOf(c, p) as readonly string[]).includes(s.warn)); return p.scenes?.some(old) ? apply({ ...p, scenes: p.scenes.map(s => old(s) ? { ...s, warn: '' } : s) }) : p }
 /** every objective the project gives, also inside other actions */
 export function objectives(p: Project): { n: number; text: string }[] { const o = new Map<number, string>(), walk = (l: Act[]) => l?.forEach(a => { if (a.t === 'obj' && !a.off && !o.has(a.a.n)) o.set(a.a.n, a.a.text ?? ''); if (a.t === 'vwaves' && !a.off && a.a.o > 0 && !o.has(a.a.o)) o.set(a.a.o, a.a.text ?? ''); if (Array.isArray(a.a.acts)) walk(a.a.acts) }); p.events.forEach(e => walk(e.acts)); p.objs.forEach(q => { if (Array.isArray(q.d.acts)) walk(q.d.acts) }); p.scenes?.forEach(s => walk(s.steps)); return [...o].map(([n, text]) => ({ n, text })).sort((a, b) => a.n - b.n) }
 export const freeObjective = (p: Project) => { const u = new Set(objectives(p).map(q => q.n)); let n = 1; while (u.has(n) && n < 15) n++; return n }
@@ -138,9 +152,9 @@ export function mend(p: Project): Project {
   return ch ? apply({ ...p, scenes }) : p
 }
 
-const GER = 'axis_wehrmacht_soldier_kar98k', USA = 'ally_airborne_garand_82nd'
+const RUS = 'ally_russianarmy_mosin', GER = 'axis_wehrmacht_soldier_kar98k', USA = 'ally_airborne_garand_82nd'
 export const TEAMS: { id: string; l: L; ai: string }[] = [{ id: 'axis', l: ['Alman', 'German'], ai: GER }, { id: 'us', l: ['Amerikan', 'American'], ai: USA }, { id: 'uk', l: ['İngiliz', 'British'], ai: 'ally_british_commando_enfield' }, { id: 'ru', l: ['Rus', 'Russian'], ai: 'ally_russianarmy_mosin' }]
-export const CARS: { id: string; l: L; d: Record<string, any> }[] = [{ id: 'truck', l: ['Kamyon', 'Truck'], d: { veh: 'truck', men: [GER, GER, GER, GER, GER, GER, '', '', ''] } }, { id: 'halftrack', l: ['Yarım paletli', 'Halftrack'], d: { veh: 'halftrack' } }, { id: 'tiger', l: ['Tiger tankı', 'Tiger tank'], d: { veh: 'tiger', hp: 1500 } }, { id: 'panzer', l: ['Panzer', 'Panzer'], d: { veh: 'panzer', hp: 1200 } }, { id: 't34', l: ['T-34 (Rus)', 'T-34 (Russian)'], d: { veh: 't34' } }]
+export const CARS: { id: string; l: L; d: Record<string, any> }[] = [{ id: 'truck', l: ['Kamyon', 'Truck'], d: { veh: 'truck', men: [GER, GER, GER, GER, GER, GER, '', '', ''] } }, { id: 'sovtruck', l: ['Sovyet kamyonu', 'Soviet truck'], d: { veh: 'sovtruck', men: [RUS, RUS, RUS, RUS, RUS, RUS, '', '', ''] } }, { id: 'halftrack', l: ['Yarım paletli', 'Halftrack'], d: { veh: 'halftrack' } }, { id: 'tiger', l: ['Tiger tankı', 'Tiger tank'], d: { veh: 'tiger', hp: 1500 } }, { id: 'panzer', l: ['Panzer', 'Panzer'], d: { veh: 'panzer', hp: 1200 } }, { id: 't34', l: ['T-34 (Rus)', 'T-34 (Russian)'], d: { veh: 't34' } }]
 /** what an answered question puts on the map */
 export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: string; who?: string; n?: number } = {}): Obj[] {
   const who = p.objs.find(q => q.id === o.who), face = (q?: Obj) => q ? Math.round(Math.atan2(at[1] - q.p[1], at[0] - q.p[0]) * 180 / Math.PI) : 0, pl = p.objs.find(q => q.t === 'player')
@@ -152,7 +166,7 @@ export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: 
     case 'veh': return [newObj(p, 'vehicle', at, (face(pl) + 180 + 360) % 360, { ...CARS.find(c => c.id === (o.car ?? 'truck'))!.d, start: 'event', born: 'any' })]
     case 'mg': return [newObj(p, 'mg', at, (face(pl) + 180) % 360, { manned: false })]
     case 'wp': return [newObj(p, 'wp', at, face(who))]
-    case 'place': case 'thing': case 'air': return [newObj(p, 'point', at, 0)]
+    case 'place': case 'thing': case 'mark': case 'air': return [newObj(p, 'point', at, 0)]
     case 'climb': return [newObj(p, 'climb', at, face(who))]
     case 'to': { if (!who) return []; const z = VEH[who.d.veh]?.air ? 900 : 0, yaw = face(who), a = newObj(p, 'vwp', [who.p[0], who.p[1], who.p[2] + z], yaw), b = newObj(p, 'vwp', [at[0], at[1], at[2] + z], yaw); a.d.links = [{ to: b.id, w: 1 }]; return [a, b] }
   } return []
