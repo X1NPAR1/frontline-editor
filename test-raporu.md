@@ -64,7 +64,7 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri | geçti, 207/207 |
+| Birim testleri | geçti, 214/214 |
 | Öğretici: Türkçe ve İngilizce 74 adımın hepsi | geçti, konsolda hata yok, kullanıcının projesi geri geliyor |
 | Akış şeması: bağla, uç değiştir, kopar, sil, geri al | geçti |
 | Görünüş: Türkçe ve İngilizce, 1280x720 ve 1920x1080 | geçti, taşan ya da kesilen yazı bulunmadı |
@@ -76,6 +76,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Kırılabilir kapı: üç mermi, senaryonun patlaması | geçti; önceden kırılmıyordu |
 | 5 görevle kurulan harita | sonuna kadar gitti, 0 betik hatası; tek asker vurulduğu için kapı açılmadı, bu yüzden Denetle’ye uyarı ve “Kapı kırılana kadar ölmesin” düğmesi eklendi |
 | Tank avcıları sahnesi | geçti, art arda üç tur |
+| Kapıyı tam tekmelerken ölen asker | geçti: kapı kapalı kaldı, görev sürdü |
+| Araç kovalamacası, kamyon yolculuğu, elle kurulan üç sahne | geçti, 0 betik hatası |
+| Evde mevzi: 7 asker, iki kat, sayısı seçilen kapılar | geçti; kapıları kendileri açıp yerlerine geçtiler |
+| Stok binada ve bölgede mevzi | geçti |
+| MG’deki asker ölünce yerine başkası | geçti, art arda iki kez |
+| Beni izlesin: yakın ve uzak | geçti: yaklaşık 70 ve 455 birim, oyuncu yer değiştirince de |
+| Mevzi ve takip, düşman ateşi altında | ayrıca ölçülmedi |
 
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.

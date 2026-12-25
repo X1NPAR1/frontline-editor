@@ -137,6 +137,7 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - **Katlar:** hangi katta kaç kişi olacağını yaz. Bu sayıya o kattaki kapılarda duranlar da dahildir.
 - **MG:** yakındaki bir makineliyi seçersen en yakın asker başına geçer. **MG'deki ölünce yerine başkası geçsin** açıksa gruptan en yakını devralır, grup bitene kadar böyle sürer.
 - **Yerlerinden ayrılmasınlar:** kapatırsan vardıktan sonra çevredeki siperlere geçebilirler.
+- Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
 
 ## Beni izlesinler

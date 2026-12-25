@@ -137,6 +137,7 @@ Places a soldier or a group in a house, a building or an area.
 - **Floors:** say how many men are on each floor. Men at the doors of that floor count too.
 - **Machine gun:** choose one nearby and the nearest man takes it. With **Another one takes over when the gunner dies** the nearest man of the group follows him, as long as anyone is left.
 - **They never leave their places:** when off, they may move to other cover nearby once they got there.
+- Coming from outside they open the doors of the house themselves. Doors that are locked or need a bomb stay shut.
 - You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
 
 ## Following the player

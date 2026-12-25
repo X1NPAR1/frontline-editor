@@ -800,6 +800,7 @@ newtask()
 {
 	self notify ("fe_newtask");
 	self.fe_gar = undefined;
+	self.fe_way = undefined;
 	self.fe_to = undefined;
 	self.fe_busy = undefined;
 	self gait ("run");
@@ -876,7 +877,7 @@ player_sees (org, range)
 	return t["fraction"] > 0.97;
 }
 
-// stays within this distance of the player and takes cover there
+// stays about this far from the player, each man on a side of his own, and takes cover there
 follow_player (dist)
 {
 	self endon ("death");
@@ -888,17 +889,44 @@ follow_player (dist)
 		if (isdefined (self.fe_unit) && isdefined (self.fe_unit.fdist))
 			dist = self.fe_unit.fdist;
 	}
+	if (!isdefined (level.fe_follow))
+		level.fe_follow = 0;
+	side = 140 + (level.fe_follow % 5) * 55;
+	level.fe_follow++;
+	if (side > 360)
+		side = side - 360;
 	last = (0, 0, -9999);
 	while (1)
 	{
-		if (distance (last, level.player.origin) > dist * 0.93)
+		if (distance (last, level.player.origin) > dist * 0.6)
 		{
 			last = level.player.origin;
-			self.goalradius = dist + randomint ((int) (dist * 0.57) + 1);
-			self setgoalpos (last);
+			self.goalradius = dist * 0.45;
+			if (self.goalradius < 48)
+				self.goalradius = 48;
+			self setgoalpos (beside_player (side, dist * 0.7));
 		}
 		wait (1 + randomfloat (1));
 	}
+}
+
+// a place on this side of the player; walls and drops bring it nearer to him
+beside_player (side, far)
+{
+	org = level.player.origin;
+	f = anglestoforward ((0, level.player.angles[1] + side, 0));
+	t = bullettrace (org + (0, 0, 40), org + (f[0] * far, f[1] * far, 40), false, undefined);
+	k = far * t["fraction"];
+	if (t["fraction"] < 1)
+		k = k - 30;
+	for (; k > 50; k = k * 0.6)
+	{
+		p = org + (f[0] * k, f[1] * k, 0);
+		g = bullettrace (p + (0, 0, 60), p - (0, 0, 120), false, undefined);
+		if (g["fraction"] < 1 && g["fraction"] > 0)
+			return g["position"];
+	}
+	return org;
 }
 
 hunt (ref)
@@ -1219,6 +1247,7 @@ fall_back (org)
 
 a_follow (u, dist)
 {
+	self till_born (u);
 	list = self ents (u);
 	for (i = 0; i < list.size; i++)
 	{
@@ -1467,12 +1496,16 @@ a_garrison (u, id, o, m, relief, stay, call)
 	list = [];
 	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
 		list = level.fe_posts[id].list;
+	went = [];
 	for (i = 0; i < list.size && men.size; i++)
 	{
 		k = near_man (men, list[i].org);
+		men[k].fe_way = 1;
+		went[went.size] = men[k];
 		men[k] thread post_hold (list[i], stay);
 		men = without (men, k);
 	}
+	level thread post_doors (o, went);
 	println ("FE POST ", id, " men ", all.size, " places ", list.size, " left ", men.size);
 	// more men than places: they stay in the middle
 	for (i = 0; i < men.size; i++)
@@ -1480,6 +1513,64 @@ a_garrison (u, id, o, m, relief, stay, call)
 		men[i].goalradius = 200;
 		men[i] setgoalpos (self place (o));
 	}
+}
+
+// somebody who is just being brought gets the order too
+till_born (u)
+{
+	for (t = 0; t < 100; t++)
+	{
+		n = 0;
+		for (i = 0; i < level.fe_unitids.size; i++)
+		{
+			q = level.fe_u[level.fe_unitids[i]];
+			if ((level.fe_unitids[i] == u || isdefined (q.tags[u])) && isdefined (q.coming) && q.coming > 0)
+				n++;
+		}
+		if (!n)
+			return;
+		wait (0.1);
+	}
+}
+
+// men on their way into a house open the doors that open at all; a locked one stays shut
+post_doors (o, men)
+{
+	list = door_list (o);
+	way = [];
+	for (i = 0; i < list.size; i++)
+	{
+		k = list[i] door_kind();
+		if (k == "locked" || k == "bomb" || isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			continue;
+		list[i] connectpaths();
+		way[way.size] = list[i];
+	}
+	if (!way.size)
+		return;
+	for (t = 0; t < 400; t++)
+	{
+		wait (0.15);
+		going = 0;
+		for (i = 0; i < men.size; i++)
+		{
+			m = men[i];
+			if (!isalive (m) || !isdefined (m.fe_way))
+				continue;
+			going++;
+			for (k = 0; k < way.size; k++)
+				if (!isdefined (way[k].fe_gone) && !(isdefined (way[k].fe_open) && way[k].fe_open) && distance (m.origin, way[k] getorigin()) < 88)
+				{
+					println ("FE POST door opened by ", m.fe);
+					way[k] thread door_set (1);
+				}
+		}
+		if (!going)
+			break;
+	}
+	for (k = 0; k < way.size; k++)
+		if (!isdefined (way[k].fe_gone) && !(isdefined (way[k].fe_open) && way[k].fe_open))
+			way[k] disconnectpaths();
 }
 
 near_man (men, org)
@@ -1516,6 +1607,17 @@ post_hold (p, stay)
 	else
 		self setgoalpos (p.org);
 	self arrive (p.org);
+	// the way may still be shut: he tries again until he is there
+	for (t = 0; t < 40 && distance (self.origin, p.org) > 90; t++)
+	{
+		wait (1);
+		if (isdefined (n))
+			self setgoalnode (n);
+		else
+			self setgoalpos (p.org);
+		self arrive (p.org);
+	}
+	self.fe_way = undefined;
 	println ("FE POST at ", self.fe, " ", p.name, " ", p.kind, " ", p.fl, " ", distance (self.origin, p.org));
 	if (!stay)
 		self.goalradius = 260;
@@ -1527,6 +1629,7 @@ gun_keep (m, mark, guy, all, relief)
 	while (1)
 	{
 		guy.fe_post = undefined;
+		guy.fe_way = undefined;
 		guy notify ("fe_newtask");
 		guy.fe_gar = mark;
 		guy thread man_gun (m);
