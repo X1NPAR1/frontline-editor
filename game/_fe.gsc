@@ -2477,11 +2477,18 @@ load_crew (v)
 		g = self.fe_crew[i];
 		if (!isalive (g) || !isdefined (g.exittag))
 			continue;
-		// the stock list has the place of the seventh man twice
+		// the stock list has the place of the seventh man twice, and its pose holds him there
 		if (i == 8)
+		{
 			g.exittag = "tag_guy08";
+			g stopanimscripted();
+		}
 		g unlink();
+		if (i == 8)
+			g teleport (self gettagorigin (g.exittag), self gettagangles (g.exittag));
 		g linkto (self, g.exittag, (0, 0, 0), (0, 0, 0));
+		if (i == 8)
+			g animscripted ("movetospot", self gettagorigin (g.exittag), self gettagangles (g.exittag), level.fe_anim["stand_alert_1"]);
 	}
 	self.fe_loaded = 1;
 }
@@ -4020,8 +4027,6 @@ a_board (u, v)
 	wait (0.5);
 	for (i = 0; i < ok.size; i++)
 	{
-		if (i == 8 && isdefined (ok[i]))
-			ok[i].exittag = "tag_guy08";
 		if (!isalive (ok[i]) || !isdefined (ok[i].exittag))
 			continue;
 		ok[i] unlink();
