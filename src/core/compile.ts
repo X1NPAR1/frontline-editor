@@ -1,3 +1,4 @@
+import { seqCode, sequences } from './owned.ts'
 import { caulkFloor } from './groundcut.ts'
 import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
@@ -172,7 +173,7 @@ const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'l
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
 
 export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the plants that stays */ lean?: number } = {}): Built {
-  p = expand(p)
+  const seqd = sequences(expand(p)); p = seqd.p
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
   const cardCol = cardLight(p.env.sun, hex(p.env.suncolor), p.env.amb, hex(p.env.ambcolor))
   const B = p.base ? A.base?.(p.base) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = p.objs.filter(o => !o.hidden), by = new Map(p.objs.map(o => [o.id, o]))
@@ -473,18 +474,21 @@ const flak = new Set<string>(); let chutes = false
     }
   } else ents.unshift({ k: { classname: 'worldspawn', ambient: N(e.amb), _color: amb.join(' '), sunlight: N(e.sun), suncolor: sun.join(' '), sundirection: `-${N(e.sunpitch)} ${N(e.sunyaw)} 0`, sundiffusecolor: amb.join(' '), diffusefraction: '.5', northyaw: '90' }, prims: world })
   // ---- scenario
-  p.events.forEach(v => gen.push(`\tlevel.fe_ev["${v.id}"] = ::do_${v.id};`)); p.talks.forEach(t => gen.push(`\tlevel.fe_talk["${t.id}"] = ::talk_${t.id};`))
+  p.events.forEach(v => gen.push(`\tlevel.fe_ev["${v.id}"] = ::${v.host || v.on.t === 'called' ? 'run' : 'do'}_${v.id};`)); p.talks.forEach(t => gen.push(`\tlevel.fe_talk["${t.id}"] = ::talk_${t.id};`))
   for (const t of p.talks) G.fns.push(`talk_${t.id} ()\n{\n${t.lines.map(l => {
     const w = `"${String(l.who || '@self').replace(/^#/, '')}"`; let o = ''
     if (l.look) o += `\tself thread maps\\_fe::a_look (${w}, "${l.look}", ${Math.max(2, l.secs || 3)});\n`
     if (l.anim) { G.anims.add(l.anim); if (!A.hasAnim(l.anim)) G.missing.add('animasyon: ' + l.anim); o += `\tself thread maps\\_fe::a_anim (${w}, "${l.anim}", 0);\n` }
     return o + `\tself maps\\_fe::a_say (${G.say(w, l.sound, l.text, l.secs || 0, G.val({ k: 'face', l: ['', ''], f: 'anim' } as any, l.face))});\n` + (l.pause ? `\twait (${N(l.pause)});\n` : '')
   }).join('')}}\n`)
-  const evs = p.events.map(v => evCode(v))
+  const evs = [...p.events.map(v => evCode(v)), ...[...seqd.seqs.values()].map(seqCode)]
   function evCode(v: Ev) {
-    const c = v.conds.map(q => `${q.not ? '!' : ''}(who ${G.call('c', CONDS, q.t, q.a)})`).join(v.any ? ' || ' : ' && '), ex = G.call('e', EVENTS, v.on.t, v.on.a, `"${v.id}"`), who = usesSelf(v.acts) ? 'who' : 'level'
-    G.fn(v.acts, 'do_' + v.id)
-    const I = v.conds.length ? '\t\t\t' : '\t\t', body = (v.delay > 0 ? `${I}wait (${N(v.delay)});\n` : '') + `${I}maps\\_fe::ev_ran ("${v.id}");\n` + (opt.trace ? `${I}println ("FE RUN e_${v.on.t}${v.conds.map(q => ' c_' + q.t).join('')}");\n` : '') + `${who === 'who' ? `${I}who = maps\\_fe::actor (who);\n` : ''}${I}${who} do_${v.id} ();\n` + (v.repeat ? `${I}while (${ex})\n${I}\twait (0.2);\n` : `${I}return;\n`)
+    const c = v.conds.map(q => `${q.not ? '!' : ''}(who ${G.call('c', CONDS, q.t, q.a)})`).join(v.any ? ' || ' : ' && '), ex = G.call('e', EVENTS, v.on.t, v.on.a, `"${v.id}"`), S0 = seqd.seqs.get(v.id + '|start'), S1 = seqd.seqs.get(v.id + '|end'), TH = [...seqd.seqs.values()].find(s => `${s.o}_${s.k}` === v.id), who = usesSelf(v.acts) || S0 || S1 || TH ? 'who' : 'level', each = TH && v.on.t === 'arrive' // every one who gets there has a run of his own
+    if (S0 || S1 || TH) { G.fn(v.acts, 'doing_' + v.id); G.fns.push(`do_${v.id} ()\n{\n${S0 ? `\tself thread ${S0.fn} ();\n` : ''}\tself doing_${v.id} ();\n${S1 ?? TH ? `\tself ${(S1 ?? TH)!.fn} ();\n` : ''}}\n`) } else G.fn(v.acts, 'do_' + v.id)
+    // an event that others start: in its turn, and only if its conditions hold
+    if (v.host || v.on.t === 'called') { const once = v.host && !v.repeat && !p.events.some(q => q.id === v.host!.o), K = `level.fe_done["once_${v.id}"]`
+      G.fns.push(`run_${v.id} ()\n{\n\tif (!maps\\_fe::ev_on ("${v.id}")${once ? ` || isdefined (${K})` : ''})\n\t\treturn;\n${v.delay > 0 ? `\twait (${N(v.delay)});\n` : ''}${c ? '\twho = self maps\\_fe::me();\n' + (v.keep ? `\twhile (!(${c}))\n\t\twait (0.2);\n` : `\tif (!(${c}))\n\t\treturn;\n`) : ''}${once ? `\tif (isdefined (${K}))\n\t\treturn;\n\t${K} = 1;\n` : ''}\tmaps\\_fe::ev_ran ("${v.id}");\n\tself do_${v.id} ();\n}\n`); return `// ${plain(v.name)}\nwhen_${v.id} ()\n{\n}\n` }
+    const I = v.conds.length ? '\t\t\t' : '\t\t', body = (v.delay > 0 ? `${I}wait (${N(v.delay)});\n` : '') + `${I}maps\\_fe::ev_ran ("${v.id}");\n` + (opt.trace ? `${I}println ("FE RUN e_${v.on.t}${v.conds.map(q => ' c_' + q.t).join('')}");\n` : '') + `${who === 'who' ? `${I}who = maps\\_fe::actor (who);\n` : ''}${I}${who} ${each ? 'thread ' : ''}do_${v.id} ();\n` + (each ? '' : v.repeat ? `${I}while (${ex})\n${I}\twait (0.2);\n` : `${I}return;\n`)
     return `// ${plain(v.name)}\nwhen_${v.id} ()\n{\n\twhile (1)\n\t{\n\t\twhile (!maps\\_fe::ev_on ("${v.id}") || !${ex})\n\t\t\twait (0.1);\n\t\twho = maps\\_fe::who();\n` + (c && v.keep ? `\t\twhile (!(${c}))\n\t\t\twait (0.2);\n${body.replace(/^\t/gm, '')}` : c ? `\t\tif (${c})\n\t\t{\n${body}\t\t}\n` : body) + '\t\twait (0.1);\n\t}\n}\n'
   }
   // ---- script file

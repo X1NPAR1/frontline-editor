@@ -1,13 +1,15 @@
 /** The flow chart: which event sets off which, tying two events together and taking a tie away again. */
+import { free, own, ownedBy, under } from './owned.ts'
 import { putScene } from './quick.ts'
 import type { Act, Ev, L, Project } from './schema.ts'
-export type How = 'run' | 'scene' | 'need' | 'signal' | 'talk' | 'timer' | 'count' | 'unit'
+export type How = 'run' | 'scene' | 'need' | 'signal' | 'talk' | 'timer' | 'count' | 'unit' | 'host'
 export interface Link { id: string; a: string; b: string; how: How; label: L; /** what taking it away does */ cut: L }
 const walk = (l: Act[], f: (a: Act) => void) => l.forEach(a => { f(a); if (Array.isArray(a.a.acts)) walk(a.a.acts, f) })
 const strip = (l: Act[], bad: (a: Act) => boolean): Act[] => l.filter(a => !bad(a)).map(a => Array.isArray(a.a.acts) ? { ...a, a: { ...a.a, acts: strip(a.a.acts, bad) } } : a)
 const OWN: L = ['İkinci kutu artık kendiliğinden başlamaz; ona yeni bir bağlantı çek ya da ne zaman başlayacağını seç.', 'The second box no longer starts by itself; link it again or choose when it starts.']
 export function linksOf(p: Project): Link[] {
   const out = new Map<string, Link>(), add = (a: string, b: string, how: How, label: L, cut: L) => { const id = [a, b, how].join('|'); if (!out.has(id)) out.set(id, { id, a, b, how, label, cut }) }, ids = new Set(p.events.map(e => e.id))
+  for (const e of p.events) if (e.host && ids.has(e.host.o)) { const n = ownedBy(p, e.host.o, e.host.k).indexOf(e) + 1; add(e.host.o, e.id, 'host', e.host.k === 'start' ? ['başlayınca', 'on its start'] : [`bitince, ${n}. sırada`, `when over, turn ${n}`], ['İkinci kutu tek başına kalır; onu yeniden bağla ya da ne zaman başlayacağını seç.', 'The second box stands alone; tie it again or choose when it starts.']) }
   for (const e of p.events) walk(e.acts, a => {
     if (a.off) return; const each = (f: (q: Ev) => boolean, how: How, l: L, c: L = OWN) => p.events.filter(f).forEach(q => add(e.id, q.id, how, l, c))
     if (a.t === 'runev' && ids.has(a.a.e)) add(e.id, a.a.e, 'run', ['çalıştırır', 'runs'], ['Yalnız bu bağlantı kalkar, kutular aynen kalır.', 'Only this link goes, the boxes stay as they are.'])
@@ -24,12 +26,14 @@ export function linksOf(p: Project): Link[] {
 /** ties b to the end of a */
 export function tie(p: Project, a: string, b: string): Project {
   const s = p.events.find(e => e.id === a), t = p.events.find(e => e.id === b); if (!s || !t || a === b || linksOf(p).some(l => l.a === a && l.b === b)) return p
+  if (t.on.t === 'called' && !t.host && !t.scene && !s.scene && !under(p, b, a)) return own(p, b, a, 'end')
   const sc = s.scene && p.scenes?.find(q => q.id === s.scene); if (sc) return a === sc.id ? putScene(p, { ...sc, runs: [...(sc.runs ?? []), b] }) : p
   return { ...p, events: p.events.map(e => e.id === a ? { ...e, acts: [...e.acts, { t: 'runev', a: { e: b } }] } : e) }
 }
 export function untie(p: Project, l: Link): Project {
   const s = p.events.find(e => e.id === l.a), t = p.events.find(e => e.id === l.b); if (!s || !t) return p
   const sc = s.scene ? p.scenes?.find(q => q.id === s.scene) : undefined, tc = t.scene ? p.scenes?.find(q => q.id === t.scene) : undefined, own = (q: Partial<Ev>) => ({ ...p, events: p.events.map(e => e.id === t.id ? { ...e, ...q } : e) })
+  if (l.how === 'host') return free(p, l.b)
   if (l.how === 'run') { const bad = (a: Act) => a.t === 'runev' && a.a.e === l.b; return sc ? putScene(p, { ...sc, runs: sc.runs?.filter(i => i !== l.b), steps: strip(sc.steps, bad) }) : { ...p, events: p.events.map(e => e.id === l.a ? { ...e, acts: strip(e.acts, bad) } : e) } }
   if (l.how === 'need') { const n = 'sahne_' + (sc?.id ?? ''), names = new Set<string>([n]); walk(s.acts, a => { if (a.t === 'signal') names.add(a.a.name) }); const f = (c: { t: string; a: any }) => !(c.t === 'wassig' && names.has(c.a.name)); return tc ? putScene(p, { ...tc, need: tc.need.filter(f) }) : own({ conds: t.conds.filter(f) }) }
   if (tc) return putScene(p, { ...tc, when: { t: 'start', a: {} } })

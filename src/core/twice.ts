@@ -1,4 +1,5 @@
 /** Finds what the scenario does twice, orders that get in each other's way, and what starts at the same moment. */
+import { batches } from './owned.ts'
 import { ACTS, EVENTS } from './blocks.ts'
 import { STEPS, doneStep, squad } from './quick.ts'
 import { KINDS } from './schema.ts'
@@ -50,6 +51,7 @@ export function twins(p: Project): Twin[] {
 export function mates(p: Project): Map<string, Ev[]> {
   const by = new Map<string, Ev[]>(), out = new Map<string, Ev[]>(); if (p.whole) return out
   for (const e of real(p)) if (e.on.t !== 'called') { const k = start(e); (by.get(k) ?? by.set(k, []).get(k)!).push(e) }
+  for (const h of new Set(real(p).filter(e => e.host).map(e => e.host!.o + '|' + e.host!.k))) batches(real(p).filter(e => e.host && e.host.o + '|' + e.host.k === h)).forEach((l, i) => by.set(h + i, l))
   for (const l of by.values()) if (l.length > 1) for (const e of l) out.set(e.id, l.filter(q => q !== e && !not(q.conds, e.conds))); for (const [k, l] of out) if (!l.length) out.delete(k); return out
 }
 /** the warning in plain words */

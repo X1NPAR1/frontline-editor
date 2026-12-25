@@ -1,3 +1,4 @@
+import { orphans } from '../core/owned.ts'
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
@@ -14,7 +15,7 @@ export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'caulk'; /** erases */ off?: boolean; /** brush in pixels */ r?: number } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void }
 /** `rest`: steps of a recipe that are still to be asked */
-export interface ScnUi { id: string; m: 'home' | 'posts' | 'crew' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
+export interface ScnUi { id: string; m: 'home' | 'posts' | 'men' | 'crew' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
 export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
 export interface State {
   /** the scene being put together, see scenebar.tsx */ scn: ScnUi | null
@@ -54,18 +55,21 @@ function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') re
 export function remove(ids: string[]) {
   const one = get().p.objs.filter(o => o.t === 'player').length < 2 && !get().p.whole ? ids.find(i => obj(i)?.t === 'player') : undefined; if (one) { ids = ids.filter(i => i !== one); toast('Oyuncu başlangıcı silinmez, oyun oradan başlar. İstediğin yere taşıyabilirsin.', 'The player start stays: the game begins there. You can move it anywhere.') }
   const g = new Set(ids.filter(i => !obj(i)?.locked)); if (!g.size) return; for (const o of get().p.objs) if (hangs(o) && g.has(o.d.host)) g.add(o.id)
-  edit(p => mend({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) })); set({ sel: [] })
+  edit(p => orphans(mend({ ...p, objs: p.objs.filter(o => !g.has(o.id)).map(o => { const l = o.d.links?.filter((q: any) => !g.has(q.to)), d = cleanse(l && l.length !== o.d.links.length ? { ...o.d, links: l } : o.d, g); return d === o.d ? o : { ...o, d } }), events: p.events.map(e => cleanse(e, g)), talks: p.talks.map(t => cleanse(t, g)) }))); set({ sel: [] })
 }
 export function paste(from: Obj[], dx: number, dy: number) {
   const has = new Set(from.map(o => o.id)), list = [...from, ...get().p.objs.filter(o => hangs(o) && has.has(o.d.host) && !has.has(o.id))] // the holes of a wall come along
   const m = new Map<string, string>(); let n = get().p.next; for (const o of list) if (o.t !== 'player') m.set(o.id, o.id.replace(/\d+$/, '') + n++)
   const fix = (v: any): any => typeof v === 'string' ? m.get(v) ?? v : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v
   const out = list.filter(o => m.has(o.id)).map(o => ({ ...structuredClone(o), id: m.get(o.id)!, p: [o.p[0] + dx, o.p[1] + dy, o.p[2]] as Obj['p'], d: fix(structuredClone(o.d)) }))
-  edit(p => ({ ...p, next: n, objs: [...p.objs, ...out] })); set({ sel: out.map(o => o.id) })
+  // the events of a thing come along with its copy
+  const mine: Ev[] = []; for (let w = new Set(m.keys()); w.size;) { const l = get().p.events.filter(e => e.host && w.has(e.host.o) && !m.has(e.id)); l.forEach(e => m.set(e.id, 'e' + n++)); mine.push(...l); w = new Set(l.map(e => e.id)) }
+  const evs = mine.map(e => ({ ...fix(structuredClone(e)) as Ev, y: e.y + 60 }))
+  edit(p => ({ ...p, next: n, objs: [...p.objs, ...out], events: [...p.events, ...evs] })); set({ sel: out.map(o => o.id) })
 }
 /** what is changed by hand in the scenario leaves its scene and is an ordinary event from then on */
 export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p0 => { const e = p0.events.find(q => q.id === id), p = e?.scene && Object.keys(c).some(k => !['x', 'y', 'enabled', 'group'].includes(k)) ? freeScene(p0, e.scene) : p0; return { ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) } }, key && key + id)
-export const dropEv = (id: string) => edit(p => { const e = p.events.find(q => q.id === id); return e?.scene ? dropScene(p, e.scene) : mend({ ...p, events: p.events.filter(q => q.id !== id) }) })
+export const dropEv = (id: string) => edit(p => { const e = p.events.find(q => q.id === id); return orphans(e?.scene ? dropScene(p, e.scene) : mend({ ...p, events: p.events.filter(q => q.id !== id) })) })
 export const setTalk = (id: string, c: Partial<Talk>, key = '') => edit(p => ({ ...p, talks: p.talks.map(e => e.id === id ? { ...e, ...c } : e) }), key && key + id)
 /** easy (few questions) or expert (everything) */
 export const useExpert = () => useS(s => !!s.settings?.expert)

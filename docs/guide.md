@@ -43,6 +43,14 @@ Every rule has three parts: **when**, **only if**, **then**. See the same rules 
 
 Example: *when the player enters the zone*, *only if 3 enemies are alive*, *bring the truck, wait 10 s, unload the men*.
 
+**Events of a thing:** waypoints, vehicle points, zones, soldiers, vehicles, doors, flak guns, alarms and interactions have a section **Events** in their settings. Such an event belongs to that thing only.
+- Press **Add an event** and choose what happens. Events run as 1, 2, 3; the next starts when the one before is over. Change the order with the arrows.
+- With **At the same time as the one before** both start together (2a, 2b), and the next waits for both.
+- In an event of a waypoint, **himself** is the soldier or vehicle that got there.
+- **Tie an event to an event:** use **Events tied to this one** in the scenario. *When it starts* means at once along with it, *when it is over* means in order.
+- **Make an event the start of something:** open it, press **Tie it to something…** and choose the thing and its moment. **Untie** takes the tie away.
+- A tied event runs once. Turn on **Every time** to run it at every arrival or entry. An event whose condition does not hold is skipped, the rest goes on.
+
 ## Ready scenes
 **Make a scene › Add a ready scene** holds more than forty: tank waves, tank hunters, ambushes, freeing a prisoner, a radio, bombs, planes. Choose one, click its place and say when it starts. It does nothing by itself until that moment. Choose the end of another scene and they follow each other. Every part can be changed afterwards.
 
@@ -172,6 +180,7 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 - Height and speed of the plane are in the same panel. How many jump is the number of men.
 - **The player jumps too:** select the player's start and switch on **Lands by parachute**. The mission begins as if you had just left the plane.
 - To drop them during the mission use **Make a scene › Paratroopers land**.
+- **Who jumps:** a card for every man, like the seats of a truck. Click a card to choose his type or take him out. **Add a man** adds one more (12 at most). All groups of soldiers have these cards.
 
 ## Opening text, fades and the countdown
 

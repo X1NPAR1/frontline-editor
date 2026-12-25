@@ -46,6 +46,7 @@ tables()
 	level.fe_off = [];
 	level.fe_at = [];
 	level.fe_ev = [];
+	level.fe_came = [];
 	level.fe_talk = [];
 	level.fe_events = [];
 	level.fe_dead = [];
@@ -1197,6 +1198,7 @@ walk (id, pace, quiet)
 			self.pacifist = self.fe_unit.calm;
 		pulse ("at" + self.fe + ">" + id);
 		pulse ("at>" + id);
+		self came (id);
 		println ("FE AT ", self.fe, " ", id);
 		self.fe_in = id;
 		if (isdefined (w.acts) && (!isdefined (w.only) || w.only == self.fe))
@@ -3647,6 +3649,7 @@ drive (v, id)
 		{
 			pulse ("at" + v.id + ">" + id);
 			pulse ("at>" + id);
+			self came (id);
 			println ("FE AT ", v.id, " ", id);
 		}
 		self notify ("fe_at_" + id);
@@ -6438,8 +6441,18 @@ e_spot (ev, u)
 	return false;
 }
 
+// keeps who got to a place, also when several get there in one moment
+came (w) { level.fe_came[w + "#" + (level.fe_pulse["at>" + w] % 16)] = self; }
+
 e_arrive (ev, u, w)
 {
+	if (u == "@any")
+	{
+		if (!fresh (ev, "at>" + w))
+			return false;
+		level.fe_hit = level.fe_came[w + "#" + (level.fe_seen[ev + "at>" + w] % 16)];
+		return true;
+	}
 	if (u == "@axis" || u == "@allies")
 		return fresh (ev, "at>" + w);
 	if (fresh (ev, "at" + u + ">" + w))
@@ -6525,7 +6538,20 @@ a_setvar (v, m, n)
 		level.fe_var[v] = getvar (v) + n;
 }
 
-a_runev (e) { self thread [[level.fe_ev[e]]](); }
+a_runev (e, w)
+{
+	if (w)
+		self [[level.fe_ev[e]]]();
+	else
+		self thread [[level.fe_ev[e]]]();
+}
+
+// one of several events that start together
+part_run (f, s)
+{
+	self [[f]]();
+	s.left--;
+}
 a_setev (e, on) { level.fe_off[e] = !on; }
 
 ev_on (e) { return (!isdefined (level.fe_off[e]) || !level.fe_off[e]); }

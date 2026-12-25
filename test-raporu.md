@@ -122,7 +122,7 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri | geçti, 257/257 |
+| Birim testleri | geçti, 264/264 |
 | Caulk fırçası zeminde: boya, sil, geri al, hepsini sil | geçti (arayüzde) |
 | Caulk boyalı zemin oyunda katı mı | geçti: 14 ölçüm noktası doğru yükseklikte, oyuncu üstünde durdu. İlk denemede düşüyordu, düzeltildi |
 | Harita sınırını çalı ve ağaçla kapatma, küçük ve büyük harita | geçti, görüntü alındı |
@@ -132,6 +132,10 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Kaldırımlı yol: kavşak, yan yol, keskin köşe, ev önü | geçti, oyunda görüntü alındı; oyuncu, asker ve sandık kaldırımın üstünde duruyor |
 | Aynı iş iki kere uyarısı, aynı anda başlayanlar | geçti (arayüzde ve testte); hazır sahnelerin hiçbiri kendiliğinden uyarı vermiyor |
 | Oyuncu başlangıcı eksikse kendiliğinden konması, silinememesi | geçti (arayüzde ve testte) |
+| Bir şeye ve olaya bağlı olaylar: sıra, aynı anda, başlayınca, bitince, bekleme, her seferinde | geçti, oyunda günlükteki saniyelerle doğrulandı (yol noktası, araç yolu, bölgeye giriş ve çıkış, ölen asker). Şartı tutmayan ve kapalı olay atlandı, sıra durmadı |
+| Kapı, uçaksavar, alarm, etkileşim, asker görünce ve vurulunca olayları | derleniyor, bağlı olay olarak oyunda ayrıca denenmedi |
+| Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
+| Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.

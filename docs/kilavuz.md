@@ -41,6 +41,14 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 - **Kopar:** çizginin üstündeki çarpıya bas, ya da çizgiyi seçip Delete’e bas, ya da ucunu tutup boşluğa bırak. Kutular silinmez.
 - **Kendiliğinden diz** kutuları düzenler. Çift tık ayarları açar, sağ tık öbür seçenekleri gösterir.
 
+**Bir şeyin kendi olayları:** yol noktası, araç yolu noktası, bölge, asker, araç, kapı, uçaksavar, alarm ve etkileşimin ayarlarında **Olaylar** bölümü vardır. Olay yalnız o şeye aittir.
+- **Olay ekle** de ve ne yapılacağını seç. Olaylar 1, 2, 3 diye sırayla yapılır; biri bitmeden sıradaki başlamaz. Okla sırayı değiştir.
+- **Öncekiyle aynı anda olsun** açıksa ikisi birlikte başlar (2a, 2b). Sıradaki, ikisi de bitince başlar.
+- Yol noktasındaki olayda **Kendisi**, oraya varan asker ya da araçtır.
+- **Olaya olay bağla:** Senaryo'da olayın altındaki **Buna bağlı olaylar** bölümünü kullan. *Başlayınca* dersen hemen onunla birlikte, *bitince* dersen sırayla olur.
+- **Var olan olayı bir şeyin başı yap:** olayı aç, **Bir şeye bağla…** de, neyin hangi anında başlayacağını seç. **Ayır** bağı koparır.
+- Bir bağlı olay bir kez çalışır. Her varışta ya da her girişte çalışsın istersen **Her seferinde** ayarını aç. Şartı tutmayan olay atlanır, sıra durmaz.
+
 Örnek: *Oyuncu bölgeye girince*, *en az 3 düşman yaşıyorsa*, *kamyonu getir, 10 sn bekle, askerleri indir*.
 
 ## Hazır sahneler
@@ -170,6 +178,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 - **Nereden gelsin, nereye gitsin:** düğmeye bas, haritada yerini tıkla. Göstermezsen program seçer.
 - **İniş yerleri:** mavi halkaya tıkla ve sürükle (o asker oraya iner) ya da **Yer ekle** ile istediğin kadar nokta göster. Göstermezsen askerin çevresine dağılırlar.
 - Uçağın yüksekliği ve hızı aynı paneldedir. Kaç kişi atlayacağı **Kaç kişi?** ayarıdır.
+- **Kimler insin:** her asker için bir kart vardır, kamyondaki koltuklar gibi. Karta tıkla, tipini seç ya da askeri çıkar. **Asker ekle** bir kişi daha ekler (en çok 12). Aynı kartlar bütün asker gruplarında da vardır.
 - **Oyuncu da atlasın:** oyuncu başlangıcını seç, **Paraşütle insin** de. Görev uçaktan yeni atlamış gibi başlar.
 - Görevin ortasında indirmek için **Sahne kur › Paraşütçüler insin**.
 

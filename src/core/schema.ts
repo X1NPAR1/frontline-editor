@@ -9,7 +9,7 @@ export type RefTo = 'unit' | 'soldier' | 'vehicle' | 'wp' | 'vwp' | 'zone' | 'po
 export type Vec = [number, number, number]
 export interface Act { t: string; a: Record<string, any>; bg?: boolean; off?: boolean }
 export interface Cond { t: string; a: Record<string, any>; not?: boolean }
-export interface Ev { id: string; name: string; on: { t: string; a: Record<string, any> }; repeat: boolean; enabled: boolean; delay: number; any: boolean; conds: Cond[]; acts: Act[]; x: number; y: number; group?: string; /** the conditions may come true later: it waits for them */ keep?: boolean; /** made by a scene */ scene?: string }
+export interface Ev { id: string; name: string; on: { t: string; a: Record<string, any> }; repeat: boolean; enabled: boolean; delay: number; any: boolean; conds: Cond[]; acts: Act[]; x: number; y: number; group?: string; /** the conditions may come true later: it waits for them */ keep?: boolean; /** made by a scene */ scene?: string; /** belongs to a moment of a thing or of another event: it starts there, in its turn (owned.ts) */ host?: { o: string; k: string }; /** starts together with the one before it */ par?: boolean }
 export interface Obj { id: string; t: string; name: string; p: Vec; yaw: number; d: Record<string, any>; hidden?: boolean; locked?: boolean; layer?: string; stock?: boolean }
 export interface TalkLine { who: string; sound: string; text: string; anim: string; look: string; pause: number; secs: number; face?: string }
 export interface Talk { id: string; name: string; lines: TalkLine[] }
@@ -125,6 +125,7 @@ const SHOVE: Field[] = [{ k: 'shove', l: ['Araç dayanınca', 'When a vehicle pu
 const PLANE: Field[] = [{ k: 'cfrom', l: ['Uçak nereden gelsin', 'Plane comes from'], f: 'ref', to: ['point'], def: '', opt: true, help: ['Boş bırakırsan baktığı yönde arkadan gelir. Uçak hep haritanın kenarından girer.', 'Left empty it comes from behind, along the way he faces. The plane always enters at the edge of the map.'], show: d => d.chute }, { k: 'cto', l: ['Uçak nereye gitsin', 'Plane flies to'], f: 'ref', to: ['point'], def: '', opt: true, show: d => d.chute }, { k: 'ch', l: ['Uçağın yüksekliği', 'Height of the plane'], f: 'range', def: 1600, min: 1000, max: 3000, step: 100, show: d => d.chute }, { k: 'cspeed', l: ['Uçağın hızı', 'Speed of the plane'], f: 'sel', def: 'mid', opts: [['slow', ['Yavaş', 'Slow']], ['mid', ['Normal', 'Normal']], ['fast', ['Hızlı', 'Fast']]], show: d => d.chute }]
 /** who really stands there: the weapon of the whole group and its leader change the soldier type, never the uniform's side */
 export function manAi(d: Record<string, any>, i = 0): string {
+  const mine = String(d.men?.[i] ?? ''); if (mine && mine.split('_')[0] === String(d.ai ?? '').split('_')[0]) return mine // chosen for this man alone
   const ai = String(d.ai ?? ''), snow = /snow/.test(ai), w82 = /_82nd$/.test(ai) ? '_82nd' : ''
   if (d.lead && i === 0) {
     if (/^ally_airborne/.test(ai)) return snow ? 'ally_airborne_snow_officer_thompson' : 'ally_airborne_officer_thompson' + w82
