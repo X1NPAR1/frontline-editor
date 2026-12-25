@@ -1,5 +1,6 @@
 /** Jumps by parachute as in Pathfinder: where the plane flies, where the men leave it and where they come down.
  *  The map file, the check and the picture on the map all use the same plan. */
+import { newObj } from './defaults.ts'
 import type { Obj, Project } from './schema.ts'
 import type { V3 } from './mapfile.ts'
 export interface Jump { /** flight direction above the landing place, degrees */ yaw: number; dir: [number, number]; /** the point above the landing place */ mid: V3; /** way of the plane */ path: V3[]; /** index of the point the player's plane starts from */ cut: number; land: V3[]; /** seconds from the plane to the ground */ fall: number; drift: number; speed: number }
@@ -10,6 +11,11 @@ export const sharesPlane = (o: Obj, pl?: Obj) => !!pl?.d.chute && o.t === 'soldi
 const unit = (x: number, y: number): [number, number] => { const l = Math.hypot(x, y) || 1; return [x / l, y / l] }
 /** straight on until the edge of the world */
 const outTo = (a: V3, d: [number, number], edge: number): V3 => { let t = Infinity; for (const k of [0, 1]) if (Math.abs(d[k]) > 1e-6) t = Math.min(t, ((d[k] > 0 ? edge : -edge) - a[k]) / d[k]); return t > 0 && t < 1e6 ? [a[0] + d[0] * t, a[1] + d[1] * t, a[2]] : a }
+/** every man gets a landing place of his own, where he comes down now, to be moved one by one */
+export function ownSpots(p: Project, id: string, at: (x: number, y: number) => number, name = ''): { p: Project; ids: string[] } {
+  const o = p.objs.find(q => q.id === id); if (!o) return { p, ids: [] }; const q = { ...p }, N = jumpPlan(o, p, at).land.map((l, i) => { const n = newObj(q, 'point', [Math.round(l[0]), Math.round(l[1]), p.base ? l[2] : 0], 0); if (name) n.name = `${name} ${i + 1}`; return n }), ids = N.map(n => n.id)
+  return { p: { ...q, objs: [...q.objs.map(x => x.id === id ? { ...x, d: { ...x.d, cland: ids } } : x), ...N] }, ids }
+}
 export function jumpPlan(o: Obj, p: Project, at: (x: number, y: number) => number, edge = 0): Jump {
   const by = new Map(p.objs.map(q => [q.id, q])), pt = (i: any) => { const q = by.get(i); return q ? [q.p[0], q.p[1]] as [number, number] : undefined }, spots = (o.d.cland ?? []).map(pt).filter(Boolean) as [number, number][], n = o.t === 'player' ? 1 : Math.max(1, o.d.count ?? 1), wide = o.d.cwide ?? 350
   const land = [...Array(n)].map((_, i): V3 => {

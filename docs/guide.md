@@ -168,7 +168,7 @@ With **Nobody can go in** switched on, doors and windows close and the inside is
 ## Paratroopers
 Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute** for a soldier. A plane comes and the men jump.
 - **Where the plane comes from and goes to:** press the button and click the place on the map. Without it the program chooses.
-- **Landing places:** **Add a place** as often as you like. Without any they spread around the soldier's own spot.
+- **Landing places:** click a blue ring, then drag it: that man comes down there. Or press **Add a place** and click the ground. Without any they spread around the soldier's own spot.
 - Height and speed of the plane are in the same panel. How many jump is the number of men.
 - **The player jumps too:** select the player's start and switch on **Lands by parachute**. The mission begins as if you had just left the plane.
 - To drop them during the mission use **Make a scene › Paratroopers land**.

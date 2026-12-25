@@ -33,6 +33,7 @@ import { T, addObj, edit, get, link, obj, paste, remove, set, setD, setObj, lock
 import { AREA, BIG, drags, isBig, next, onEdge, order } from './pick.ts'
 import type { Hit } from './pick.ts'
 import { objName } from './fields.tsx'
+import { splitSpots } from './chuteset.tsx'
 import { STEPS } from '../core/quick.ts'
 type XY = [number, number]
 const SOFT = /tree|shrub|grass|bush|brush_|foliage|ivy|vine/
@@ -410,7 +411,9 @@ export class Scene {
     const h = this.handle(); if (h && obj(h.ax?.id ?? h.id)?.locked) { toast('Bu kilitli. Önce kilidini aç.', 'This is locked. Unlock it first.', true); return } if (h?.ax) { this.grab(h.ax); return } if (h?.pt !== undefined) { this.drag = { k: 'pt', id: h.id, i: h.pt, mid: h.mid }; return }
     if (t.k === 'ask') { const r = this.answer(); if (r) { this.fillGap(r.id, r.key); t.done(r); return } if (t.ghost && at) { const p = this.spot(t.ghost, at), n = this.snap([p[0], p[1]]); if (get().inside && !this.within(n, p[2])) { toast('Binanın içine tıkla.', 'Click inside the building.', true); return } t.done({ at: [n[0], n[1], p[2]] }) } else toast(...(t.to.includes('door') && !this.doorL.length ? ['Haritada kapı yok. Önce kapısı olan bir bina koy.', 'There is no door on the map. Place a building with a door first.'] : ['Parlayan şeylerden birine tıkla.', 'Click one of the shining things.']) as [string, string], true); return }
     const K = this.stack(), first = K.pick[0]
-    if (t.k === 'pick') { const id = [...K.pick, ...K.rest].find(i => this.fits(obj(i)!, t.to)); if (id) { set({ tool: { k: 'select' } }); t.done(id) } else toast('Bu seçilemez. Parlayan türden bir şeye tıkla.', 'This cannot be picked here.', true); return }
+    if (t.k === 'pick') { const id = [...K.pick, ...K.rest].find(i => this.fits(obj(i)!, t.to)); if (id) { set({ tool: { k: 'select' } }); t.done(id) } else if (t.to.includes('point') && at) { const p = this.spot({ t: 'point', d: {} }, at), n = this.snap([p[0], p[1]]); let i = ''; edit(p0 => { const q = { ...p0 }, o = newObj(q, 'point', [n[0], n[1], p[2]], 0); i = o.id; return { ...q, objs: [...q.objs, o] } }); set({ tool: { k: 'select' } }); t.done(i) } else toast('Bu seçilemez. Parlayan türden bir şeye tıkla.', 'This cannot be picked here.', true); return }
+    // a ring of a jump: it becomes a point of its own
+    if (!first && at && s.sel.length === 1 && !e.shiftKey && !e.ctrlKey) { const o = obj(s.sel[0]); if (o?.t === 'soldier' && o.d.chute && !o.locked && !(o.d.cland ?? []).some((i: string) => obj(i))) { const i = jumpPlan(o, get().p, (x, y) => this.g.at(x, y)).land.findIndex(l => Math.hypot(l[0] - at[0], l[1] - at[1]) < 46); if (i >= 0) { const ids = splitSpots(o.id); set({ sel: [ids[i]] }); toast('Şimdi sürükle: bu asker oraya iner.', 'Now drag it: this man comes down there.'); return } } }
     const c = this.click, same = Math.hypot(e.clientX - c.x, e.clientY - c.y) < 7, quick = performance.now() - c.t < 380; this.click = { x: e.clientX, y: e.clientY, t: performance.now(), id: quick && same ? c.id : first ?? '' }
     if (e.shiftKey || e.ctrlKey) { if (first) set({ sel: s.sel.includes(first) ? s.sel.filter(q => q !== first) : [...s.sel, first] }); else this.drag = { k: 'box', x: e.clientX, y: e.clientY }; return }
     // only a locked thing is here: say so and offer the key

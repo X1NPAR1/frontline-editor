@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { jumpPlan, sharesPlane } from '../src/core/chute.ts'
+import { jumpPlan, ownSpots, sharesPlane } from '../src/core/chute.ts'
 import { newObj, newProject } from '../src/core/defaults.ts'
 const flat = () => 0
 test('the plane flies over the landing place and past the chosen points', () => {
@@ -18,3 +18,4 @@ test('chosen landing places are used in turn and hills are flown over', () => {
   const p = newProject(), L = [[0, 0], [1000, 0]].map(q => newObj(p, 'point', [q[0], q[1], 0], 0)), o = newObj(p, 'soldier', [0, 500, 0], 0, { count: 3, chute: true, cland: L.map(q => q.id) }); p.objs.push(...L, o); const j = jumpPlan(o, p, x => x > 2000 ? 1900 : 0)
   assert.deepEqual(j.land.slice(0, 2).map(l => [l[0], l[1]]), [[0, 0], [1000, 0]]); assert.ok(j.mid[2] >= 2400)
 })
+test('every man can get a landing place of his own without anything moving', () => { const p = newProject(), o = newObj(p, 'soldier', [500, 300, 0], 90, { count: 6, chute: true }); p.objs.push(o); const a = jumpPlan(o, p, flat).land, r = ownSpots(p, o.id, flat, 'x'), q = r.p.objs.find(x => x.id === o.id)!, b = jumpPlan(q, r.p, flat).land; assert.equal(new Set(r.ids).size, 6); a.forEach((l, i) => assert.ok(Math.hypot(l[0] - b[i][0], l[1] - b[i][1]) < 1)) })

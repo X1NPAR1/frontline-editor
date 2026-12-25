@@ -168,7 +168,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 ## Paraşütçüler
 **Asker › Paraşütçüler** kartını haritaya koy ya da bir askerde **Paraşütle insin** ayarını aç. Uçak gelir, askerler atlar.
 - **Nereden gelsin, nereye gitsin:** düğmeye bas, haritada yerini tıkla. Göstermezsen program seçer.
-- **İniş yerleri:** **Yer ekle** ile istediğin kadar nokta göster. Göstermezsen askerin çevresine dağılırlar.
+- **İniş yerleri:** mavi halkaya tıkla ve sürükle (o asker oraya iner) ya da **Yer ekle** ile istediğin kadar nokta göster. Göstermezsen askerin çevresine dağılırlar.
 - Uçağın yüksekliği ve hızı aynı paneldedir. Kaç kişi atlayacağı **Kaç kişi?** ayarıdır.
 - **Oyuncu da atlasın:** oyuncu başlangıcını seç, **Paraşütle insin** de. Görev uçaktan yeni atlamış gibi başlar.
 - Görevin ortasında indirmek için **Sahne kur › Paraşütçüler insin**.
