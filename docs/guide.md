@@ -103,9 +103,11 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - Anybody can say any line: change **Speaker** in the row of the dialogue.
 
 ## Vehicles: seats, convoys, chases, crashes
+- **Health of the men inside:** under the cards **Health of all** takes weak, normal, strong, very strong or a number of your own. Click a card to set only that man. The vehicle has its own health. The crew of a flak gun works the same way.
 - **Who is inside:** pick a soldier for each seat or leave it empty. Foley, Price and the others are under **Heroes**. To put a soldier or hero from the map into a vehicle, select him and right click the vehicle: **Get in this vehicle**. They take the free seats of a truck, halftrack, Kübelwagen or motorcycle. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
 - **Soviet truck:** on the *Vehicles* page. Like the German one it carries a driver and eight men, Soviet soldiers by default. The game has no wreck of this truck, so it burns as it is.
 - **Which weapons does it use:** select a tank: main gun and machine gun, main gun only, machine gun only, or never. **When does it fire** sets both. In Expert mode the machine gun can have a time of its own.
+- **The machine guns of a tank:** the one in the hull fires at targets in front. When the target is to the side, or the hull gun does not see it, the turret turns to it and the gun beside the main gun fires.
 - **Orders to a tank in a scene:** *Opens fire* (the button in the box chooses the weapon), *Aims at this*, *Fires one shell*, *Ceases fire*. With a tank selected you can also right click something on the map (a house, a soldier, an object) to aim its gun or fire one shell there.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
 - **What they do after getting out:** they fight the enemy, unless you choose that they follow you or stay where they got out.
@@ -201,6 +203,7 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 - **The player jumps too:** select the player's start and switch on **Lands by parachute**. The mission begins as if you had just left the plane.
 - To drop them during the mission use **Make a scene › Paratroopers land**.
 - **Who jumps:** a card for every man, like the seats of a truck. Click a card to choose his type or take him out. **Add a man** adds one more (12 at most). All groups of soldiers have these cards.
+- **Their health:** **Health of all** under the cards is for the whole group. Click a card and use **Health** to change only that man.
 
 ## Opening text, fades and the countdown
 
@@ -251,6 +254,8 @@ A map does not have to be a square. Choose a shape in **Ground › Map outline**
 - **Drag a yellow point** to stretch the border. Drag a small point between them for a new corner. Double click: sharp or round. Right click: remove.
 - The player cannot leave this line. The land outside rises and trees or bushes stand along the border, so nobody sees where the map ends. Both can be changed on the right.
 - **Close the border:** on the *Ground* or *Plants* page press **Bushes**, **Trees** or **Bushes and trees**. The whole border is closed and the player cannot leave. Choose **Loose / Dense / Closed** below it, and **Choose the plants yourself** for other kinds. **Nothing** takes them away. A map without an outline gets a square one.
+- **Erase ground:** on the *Ground* page press **Erase ground with a brush** (or **Draw › Erase ground**). Hold and brush over it: the ground is gone as if it had never been there, and the game shows the sky. Roads, water and plants are cut as well. **Bring back** or **Ctrl** puts ground back. Nobody can walk into the hole; a **block** or a building across it works as a bridge. Not available on original maps.
+- **The border follows the shape:** when you erase ground, the trees around the map and the invisible border follow the edge of what is left. A border you drew by hand stays; **Fit the border to the shape of the map** moves that one too. Small holes in the middle do not change the border.
 - **Flat pictures behind it:** in the same place, adds or changes the distant woods behind the plants.
 - **Very large woods:** when sown areas hold more than 4500 plants together they are thinned out in the game, grass first. The check tells you.
 - A map has one outline; drawing a new one replaces the old one.
@@ -304,6 +309,14 @@ Select a prop, press **Add a frame**, drag it to its new place with the coloured
 - A yellow warning appears when a job is repeated in two boxes or scenes: what it is, where, and whether it happens **at the same time**. **Remove the second one** takes the repeat away.
 - Two orders for one man at the same moment are reported too.
 - Scenes that start together are named in “Starts together with” and on the boxes of the chart.
+
+## Cover by hand
+Walls, crates and sandbags get their cover automatically. To add your own:
+- **Cover area:** **Draw › Cover area** (or the *Routes* page). Hold and drag from corner to corner: it fills with cover. The soldiers look out over the long side, the way you drew; **Q** and **E** turn it.
+- **Cover point:** one single place, on the *Routes* page.
+- **What kind of cover:** left alone, it goes by what stands in front: crouching behind something low, standing at chest height, leaning out at the end of a wall, crouching out of sight where there is nothing.
+- **Who uses it:** everyone, Germans only or allies only.
+- Taking position in a zone and **Defence** use these places too.
 
 ## Ground and caulk
 - **Slopes** turns steep ground into rock, stony earth, gravel or old stone by itself.

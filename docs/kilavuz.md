@@ -104,9 +104,11 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 
 ## Araçlar: koltuk, konvoy, takip, kaza
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Foley, Price gibi karakterler **Özel karakterler** sekmesindedir. Haritadaki askeri ya da karakteri bindirmek için onu seç, araca sağ tıkla: **Bu araca binsin**. Boş koltuklara otururlar; kamyon, yarım paletli, Kübelwagen ve motosiklet olur. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
+- **İçindekilerin canı:** kartların altındaki **Hepsinin canı** ile zayıf, normal, güçlü, çok güçlü ya da kendi yazdığın sayı. Bir karta tıklarsan yalnız o askerin canını ayarlarsın. Aracın kendi canı ayrıdır. Top mürettebatında da aynıdır.
 - **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler ya da indikleri yerde kalırlar.
 - **Sovyet kamyonu:** *Araç* sayfasında. Alman kamyonu gibi sekiz asker ve şoför taşır, içindekiler hazır olarak Sovyet askeridir. Oyunda bu kamyonun enkaz modeli yoktur; patlayınca kendi haliyle yanar.
 - **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
+- **Tank makinelisi:** hedef öndeyse gövdedeki makineli ateş eder. Yandaysa ya da gövdedeki onu görmüyorsa kule hedefe döner ve topun yanındaki makineli ateş eder.
 - **Sahnede tanka emir:** *Ateşe başlasın* (kutudaki düğmeyle silahını seç), *Topunu buna çevirsin*, *Bir top atışı yapsın*, *Ateşi kessin*. Tank seçiliyken haritadaki bir şeye (bina, asker, eşya) sağ tıklayarak da topunu ona çevirebilir, oraya bir mermi attırabilirsin.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
 - **Binince inebilsin mi:** yolun sonuna kadar inemez (hazır ayar), hiç inemez ya da istediği an iner. “Araçtan inme izni” eylemi görev sırasında değiştirir.
@@ -198,6 +200,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 - **İniş yerleri:** mavi halkaya tıkla ve sürükle (o asker oraya iner) ya da **Yer ekle** ile istediğin kadar nokta göster. Göstermezsen askerin çevresine dağılırlar.
 - Uçağın yüksekliği ve hızı aynı paneldedir. Kaç kişi atlayacağı **Kaç kişi?** ayarıdır.
 - **Kimler insin:** her asker için bir kart vardır, kamyondaki koltuklar gibi. Karta tıkla, tipini seç ya da askeri çıkar. **Asker ekle** bir kişi daha ekler (en çok 12). Aynı kartlar bütün asker gruplarında da vardır.
+- **Canları:** kartların altındaki **Hepsinin canı** bütün ekip içindir. Bir karta tıklayıp **Canı** satırından yalnız o askeri değiştirebilirsin.
 - **İniş hızı:** *Ne kadar hızlı insin?* ayarı çok yavaştan çok hızlıya beş basamaktır. Oyuncu ve asker için ayrı ayrı seçilir.
 - **Oyuncu da atlasın:** oyuncu başlangıcını seç, **Paraşütle insin** de. Görev uçaktan yeni atlamış gibi başlar.
 - Görevin ortasında indirmek için **Sahne kur › Paraşütçüler insin**.
@@ -251,6 +254,8 @@ Harita kare olmak zorunda değil. **Zemin › Harita biçimi** içinden birini s
 - **Sarı noktayı çek:** sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Çift tık: sivri ya da yuvarlak. Sağ tık: sil.
 - Oyuncu bu çizginin dışına çıkamaz. Dışarısı tepe olur, sınır boyunca ağaç ya da çalı dizilir; haritanın bittiği yer görünmez. İkisini de sağdan değiştirebilirsin.
 - **Harita sınırını kapat:** *Zemin* ya da *Bitki* sayfasında **Çalı**, **Ağaç** ya da **Çalı ve ağaç** düğmesine bas. Haritanın bütün çevresi kapanır, oyuncu dışarı çıkamaz. Altındaki **Seyrek / Sık / Tam kapalı** ile sıklığı seç, **Bitki türlerini kendin seç** ile bitkileri değiştir. **Boş** hepsini kaldırır. Haritanın bir biçimi yoksa kendiliğinden kare bir sınır konur.
+- **Zemini sil:** *Zemin* sayfasında **Zemini fırçayla sil** (ya da **Çiz › Zemini sil**). Basılı tutup üstünden geç: orada zemin hiç var olmamış gibi olur, oyunda gökyüzü görünür. Yol, su ve bitki de kesilir. **Geri getir** ya da **Ctrl** zemini geri koyar. Kimse boşluğa yürüyemez; üstüne **blok** ya da bina koyarsan köprü gibi geçilir. Orijinal haritalarda kullanılamaz.
+- **Sınır şekle uyar:** zemini sildiğinde çevredeki ağaçlar ve görünmez sınır, kalan zeminin kenarını izler. Sınırı elle çizdiysen yerinde kalır; **Sınırı haritanın şekline uydur** düğmesi onu da uydurur. Haritanın ortasındaki küçük boşluklar sınırı değiştirmez.
 - **Arkada görünen 2D resimler:** aynı yerde, bitkilerin arkasına uzak orman resmi ekler ya da değiştirir.
 - **Çok büyük ormanlar:** alana serpilen bitkiler toplam 4500'ü geçerse oyunda kendiliğinden seyreltilir, önce otlar azalır. Denetim bunu söyler.
 - Bir haritanın tek biçimi olur; yenisini çizersen eskisinin yerine geçer.
@@ -304,6 +309,14 @@ Bir eşya seç, **Kare ekle** de, renkli oklarla yeni yerine çek, halkayla dön
 - Bir iş iki kutuda ya da sahnede tekrar ediyorsa sarı uyarı çıkar: hangi iş, nerelerde ve **aynı anda mı** olduğu yazar. **Tekrarını sil** ikincisini kaldırır.
 - Aynı askere aynı anda iki emir verilmişse o da uyarılır.
 - Aynı anda başlayan sahneler “Bununla aynı anda başlar” satırında ve şemadaki kutularda görünür.
+
+## Elle siper koyma
+Duvar, sandık ve kum torbalarının siperi kendiliğinden bulunur. Kendin eklemek için:
+- **Siper alanı:** **Çiz › Siper alanı** (ya da *Yol* sayfası). Basılı tutup köşeden köşeye çek: içi siperle dolar. Askerler alanın uzun kenarından, çizdiğin yöne doğru bakar; **Q** ve **E** döndürür.
+- **Siper noktası:** tek bir yer. *Yol* sayfasındadır.
+- **Nasıl siper:** kendi haline bırakırsan önündeki şeye göre seçilir: alçaksa çömelir, göğüs hizasıysa ayakta durur, duvar ucuysa köşeden bakar, bir şey yoksa çömelip gizlenir.
+- **Kim kullansın:** herkes, yalnız Almanlar ya da yalnız dostlar.
+- “Bu bölgeyi tutsunlar” ve **Savunma** bu siperleri de kullanır.
 
 ## Zemin ve caulk
 - **Yamaç dokusu** dik yerleri kendiliğinden kaya, taşlı toprak, çakıl ya da eski taş yapar.

@@ -137,6 +137,21 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.4
+
+Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 280/280 |
+| Tiger'ın makinelisi, kullanıcının görevinin kopyasında | önce: oyuncu açıkta dururken 48 saniyede hiç ateş yok (gövdedeki makineli tankın kendi gövdesinin içinde kalıyor, kimseyi görmüyor). Şimdi: kule dönüyor, makineli ateş ediyor |
+| Panzer IV ve T-34'ün makinelisi | geçti, oyunda. T-34 yalnız kuleden ateş ederken görüldü |
+| Zemini silme: boşlukta gökyüzü, köprüden geçiş, düşen oyuncunun ölmesi | geçti, oyunda. Boşlukta yürüme noktası yok |
+| Sınırın kalan zemine uyması, geri getirme, geri alma | geçti (arayüzde); ağaçların kenarı izlediği oyunda da görüldü |
+| Paraşütçülerin canı: 300, birinin 50, birinin 900 | geçti, inişten sonra oyunda okundu |
+| Kamyondakilerin canı: 250, birinin 800 | geçti, oyunda okundu |
+| Siper alanı: kum torbası önünde ve açık alanda | geçti: 12 ve 15 siper noktası oyunda sayıldı |
+
 ## 0.3.3
 
 Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.

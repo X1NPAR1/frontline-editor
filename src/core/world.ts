@@ -1,7 +1,7 @@
 /** Project -> solid geometry. Shared by the 3D view (triangles) and the compiler (.map text). */
 import { CARDS, PLANTS, SPECIES } from './plants.ts'
 import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfile.ts'
-import { cutGround } from './groundcut.ts'
+import { goneAt, keepGround, cutGround } from './groundcut.ts'
 import type { Prim, PVert, V3 } from './mapfile.ts'
 import { LINES } from './schema.ts'
 import type { Obj, Project, Vec } from './schema.ts'
@@ -60,6 +60,11 @@ function distToLine(x: number, y: number, P: [number, number][]) {
   return [best, bi, bt] as const
 }
 export type Footprint = (o: Obj) => [number, number, number, number] | null   // stock building size around its origin
+/** is there something to stand on that somebody built: also where the ground was erased */
+export function builtOn(objs: Obj[], foot?: Footprint, kinds = ['house', 'building', 'block']): (x: number, y: number) => boolean {
+  const L = objs.filter(o => !o.hidden && kinds.includes(o.t)).map(o => { const a = -o.yaw * Math.PI / 180, B = o.t === 'building' ? [foot?.(o) ?? [-250, -250, 250, 250]] : o.t === 'house' ? houseRects(o) : [[-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2]]; return { x: o.p[0], y: o.p[1], c: Math.cos(a), s: Math.sin(a), B, r: Math.max(...B.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) } })
+  return (x, y) => L.some(q => { const dx = x - q.x, dy = y - q.y; if (Math.hypot(dx, dy) > q.r) return false; const u = dx * q.c - dy * q.s, v = dx * q.s + dy * q.c; return q.B.some(b => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3]) })
+}
 
 /** Terrain heights after roads were smoothed and building sites levelled. */
 /** the outline of the map: players stay inside. There is only one; the last one counts */
@@ -80,10 +85,10 @@ export const RIMMAX = 900
 export function edgeModels(o: Obj, g: Ground): Placed[] {
   const rows = RIM[o.d.deco]?.[o.d.thick ?? '']; if (!rows) return []; const P = edgeLine(o), out: Placed[] = []; let len = 0; for (let i = 0; i + 1 < P.length; i++) len += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])
   const wide = Math.max(1, rows.reduce((s, r) => s + len / ROW[r[0]].step, 0) / RIMMAX), own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]?.r), low = own.filter(n => SPECIES[n].c === 'bush'), high = own.filter(n => SPECIES[n].c !== 'bush')
-  rows.forEach(([line, off], k) => { for (const m of rowModels({ ...o, id: o.id + k, d: { ...o.d, own: o.d.deco !== 'both' ? own : line === 'bushes' ? low : high, line, closed: true } }, g, wide)) { const q = nearest(m.p[0], m.p[1], P), a = P[q.i], b = P[q.i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (inLine(q.p[0] + nx * 8, q.p[1] + ny * 8, P)) { nx = -nx; ny = -ny } const x = q.p[0] + nx * off, y = q.p[1] + ny * off; if (inLine(x, y, P) || distToLine(x, y, P)[0] < off * .6 || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20) continue; out.push({ ...m, p: [x, y, g.at(x, y) - 4], solid: false }) }
+  rows.forEach(([line, off], k) => { for (const m of rowModels({ ...o, id: o.id + k, d: { ...o.d, own: o.d.deco !== 'both' ? own : line === 'bushes' ? low : high, line, closed: true } }, g, wide)) { const q = nearest(m.p[0], m.p[1], P), a = P[q.i], b = P[q.i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (inLine(q.p[0] + nx * 8, q.p[1] + ny * 8, P)) { nx = -nx; ny = -ny } const x = q.p[0] + nx * off, y = q.p[1] + ny * off; if (inLine(x, y, P) || distToLine(x, y, P)[0] < off * .6 || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20 || g.gone(x, y)) continue; out.push({ ...m, p: [x, y, g.at(x, y) - 4], solid: false }) }
     // a row further out is longer: sharp corners get their own plants
     const L = out.filter(m => m.model).slice(-40).map(m => m.model), r = rng(hash(o.id) + k), n = P.length - 1; let area = 0; for (let i = 0; i < n; i++) area += P[i][0] * P[i + 1][1] - P[i + 1][0] * P[i][1]; const s = area > 0 ? 1 : -1
-    if (L.length) for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[i + 1], u = Math.atan2(s * (a[0] - b[0]), s * (b[1] - a[1])), w = Math.atan2(s * (b[0] - c[0]), s * (c[1] - b[1])); let d = (w - u) * s; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (d < .5) continue; const m = Math.max(1, Math.round(off * d / (ROW[line].step * wide))); for (let j = 0; j < m; j++) { const t = u + s * d * (j + .5) / m, x = b[0] + Math.cos(t) * off, y = b[1] + Math.sin(t) * off; if (inLine(x, y, P) || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20) continue; out.push({ model: L[Math.floor(r() * L.length)], p: [x, y, g.at(x, y) - 4], ang: [0, r() * 360, 0], scale: .9 + r() * .3, solid: false }) } }
+    if (L.length) for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[i + 1], u = Math.atan2(s * (a[0] - b[0]), s * (b[1] - a[1])), w = Math.atan2(s * (b[0] - c[0]), s * (c[1] - b[1])); let d = (w - u) * s; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (d < .5) continue; const m = Math.max(1, Math.round(off * d / (ROW[line].step * wide))); for (let j = 0; j < m; j++) { const t = u + s * d * (j + .5) / m, x = b[0] + Math.cos(t) * off, y = b[1] + Math.sin(t) * off; if (inLine(x, y, P) || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20 || g.gone(x, y)) continue; out.push({ model: L[Math.floor(r() * L.length)], p: [x, y, g.at(x, y) - 4], ang: [0, r() * 360, 0], scale: .9 + r() * .3, solid: false }) } }
   })
   return out
 }
@@ -91,8 +96,10 @@ export class Ground {
   n: number; cell: number; h: Float64Array; half: number
   /** original maps: the real floors, and the height from which to look down */
   floor: { at(x: number, y: number, top?: number): number | null } | null = null; ref = 1e9
+  /** ground that was erased */
+  gone: (x: number, y: number) => boolean = () => false
   constructor(p: Project, foot?: Footprint, floor?: Ground['floor']) {
-    const T = p.terrain; this.n = T.n; this.cell = T.cell; this.half = (T.n - 1) * T.cell / 2; this.h = Float64Array.from(T.h); if (p.base) { this.floor = floor ?? { at: () => null }; this.pave(p, foot); return }
+    const T = p.terrain; this.n = T.n; this.cell = T.cell; this.half = (T.n - 1) * T.cell / 2; this.h = Float64Array.from(T.h); if (p.base) { this.floor = floor ?? { at: () => null }; this.pave(p, foot); return } this.gone = goneAt(T)
     const raw = Float64Array.from(T.h), at = (x: number, y: number) => this.sample(raw, x, y)
     for (const o of p.objs) if (o.t === 'road' && !o.hidden) {
       const P = linePts(o); if (P.length < 2) continue
@@ -179,7 +186,7 @@ export function riverPrims(o: Obj, g: Ground, shown = false): Prim[] {
   q.ends.forEach((e, k) => { if (!e) return; const tip = k ? P[P.length - 1] : P[0], m = g.rivers.find(r => r !== q && nearest(tip[0], tip[1], r.P).d <= r.half + 40); if (!m) return; const D = densify(P, 16); S = D.map(v => { const n = nearest(v[0], v[1], P); return S[n.i] + ((S[n.i + 1] ?? S[n.i]) - S[n.i]) * n.t }); P = D; const inside = (v: XY) => nearest(v[0], v[1], m.P).d < m.half - 24; while (P.length > 2 && inside(k ? P[P.length - 1] : P[0])) { P = k ? P.slice(0, -1) : P.slice(1); S = k ? S.slice(0, -1) : S.slice(1) } })
   const N = P.length, cols = Math.max(2, Math.min(8, Math.ceil(far * 2 / 256) + 1)), side = P.map((p, i) => { const a = i ? P[i - 1] : loop ? P[N - 2] : p, b = i < N - 1 ? P[i + 1] : loop ? P[1] : p, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as XY })
   let L = 0; const rows = P.map((p, i) => { if (i) L += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); return Array.from({ length: cols }, (_, j) => { const c = (j / (cols - 1) * 2 - 1) * far, x = p[0] + side[i][0] * c, y = p[1] + side[i][1] * c; return [x, y, g.floor ? g.at(x, y) + 3 : S[i], L / 256, c / 256, 255, 255, 255, 255] as PVert }) })
-  for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(o.d.tex, rows.slice(i, i + 13), 8).up())
+  for (let i = 0; i < rows.length - 1; i += 12) out.push(...keepGround([new Patch(o.d.tex, rows.slice(i, i + 13), 8).up()], g.gone))
   if (g.floor || shown) return out
   // straight and level stretches are one body
   const keep = [0]; for (let i = 1; i < N - 1; i++) { const a = keep[keep.length - 1], l = Math.hypot(P[i + 1][0] - P[a][0], P[i + 1][1] - P[a][1]) || 1; let bad = i - a >= 16; for (let k = a + 1; k <= i && !bad; k++) { const t = Math.hypot(P[k][0] - P[a][0], P[k][1] - P[a][1]) / l; bad = Math.abs((P[k][0] - P[a][0]) * (P[i + 1][1] - P[a][1]) - (P[k][1] - P[a][1]) * (P[i + 1][0] - P[a][0])) / l > 6 || Math.abs(S[k] - S[a] - (S[i + 1] - S[a]) * t) > 2 } if (bad) keep.push(i) } keep.push(N - 1)
@@ -263,7 +270,7 @@ export function farGround(p: Project, g: Ground): Patch[] {
   }
   lay(T.paint[0], 0, () => 255, true); T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + l * .25, (i, j) => g.sample(T.w[l], i * c - H, j * c - H)))
   if (f) { let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + l++ * .25, (i, j) => w[j * n + i]) }
-  return out
+  return keepGround(out, g.gone, false)
 }
 /** resample a line so that no step is longer than s */
 export function densify(P: [number, number][], s: number) { const o: [number, number][] = [P[0]]; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / s)); for (let j = 1; j <= k; j++) o.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]) } return o }
@@ -298,7 +305,7 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
     return cols.map((c, j) => { const x = p[0] + f.nx * c * w * k, y = p[1] + f.ny * c * w * k; let z = g.bare(x, y); for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, ...(look.fit ? roadUV(look, f.l, c, w * 2, kerb) : roadUV(look, f.l, c * k, w * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
   })
   const top = soft && look.own ? look.own : look.sh, out: Patch[] = []; for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(top, rows.slice(i, i + 13), 8).up())
-  return [...out, ...(kerb ? walkPatches(o, g.walks, (x, y) => g.bare(x, y)) : [])]
+  return keepGround([...out, ...(kerb ? walkPatches(o, g.walks, (x, y) => g.bare(x, y)) : [])], g.gone)
 }
 
 export interface Placed { model: string; p: V3; ang: [number, number, number]; scale: number; solid: boolean }
@@ -355,7 +362,7 @@ export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): P
   const near = .8 * Math.max(.45, Math.min(1, 100 / dens)), C: [number, number][] = [], taken = new Set<number>()
   for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); C.push([q[0], q[1]]) }
   for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [C[i], C[j]] = [C[j], C[i]] }
-  const free = (i: number, r: number) => { const [px, py] = C[i], pad = r ? Math.max(24, r * .55) : 10
+  const free = (i: number, r: number) => { const [px, py] = C[i], pad = r ? Math.max(24, r * .55) : 10; if (g.gone(px, py)) return false
     if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) return false
     return !lines.some(l => distToLine(px, py, l.P)[0] < l.w + pad) && (!r || !big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + r) * near)) }
   // everybody gets his share: the one furthest behind picks the next place. A kind that finds no room any more holds the small ones back too, or they would fill the whole wood
@@ -391,7 +398,7 @@ export function edgeCards(o: Obj, g: Ground, col?: V3): Patch[] {
   const Q = area > 0 ? P : [...P].reverse(), D = densify(Q, 96);   // left hand side is inside, so the pictures stand to the right
   ;(o.d.cards as string[]).filter(k => CARDS[k]).sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
     const full = o.d.thick === 'full' && o.d.deco !== 'none', off = (CARDS[k].h < 200 ? full && o.d.deco !== 'trees' ? 118 : 60 : o.d.thick && o.d.deco !== 'bushes' && o.d.deco !== 'none' ? 440 : o.d.deco === 'trees' || o.d.deco === 'both' ? 400 : 180) + row * 130, S: XY[] = []
-    for (let i = 0; i < D.length - 1; i++) { const a = D[(i + D.length - 2) % (D.length - 1)], b = D[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = D[i][0] + (b[1] - a[1]) / l * off, y = D[i][1] - (b[0] - a[0]) / l * off; if (inLine(x, y, P) || distToLine(x, y, P)[0] < off * .94) continue; S.push([x, y]) }
+    for (let i = 0; i < D.length - 1; i++) { const a = D[(i + D.length - 2) % (D.length - 1)], b = D[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, at = (o: number): XY => [D[i][0] + (b[1] - a[1]) / l * o, D[i][1] - (b[0] - a[0]) / l * o]; let e = off; while (e > 24 && g.gone(...at(e))) e *= .85; const [x, y] = at(e); if (g.gone(x, y) || inLine(x, y, P) || distToLine(x, y, P)[0] < e * .94) continue; S.push([x, y]) }
     if (S.length > 2) out.push(...cardPatches([...S, S[0]], [k], g, { size: o.d.csize, col, both: false, seed: hash(o.id + k) % 997, sink: 24 }))
   }); return out
 }

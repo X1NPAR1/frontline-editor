@@ -16,6 +16,7 @@ export const EASY: Record<string, Q[]> = {
   vwp: [q('speed', 'Buradaki hız', 'Speed here', { steps: [[0, ['Aynı', 'Same']], [5, ['Yavaş', 'Slow']], [25, ['Hızlı', 'Fast']]] })],
   flak: [q('gun', 'Hangi top?', 'Which gun?'), q('job', 'Mürettebat ne yapsın?', 'What does the crew do?'), q('target', 'Neye ateş etsin?', 'What does it fire at?'), q('men', 'Başında kim var?', 'Who is at the gun?'), q('puse', 'Oyuncu kullanabilsin', 'The player can use it'), q('bomb', 'Oyuncu bomba kurabilsin', 'The player can plant a bomb')],
   mg: [q('manned', 'Başında asker var', 'A soldier is at it'), q('ai', 'Kim kullansın?', 'Who uses it?'), q('refill', 'Ölünce yenisi geçsin', 'Another one takes over')],
+  coverzone: [q('cov', 'Nasıl siper?', 'What kind of cover?'), q('side', 'Kim kullansın?', 'Who uses it?')],
   cover: [q('cov', 'Nasıl siper?', 'What kind of cover?'), q('side', 'Kim kullansın?', 'Who uses it?')],
   zone: [q('fx', 'Burası tehlikeli mi?', 'Is it dangerous?')], point: [],
   use: [q('mode', 'Oyuncu ne yapsın?', 'What does the player do?'), q('obj', 'Haritadaki hangi eşya?', 'Which object on the map?'), q('fuse', 'Kaç saniyede patlasın?', 'Fuse'), q('kills', 'Patlayınca bunlara olsun', 'What it blows up'), q('acts', 'Sonra ne olsun?', 'What happens then?'), q('glow', 'Yanıp sönsün', 'Pulses')],

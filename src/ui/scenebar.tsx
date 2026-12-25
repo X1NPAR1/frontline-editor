@@ -230,6 +230,8 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Nehir', 'River'], s: ['Yatağı kendiliğinden kazılır', 'Its bed is dug by itself'], icon: 'river', tool: { k: 'line', t: 'river', d: { tex: 'sfx/stalingradwater', w: 480, deep: 96, bank: 180, bend: 100 }, pts: [] } },
   { l: ['Harita biçimi', 'Map outline'], s: ['Haritanın sınırını elle çiz, dışı tepe olur', 'Draw the border of the map, outside becomes hills'], icon: 'zone', tool: { k: 'line', t: 'edge', d: { closed: true }, pts: [] } },
   { l: ['Görünmez duvar', 'Invisible wall'], s: ['Oyuncu ya da askerler geçemez', 'Stops the player or the soldiers'], icon: 'border', tool: { k: 'line', t: 'border', d: {}, pts: [] } },
+  { l: ['Siper alanı', 'Cover area'], s: ['Çiz: askerler orada saklanıp ateş eder', 'Draw it: soldiers hide and fire there'], icon: 'cover', tool: { k: 'place', t: 'coverzone', d: {} } },
+  { l: ['Zemini sil', 'Erase ground'], s: ['Üstünden geç: zemin orada hiç yokmuş gibi olur', 'Brush over it: as if there had never been ground'], icon: 'trash', tool: { k: 'caulk', hole: true, r: 72 } },
   { l: ['Caulk boya', 'Paint caulk'], s: ['Görünmeyecek yüzeyin üstünden geç', 'Brush over faces nobody sees'], icon: 'pen', tool: { k: 'caulk' } },
   { l: ['Caulk blok', 'Caulk block'], s: ['Basılı tutup çiz: boyanmaz, arkasını kapatır', 'Hold and draw: not drawn, hides what is behind'], icon: 'prop', tool: { k: 'place', t: 'block', d: { look: 'caulk' } } }]
 export function DrawButton() {

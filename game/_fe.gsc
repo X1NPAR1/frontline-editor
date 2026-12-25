@@ -757,6 +757,9 @@ spawn_one (sp)
 	self.guys[self.guys.size] = guy;
 	self.born++;
 	guy.fe_land = sp.fe_land;
+	// health of this one man, where it differs from that of his group
+	if (isdefined (sp.script_startinghealth))
+		guy.fe_hp = sp.script_startinghealth;
 	if (isdefined (sp.script_friendname))
 		guy.fe_name = sp.script_friendname;
 	if (isdefined (sp.script_noteworthy) && isdefined (level.fe_looks[sp.script_noteworthy]))
@@ -773,8 +776,11 @@ dress (u)
 	self.fe_yaw = self.angles[1];
 	self.fe_unit = u;
 	self.fe_alive = 1;
-	self.health = u.hp;
-	self.maxhealth = u.hp;
+	hp = u.hp;
+	if (isdefined (self.fe_hp))
+		hp = self.fe_hp;
+	self.health = hp;
+	self.maxhealth = hp;
 	self.accuracy = u.acc;
 	self.grenadeammo = u.nades;
 	self.goalradius = u.radius;
@@ -2243,9 +2249,10 @@ a_truce (u, on, back)
 		if (!isdefined (list[i].fe_kept))
 			continue;
 		list[i].fe_gun = list[i].fe_kept;
-		if (isdefined (list[i].mgturret))
-			list[i] mg_set (1);
+		if (isdefined (list[i].mgturret) && isdefined (list[i].fe_keptmg))
+			list[i] mg_set (list[i].fe_keptmg);
 		list[i].fe_kept = undefined;
+		list[i].fe_keptmg = undefined;
 	}
 }
 
@@ -2294,7 +2301,12 @@ truce_keep (u, back)
 			{
 				list[i].fe_kept = 0;
 				if (isdefined (list[i].mgturret))
+				{
+					list[i].fe_keptmg = 0;
+					if (isdefined (list[i].fe_mgwant))
+						list[i].fe_keptmg = list[i].fe_mgwant;
 					list[i] mg_set (0);
+				}
 			}
 			if (list[i].fe_gun)
 				list[i].fe_kept = list[i].fe_gun;
@@ -2639,7 +2651,14 @@ veh_spawn (v)
 	if (v.gun)
 	{
 		t.fe_target = v.target;
+		if (isdefined (t.fe_coax) && !v.mg)
+		{
+			t.fe_coax delete();
+			t.fe_coax = undefined;
+		}
 		t thread gun_loop (v);
+		if (isdefined (t.fe_coax))
+			t thread coax_loop (v);
 		t thread permission (v);
 	}
 	else if (isdefined (t.mgturret))
@@ -2715,6 +2734,7 @@ setup_tiger (t)
 	t.mgturret unlink();
 	t.mgturret linkto (t, "tag_turret2", (6, 0, 0), (0, 0, 0));
 	t maps\_tankgun::mgoff();
+	t turret_mg ((50, -14, 0));
 }
 
 // a silent gun goes with its Tiger
@@ -2732,6 +2752,7 @@ setup_panzeriv (t)
 	t thread maps\_treads::main();
 	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
 	t maps\_tankgun::mgoff();
+	t turret_mg ((40, -12, 0));
 }
 
 setup_t34 (t)
@@ -2741,6 +2762,103 @@ setup_t34 (t)
 	t thread maps\_treads::main();
 	t maps\_tankgun::mginit ("mg42_panzerIV_tank");
 	t maps\_tankgun::mgoff();
+	t turret_mg ((50, -12, 0));
+}
+
+// A second machine gun beside the main gun. The one in the hull turns 40 degrees at most, and in a Tiger it sits inside
+// the body the engine gives the tank, so it never sees anybody. This one goes round with the turret.
+turret_mg (off)
+{
+	m = spawnturret ("misc_turret", self gettagorigin ("tag_barrel"), "mg42_panzerIV_tank");
+	m setmodel ("xmodel/vehicle_tank_panzeriv_machinegun");
+	m linkto (self, "tag_barrel", off, (0, 0, 0));
+	m.angles = self gettagangles ("tag_barrel");
+	m thread maps\_mg42::burst_fire_unmanned();
+	m maketurretunusable();
+	m setmode ("manual");
+	self.fe_coax = m;
+	level thread coax_end (self, m);
+}
+
+// it goes with its tank, however that ends
+coax_end (t, m)
+{
+	while (isdefined (t) && isdefined (t.fe_coax) && t.health > 0 && (!isdefined (t.fe_v) || !t.fe_v.lost))
+		wait (0.1);
+	if (isdefined (m))
+		m delete();
+}
+
+// turns the turret to the nearest enemy in sight when the gun in the hull does not reach him
+coax_loop (v)
+{
+	self endon ("death");
+	on = 0;
+	aimed = 0;
+	while (isdefined (self.fe_coax))
+	{
+		wait (0.25);
+		foe = undefined;
+		if (isdefined (self.fe_mgwant) && self.fe_mgwant && isdefined (self.mgturret) && !isdefined (self.fe_hunt) && !isdefined (self.fe_order) && isdefined (self.fe_coax))
+			foe = self coax_foe (v);
+		if (!isdefined (foe))
+		{
+			if (on && isdefined (self.fe_coax))
+				self.fe_coax setmode ("manual");
+			on = 0;
+			if (aimed && !isdefined (self.fe_shooting))
+				self clearturrettarget();
+			aimed = 0;
+			continue;
+		}
+		// one of the two guns is enough; the turret looks at him all the same
+		hull = self.mgturret isfiringturret();
+		if (on && hull)
+			self.fe_coax setmode ("manual");
+		if (!on && !hull)
+		{
+			self.fe_coax setmode ("auto_nonai");
+			self.fe_coax setturretteam (v.team);
+			println ("FE COAX ", v.id);
+		}
+		on = !hull;
+		// a shot of the main gun goes first
+		if (isdefined (self.fe_shooting))
+			continue;
+		self setturrettargetent (foe, (0, 0, 40));
+		aimed = 1;
+	}
+}
+
+coax_foe (v)
+{
+	if (v.team == "axis")
+	{
+		list = getaiarray ("allies");
+		list[list.size] = level.player;
+	}
+	else
+		list = getaiarray ("axis");
+	best = 3500;
+	if (level.fe_fog * 0.8 < best)
+		best = level.fe_fog * 0.8;
+	foe = undefined;
+	from = self gettagorigin ("tag_turret") + (0, 0, 50);
+	for (i = 0; i < list.size; i++)
+	{
+		g = list[i];
+		if (!isalive (g) || g.ignoreme)
+			continue;
+		d = distance (g.origin, self.origin);
+		if (d >= best || d < 150)
+			continue;
+		tr = bullettrace (from, g.origin + (0, 0, 44), false, self);
+		if (tr["fraction"] < 0.97)
+			continue;
+		best = d;
+		foe = g;
+	}
+	return foe;
 }
 
 // the gun over the cab, where the halftrack of burnville has it
@@ -4150,6 +4268,7 @@ shot (foe, miss, force)
 	off = (0, 0, 40);
 	if (miss > 0)
 		off = (randomfloat (miss * 2) - miss, randomfloat (miss * 2) - miss, 20 + randomfloat (40));
+	self.fe_shooting = 1;
 	self setturrettargetent (foe, off);
 	self.fe_aimed = undefined;
 	self thread aim_wait();
@@ -4162,6 +4281,7 @@ shot (foe, miss, force)
 	if (!isdefined (foe) || isdefined (self.fe_hunt) || (!self.fe_gun && !force))
 	{
 		self clearturrettarget();
+		self.fe_shooting = undefined;
 		return;
 	}
 	self notify ("turret_fire");
@@ -4169,6 +4289,7 @@ shot (foe, miss, force)
 	println ("FE SHOT ", self.fe, " ", distance (self.origin, foe.origin));
 	wait (0.6);
 	self clearturrettarget();
+	self.fe_shooting = undefined;
 }
 
 aim_wait()
@@ -9239,6 +9360,7 @@ chute_down (u)
 	p unlink();
 	o delete();
 	self.health = h;
+	self.maxhealth = h;
 	self.fe_busy = undefined;
 	println ("FE CHUTE ", u.id, " ", self.origin, " hedef ", land);
 	level thread chute_away (p);

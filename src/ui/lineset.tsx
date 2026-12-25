@@ -1,5 +1,6 @@
 /** Settings of a drawn line: how long, how round, a ready shape, its points; and the small bar shown while drawing. */
 import { useState } from 'react'
+import { followRim } from '../core/groundcut.ts'
 import { LINES } from '../core/schema.ts'
 import type { Obj } from '../core/schema.ts'
 import { OUTLINES, isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
@@ -51,7 +52,8 @@ export function Outlines({ id }: { id?: string }) {
 }
 /** the brush of the caulk tool */
 export function CaulkBar() {
-  const t = useT(), tool = useS(s => s.tool), n = useS(s => s.p.objs.reduce((k, o) => k + (o.d.caulk?.length ?? 0), s.p.terrain.cut?.length ?? 0)); if (tool.k !== 'caulk') return null; const r = tool.r ?? 0
+  const t = useT(), tool = useS(s => s.tool), n = useS(s => s.p.objs.reduce((k, o) => k + (o.d.caulk?.length ?? 0), s.p.terrain.cut?.length ?? 0)); const gone = useS(s => s.p.terrain.gone?.length ?? 0); if (tool.k !== 'caulk') return null; const r = tool.r ?? 0
+  if (tool.hole) return <div className="linebar"><b>{t(['Zemini sil', 'Erase ground'])}</b><div className="seg"><button className={tool.off ? '' : 'on'} onClick={() => set({ tool: { ...tool, off: false } })}>{t(['Sil', 'Erase'])}</button><button className={tool.off ? 'on' : ''} onClick={() => set({ tool: { ...tool, off: true } })}>{t(['Geri getir', 'Bring back'])}</button></div><span>{t(['Fırça', 'Brush'])}</span><div className="seg">{([[0, ['Küçük', 'Small']], [36, ['Orta', 'Medium']], [72, ['Büyük', 'Large']], [150, ['Çok büyük', 'Huge']]] as [number, [string, string]][]).map(q => <button key={q[0]} className={r === q[0] ? 'on' : ''} onClick={() => set({ tool: { ...tool, r: q[0] } })}>{t(q[1])}</button>)}</div><button className="btn s" disabled={!gone} onClick={() => edit(p => { const terrain = { ...p.terrain, gone: undefined }; return { ...p, terrain, objs: followRim(p.objs, p.terrain, terrain) } })}><Icon n="undo" s={15} />{t(['Hepsini geri getir', 'Bring all back'])}</button><button className="btn s pri" onClick={() => set({ tool: { k: 'select' } })}>{t(['Bitir', 'Finish'])}</button></div>
   return <div className="linebar"><b>Caulk</b><div className="seg"><button className={tool.off ? '' : 'on'} onClick={() => set({ tool: { ...tool, off: false } })}>{t(['Boya', 'Paint'])}</button><button className={tool.off ? 'on' : ''} onClick={() => set({ tool: { ...tool, off: true } })}>{t(['Sil', 'Erase'])}</button></div><span>{t(['Fırça', 'Brush'])}</span><div className="seg">{([[0, ['Küçük', 'Small']], [36, ['Orta', 'Medium']], [72, ['Büyük', 'Large']]] as [number, [string, string]][]).map(q => <button key={q[0]} className={r === q[0] ? 'on' : ''} onClick={() => set({ tool: { ...tool, r: q[0] } })}>{t(q[1])}</button>)}</div><button className="btn s" disabled={!n} onClick={() => edit(p => ({ ...p, terrain: { ...p.terrain, cut: undefined }, objs: p.objs.map(o => o.d.caulk?.length && !o.locked ? { ...o, d: { ...o.d, caulk: [] } } : o) }))}><Icon n="trash" s={15} />{t(['Hepsini sil', 'Erase all'])}</button><button className="btn s pri" onClick={() => set({ tool: { k: 'select' } })}>{t(['Bitir', 'Finish'])}</button></div>
 }
 /** while a line is drawn */

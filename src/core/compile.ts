@@ -1,22 +1,22 @@
 import { room as swing, solids } from './swing.ts'
 import type { Leaf } from './swing.ts'
 import { seqCode, sequences } from './owned.ts'
-import { caulkFloors } from './groundcut.ts'
+import { caulkFloors, goneWalls } from './groundcut.ts'
 import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
-import { COVKINDS, coversOf } from './covers.ts'
+import { COVKINDS, covClass, coversOf, zoneCovers } from './covers.ts'
 import { areaPosts, garrisons, placeAt, placeOf, planKey, planPosts, stockOf } from './posts.ts'
 import { breach, outlineBox } from './breach.ts'
 import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, stretchOf, caulked } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import type { Block } from './blocks.ts'
-import { aiOf, heroOf, HERONAMES, defaults, firing, leadName, manAi, manName, isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
+import { aiOf, heroOf, HERONAMES, defaults, firing, leadName, manAi, manName, manHp, isRack, itemLook, LEAN, crewOf, GUNS, menOf, SEATS, tagsOf, KINDS, LINES, VEH } from './schema.ts'
 import type { Act, Ev, Field, Obj, Project } from './schema.ts'
 import { lean } from './fit.ts'
-import { Ground, borderBrushes, edgeBrushes, edgeLine, edgeModels, edgeOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, worldPos, densify } from './world.ts'
+import { Ground, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, units } from './house.ts'
 import { houseWays } from './ways.ts'
@@ -188,9 +188,12 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   for (const q of land) { const n = `fe/far_${q.sh.split('/').pop()!.replace(/\W/g, '_')}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else continue; q.sh = n }
   world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low)
   const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + 2600, ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
+  const holes = !p.base && !!p.terrain.gone?.length, stood = holes ? builtOn(live, foot) : null, housed = holes ? builtOn(live, foot, ['house', 'building']) : null
+  // erased ground: nobody walks into it, and whoever gets there all the same does not fall for ever
+  if (holes) { world.push(...goneWalls(p.terrain, zb, zt, stood!)); E('trigger_hurt', null, 0, { dmg: 10000 }, [box(-half, -half, zb + 4, half, half, zb + 44, 'common/trigger')]) }
   if (!p.base) {
   const shell = (b: Brush) => { b.detail = false; world.push(b) }
-  for (let a = -H; a < H; a += step) for (let b = -H; b < H; b += step) { const c = Math.min(H, a + step), d = Math.min(H, b + step); shell(box(a, b, zb - 16, c, d, zb, 'common/caulk')); shell(box(a, b, zt, c, d, zt + 16, { side: 'common/caulk', bottom: sky })) }
+  for (let a = -H; a < H; a += step) for (let b = -H; b < H; b += step) { const c = Math.min(H, a + step), d = Math.min(H, b + step); shell(box(a, b, zb - 16, c, d, zb, holes ? { side: 'common/caulk', top: sky } : 'common/caulk')); shell(box(a, b, zt, c, d, zt + 16, { side: 'common/caulk', bottom: sky })) }
   for (let a = -H; a < H; a += step) { const c = Math.min(H, a + step); for (let z = zb; z < zt; z += 1024) { const e = Math.min(zt, z + 1024)
     shell(box(-H - 16, a, z, -H, c, e, { side: 'common/caulk', ends: ['common/caulk', sky, 'common/caulk', 'common/caulk'] })); shell(box(H, a, z, H + 16, c, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', 'common/caulk', sky] }))
     shell(box(a, -H - 16, z, c, -H, e, { side: 'common/caulk', ends: ['common/caulk', 'common/caulk', sky, 'common/caulk'] })); shell(box(a, H, z, c, H + 16, e, { side: 'common/caulk', ends: [sky, 'common/caulk', 'common/caulk', 'common/caulk'] })) } }
@@ -329,7 +332,8 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       }
       case 'mg': E('misc_mg42', [at[0], at[1], at[2]], o.yaw, { targetname: 'fe_' + o.id, weaponinfo: 'mg42_bipod_' + o.d.h, model: 'xmodel/mg42_bipod', convergencetime: 2, leftarc: o.d.arc, rightarc: o.d.arc, toparc: 25, bottomarc: 25, accuracy: .3, aiSpread: 2, playerSpread: 1 }); break
       case 'wp': nodes.push({ cls: 'node_pathnode', o: at, yaw: o.yaw, name: 'fe_' + o.id }); break
-      case 'cover': covers.push({ cls: String(o.d.cov).startsWith('conceal') ? 'node_concealment_' + (String(o.d.cov).slice(8) || 'crouch') : 'node_cover_' + o.d.cov, o: at, yaw: o.yaw, side: o.d.side }); break
+      case 'cover': covers.unshift({ cls: covClass(String(o.d.cov)), o: at, yaw: o.yaw, side: o.d.side }); break
+      case 'coverzone': break
     }
     if (COVKINDS.includes(o.t)) for (const q of coversOf(o, g, { model: n => A.model(n), building: id => A.building(id)?.nodes ?? null })) covers.push(q)
   }
@@ -349,6 +353,8 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   if (leaves.length) { const S = solids([...blocks, ...world.filter((q): q is Brush => q instanceof Brush && !blocks.includes(q) && leaves.some(l => Math.hypot(q.faces[0].p[0][0] - l.mid[0], q.faces[0].p[0][1] - l.mid[1]) < 1200))]); for (const l of leaves) doorCode.push(`\tlevel.fe_door["${l.tg}"].tl = ${swing(S, l, 1)};`, `\tlevel.fe_door["${l.tg}"].tr = ${swing(S, l, -1)};`) }
   { const T = new Set([...JSON.stringify([p.events.map(e => e.enabled ? e.acts : []), live.map(o => o.d.acts)]).matchAll(/"t":"(?:kick|breakdoor)","a":\{[^}]*?"o":"([^"]+:[^"]+)"/g)].map(q => q[1])); for (const k of T) doorCode.push(`\tlevel.fe_kept["fe_d_${k}"] = 1;`) }
   const officers = new Set<string>(), pre: string[] = [], mods = new Set<string>(), looks = new Set<string>(), aiEnt = (t: string, tn: string, at: V3, yaw: number) => { const h = heroOf(t); if (h && !looks.has(h)) { looks.add(h); gen.push(`\tlevel.fe_looks["fe_hero_${h}"] = character\\${h}::main;`); pre.push(`\tcharacter\\${h}::precache();`) } return E('actor_' + aiOf(t), [at[0], at[1], at[2] + 4], yaw, { targetname: tn, spawnflags: 3, count: 1, script_moveoverride: 1, ...(h ? { script_noteworthy: 'fe_hero_' + h, ...(HERONAMES[h] ? { script_friendname: HERONAMES[h] } : {}) } : {}), ...(t.startsWith('ally') ? { script_followmin: -1, script_followmax: 3 } : {}) }) }
+  /** health of the man made last, where he has one of his own */
+  const ownHp = (d: any, i: number) => { const n = manHp(d, i); if (n) ents[ents.length - 1].k.script_startinghealth = String(n) }
   // the plane of a jump: its way is a row of vehicle nodes
   const pl = live.find(o => o.t === 'player'), edge = p.base ? 0 : H - 700, plane = (o: Obj) => { const j = jumpPlan(o, p, (x, y) => g.at(x, y), edge), W = o.t === 'player' ? j.path.slice(j.cut) : j.path; chutes = true
     W.forEach((q, i) => { const n = W[i + 1] ?? q, b = W[i + 1] ? q : W[i - 1]; E('info_vehicle_node', q, Math.atan2(n[1] - b[1], n[0] - b[0]) * 180 / Math.PI, { targetname: `fe_air_${o.id}_${i}`, speed: Math.round(j.speed / 17.6), lookahead: 1, ...(i ? {} : { spawnflags: 1 }), ...(W[i + 1] ? { target: `fe_air_${o.id}_${i + 1}` } : {}) }) })
@@ -376,14 +382,14 @@ const flak = new Set<string>(); let chutes = false
     if (o.t === 'soldier') {
       const f = o.yaw * Math.PI / 180, k = o.d.count, cols = Math.ceil(Math.sqrt(k)); unitCode(o.id, `fe_${o.id}_s`, o.d, o.d.ai); org(o); if (o.d.lead) gen.push(`\tu.lead = "${plain(o.d.lead)}";`, `\tu.lname = "${plain(leadName(o))}";`)
       const clear = (q: V3): V3 => { for (const r of roofs) if (r.m === 24) { const dx = q[0] - r.p[0], dy = q[1] - r.p[1], x = dx * r.c + dy * r.s, y = dy * r.c - dx * r.s, w = r.b[2], l = r.b[3], ox = Math.abs(x) - w, oy = Math.abs(y) - l; if (Math.max(ox, oy) > -4 && ox < 30 && oy < 30) { const X = ox > oy ? Math.sign(x) * (w + 30) : x, Y = ox > oy ? y : Math.sign(y) * (l + 30); return [r.p[0] + X * r.c - Y * r.s, r.p[1] + X * r.s + Y * r.c, q[2]] } } return q }
-      const man = (i: number, q0: V3) => { const q = clear(q0); aiEnt(manAi(o.d, i), `fe_${o.id}_s`, q, o.yaw); if (o.d.lead && !i && !heroOf(manAi(o.d, i))) ents[ents.length - 1].k.script_noteworthy = 'fe_lead'; const nm = plain(manName(o, i)); if (nm) ents[ents.length - 1].k.script_friendname = nm; if (/officer/.test(manAi(o.d, i))) officers.add(aiOf(manAi(o.d, i))) }
+      const man = (i: number, q0: V3) => { const q = clear(q0); aiEnt(manAi(o.d, i), `fe_${o.id}_s`, q, o.yaw); if (o.d.lead && !i && !heroOf(manAi(o.d, i))) ents[ents.length - 1].k.script_noteworthy = 'fe_lead'; const nm = plain(manName(o, i)); if (nm) ents[ents.length - 1].k.script_friendname = nm; ownHp(o.d, i); if (/officer/.test(manAi(o.d, i))) officers.add(aiOf(manAi(o.d, i))) }
       if (o.d.chute) { const j = pl && sharesPlane(o, pl) ? jumpPlan(o, p, (x, y) => g.at(x, y)) : plane(o); j.land.forEach((l, i) => man(i, [l[0], l[1], l[2] + (p.base ? 0 : o.p[2])])); continue }
       for (let i = 0; i < k; i++) { const u = -Math.floor(i / cols) * 52, v = ((i % cols) - (Math.min(cols, k) - 1) / 2) * 52, x = at[0] + Math.cos(f) * u - Math.sin(f) * v, y = at[1] + Math.sin(f) * u + Math.cos(f) * v; man(i, [x, y, g.at(x, y) + (p.base ? 0 : o.p[2])]) }
     } else if (o.t === 'vehicle') {
       const v = VEH[o.d.veh]; mods.add(v.mod === 'halftrack' ? 'truck' : v.mod); collmaps.add(o.d.veh); pre.push(`\tprecachevehicle ("${v.type}");`, `\tprecachemodel ("xmodel/${v.model}");`); if (v.dead) pre.push(`\tprecachemodel ("xmodel/${v.dead}");`);
       const S = SEATS[o.d.veh] ?? [], men = menOf(o.d).map((a, i) => [a, i] as [string, number]).filter(q => q[0]), st = o.d.route && by.get(o.d.route) ? worldPos(g, by.get(o.d.route)!) : at, mgOn = v.mg && o.d.mg !== false
       const stock = v.mod === 'truck' && men[0]?.[1] === 0 && men.every((q, i) => q[1] === i)
-      if (men.length) { unitCode(o.id + '_c', `fe_${o.id}_c`, { start: 'event', hp: 100, radius: 400, dropmed: team(men[0][0]) === 'axis' }, men[0][0]); men.forEach(([a], i) => { g.from(st[2]); const x = st[0] + ((i % 4) - 1.5) * 56, y = st[1] + 150 + Math.floor(i / 4) * 56; aiEnt(a, `fe_${o.id}_c${i}`, [x, y, g.at(x, y)], o.yaw) }) }
+      if (men.length) { unitCode(o.id + '_c', `fe_${o.id}_c`, { start: 'event', hp: o.d.crewhp ?? 100, radius: 400, dropmed: team(men[0][0]) === 'axis' }, men[0][0]); men.forEach(([a], i) => { g.from(st[2]); const x = st[0] + ((i % 4) - 1.5) * 56, y = st[1] + 150 + Math.floor(i / 4) * 56; aiEnt(a, `fe_${o.id}_c${i}`, [x, y, g.at(x, y)], o.yaw); ownHp(o.d, men[i][1]) }) }
       if (v.mg) { const w = v.mod === 'halftrack' ? 'mg42_tiger_tank' : 'mg42_panzerIV_tank'; pre.push(`\tprecacheturret ("${w}");`, '\tprecachemodel ("xmodel/vehicle_tank_panzeriv_machinegun");') } if (o.d.veh === 'halftrack' && mgOn) G.models.add('mg42_bipod'), G.models.add('vehicle_halftrack_shield')
       gen.push(`\tv = maps\\_fe::veh ("${o.id}");`, `\tv.model = "xmodel/${v.model}";`, `\tv.type = "${v.type}";`, ...(h => [`\tv.front = ${Math.round(h[2])};`, `\tv.back = ${Math.round(-h[0])};`, `\tv.half = ${Math.round((h[3] - h[1]) / 2)};`])(A.hull(v.model) ?? [v.box[0], v.box[1], v.box[3], v.box[4]]), `\tv.mod = "${v.mod}";`, `\tv.dead = "${v.dead ? 'xmodel/' + v.dead : ''}";`, ...(f => [`\tv.org = (${N(at[0])}, ${N(at[1])}, ${N(at[2] + 2 + f.up)});`, `\tv.pitch = ${N(f.pitch)};`, `\tv.roll = ${N(f.roll)};`])(lean(g, o)), `\tv.yaw = ${N(o.yaw)};`, `\tv.route = "${o.d.route ?? ''}";`, `\tv.speed = ${o.d.speed};`, `\tv.hp = ${o.d.hp};`, `\tv.god = ${o.d.god ? 1 : 0};`, ...(o.d.enter ? [`\tv.enter = "${o.d.enter}";`, `\tv.leave = "${o.d.leave ?? 'free'}";`, `\tv.truck = ${/truck|opel|blitz|kfz/i.test(o.d.veh) ? 1 : 0};`, `\tv.near = ${Math.round(Math.max(v.box[3], v.box[4]) + 70)};`] : []), `\tv.team = "${men.length ? team(men[0][0]) : v.ally ? 'allies' : 'axis'}";`, `\tv.air = ${v.air ? 1 : 0};`, `\tv.gun = ${v.gun ? 1 : 0};`, `\tv.stock = ${stock ? 1 : 0};`, `\tv.mg = ${mgOn ? 1 : 0};`, ...(o.d.enterby === 'near' ? ['\tv.auto = 1;'] : []), ...(o.d.pseat && o.d.pseat !== 'std' ? [`\tv.pseat = (${(o.d.pseat === 'own' ? [o.d.px ?? -60, o.d.py ?? 0, o.d.pz ?? 40] : seatAt(o.d.veh, o.d.pseat)).join(', ')});`] : []), `\tv.chase = ${o.d.lead && o.d.chase ? 1 : 0};`, `\tv.crash = "${o.d.crash || (o.d.flip ? 'flip' : '')}";`, `\tv.pf = ${o.d.lead && o.d.chase ? o.d.pf ?? 0 : 0};`, `\tv.rshoot = ${o.d.veh === 'truck' && (o.d.rshoot || o.d.lead && o.d.chase) ? 1 : 0};`, `\tv.lead = "${o.d.lead ?? ''}";`, `\tv.space = ${o.d.space ?? 450};`, ...men.flatMap(([, i], k) => { const q = S[i]; for (const a of [q.sit, q.out]) if (a) G.anims.add(a); return [`\tv.spn[${k}] = "fe_${o.id}_c${k}";`, ...(stock ? [] : [`\tv.tag[${k}] = "${q.tag ?? ''}";`, `\tv.off[${k}] = (${q.at.join(', ')});`, `\tv.turn[${k}] = ${q.yaw ?? 0};`, `\tv.sit[${k}] = "${q.sit}";`, `\tv.out[${k}] = "${q.out ?? ''}";`, `\tv.gunner[${k}] = ${q.mg ? 1 : 0};`])] }), ...men.map(([, i], k) => `\tv.seatno[${k}] = ${i};`), ...(boards && S.length ? [`\tv.seats = ${S.length};`, ...S.flatMap((q, i) => { for (const a of [q.sit, q.out]) if (a) G.anims.add(a); const k = 100 + i; return [`\tv.tag[${k}] = "${q.tag ?? ''}";`, `\tv.off[${k}] = (${q.at.join(', ')});`, `\tv.turn[${k}] = ${q.yaw ?? 0};`, `\tv.sit[${k}] = "${q.sit}";`, `\tv.out[${k}] = "${q.out ?? ''}";`, `\tv.gunner[${k}] = ${q.mg ? 1 : 0};`] })] : []), `\tv.crewwp = "${o.d.crewwp ?? ''}";`, `\tv.crewdo = "${o.d.crewdo ?? 'fight'}";`, `\tv.start = "${o.d.start}";`, `\tv.delay = ${o.d.delay};`, `\tv.hidden = ${o.d.start === 'begin' || o.d.born === 'any' ? 0 : 1};`, `\tv.late = ${o.d.late ?? 10};`, ...tagsOf(o.d).map(q => `\tv.tags["${plain(q)}"] = 1;`), `\tv.sound = ${G.sound(ENGINE[o.d.veh] ?? '')};`,
         ...(f => [`\tv.fire = "${f[0]}";`, `\tv.mgfire = "${f[1]}";`])(firing(o.d)), `\tv.firewp = "${o.d.firewp ?? ''}";`, `\tv.firezone = "${o.d.firezone ?? ''}";`, `\tv.target = "${String(o.d.target ?? '@player').replace(/^#/, '')}";`, `\tv.rate = ${o.d.rate};`, `\tv.miss = ${o.d.miss};`); org(o)
@@ -406,7 +412,7 @@ const flak = new Set<string>(); let chutes = false
     } else if (o.t === 'flak') {
       org(o, 40); const d = o.d, kind: string = d.gun ?? 'panzer', q = GUNS[kind], x = new Xf(o.yaw, at), men = crewOf(d).map((a, i) => [a, i] as [string, number]).filter(m => m[0]), bk = x.pt([q.box[0] - 90, 0, 0]), T = 'fe_' + o.id + '_c'; flak.add(kind); G.models.add(q.model); G.models.add(q.dead); if (q.type) pre.push(`\tprecachevehicle ("${q.type}");`)
       gen.push(`\tlevel.fe_org["${o.id}_post"] = (${N(bk[0])}, ${N(bk[1])}, ${N(g.at(bk[0], bk[1]))});`)
-      if (men.length) { unitCode(o.id, T, { ...d, hp: d.chp ?? 100, god: false, radius: 300, start: d.start ?? 'begin', task: d.task ?? 'guard', post: d.post && by.has(d.post) ? d.post : o.id + '_post' }, men[0][0]); gen.push('\tu.crew = 1;'); men.forEach(([a], i) => { const y = x.pt([q.box[0] - 60, (i - (men.length - 1) / 2) * 52, 0]); aiEnt(a, T + i, [y[0], y[1], g.at(y[0], y[1])], o.yaw) }) }
+      if (men.length) { unitCode(o.id, T, { ...d, hp: d.chp ?? 100, god: false, radius: 300, start: d.start ?? 'begin', task: d.task ?? 'guard', post: d.post && by.has(d.post) ? d.post : o.id + '_post' }, men[0][0]); gen.push('\tu.crew = 1;'); men.forEach(([a], i) => { const y = x.pt([q.box[0] - 60, (i - (men.length - 1) / 2) * 52, 0]); aiEnt(a, T + i, [y[0], y[1], g.at(y[0], y[1])], o.yaw); ownHp(d, men[i][1]) }) }
       gen.push(`\tg = maps\\_fe::gun ("${o.id}");`, `\tg.kind = "${kind}";`, `\tg.model = "xmodel/${q.model}";`, `\tg.dead = "xmodel/${q.dead}";`, `\tg.type = "${q.type}";`, `\tg.org = (${N(at[0])}, ${N(at[1])}, ${N(at[2] + 1)});`, `\tg.yaw = ${N(o.yaw)};`, `\tg.crew = ${men.length};`, ...men.flatMap(([, s], i) => [`\tg.seat[${i}] = ${s};`, `\tg.spn[${i}] = "${T}${i}";`]), `\tg.job = "${kind === 'panzer' && d.job === 'target' ? 'sky' : d.job ?? 'sky'}";`, `\tg.target = "${String(d.target ?? '@player').replace(/^#/, '')}";`, `\tg.rate = ${d.rate ?? 6};`, `\tg.miss = ${d.miss ?? 80};`, `\tg.usable = ${q.use && d.puse !== false ? 1 : 0};`, `\tg.hp = ${d.hp ?? 1000};`, `\tg.htank = ${d.htank === false ? 0 : 1};`, `\tg.hrocket = ${d.hrocket === false ? 0 : 1};`, `\tg.hblast = ${d.hblast ? 1 : 0};`, `\tg.fuse = ${d.fuse ?? 5};`,
         `\tg.tree = ::gun_tree_${kind};`, `\tg.moves = ::gun_moves_${kind};`, `\tg.seats = ::gun_seats_${kind};`)
       if (d.bomb !== false) { const m = x.pt(q.bomb as V3); gen.push(`\tg.bombat = (${m.map(N).join(', ')});`, `\tg.bombang = (${kind === 'panzer' ? 316 : 0}, ${N(o.yaw + 1)}, 0);`, `\tg.bombs = "xmodel/${kind === 'panzer' ? 'bomb_objective_incomplete' : 'explosivepack_objective'}";`, `\tg.bombd = "xmodel/${kind === 'panzer' ? 'bomb' : 'explosivepack'}";`); for (const w of kind === 'panzer' ? ['bomb_objective_incomplete', 'bomb'] : ['explosivepack_objective', 'explosivepack']) G.models.add(w) }
@@ -450,18 +456,20 @@ const flak = new Set<string>(); let chutes = false
   // ---- path nodes
   const hit = solidTest(blocks, B && (nodes.length || covers.length) ? B.solids() : []), taken = new Map<string, V3[]>(), key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
   const close = (o: V3, r: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of taken.get(key(o[0] + a * 128, o[1] + b * 128)) ?? []) if (Math.abs(q[2] - o[2]) < 60 && Math.hypot(q[0] - o[0], q[1] - o[1]) < r) return true; return false }
-  const add = (n: typeof nodes[0]) => { if (!p.base) if (Math.abs(n.o[0]) > half - 40 || Math.abs(n.o[1]) > half - 40) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
+  const add = (n: typeof nodes[0]) => { if (!p.base) if (Math.abs(n.o[0]) > half - 40 || Math.abs(n.o[1]) > half - 40 || holes && g.gone(n.o[0], n.o[1]) && !housed!(n.o[0], n.o[1])) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
   let keep = B ? p.whole ? wholeEnts(B.bsp, live) : B.keep : []
   if (B) { // stock path points stay, except inside new solids; the engine allows 2048
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
+  // places drawn by hand go before those the program finds
+  covers.unshift(...live.filter(o => o.t === 'coverzone').flatMap(o => zoneCovers(o, g, hit)))
   const named = new Map<string, string>()
   const sided: { o: V3; side: string }[] = [], placed: { o: V3; side: string }[] = []
   // men who take position in a house or an area: the places are worked out here, each with a point of its own
   for (const a of garrisons(p)) {
     const o = by.get(a.o), k = planKey(a); if (!o || G.plans.has(k)) continue; const id = 'g' + G.plans.size; G.plans.set(k, id); g.from(o.p[2])
-    const X = o.t === 'zone' ? null : placeAt(o, g), P0 = o.t === 'zone' ? { posts: areaPosts(o, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }), doors: [], floors: 1 } : placeOf(o, o.t === 'building' ? stockOf(A, o.d.b) : null)
+    const X = o.t === 'zone' ? null : placeAt(o, g), P0 = o.t === 'zone' ? { posts: areaPosts(o, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }, hit), doors: [], floors: 1 } : placeOf(o, o.t === 'building' ? stockOf(A, o.d.b) : null)
     planPosts(P0, a.plan ?? {}, q => { const w = X ? X.pt(q.o) : q.o; return !hit(w[0], w[1], w[2], 14) }).forEach((q, i) => {
       const w = X ? X.pt(q.o) : q.o, yaw = ((q.yaw + (X ? o.yaw : 0)) % 360 + 360) % 360, same = named.get(w.map(Math.round).join()), name = same ?? `fe_post_${id}_${i}`
       if (!same) { named.set(w.map(Math.round).join(), name); add({ cls: q.cls ?? 'node_pathnode', o: w, yaw, name }) }
@@ -474,7 +482,7 @@ const flak = new Set<string>(); let chutes = false
   for (const c of coverGroups(sided, placed)) gen.push(`\tmaps\\_fe::cover_side ((${c.o.map(N).join(', ')}), "${c.side === 'axis' ? 'allies' : 'axis'}", ${Math.ceil(c.r + 30)});`)
   for (const n of nodes) if (!n.name && !n.way && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   // where people walk, fight or live
-  const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))
+  const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover', 'coverzone'].includes(o.t)).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road') hot.push(...linePts(o))
   // along the links between waypoints
   for (const o of live) if (o.t === 'wp') for (const l of o.d.links ?? []) { const b = by.get(l.to); if (!b) continue; const d = Math.hypot(b.p[0] - o.p[0], b.p[1] - o.p[1]), k = Math.floor(d / 88); for (let i = 1; i < k; i++) { const x = o.p[0] + (b.p[0] - o.p[0]) * i / k, y = o.p[1] + (b.p[1] - o.p[1]) * i / k; g.from(o.p[2] + (b.p[2] - o.p[2]) * i / k); const z = g.at(x, y); if (!close([x, y, z], 56) && !hit(x, y, z, 17)) add({ cls: 'node_pathnode', o: [x, y, z], yaw: 0 }) } }
   const heat = (x: number, y: number) => { let b = 1e9; for (const q of hot) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) b = d } return Math.sqrt(b) }

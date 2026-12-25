@@ -1,6 +1,6 @@
 /** Places where men take position in a house or an area: beside every door, behind windows, in the rooms; and who gets which.
  *  The list with floors and doors is shown in the editor, the plan is worked out when the map is built. */
-import { coversOf } from './covers.ts'
+import { covClass, coversOf, zoneCovers } from './covers.ts'
 import type { Cov, Deps } from './covers.ts'
 import { FLOOR_H, buildHouse, doorsOf, units } from './house.ts'
 import { Brush, Xf, stretchOf } from './mapfile.ts'
@@ -66,9 +66,9 @@ function stockPlace(o: Obj, S: Stock): Place {
 export function placeOf(o: Obj, stock: Stock | null): Place { if (o.d.noin) return NOPLACE; return o.t === 'house' ? housePlace(o) : o.t === 'building' && stock ? stockPlace(o, stock) : NOPLACE }
 export const placeAt = (o: Obj, g: Ground) => { const at = worldPos(g, o); return new Xf(o.yaw, [at[0], at[1], at[2] + (o.t === 'house' ? 6 : o.d.dz ?? 1)]) }
 /** the covers inside an area, as places of one floor */
-export function areaPosts(z: Obj, p: Project, g: Ground, D: Deps): Post[] {
+export function areaPosts(z: Obj, p: Project, g: Ground, D: Deps, hit?: Parameters<typeof zoneCovers>[2]): Post[] {
   const r = -z.yaw * Math.PI / 180, inn = (o: V3) => { const x = o[0] - z.p[0], y = o[1] - z.p[1]; return Math.abs(x * Math.cos(r) - y * Math.sin(r)) <= z.d.w / 2 && Math.abs(x * Math.sin(r) + y * Math.cos(r)) <= z.d.l / 2 }, R: Post[] = [], add = (c: Cov) => { if (inn(c.o)) R.push({ kind: /left|right/.test(c.cls) ? 'door' : 'win', o: c.o, yaw: c.yaw, cls: c.cls, fl: 0 }) }
-  for (const o of p.objs) if (!o.hidden) { if (o.t === 'cover') { const a = worldPos(g, o); add({ cls: String(o.d.cov).startsWith('conceal') ? 'node_concealment_' + (String(o.d.cov).slice(8) || 'crouch') : 'node_cover_' + o.d.cov, o: a, yaw: o.yaw, side: 'both' }) } else if (Math.hypot(o.p[0] - z.p[0], o.p[1] - z.p[1]) < Math.hypot(z.d.w, z.d.l) / 2 + 1500 && !o.d.noin) coversOf(o, g, D).forEach(add) }
+  for (const o of p.objs) if (!o.hidden) { if (o.t === 'cover') { const a = worldPos(g, o); add({ cls: covClass(String(o.d.cov)), o: a, yaw: o.yaw, side: 'both' }) } else if (o.t === 'coverzone') zoneCovers(o, g, hit).forEach(add); else if (Math.hypot(o.p[0] - z.p[0], o.p[1] - z.p[1]) < Math.hypot(z.d.w, z.d.l) / 2 + 1500 && !o.d.noin) coversOf(o, g, D).forEach(add) }
   return R
 }
 /** takes the ones farthest from everybody already chosen, so nobody stands in a heap */
