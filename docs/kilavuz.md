@@ -126,6 +126,22 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
 
+## Evde mevzi aldırmak
+Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
+
+1. **Sahne kur**, ne zaman olacağını seç (örnek: oyuncu eve gelince).
+2. Askeri getir, **Evde mevzi alsınlar** de, eve ya da bölgeye tıkla. Kısayol: asker seçiliyken eve sağ tıkla, **Bu evde mevzi alsınlar**.
+3. İstersen sayıları ayarla. Hiç dokunmazsan program dağıtır: önce giriş kapıları, sonra pencereler, iç kapılar ve odalar.
+
+- **Kapılar tek tek:** giriş kapıları ve iç kapılar adıyla sıralanır, adı haritada da görünür. Her birinin yanında 0 ile 4 arası kişi durur. 0 yazarsan o kapıda kimse durmaz.
+- **Katlar:** hangi katta kaç kişi olacağını yaz. Bu sayıya o kattaki kapılarda duranlar da dahildir.
+- **MG:** yakındaki bir makineliyi seçersen en yakın asker başına geçer. **MG'deki ölünce yerine başkası geçsin** açıksa gruptan en yakını devralır, grup bitene kadar böyle sürer.
+- **Yerlerinden ayrılmasınlar:** kapatırsan vardıktan sonra çevredeki siperlere geçebilirler.
+- Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
+
+## Beni izlesinler
+Sahnede **Beni izlesin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
+
 ## Pencereler ve panjurlar
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 

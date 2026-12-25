@@ -1,5 +1,6 @@
 import { RELEASES, Updater } from './update.ts'
 import { badNodes, dropNodes } from '../core/repair.ts'
+import { stockOf } from '../core/posts.ts'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -97,6 +98,7 @@ const H: Record<string, (...a: any[]) => any> = {
   tex: (n: string) => { const s = G(), p = s.pixels(n); if (!p) return null; const [w, h] = s.size(n); return 'jpg' in p ? { jpg: p.jpg, w, h, alpha: p.alpha, two: p.two } : { ...shrink(p as any), w, h, alpha: p.alpha, two: p.two } },
   anim: (n: string) => { const b = G().fs.read('xanim/' + n); try { return b && parseXAnim(b) } catch { return null } },
   windows: (id: string) => G().windows(id),
+  stock: (id: string) => stockOf(G(), id),
   building: (id: string) => { const p = G().piece(id), b = G().building(id); return p && b ? { batches: toBatches(p.prims.concat(p.ents.flatMap(e => e.prims))), box: b.box, models: p.ents.filter(e => e.k.classname === 'misc_model').map(e => ({ m: e.k.model.replace(/^xmodel\//, ''), o: e.k.origin.split(' ').map(Number), a: e.k.angles.split(' ').map(Number), s: +(e.k.modelscale ?? 1) })), nodes: p.nodes.map(n => n.o), covers: p.nodes.filter(n => /cover|conceal/.test(n.cls)), doors: p.ents.filter(e => e.k.targetname === 'fe_stockdoor').length, doorAt: p.ents.filter(e => e.k.targetname === 'fe_stockdoor').map(e => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of toBatches(e.prims)) for (let i = 0; i < q.pos.length; i++) { b[i % 3] = Math.min(b[i % 3], q.pos[i]); b[3 + i % 3] = Math.max(b[3 + i % 3], q.pos[i]) } return b }) } : null },
   sound: (n: string) => { if (n.startsWith('wav:')) { const f = P('sounds', path.basename(n.slice(4))); return fs.existsSync(f) ? fs.readFileSync(f) : null } const r = G().alias(n)?.[0]?.split(',')[2]; return r ? G().fs.read('sound/' + r) : null },
   addWav: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'WAV', extensions: ['wav'] }] })).filePaths[0]; if (!f) return ''; const n = path.basename(f).toLowerCase().replace(/[^a-z0-9.]+/g, '_'); fs.copyFileSync(f, P('sounds', n)); return 'wav:' + n },

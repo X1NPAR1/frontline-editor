@@ -31,6 +31,7 @@ The language, Turkish or English, is chosen in the installer and can be changed 
 - **Scenario:** when → only if → then, with timers between the steps, as a list or a flow chart whose lines you tie and cut. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
 - **Objectives:** stars on the compass that follow a moving tank, optional objectives, objects that pulse yellow, weapons that lean on a wall and change places with the one in hand.
 - **Scenes:** press “Make a scene” and say on the map when it starts, who comes and what he does. Easy and Expert view, more than 40 ready scenes.
+- **Holding a house:** a group takes position in a house or an area, with the number of men set for each door and floor, and somebody always at the machine gun. Friends follow the player as closely as you like.
 - **Assaults:** a soldier breaks a door in while others wait in cover beside it, and another man takes over if he is shot, a bomb takes only the door you chose, men jump over a wall and fight, move on or disappear.
 - **Stealth:** alarm areas that react to your shots or to being seen, guards who stay calm until then, a start without weapons.
 - **Fair spawns:** later soldiers appear only where you are not looking: on their spot, at a hidden place nearby or at one of your points.
@@ -80,6 +81,7 @@ Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk a
 - **Senaryo:** ne olunca → hangi şartla → ne yapılsın; adımların arasında zamanlayıcı, çizgileri bağlanıp koparılan akış şeması. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
 - **Görevler:** hareket eden tankı izleyen pusula yıldızı, isteğe bağlı görevler, sarı yanıp sönen eşyalar, duvara yaslanan ve elindeki silahla yer değiştiren silahlar.
 - **Sahneler:** “Sahne kur”a bas; ne zaman başlayacağını, kimin geleceğini ve ne yapacağını haritada göster. Kolay ve Uzman görünümü, 40’tan fazla hazır sahne.
+- **Evde mevzi:** bir grup, her kapı ve kat için yazdığın sayıyla evde ya da bölgede mevzi alır, MG'nin başı boş kalmaz. Dostların seni istediğin yakınlıktan izler.
 - **Baskın:** bir asker kapıyı kırarken ötekiler yanında siper alır, kıran vurulursa yerine başkası geçer, bomba yalnız seçtiğin kapıyı uçurur, askerler duvardan atlayıp savaşır, ilerler ya da kaybolur.
 - **Gizlilik:** ateş edersen ya da görülürsen çalışan alarm bölgeleri, o ana kadar sakin duran nöbetçiler, silahsız başlangıç.
 - **Gözünün önünde doğmayan askerler:** sonradan gelenler yalnız bakmadığın yerde belirir: kendi yerinde, yakındaki gizli bir yerde ya da seçtiğin noktalarda.

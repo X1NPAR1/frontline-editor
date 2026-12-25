@@ -126,6 +126,22 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
 
+## Taking position in a house
+Places a soldier or a group in a house, a building or an area.
+
+1. Press **Make a scene** and choose when it happens (for example: the player gets to the house).
+2. Bring the soldiers, choose **Take position in a house** and click the house or area. Shortcut: with the soldier selected, right-click the house and choose **Take position in this house**.
+3. Set the numbers if you like. Without them the program shares the men out: entrances first, then windows, inner doors and rooms.
+
+- **Door by door:** entrance doors and inner doors are listed by name, and the names show on the map. 0 to 4 men stand beside each. With 0 nobody stands there.
+- **Floors:** say how many men are on each floor. Men at the doors of that floor count too.
+- **Machine gun:** choose one nearby and the nearest man takes it. With **Another one takes over when the gunner dies** the nearest man of the group follows him, as long as anyone is left.
+- **They never leave their places:** when off, they may move to other cover nearby once they got there.
+- You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
+
+## Following the player
+Choose **Follows me** in a scene and set the distance with the button below it: **Right beside me**, **Near me** or **Around me, far off**. A soldier whose task is **Player's squad** has the same setting in the panel on the right, **How close to me?**, and men who arrive later keep to it too. The Expert view takes a number. In a fight they look for cover and may go a little beyond it.
+
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 

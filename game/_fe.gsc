@@ -799,6 +799,7 @@ circle_hit()
 newtask()
 {
 	self notify ("fe_newtask");
+	self.fe_gar = undefined;
 	self.fe_to = undefined;
 	self.fe_busy = undefined;
 	self gait ("run");
@@ -875,18 +876,25 @@ player_sees (org, range)
 	return t["fraction"] > 0.97;
 }
 
-follow_player()
+// stays within this distance of the player and takes cover there
+follow_player (dist)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
 	self.followmin = 0;
+	if (!isdefined (dist))
+	{
+		dist = 280;
+		if (isdefined (self.fe_unit) && isdefined (self.fe_unit.fdist))
+			dist = self.fe_unit.fdist;
+	}
 	last = (0, 0, -9999);
 	while (1)
 	{
-		if (distance (last, level.player.origin) > 260)
+		if (distance (last, level.player.origin) > dist * 0.93)
 		{
 			last = level.player.origin;
-			self.goalradius = 280 + randomint (160);
+			self.goalradius = dist + randomint ((int) (dist * 0.57) + 1);
 			self setgoalpos (last);
 		}
 		wait (1 + randomfloat (1));
@@ -1209,13 +1217,13 @@ fall_back (org)
 	self.goalradius = 256;
 }
 
-a_follow (u)
+a_follow (u, dist)
 {
 	list = self ents (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
-		list[i] thread follow_player();
+		list[i] thread follow_player (dist);
 	}
 }
 
@@ -1406,6 +1414,137 @@ a_mg (u, m)
 	// an endon in a called function would end the event when the man dies on his way
 	while (isalive (g) && !isdefined (g.fe_manned))
 		wait (0.1);
+}
+
+// one place of a worked out position, in the order in which they are filled
+post (id, name, org, yaw, kind, fl)
+{
+	if (!isdefined (level.fe_posts))
+		level.fe_posts = [];
+	if (!isdefined (level.fe_posts[id]))
+	{
+		level.fe_posts[id] = spawnstruct();
+		level.fe_posts[id].list = [];
+	}
+	p = spawnstruct();
+	p.name = name;
+	p.org = org;
+	p.yaw = yaw;
+	p.kind = kind;
+	p.fl = fl;
+	level.fe_posts[id].list[level.fe_posts[id].list.size] = p;
+}
+
+// men take position in a house or an area; one of them may work a machine gun
+a_garrison (u, id, o, m, relief, stay, call)
+{
+	if (call)
+		self bring_men (u);
+	men = self free_men (u);
+	if (!men.size)
+	{
+		println ("FE POST nobody");
+		return;
+	}
+	if (!isdefined (level.fe_garn))
+		level.fe_garn = 0;
+	level.fe_garn++;
+	mark = level.fe_garn;
+	for (i = 0; i < men.size; i++)
+	{
+		men[i] newtask();
+		men[i].fe_gar = mark;
+		men[i].fe_post = undefined;
+	}
+	all = men;
+	if (m != "" && isdefined (getent ("fe_" + m, "targetname")))
+	{
+		g = getent ("fe_" + m, "targetname");
+		k = near_man (men, g.origin);
+		level thread gun_keep (m, mark, men[k], all, relief);
+		men = without (men, k);
+	}
+	list = [];
+	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
+		list = level.fe_posts[id].list;
+	for (i = 0; i < list.size && men.size; i++)
+	{
+		k = near_man (men, list[i].org);
+		men[k] thread post_hold (list[i], stay);
+		men = without (men, k);
+	}
+	println ("FE POST ", id, " men ", all.size, " places ", list.size, " left ", men.size);
+	// more men than places: they stay in the middle
+	for (i = 0; i < men.size; i++)
+	{
+		men[i].goalradius = 200;
+		men[i] setgoalpos (self place (o));
+	}
+}
+
+near_man (men, org)
+{
+	best = 0;
+	far = 1000000;
+	for (i = 0; i < men.size; i++)
+		if (distance (men[i].origin, org) < far)
+		{
+			far = distance (men[i].origin, org);
+			best = i;
+		}
+	return best;
+}
+
+without (men, k)
+{
+	out = [];
+	for (i = 0; i < men.size; i++)
+		if (i != k)
+			out[out.size] = men[i];
+	return out;
+}
+
+post_hold (p, stay)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self.fe_post = p;
+	self.goalradius = 20;
+	n = getnode (p.name, "targetname");
+	if (isdefined (n))
+		self setgoalnode (n);
+	else
+		self setgoalpos (p.org);
+	self arrive (p.org);
+	println ("FE POST at ", self.fe, " ", p.name, " ", p.kind, " ", p.fl, " ", distance (self.origin, p.org));
+	if (!stay)
+		self.goalradius = 260;
+}
+
+// somebody of the group is always at the gun, as long as one lives and nobody gave them another task
+gun_keep (m, mark, guy, all, relief)
+{
+	while (1)
+	{
+		guy.fe_post = undefined;
+		guy notify ("fe_newtask");
+		guy.fe_gar = mark;
+		guy thread man_gun (m);
+		while (isalive (guy) && isdefined (guy.fe_gar) && guy.fe_gar == mark)
+			wait (0.3);
+		if (isalive (guy) || !relief)
+			return;
+		wait (1 + randomfloat (1));
+		free = [];
+		for (i = 0; i < all.size; i++)
+			if (isalive (all[i]) && isdefined (all[i].fe_gar) && all[i].fe_gar == mark)
+				free[free.size] = all[i];
+		g = getent ("fe_" + m, "targetname");
+		if (!free.size || !isdefined (g))
+			return;
+		guy = free[near_man (free, g.origin)];
+		println ("FE POST gun ", guy.fe, " takes over");
+	}
 }
 
 man_gun_run (m)

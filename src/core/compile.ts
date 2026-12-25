@@ -3,6 +3,7 @@ import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
 import { COVKINDS, coversOf } from './covers.ts'
+import { areaPosts, garrisons, placeAt, placeOf, planKey, planPosts, stockOf } from './posts.ts'
 import { breach, outlineBox } from './breach.ts'
 import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, stretchOf, caulked } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
@@ -136,7 +137,8 @@ class Gsc {
       default: return `"${plain(String(v ?? '')).replace(/\\/g, '')}"`
     }
   }
-  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
+  /** the worked out places of every order to take position */ plans = new Map<string, string>()
+  call(pre: string, defs: Record<string, Block>, t: string, a: Record<string, any>, first?: string) { const b = defs[t]; if (!b) throw new Error('unknown block ' + t); const F = (k: string) => b.f.find(f => f.k === k)!; if (pre === 'a' && t === 'say') return `maps\\_fe::a_say (${this.say(this.val(F('u'), a.u ?? F('u').def), a.snd ?? '', a.text ?? '', Number(a.sec) || 0, this.val(F('face'), a.face ?? ''))})`; if (pre === 'a' && t === 'garrison') return `maps\\_fe::a_garrison (${this.val(F('u'), a.u ?? '')}, "${this.plans.get(planKey(a)) ?? ''}", ${this.val(F('o'), a.o ?? '')}, ${this.val(F('m'), a.m ?? '')}, ${a.relief ?? true ? 1 : 0}, ${a.stay ?? true ? 1 : 0}, ${a.call ?? true ? 1 : 0})`; if (pre === 'a' && t === 'sub') return `maps\\_fe::a_sub (${this.voice('', a.text ?? '', Number(a.sec) || 4)})`; const args = b.f.map(f => this.val(f, t === 'obj' && f.k === 'text' && a.opt && a.pre?.trim() ? `${a.pre.trim()} ${a.text ?? ''}` : t === 'objleft' && f.k === 'text' ? `${a.text ?? ''} &&1` : a[f.k] ?? f.def)); if (first !== undefined) args.unshift(first); return `maps\\_fe::${pre}_${t} (${args.join(', ')})` }
   owns = 0
   tr(s: string, ind: string) { return this.trace ? `${ind}println ("FE RUN ${s}");\n` : '' }
   acts(list: Act[], ind = '\t'): string {
@@ -324,7 +326,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     gen.push('\tc = spawnstruct();', `\tc.node = "fe_air_${o.id}_0";`, `\tc.mid = (${j.mid.map(N).join(', ')});`, `\tc.dir = (${N(j.dir[0])}, ${N(j.dir[1])}, 0);`, `\tc.yaw = ${N(j.yaw)};`, `\tc.drift = ${j.drift};`, `\tc.gap = ${Math.round(j.speed * .4)};`, `\tc.fall = ${N(j.fall)};`, `\tc.fly = ${G.sound('c47_fly_by')};`, `\tc.snd = ${G.sound(o.t === 'player' ? 'parachute_land_player' : 'parachute_land_friendly')};`, `\tlevel.fe_air["${o.id}"] = c;`); return j }
   const team = (t: string) => t.startsWith('ally') ? 'allies' : 'axis'
   const unitCode = (id: string, tn: string, d: any, t: string) => {
-    gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, ...(d.spare ? ['\tu.spare = 1;'] : []), `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`, ...(d.sight ? [`\tu.sight = ${d.sight};`] : []), ...(d.still ? ['\tu.still = 1;'] : []), ...(d.first ? ['\tu.first = 1;'] : []), ...(d.unseen ? ['\tu.unseen = 1;'] : []), ...(d.tough ? ['\tu.tough = 1;'] : []), ...(d.gun === false ? ['\tu.keepgun = 1;'] : []), ...(d.born && d.born !== 'any' && !d.scn && !d.chute ? [`\tu.quiet = "${d.born}";`, `\tu.away = ${d.away ?? 450};`, `\tu.late = ${d.late ?? 0};`, ...(d.born === 'spots' ? (d.spots ?? []).filter((i: string) => by.has(i)).map((i: string, n: number) => `\tu.spots[${n}] = "${i}";`) : [])] : []),
+    gen.push(`\tu = maps\\_fe::unit ("${id}");`, `\tu.tn = "${tn}";`, `\tu.team = "${team(t)}";`, `\tu.hp = ${d.hp ?? 100};`, `\tu.acc = ${N((d.acc ?? 20) / 100)};`, `\tu.nades = ${d.nades ?? 0};`, `\tu.fdist = ${d.fdist ?? 280};`, `\tu.radius = ${d.radius ?? 200};`, `\tu.god = ${d.god ? 1 : 0};`, `\tu.calm = ${d.calm ? 1 : 0};`, ...(d.spare ? ['\tu.spare = 1;'] : []), `\tu.uname = "${plain(d.uname ?? '')}";`, `\tu.dropmed = ${d.dropmed === false ? 0 : 1};`, ...(d.sight ? [`\tu.sight = ${d.sight};`] : []), ...(d.still ? ['\tu.still = 1;'] : []), ...(d.first ? ['\tu.first = 1;'] : []), ...(d.unseen ? ['\tu.unseen = 1;'] : []), ...(d.tough ? ['\tu.tough = 1;'] : []), ...(d.gun === false ? ['\tu.keepgun = 1;'] : []), ...(d.born && d.born !== 'any' && !d.scn && !d.chute ? [`\tu.quiet = "${d.born}";`, `\tu.away = ${d.away ?? 450};`, `\tu.late = ${d.late ?? 0};`, ...(d.born === 'spots' ? (d.spots ?? []).filter((i: string) => by.has(i)).map((i: string, n: number) => `\tu.spots[${n}] = "${i}";`) : [])] : []),
       ...(d.gait ? [`\tu.gait = "${d.gait}";`] : []), ...(d.form ? [`\tu.form = "${d.form}";`, `\tu.formn = ${d.count ?? 1};`] : []), `\tu.task = "${d.task ?? 'hold'}";`, `\tu.wp = "${d.wp ?? ''}";`, `\tu.post = "${d.post ?? ''}";`, ...tagsOf(d).map(q => `\tu.tags["${plain(q)}"] = 1;`), `\tu.start = "${d.start ?? 'begin'}";`, `\tu.delay = ${d.delay ?? 0};`, `\tu.waves = ${d.waves ?? 0};`, `\tu.minalive = ${d.alive ?? 1};`, `\tu.gap = ${d.gap ?? 3};`)
     if (d.chute) gen.push('\tu.chute = 1;', `\tu.air = "${pl && sharesPlane({ id, t: 'soldier', d } as Obj, pl) ? pl.id : id}";`)
     if (d.scn) { const q = d.scn, r = q.r; r.loop.forEach((a: string, i: number) => { G.anims.add(a); if (!A.hasAnim(a)) G.missing.add('animasyon: ' + a); gen.push(`\tu.sc_loop[${i}] = "${a}";`) }); if (r.out) { G.anims.add(r.out); gen.push(`\tu.sc_out = "${r.out}";`) }
@@ -412,7 +414,18 @@ const flak = new Set<string>(); let chutes = false
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
+  const named = new Map<string, string>()
   const sided: { o: V3; side: string }[] = [], placed: { o: V3; side: string }[] = []
+  // men who take position in a house or an area: the places are worked out here, each with a point of its own
+  for (const a of garrisons(p)) {
+    const o = by.get(a.o), k = planKey(a); if (!o || G.plans.has(k)) continue; const id = 'g' + G.plans.size; G.plans.set(k, id); g.from(o.p[2])
+    const X = o.t === 'zone' ? null : placeAt(o, g), P0 = o.t === 'zone' ? { posts: areaPosts(o, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }), doors: [], floors: 1 } : placeOf(o, o.t === 'building' ? stockOf(A, o.d.b) : null)
+    planPosts(P0, a.plan ?? {}, q => { const w = X ? X.pt(q.o) : q.o; return !hit(w[0], w[1], w[2], 14) }).forEach((q, i) => {
+      const w = X ? X.pt(q.o) : q.o, yaw = ((q.yaw + (X ? o.yaw : 0)) % 360 + 360) % 360, same = named.get(w.map(Math.round).join()), name = same ?? `fe_post_${id}_${i}`
+      if (!same) { named.set(w.map(Math.round).join(), name); add({ cls: q.cls ?? 'node_pathnode', o: w, yaw, name }) }
+      gen.push(`\tmaps\\_fe::post ("${id}", "${name}", (${w.map(N).join(', ')}), ${N(yaw)}, "${q.kind}", ${q.fl});`)
+    })
+  }
   let nc = 0; for (const n of covers) if (nc < 600 && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 44) && !hit(n.o[0], n.o[1], n.o[2], 14)) { add(n); nc++; const c = { o: n.o, side: String(n.side ?? 'both') }; placed.push(c); if (c.side === 'allies' || c.side === 'axis') sided.push(c) }
   for (const c of coverGroups(sided, placed)) gen.push(`\tmaps\\_fe::cover_side ((${c.o.map(N).join(', ')}), "${c.side === 'axis' ? 'allies' : 'axis'}", ${Math.ceil(c.r + 30)});`)
   for (const n of nodes) if (!n.name && g.deep(n.o[0], n.o[1]) <= 44 && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)

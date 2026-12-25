@@ -13,10 +13,11 @@ export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'caulk' } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][] } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void }
 /** `rest`: steps of a recipe that are still to be asked */
-export interface ScnUi { id: string; m: 'home' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
+export interface ScnUi { id: string; m: 'home' | 'posts' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
 export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
 export interface State {
   /** the scene being put together, see scenebar.tsx */ scn: ScnUi | null
+  /** places and names shown while men take position */ dots: { p: number[]; c: string; s?: string }[] | null
   /** places a check message talks about */ spots: number[][] | null
   up: any; p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean; roof: 0 | 1 | 2; covers: boolean }; hidden: Set<string>; modal: string; key: number; tour: number; play: { id: string; t: number } | null; toast: { m: L; bad?: boolean; n: number; act?: { l: L; f: () => void } } | null; clip: Obj[]
   /** not drawn and not clickable for now; the game keeps them */
@@ -26,7 +27,7 @@ export interface State {
   /** a place to open in the script view, all script names, names the original scripts use */
   gsc: { f: string; line: number } | null; gscAll: string[]; names: { notify: string[]; flag: string[] }
 }
-export const useS = create<State>(() => ({ up: null, spots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
+export const useS = create<State>(() => ({ up: null, spots: null, dots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
 /** breakable parts go with the wall they were drawn on */
 useS.subscribe((s, q) => { if (s.p === q.p) return; const o = carryHoles(q.p.objs, s.p.objs); if (o !== s.p.objs) useS.setState({ p: { ...s.p, objs: o } }) })
 export const get = useS.getState, set = useS.setState

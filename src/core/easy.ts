@@ -10,7 +10,7 @@ const POWER: L[] = [['Zayıf', 'Weak'], ['Normal', 'Normal'], ['Güçlü', 'Stro
 const PW = (a: number, b: number, c: number): [any, L][] => S3(a, b, c, POWER as [L, L, L])
 export const EASY: Record<string, Q[]> = {
   player: [q('chute'), q('ch', 'Uçak ne kadar yüksekte?', 'How high is the plane?', { steps: S3(1200, 1600, 2400, HIGH) })],
-  soldier: [q('ai', 'Kim olsun?', 'Who is it?'), q('count', 'Kaç kişi?', 'How many?'), q('task', 'Ne yapsın?', 'What does he do?'), q('wp', 'Nereden başlasın?', 'Where does he start?'), q('post', 'Nereyi korusun?', 'What does he guard?'), q('start', 'Ne zaman gelsin?', 'When does he come?'), q('delay', 'Kaç saniye sonra?', 'After how many seconds?'), q('chute', 'Paraşütle insin', 'Comes by parachute'), q('ch', 'Uçak ne kadar yüksekte?', 'How high is the plane?', { steps: S3(1200, 1600, 2400, HIGH) }), q('hp', 'Ne kadar güçlü?', 'How strong?', { steps: PW(50, 100, 300) })],
+  soldier: [q('ai', 'Kim olsun?', 'Who is it?'), q('count', 'Kaç kişi?', 'How many?'), q('task', 'Ne yapsın?', 'What does he do?'), q('wp', 'Nereden başlasın?', 'Where does he start?'), q('post', 'Nereyi korusun?', 'What does he guard?'), q('fdist', 'Bana ne kadar yakın dursun?', 'How close to me?', { steps: S3(110, 280, 650, [['Yanımda', 'Beside me'], ['Yakında', 'Near'], ['Uzakta', 'Spread out']]) }), q('start', 'Ne zaman gelsin?', 'When does he come?'), q('delay', 'Kaç saniye sonra?', 'After how many seconds?'), q('chute', 'Paraşütle insin', 'Comes by parachute'), q('ch', 'Uçak ne kadar yüksekte?', 'How high is the plane?', { steps: S3(1200, 1600, 2400, HIGH) }), q('hp', 'Ne kadar güçlü?', 'How strong?', { steps: PW(50, 100, 300) })],
   wp: [q('pace', 'Buraya nasıl gelsin?', 'How does he get here?')],
   vehicle: [q('veh', 'Hangi araç?', 'Which vehicle?'), q('route', 'Nereye gitsin?', 'Where does it go?'), q('start', 'Ne zaman gelsin?', 'When does it come?'), q('delay', 'Kaç saniye sonra?', 'After how many seconds?'), q('men', 'Kim binsin?', 'Who is inside?'), q('fire', 'Ne zaman ateş etsin?', 'When does it fire?'), q('hp', 'Ne kadar dayanıklı?', 'How strong?', { steps: PW(400, 1000, 3000) }), q('god', 'Hiç patlamasın', 'Never blows up')],
   vwp: [q('speed', 'Buradaki hız', 'Speed here', { steps: [[0, ['Aynı', 'Same']], [5, ['Yavaş', 'Slow']], [25, ['Hızlı', 'Fast']]] })],
@@ -44,7 +44,7 @@ export const EASY: Record<string, Q[]> = {
 }
 /** these are pulled on the map or came with the model: no need to talk about them */
 const SIZES = new Set(['w', 'l', 'h', 'seed', 'rooms', 'sx', 'sy', 'sz'])
-export const EASYACTS = ['spawn', 'go', 'attack', 'defend', 'follow', 'nade', 'mg', 'kick', 'board', 'unload', 'vgo', 'say', 'sound', 'obj', 'objdone', 'hint', 'give', 'heal', 'save', 'boom', 'airraid', 'vwaves', 'wait', 'win', 'lose']
+export const EASYACTS = ['spawn', 'go', 'attack', 'defend', 'follow', 'garrison', 'nade', 'mg', 'kick', 'board', 'unload', 'vgo', 'say', 'sound', 'obj', 'objdone', 'hint', 'give', 'heal', 'save', 'boom', 'airraid', 'vwaves', 'wait', 'win', 'lose']
 export const EASYEVENTS = ['start', 'time', 'enter', 'leave', 'dead', 'left', 'used', 'blown', 'dooropen', 'talked', 'objend']
 export const EASYCONDS = ['wiped', 'objis', 'inzone', 'alive', 'wasblown', 'wasopen', 'wastalk']
 const same = (a: any, b: any) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || (a === '' || a === undefined || a === null || Array.isArray(a) && !a.length) && (b === '' || b === undefined || b === null || Array.isArray(b) && !b.length)

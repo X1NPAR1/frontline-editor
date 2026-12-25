@@ -4,7 +4,7 @@ import { ACTS } from './blocks.ts'
 import { newObj } from './defaults.ts'
 import { VEH, defaults } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
-export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn' | 'air'
+export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'text' | 'sec' | 'objn' | 'air' | 'home'
 /** one question of the strip: which setting of the step it fills and how it is answered on the map */
 export interface Ask { k: string; q: L; m: AskMode }
 export interface StepKind { l: L; icon: string; for: 'none' | 'man' | 'veh'; ask: Ask[]; s: (n: (id: string) => string, a: Record<string, any>) => L; acts: (a: Record<string, any>, p: Project) => Act[]; easy?: boolean; /** answered without a question on the map */ ok?: (a: Record<string, any>) => boolean }
@@ -23,7 +23,8 @@ export const STEPS: Record<string, StepKind> = {
   mg: { l: ["MG'nin başına geçsin", 'Takes a machine gun'], icon: 'mg', for: 'man', easy: true, ask: [{ k: 'm', q: ['Hangi MG? Parlayan bir MG’ye tıkla ya da boş yere tıklayıp yeni koy.', 'Which gun? Click a shining one, or an empty place for a new one.'], m: 'mg' }], s: (n, a) => S(`${n(a.u)} MG’nin başına geçsin`, `${n(a.u)} takes the machine gun`), acts: a => [A('mg', { u: a.u, m: a.m })] },
   attack: { l: ['Saldırsın', 'Attacks'], icon: 'warn', for: 'man', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} saldırsın`, `${n(a.u)} attacks`), acts: (a, p) => [A('attack', { u: a.u, t: a.t || (String(p.objs.find(o => o.id === a.u)?.d.ai).startsWith('ally') ? '@axis' : '@player') })] },
   guard: { l: ['Bir yeri korusun', 'Guards a place'], icon: 'zone', for: 'man', easy: true, ask: [{ ...WHERE, q: ['Nereyi korusun? Haritada bir yere tıkla.', 'What does he guard? Click the map.'] }], s: n => S('Orayı korusun', 'Guards the place'), acts: a => [A('defend', { u: a.u, p: a.p })] },
-  follow: { l: ['Beni izlesin', 'Follows me'], icon: 'pick', for: 'man', easy: true, ask: [], s: (n, a) => S(`${n(a.u)} beni izlesin`, `${n(a.u)} follows me`), acts: a => [A('follow', { u: a.u })] },
+  garrison: { l: ['Evde mevzi alsınlar', 'Take position in a house'], icon: 'house', for: 'man', easy: true, ask: [{ k: 'o', q: ['Nerede mevzi alsınlar? Bir eve, binaya ya da bölgeye tıkla.', 'Where do they take position? Click a house, a building or an area.'], m: 'home' }], s: (n, a) => S(`${n(a.u)}, ${n(a.o)} içinde mevzi alsın`, `${n(a.u)} take position in ${n(a.o)}`), acts: a => [A('garrison', { u: a.u, o: a.o, plan: a.plan ?? {}, m: a.gun ?? '', relief: a.relief ?? true, stay: a.stay ?? true })] },
+  follow: { l: ['Beni izlesin', 'Follows me'], icon: 'pick', for: 'man', easy: true, ask: [], s: (n, a) => (a.dist ?? 280) < 200 ? S(`${n(a.u)} hemen yanımda gelsin`, `${n(a.u)} stays right beside me`) : (a.dist ?? 280) > 450 ? S(`${n(a.u)} beni uzaktan izlesin`, `${n(a.u)} follows me at a distance`) : S(`${n(a.u)} beni izlesin`, `${n(a.u)} follows me`), acts: a => [A('follow', { u: a.u, dist: a.dist ?? 280 })] },
   say: { l: ['Konuşsun', 'Speaks'], icon: 'talk', for: 'man', easy: true, ask: [{ k: 'text', q: ['Ne desin?', 'What does he say?'], m: 'text' }], s: (n, a) => S(`${n(a.u)}: “${a.text ?? ''}”`, `${n(a.u)}: “${a.text ?? ''}”`), acts: a => [A('say', { u: a.u, text: a.text, snd: a.snd ?? '' })] },
   nade: { l: ['Bomba atsın', 'Throws a grenade'], icon: 'fx', for: 'man', easy: true, ask: [WHERE], s: (n, a) => S(`${n(a.u)} bomba atsın`, `${n(a.u)} throws a grenade`), acts: a => [A('nade', { u: a.u, p: a.p })] },
   hop: { l: ['Duvardan atlasın', 'Jumps a wall'], icon: 'up', for: 'man', easy: true, ask: [{ k: 'o', q: ['Hangi duvar ya da çit? Önüne tıkla.', 'Which wall or fence? Click in front of it.'], m: 'climb' }], s: (n, a) => S(`${n(a.u)} üstünden atlasın`, `${n(a.u)} jumps over`), acts: a => [A('hop', { u: a.u, o: a.o, call: false })] },
@@ -137,6 +138,7 @@ export const CARS: { id: string; l: L; d: Record<string, any> }[] = [{ id: 'truc
 export function answer(p: Project, m: AskMode, at: Vec, o: { ai?: string; car?: string; who?: string; n?: number } = {}): Obj[] {
   const who = p.objs.find(q => q.id === o.who), face = (q?: Obj) => q ? Math.round(Math.atan2(at[1] - q.p[1], at[0] - q.p[0]) * 180 / Math.PI) : 0, pl = p.objs.find(q => q.t === 'player')
   switch (m) {
+    case 'home': return [newObj(p, 'zone', at, 0, { w: 480, l: 480 })]
     case 'zone': return [newObj(p, 'zone', at, 0, { w: 320, l: 320 })]
     case 'man': return [newObj(p, 'soldier', at, (face(pl) + 180) % 360, { ai: o.ai ?? GER, count: o.n ?? 1, start: 'event', born: 'any' })]
     case 'tank': return [newObj(p, 'vehicle', at, (face(pl) + 180 + 360) % 360, { ...CARS.find(c => c.id === 'tiger')!.d })]

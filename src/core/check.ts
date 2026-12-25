@@ -9,6 +9,7 @@ import { tagsOf, KINDS, VEH, defaults } from './schema.ts'
 import type { Act, Field, L, Obj, Project, Vec } from './schema.ts'
 import { Ground, linePts, solidTest, wallBrushes, worldPos } from './world.ts'
 import { buildHouse } from './house.ts'
+import { areaPosts, garrisons, placeOf, planNeeds, stockOf } from './posts.ts'
 import { Xf, stretchBox } from './mapfile.ts'
 export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string; gsc?: { f: string; line: number }; fix?: Fix[]; /** a scene to open */ scene?: string; /** places to show on the map */ spots?: Vec[] }
 export function check(p: Project, A: Assets, b?: Built): Issue[] {
@@ -30,6 +31,11 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
   const pl = live.filter(q => q.t === 'player'); if (!pl.length && !p.whole) { const at = p.base ? null : free([0, 0, 0]); add('error', 'Oyuncunun başlayacağı yer yok. Oyun nerede başlayacağını bilemez.', 'There is no place for the player to start.', at ? { fix: [fix('player', at)] } : {}) } if (pl.length > 1) add('warn', 'Birden çok oyuncu başlangıcı var. Yalnız ilki kullanılır.', 'More than one player start; the first is used.', { obj: pl[1].id, fix: [fix('single')] })
   const calls = JSON.stringify([p.events.map(e => e.acts), p.objs.map(z => z.d.acts)]), called = (id: string) => calls.includes(`"u":"${id}"`) || new RegExp(`"l":\\[[^\\]]*"${id}"`).test(calls)
   for (const s of p.scenes ?? []) if (s.steps.length && !s.when.t) add('warn', `“${s.name}” sahnesinin ne zaman başlayacağı seçilmemiş. Oyunda hiç başlamaz.`, `It is not set when the scene “${s.name}” starts. It will never start.`, { scene: s.id })
+  for (const a of garrisons(p)) { const h = ids.get(a.o), who = ids.get(a.u); if (!h) continue; const x = { obj: h.id }, w = [nm(h), nme(h)]
+    if (h.d.noin) { add('error', `Askerler “${w[0]}” içinde mevzi alacak ama bu binaya girilemez. “İçine girilemesin” ayarını kapat.`, `Men should take position in “${w[1]}” but nobody can go in. Turn “Nobody can go in” off.`, x); continue }
+    if (h.t === 'zone') { if (!areaPosts(h, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }).length) add('warn', `“${w[0]}” bölgesinde siper yok. Askerler ortada durur. Duvar, kum torbası ya da siper noktası koy.`, `There is no cover in “${w[1]}”. The men stay in the middle. Put a wall, sandbags or a cover point there.`, x); continue }
+    const P = placeOf(h, h.t === 'building' ? stockOf(A, h.d.b) : null), n = planNeeds(P, a.plan ?? {}, !!a.m); if (!P.posts.length) add('warn', `“${w[0]}” içinde asker duracak yer bulunamadı.`, `No place for men was found in “${w[1]}”.`, x)
+    else if (who?.t === 'soldier' && (who.d.count ?? 1) < n) add('warn', `“${w[0]}” içinde ${n} kişi mevzi alsın dedin ama “${nm(who)}” ${who.d.count ?? 1} kişi. Askerin “Kaç kişi?” ayarını artır.`, `You asked for ${n} men in “${w[1]}” but “${nme(who)}” is ${who.d.count ?? 1}. Raise “How many?”.`, { obj: who.id }) }
   let men = 0
   for (const q of live) {
     const w: [string, string] = [nm(q), nme(q)], x = { obj: q.id }, k = KINDS[q.t]; fields(k.fields, q.d, w, x)
