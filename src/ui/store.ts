@@ -1,6 +1,8 @@
 import { orphans } from '../core/owned.ts'
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
+import { manyTones } from '../core/tones.ts'
+import { manyRelief } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
 import { firstProject } from '../core/defaults.ts'
 import { withPlayer } from '../core/fixes.ts'
@@ -13,7 +15,7 @@ export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
 export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
 export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
-export type Tool = { k: 'select' } | { k: 'caulk'; /** takes the ground away instead of painting it */ hole?: boolean; /** erases */ off?: boolean; /** brush in pixels */ r?: number } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][]; name?: string } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void }
+export type Tool = { k: 'select' } | { k: 'caulk'; /** takes the ground away instead of painting it */ hole?: boolean; /** erases */ off?: boolean; /** brush in pixels */ r?: number } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][]; name?: string } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void } | /** choosing furniture and things that will disappear */ { k: 'junk'; ids: string[]; on: (ids: string[]) => void; back: () => void }
 /** `rest`: steps of a recipe that are still to be asked */
 export interface ScnUi { id: string; m: 'home' | 'hop' | 'posts' | 'men' | 'crew' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
 export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
@@ -80,6 +82,6 @@ export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get(
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }
 export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
-export function load(p: Project, file = '') { last = ''; p = withPlayer(settle(hush(p))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
+export function load(p: Project, file = '') { last = ''; p = withPlayer(settle(hush(manyTones(manyRelief(p))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
 
 export const pct = (n: number) => t2('%' + n, n + '%')

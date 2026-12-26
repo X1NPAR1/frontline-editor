@@ -1,3 +1,5 @@
+import { TONE } from './tones.ts'
+import { isJunk, junkOf } from './blast.ts'
 import { fix } from './fixes.ts'
 import type { Fix } from './fixes.ts'
 import { bracketFault } from './gsctext.ts'
@@ -23,6 +25,9 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (f.f === 'ref') { if (!v && !f.opt) add('error', `${where[0]}: “${f.l[0]}” seçilmemiş.`, `${where[1]}: “${f.l[1]}” is not set.`, x); else if (v && !refOk(v)) add('error', `${where[0]}: “${f.l[0]}” silinmiş bir şeyi gösteriyor.`, `${where[1]}: “${f.l[1]}” points to something deleted.`, x) }
     if (['sound', 'anim', 'model', 'fx'].includes(f.f) && !v && !f.opt && !f.adv) add('error', `${where[0]}: “${f.l[0]}” boş.`, `${where[1]}: “${f.l[1]}” is empty.`, x)
     if (f.f === 'refs') { const L = (v ?? []) as string[]; if (!L.length && !f.opt) add('error', `${where[0]}: “${f.l[0]}” seçilmemiş.`, `${where[1]}: “${f.l[1]}” is not set.`, x); else if (L.some(q => !ids.has(q))) add('error', `${where[0]}: “${f.l[0]}” silinmiş bir şeyi gösteriyor.`, `${where[1]}: “${f.l[1]}” points to something deleted.`, x) }
+    if (f.f === 'killzone' && v && !ids.has(v)) add('error', `${where[0]}: “${f.l[0]}” silinmiş.`, `${where[1]}: “${f.l[1]}” is deleted.`, x)
+    if (f.f === 'tones') for (const q of (v ?? []) as any[]) fields(TONE, q, where, x)
+    if (f.f === 'junk') { const lost = ((v ?? []) as string[]).filter(k => { const h = ids.get(k.split(':')[0]); return !h || isJunk(k) && !junkOf(h).some(q => q.key === k) }); if (lost.length) add('warn', `${where[0]}: silinecek ${lost.length} eşya artık orada yok. Ev değişmiş olabilir, eşyaları yeniden seç.`, `${where[1]}: ${lost.length} chosen things are no longer there. The house may have changed, choose them again.`, x) }
     if (f.f === 'ais') { const L = (v ?? []) as string[]; if (!L.length) add('error', `${where[0]}: hiç asker seçilmemiş.`, `${where[1]}: no soldier is chosen.`, x); else if (new Set(L.map(q => q.split('_')[0])).size > 1) add('error', `${where[0]}: hem Alman hem müttefik asker seçilmiş. Yalnız bir taraftan seç.`, `${where[1]}: soldiers of both sides are chosen. Choose one side only.`, x) }
     if (f.f === 'acts') acts(v ?? [], where, x)
     if (f.f === 'long' && v && v !== f.def && needsPlain(v)) add('info', `${where[0]}: oyun yazı tipinde ğ, ş, ı, İ yok; g, s, i olarak yazılacak.`, `${where[1]}: the game font has no ğ ş ı İ; plain letters are used.`, x) } }

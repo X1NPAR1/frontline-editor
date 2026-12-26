@@ -63,6 +63,15 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - Each vehicle can have a star on the compass, removed when it is destroyed.
 - The next step starts when all waves are over.
 
+## Settings of areas
+Battle area, Defence, Allied reinforcements, Alarm area and plain Zone are laid out alike:
+- **What happens in the game?** at the top tells your choices in plain sentences.
+- A **red line** names what is missing; a click opens that step.
+- Below are numbered steps: when, who, from where, how many. Click one and answer its question. Details are under fine tuning.
+- A spawn point tells which area uses it.
+
+**Allied reinforcements › Who comes?** takes several soldier types. Plus and minus set who comes more often.
+
 ## Defence: hold off the enemy
 
 For “the paratroopers have taken the house, the tank is here, now Germans come from three sides to take it”.
@@ -90,7 +99,13 @@ Every soldier who comes later, and every battle zone, has the setting **How he a
 Place an **Alarm area** from the Zones tab. Choose how far it reaches and who is alarmed.
 - **They stay calm until then:** they guard and walk their routes and do not shoot at you.
 - What raises the alarm: a shot inside the area, being seen for some seconds from a set distance, one of them being hurt. While that last one is off, a blow with the rifle butt stays silent.
-- **On alarm** they attack you, gather in the area and defend it, or fight from where they are. A siren is optional.
+- **On alarm** they attack you, gather in the area and defend it, or fight from where they are.
+- **Which sounds play:** a siren, a klaxon, a camp announcement, a radio or a sound of your own. You can add several. Each has its own settings:
+  - **Where it comes from:** a loudspeaker pole, an object, a vehicle or a marker on the map.
+  - **How it plays:** without a break, again each time it ends, or once.
+  - **When it stops:** after a time, on a signal, whichever comes first, or never. The scenario action **Send a signal** sends it. Switching the alarm off silences the sounds too.
+- The same sounds work without an alarm: the action **Siren, call or radio**.
+- The **loudspeaker pole** is at the top of the Objects tab and in the Sound tab. Megaphones or speaker boxes, 1 to 4 of them. The game has no such pole, so the program builds it from the game’s own megaphone and speaker models.
 - The scenario has the events “The player shoots” and “The alarm is raised”, the condition “Alarm raised” and the action “Raise or switch off an alarm”.
 - **To start unarmed** choose no weapon on the Mission page and place one to be found on the map.
 
@@ -317,6 +332,16 @@ Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, st
 - **Shoot at** takes a number of shots: he fires exactly that many. With 0 he fires for the seconds you set. The target can be a point, a man, a vehicle or a part you drew.
 - An example: “soldier arrives at a point” → fire 5 shots → throw a grenade → go to a point. Each action waits for the one before.
 - A tank does the same: give it **One cannon shot** when it arrives, or on any event, and choose the drawn part as the target.
+
+### What happens when the shell hits
+Open the step **One cannon shot** (in the scene strip: the button **What the blast does…**). All of it is optional:
+- **Which machine gun is destroyed** and **who dies:** the man at it, everybody close by, or nobody. Soldiers you made immortal live. Nobody takes over a destroyed gun.
+- **Choose things on the map:** the program goes into that storey of the house. Click tables, stools or crates; the red ones disappear in the blast. Press **Done**. The furniture of ready buildings cannot be chosen.
+- **Rubble on the floor** and **Fire breaks out there** (small, in several places, big with smoke).
+- **Place the deadly square:** a small square appears. Move it with the arrows, set its size on the right. The player and soldiers inside die when it blows up; you choose which of them. With **Everything inside it is destroyed** machine guns, vehicles, objects and immortal soldiers go too.
+
+The same settings work without a tank: the action **Wreck a place**.
+
 - Both are among the **Ready scenes**: “Come, shoot, throw, fall back” and “A tank blows a hole in a wall”.
 
 ## Walls, doors, invisible walls

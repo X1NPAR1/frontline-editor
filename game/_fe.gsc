@@ -18,6 +18,9 @@ tables()
 	level.fe_big = [];
 	level.fe_burn = [];
 	level.fe_mg = [];
+	level.fe_gungone = [];
+	level.fe_ruin = [];
+	level.fe_tone = [];
 	level.fe_gun = [];
 	level.fe_climb = [];
 	level.fe_objis = [];
@@ -695,16 +698,23 @@ quiet_place (home)
 	return self hidden_node (home, self.away);
 }
 
-// near: one of a few tries, so the search stays cheap
-hidden_node (home, away)
+// every path point of the map, asked for once
+all_nodes()
 {
 	if (!isdefined (level.fe_allnodes))
 		level.fe_allnodes = getallnodes();
-	if (level.fe_allnodes.size)
+	return level.fe_allnodes;
+}
+
+// near: one of a few tries, so the search stays cheap
+hidden_node (home, away)
+{
+	all = all_nodes();
+	if (all.size)
 	{
 		for (i = 0; i < 24; i++)
 		{
-			n = level.fe_allnodes[randomint (level.fe_allnodes.size)];
+			n = all[randomint (all.size)];
 			if (distance (n.origin, home) > 1400)
 				continue;
 			// in another house the doors may be shut and nobody would get out
@@ -2019,7 +2029,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	if (men.size && m != "" && isdefined (getent ("fe_" + m, "targetname")))
 	{
 		g = getent ("fe_" + m, "targetname");
-		k = near_man (men, g.origin);
+		k = gun_choice (men, g.origin);
 		level thread gun_keep (m, mark, men[k], all, relief, o);
 		men[k].fe_way = 1;
 		men = without (men, k);
@@ -2431,6 +2441,22 @@ post_go (p)
 	self.goalradius = 40;
 }
 
+// the nearest one who is not immortal; if all are, simply the nearest
+gun_choice (men, org)
+{
+	best = -1;
+	far = 1000000;
+	for (i = 0; i < men.size; i++)
+		if (!isdefined (men[i].magic_bullet_shield) && distance (men[i].origin, org) < far)
+		{
+			far = distance (men[i].origin, org);
+			best = i;
+		}
+	if (best < 0)
+		best = near_man (men, org);
+	return best;
+}
+
 // somebody of the group is always at the gun, as long as one lives and nobody gave them another task
 gun_keep (m, mark, guy, all, relief, o)
 {
@@ -2453,7 +2479,7 @@ gun_keep (m, mark, guy, all, relief, o)
 		g = getent ("fe_" + m, "targetname");
 		if (!free.size || !isdefined (g))
 			return;
-		guy = free[near_man (free, g.origin)];
+		guy = free[gun_choice (free, g.origin)];
 		one = [];
 		one[0] = guy;
 		level thread gun_way (o, one);
@@ -2589,13 +2615,14 @@ gun_node (g, back, n)
 {
 	last = -1;
 	best = back;
+	all = all_nodes();
 	for (k = 0; k < n; k++)
 	{
 		near = 130;
 		found = false;
-		for (i = 0; i < level.fe_allnodes.size; i++)
+		for (i = 0; i < all.size; i++)
 		{
-			o = level.fe_allnodes[i].origin;
+			o = all[i].origin;
 			z = g.origin[2] - o[2];
 			d = distance ((o[0], o[1], 0), (back[0], back[1], 0));
 			if (z < -10 || z > 90 || d <= last || d >= near)
@@ -2706,6 +2733,182 @@ gun_stay (g, m)
 	}
 }
 
+// the gun is gone for good; who: "gun" its man dies too, "near" everybody beside it, "none" he lives
+mg_down (m, who)
+{
+	g = getent ("fe_" + m, "targetname");
+	if (!isdefined (g))
+		return;
+	org = g.origin;
+	playfx (level._effect["fe_boom"], org);
+	o = spawn ("script_origin", org);
+	o playsound ("fe_snd_boom");
+	o thread late_remove();
+	guy = level.fe_gunner[m];
+	if (isdefined (guy) && isalive (guy) && guy gun_mine (m))
+	{
+		at = guy at_gun (g);
+		if (isdefined (guy getturret()))
+			guy stopuseturret();
+		guy.fe_guntok = undefined;
+		guy.pacifist = isdefined (guy.fe_unit) && guy.fe_unit.calm;
+		guy.goalradius = 350;
+		if (at && who != "none")
+			guy blown_dead (org);
+	}
+	level.fe_gungone[m] = 1;
+	g stopfiring();
+	g delete();
+	if (who == "near")
+		near_dead (org);
+	println ("FE MG destroyed ", m, " ", who);
+}
+
+// what a shot or a blast leaves behind. from: where the shot came from
+a_ruin (p, key) { self ruin_go (p, key, undefined); }
+
+ruin_go (p, key, from)
+{
+	if (!isdefined (level.fe_ruin[key]))
+		return;
+	r = level.fe_ruin[key];
+	m = r.m;
+	if (m == "")
+	{
+		g = getent ("fe_" + p, "targetname");
+		if (isdefined (g) && g.classname == "misc_mg42")
+			m = p;
+	}
+	// the place in the room, not in the wall
+	if (m != "" && isdefined (getent ("fe_" + m, "targetname")))
+	{
+		g = getent ("fe_" + m, "targetname");
+		f = anglestoforward (g.angles);
+		spot = g.origin - (f[0] * 50, f[1] * 50, 0);
+	}
+	else if (isdefined (level.fe_brk[p]))
+	{
+		b = level.fe_brk[p];
+		side = -1;
+		if (isdefined (from) && b.n0[0] * (from[0] - b.org[0]) + b.n0[1] * (from[1] - b.org[1]) < 0)
+			side = 1;
+		spot = b.org + (b.n0[0] * side * 60, b.n0[1] * side * 60, 0);
+	}
+	else
+		spot = self place (p) + (0, 0, 20);
+	if (r.kz != "" && isdefined (level.fe_zone[r.kz]))
+		ruin_kill (level.fe_zone[r.kz], r, spot);
+	if (m != "")
+		mg_down (m, r.die);
+	for (i = 0; i < r.gone.size; i++)
+		self a_toggle (r.gone[i], 0);
+	floor = ruin_floor (spot);
+	heap = getent ("fe_ruin_" + key, "targetname");
+	if (isdefined (heap))
+	{
+		heap.origin = floor;
+		heap show();
+		playfx (level._effect["fe_dust"], floor + (0, 0, 30));
+	}
+	if (r.fire != "" && !isdefined (r.burns))
+	{
+		r.burns = 1;
+		for (i = 0; i < r.fn; i++)
+		{
+			at = floor;
+			if (i > 0)
+			{
+				a = i * 110 + randomint (40);
+				at = spot + (cos (a) * 70, sin (a) * 70, 0);
+				t = bullettrace (spot, at, false, undefined);
+				at = ruin_floor (spot + maps\_utility::vectormultiply (at - spot, t["fraction"] * 0.8));
+			}
+			level thread ruin_fire (r, at);
+		}
+		o = spawn ("script_origin", floor + (0, 0, 20));
+		o playloopsound ("fe_snd_fire");
+	}
+	println ("FE RUIN ", key, " at ", floor, " gone ", r.gone.size, " fires ", r.fn);
+}
+
+ruin_floor (p)
+{
+	t = bullettrace (p + (0, 0, 10), p - (0, 0, 260), false, undefined);
+	return t["position"];
+}
+
+ruin_fire (r, at)
+{
+	while (1)
+	{
+		if (distance (level.player.origin, at) < 7000)
+			playfx (level._effect[r.fire], at);
+		wait (r.fsec);
+	}
+}
+
+// whoever stands in the small area at that moment
+ruin_kill (z, r, org)
+{
+	if (r.kmen || r.kall)
+	{
+		men = getaiarray ("axis", "allies");
+		for (i = 0; i < men.size; i++)
+			if (isalive (men[i]) && inside (men[i].origin, z))
+			{
+				if (r.kall && isdefined (men[i].magic_bullet_shield))
+				{
+					men[i] notify ("stop magic bullet shield");
+					men[i].magic_bullet_shield = undefined;
+				}
+				men[i] blown_dead (org);
+			}
+	}
+	if (r.kall)
+	{
+		for (i = 0; i < r.guns.size; i++)
+			mg_down (r.guns[i], "gun");
+		cars = getentarray ("script_vehicle", "classname");
+		for (i = 0; i < cars.size; i++)
+			if (isdefined (cars[i].fe_v) && !cars[i].fe_v.lost && inside (cars[i].origin, z))
+			{
+				cars[i].fe_v.god = 0;
+				cars[i].health = 1;
+				radiusdamage (cars[i].origin + (0, 0, 40), 60, 5000, 5000);
+				cars[i] thread force_dead();
+			}
+	}
+	if ((r.kme || r.kall) && inside (level.player.origin, z))
+	{
+		println ("FE RUIN player dies");
+		level.player dodamage (level.player.health * 20 + 2000, org);
+	}
+}
+
+// a man made immortal stays alive
+blown_dead (org)
+{
+	if (isdefined (self.magic_bullet_shield))
+	{
+		println ("FE MG man is immortal ", self.fe);
+		return;
+	}
+	self.allowdeath = 1;
+	println ("FE MG man dies ", self.fe);
+	self dodamage (self.health + 50, org);
+}
+
+near_dead (org)
+{
+	men = getaiarray ("axis", "allies");
+	for (i = 0; i < men.size; i++)
+	{
+		z = men[i].origin[2] - org[2];
+		if (isalive (men[i]) && z > -110 && z < 80 && distance ((men[i].origin[0], men[i].origin[1], 0), (org[0], org[1], 0)) < 170)
+			men[i] blown_dead (org);
+	}
+}
+
 mg_nest (id)
 {
 	m = level.fe_mg[id];
@@ -2723,6 +2926,8 @@ mg_nest (id)
 			while (player_sees (u.sp[0].origin + (0, 0, 40), 6000) || distance (level.player.origin, u.sp[0].origin) < 300)
 				wait (1);
 		}
+		if (isdefined (level.fe_gungone[id]))
+			return;
 		left--;
 		u.waves = left;
 		guy = u spawn_one (u.sp[0]);
@@ -5111,7 +5316,7 @@ shot_run (o)
 	self.fe_shotdone = 1;
 }
 
-a_vshot (v, p)
+a_vshot (v, p, key)
 {
 	veh_ready (v);
 	o = spawn ("script_origin", self place (p));
@@ -5125,8 +5330,10 @@ a_vshot (v, p)
 			k thread shot_run (o);
 			for (j = 0; j < 80 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotdone); j++)
 				wait (0.1);
-			if (isdefined (level.fe_brk[p]) && isdefined (k.fe_shotdone))
+			if (isdefined (level.fe_brk[p]) && isdefined (k) && isdefined (k.fe_shotdone))
 				brk_hit (p, "tank", k.origin, 1);
+			if (isdefined (k) && isdefined (k.fe_shotdone))
+				self ruin_go (p, key, k.origin);
 			if (isdefined (k))
 				k.fe_order = undefined;
 		}
@@ -6589,13 +6796,15 @@ a_toggle (o, on)
 		{
 			list[i].fe_hidden = undefined;
 			list[i] show();
-			list[i] solid();
+			if (list[i].classname != "script_model")
+				list[i] solid();
 		}
 		else
 		{
 			list[i].fe_hidden = 1;
 			list[i] hide();
-			list[i] notsolid();
+			if (list[i].classname != "script_model")
+				list[i] notsolid();
 		}
 	}
 }
@@ -7664,8 +7873,8 @@ alarm_on (id, why)
 	println ("FE ALARM ", id, " ", why);
 	list = alarm_men (a);
 	pulse ("alarm" + id);
-	if (a.siren > 0)
-		level thread siren (a);
+	for (i = 0; i < a.tones.size; i++)
+		level thread tone_play (a.tones[i], id);
 	for (i = 0; i < list.size; i++)
 	{
 		g = list[i];
@@ -7689,13 +7898,95 @@ alarm_on (id, why)
 	}
 }
 
-siren (a)
+// ---- sirens, calls and radios
+a_tone (id) { level thread tone_play (id, ""); }
+
+// own: the alarm it belongs to
+tone_play (id, own)
 {
-	o = spawn ("script_origin", a.org + (0, 0, 180));
-	o playloopsound ("fe_snd_siren");
-	wait (a.siren);
-	o stoploopsound();
+	if (!isdefined (level.fe_tone[id]))
+		return;
+	t = level.fe_tone[id];
+	n = 0;
+	k = "sig" + t.sig;
+	if (t.sig != "" && isdefined (level.fe_pulse[k]))
+		n = level.fe_pulse[k];
+	if (t.late > 0)
+		wait (t.late);
+	if (isdefined (t.org))
+		o = spawn ("script_origin", t.org);
+	else
+	{
+		o = spawn ("script_origin", level.player.origin + (0, 0, 40));
+		o linkto (level.player);
+	}
+	println ("FE TONE on ", id, " ", t.snd, " ", gettime());
+	if (t.sig != "")
+		o thread tone_signal (k, n);
+	if (t.sec > 0)
+		o thread tone_time (t.sec);
+	if (own != "")
+		o thread tone_hush (own);
+	if (t.how == "loop")
+		o playloopsound (t.snd);
+	else
+		o thread tone_say (t);
+	o waittill ("fe_quiet", why);
+	if (t.how == "loop")
+		o stoploopsound();
+	println ("FE TONE off ", id, " ", why, " ", gettime());
+	wait (0.1);
 	o delete();
+}
+
+tone_signal (k, n)
+{
+	self endon ("fe_quiet");
+	while (1)
+	{
+		wait (0.1);
+		if (isdefined (level.fe_pulse[k]) && level.fe_pulse[k] > n)
+			self notify ("fe_quiet", "signal");
+	}
+}
+
+tone_time (sec)
+{
+	self endon ("fe_quiet");
+	wait (sec);
+	self notify ("fe_quiet", "time");
+}
+
+tone_hush (own)
+{
+	self endon ("fe_quiet");
+	level waittill ("fe_hush" + own);
+	self notify ("fe_quiet", "alarm off");
+}
+
+// a call: once, or again after a pause
+tone_say (t)
+{
+	self endon ("fe_quiet");
+	while (1)
+	{
+		self playsound (t.snd, "fe_said");
+		self thread tone_late();
+		self waittill ("fe_said");
+		if (t.how == "once")
+			break;
+		wait (t.gap);
+	}
+	self notify ("fe_quiet", "over");
+}
+
+// the game does not always tell the end of a sound
+tone_late()
+{
+	self endon ("fe_said");
+	self endon ("fe_quiet");
+	wait (60);
+	self notify ("fe_said");
 }
 
 a_alarm (o, on)
@@ -7705,7 +7996,10 @@ a_alarm (o, on)
 	if (on)
 		level thread alarm_on (o, "scenario");
 	else
+	{
 		level.fe_alarm[o].off = 1;
+		level notify ("fe_hush" + o);
+	}
 }
 
 e_alarmed (ev, o) { return fresh (ev, "alarm" + o); }
@@ -9258,21 +9552,30 @@ relief (id)
 				n++;
 		if (n >= r.min)
 			continue;
-		sp = u near_hidden();
+		// one of the chosen types; one that stands in the list twice comes twice as often
+		k = randomint (r.ais.size);
+		sp = u near_hidden (r.ais[k], r.heroes[k]);
 		if (!isdefined (sp))
 			continue;
 		r.left--;
 		u spawn_one (sp);
+		println ("FE RELIEF ", id, " ", r.ais[k]);
 	}
 }
 
 // the closest spawner out of the player's sight
-near_hidden()
+near_hidden (type, hero)
 {
 	best = undefined;
 	bd = 1000000;
 	for (i = 0; i < self.sp.size; i++)
 	{
+		if (self.sp[i].classname != type)
+			continue;
+		if (hero != "" && (!isdefined (self.sp[i].script_noteworthy) || self.sp[i].script_noteworthy != hero))
+			continue;
+		if (hero == "" && isdefined (self.sp[i].script_noteworthy) && self.sp[i].script_noteworthy != "")
+			continue;
 		d = distance (self.sp[i].origin, level.player.origin);
 		if (d < 350 || d > bd)
 			continue;

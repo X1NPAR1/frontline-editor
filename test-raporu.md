@@ -137,6 +137,25 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.8
+
+Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 341/341 |
+| Harita başındaki `fe_allnodes.size` hatası | düzeldi: hatayı veren haritada kalktı |
+| Tek top atışı: MG, asker, eşya, yıkıntı, yangın | geçti: MG yok oldu, başındaki asker öldü, yerine yenisi gelmedi; seçilen 12 sandık silindi, yıkıntı ve dört yangın görüntüde |
+| Öldüren kare | geçti: içindeki oyuncu öldü, dışarıdaki yaşadı |
+| “İçinde ne varsa yok olsun” | geçti: MG, iki ölümsüz asker, ölümsüz Tiger ve 55 eşya gitti |
+| “Burayı harap et” (tank olmadan) | geçti |
+| Dost takviyesinde birden fazla tip | geçti: üç ayrı tip geldi |
+| Siren, anons, radyo | geçti, beş ses: süre dolunca, sinyal gelince, kendi bitince ve alarm kapanınca sustu. Oyun sessiz çalıştırıldı; sesin kendisi kulakla dinlenmedi, zamanları günlükten okundu |
+| Megafonlu direk | geçti, iki görünüşü de oyunda. Oyunun megafon modeli sabit eşya olarak konunca oyun yüklemede donuyordu; artık hareketli eşya olarak konuyor. Öbür 1012 model yüklendi, donma yok |
+| Bölge ayarları | arayüzde tek tek bakıldı |
+
+Denenmedi: oyunun 1.5 sürümü.
+
 ## 0.3.7
 
 Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.

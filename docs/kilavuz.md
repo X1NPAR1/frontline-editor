@@ -63,6 +63,15 @@ Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: hava
 - Gelen her araca minik haritada yıldız konabilir; araç patlayınca yıldızı kalkar.
 - Bütün dalgalar bitince sıradaki adıma geçilir.
 
+## Bölgelerin ayarları
+Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı düzendedir:
+- En üstte **Oyunda ne olacak?** yazar: seçtiklerinin düz cümleyle anlatımı.
+- **Kırmızı satır** eksik olanı söyler; tıklayınca o adım açılır.
+- Altında numaralı adımlar vardır: ne zaman, kim, nereden, kaç kişi. Birine tıkla, sorusunu cevapla. Ayrıntılar **İnce ayar**’dadır.
+- Doğuş noktasına tıklayınca hangi bölgenin onu kullandığı yazar.
+
+**Dost takviyesi › Kim gelsin?** adımına birden fazla asker tipi ekleyebilirsin. Artı ve eksi hangisinin daha sık geleceğini belirler.
+
 ## Savunma: gelen düşmanı püskürt
 
 “Paraşütçüler evde mevzi aldı, tank geldi, şimdi Almanlar üç yerden evi almaya gelsin” demek için.
@@ -90,7 +99,13 @@ Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vard�
 Bölge sekmesinden **Alarm bölgesi** koy. Çevresini ve kimlerin alarma geçeceğini seç.
 - **Alarma kadar sakin dursunlar:** nöbet tutar, yollarında yürür, sana ateş etmezler.
 - Alarmı ne başlatsın: bölgede ateş etmen, seni belli uzaklıktan birkaç saniye görmeleri, birinin yaralanması. Yaralanma kapalıyken dipçikle sessizce öldürebilirsin.
-- **Alarm verilince:** sana saldırırlar, bölgeye toplanıp savunurlar ya da oldukları yerde çatışırlar. İstersen siren çalar.
+- **Alarm verilince:** sana saldırırlar, bölgeye toplanıp savunurlar ya da oldukları yerde çatışırlar.
+- **Hangi sesler çalsın:** siren, klakson, kamp anonsu, radyo ya da kendi sesin. Birden fazla ekleyebilirsin. Her sesin ayarı ayrıdır:
+  - **Ses nereden gelsin:** haritadaki bir megafonlu direk, eşya, araç ya da işaret noktası.
+  - **Nasıl çalsın:** durmadan, bitince yinelenerek ya da bir kez.
+  - **Ne zaman sussun:** süre dolunca, sinyal gelince, hangisi önce olursa ya da hiç. Sinyali Senaryo’daki **Sinyal gönder** eylemi yollar. Alarm kapatılınca sesler de susar.
+- Aynı sesler alarm olmadan da çalınır: eylemlerde **Siren, anons ya da radyo çal**.
+- **Megafonlu direk** Eşya sekmesinin en üstünde ve Ses sekmesindedir. Megafon ya da hoparlör kutusu, 1-4 tane. Oyunda hazır direk modeli yoktur; program onu oyunun kendi megafon ve hoparlör modellerinden kurar.
 - Senaryoda “Oyuncu ateş edince”, “Alarm verilince” olayları, “Alarm verildi mi” koşulu ve “Alarm ver / alarmı kapat” eylemi vardır.
 - **Silahsız başlamak** için Görev sayfasında hiçbir silahı seçme; bulunacak silahı haritaya koy.
 
@@ -317,6 +332,16 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Şuraya ateş et** eyleminde **Kaç el ateş etsin** yazarsan asker tam o kadar ateş eder. 0 bırakırsan saniyeye göre ateş eder. Hedef bir nokta, asker, araç ya da çizdiğin kırılacak yer olabilir.
 - Sıra örneği: “Asker noktaya varınca” → 5 el ateş et → el bombası at → şu noktaya git. Bir eylem bitmeden sonraki başlamaz.
 - Tank da aynı: “Araç noktaya varınca” ya da başka bir olayla **Tek top atışı** ver, hedefe çizili yeri seç.
+
+### Top vurunca ne olsun
+**Tek top atışı** adımını aç (Sahne kur şeridinde: **Patlayınca ne olsun…** düğmesi). Hepsi isteğe bağlıdır:
+- **Hangi MG yok olsun** ve **kim ölsün:** başındaki asker, yakınındaki herkes ya da kimse. Ölümsüz yaptığın asker ölmez. Yok olan MG’ye yenisi geçmez.
+- **Eşyaları haritada seç:** program evin o katına girer. Masa, tabure, sandık gibi şeylere tıkla, kırmızı olanlar patlamada silinir. **Bitti**’ye bas. Hazır binaların kendi eşyası seçilemez.
+- **Yere yıkıntı dökülsün** ve **Orada yangın çıksın** (küçük, birkaç yerde, dumanlı büyük).
+- **Öldüren kareyi koy:** küçük bir kare çıkar. Oklarla taşı, boyunu sağdan ayarla. Patlama anında içindeki oyuncu ve askerler ölür; hangisinin öleceğini sen seçersin. **İçinde ne varsa yok olsun** açılırsa MG’ler, araçlar, eşyalar ve ölümsüz askerler de gider.
+
+Aynı ayarlar top olmadan da kullanılır: eylemlerde **Burayı harap et**.
+
 - İkisi de **Hazır sahneler**’de vardır: “Gel, ateş et, bomba at, çekil” ve “Tank duvarı deler”.
 
 ## Duvar, kapı, görünmez duvar
