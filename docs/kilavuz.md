@@ -416,6 +416,15 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 ## Bölgeden çıkmasınlar
 **Bölge** koy, **İçeri giren çıkabilsin mi?** bölümünde kimin çıkamayacağını seç: dost askerler, Almanlar ya da bütün askerler. O taraftan bir asker bölgeye bir kez girince dışarı çıkmaz, içeride savaşır. Sen her zaman çıkabilirsin. Senaryoda **Bölgeden çıkma yasağı** bunu başlatır ya da bitirir.
 
+## Duvar geçidi ve demir kapı
+1. Önce duvarı çiz. Sonra **Yapı › Duvar, blok › Duvar geçidi** altından bir kapı seç (paslı demir, mızrak uçlu demir, ahşap çit, dikenli tel, tel örgü) ya da **Kapısız geçit** de ve duvarın üstüne tıkla. Duvar orada kendi açılır; iki yana direk, üstüne üçgen tepe gelir. Geçit duvarın dokusunu ve yüksekliğini alır.
+2. Geçidi seçince sağda kapının nasıl açılacağı (F, tekme, bomba, kilitli), üstü (üçgen, düz, yalnız direkler), genişliği, yüksekliği ve dokusu ayarlanır. Tank geçecekse **Tank** genişliğini seç.
+- **Araç çarpınca:** aracın yolunu geçidin içinden çiz. *Yere devrilsin* seçiliyse Dawnville’deki tank gibi iki kanat yere yatar, araç üstünden geçer. *Savrulup açılsın* seçiliyse esir kampındaki kamyon gibi kanatlar iki yana savrulur.
+- **Asker açsın:** askeri seç, kapıya sağ tıkla, **Bu kapıyı kırsın** de. **Bomba:** kapıyı *bomba* türü yap ya da senaryodaki **Kapıyı kır / patlat / kilitle** eylemini kullan.
+- Duvarı taşırsan geçit onunla gider. Geçidi başka duvara sürüklersen eski yer kapanır, yeni yer açılır.
+- **Tel duvar:** aynı sayfadaki **Tel örgü ve parmaklık** altında esir kampı teli, baklava tel örgü, alçak tel örgü, Rus haritalarındaki direkli dikenli tel ve demir parmaklık vardır. Beton duvar gibi tıklayarak çizilir. Arkası görünür, siper olmaz. Üstüne kapı da konur: kapı o telin direklerini kullanır.
+- Duvarın kendi yüksekliği (8–640), dokusu, üst taşının dokusu ve doku boyu duvar seçiliyken sağda ayarlanır.
+
 ## Kırılacak yer çizmek
 1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
 2. Sağda ayarla: **Ne kırsın** (her patlama, yalnız tank ve panzerfaust, mermi de, yalnız senaryo), mermiyle kaç vuruşta kırılacağı, araç geçince kırılması, parçaların nereye savrulacağı, eni ve boyu.
@@ -424,6 +433,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Köşeden kırmak:** kalemle çizerken köşeyi dön, çizgi öbür duvarda sürer. **Hazır delik** de köşeye yakın tıklarsan köşeyi sarar. Vurulunca iki duvar ve aradaki köşe birlikte kırılır.
 - **Zemin:** delik bir üst katın zeminine denk gelirse duvarın arkasındaki döşeme de kopar: kenarda kırık tahta ve kiriş uçları kalır, kopan tahtalar alt kata düşer. Dolap, masa, MG gibi şeylerin altındaki zemin yerinde durur. İstemezsen ayarlardan **Arkadaki üst kat zemini de kırılsın** düğmesini kapat.
 - Kırılınca duvarda gerçekten delik açılır; adam boyundaysa askerler içinden geçer.
+- **Çatıya da çizilir:** eğik ya da düz çatının üstünde aynı kalemle çiz. Parçalar içeri düşer, kenarda kırık kirişler kalır.
 - Senaryoda **Kırılacak yer vurulunca / kırılınca** olayı istediğini başlatır, **Kırılacak yeri kır** eylemi orayı olayla kırar.
 - **Kırılmasın, yalnız olay çalışsın** açıksa duvar durur ama vurulduğunu senaryo bilir.
 
@@ -498,6 +508,7 @@ Kum torbası, varil, sandık, araç ve duvar gibi arkasına saklanılabilen şey
 - **Yamaç dokusu** dik yerleri kendiliğinden kaya, taşlı toprak, çakıl ya da eski taş yapar.
 - **Çiz › Caulk boya** (ya da **K**) caulk fırçasını açar. Zeminin, duvarın ya da binanın üstünden basılı tutup geç: orası oyunda çizilmez ama katı kalır, üstünde durulur. Zeminde yalnız görünmeyecek yerleri boya (evin altı, bloğun altı). Üstü açık kalırsa oyunda bozuk görüntü çıkar.
 - Zeminde başlayan çizgi yalnız zemini, duvarda başlayan yalnız yapıları boyar. Orijinal haritaların kendi zemini değiştirilemez.
+- **Ev atölyesinde:** **Caulk** adımında **Yüz seç** bir tıkla bütün yüzü boyar (yeniden tıklayınca geri alır), **Çiz** üstünden geçtiğin parçaları boyar, **Sil** kaldırır. Sol tuş boyar, sağ tuş evi döndürür. Odaların içi için **Bu katın içi**’ni seç.
 - Üstteki çubuktan **Boya** ya da **Sil** ve fırçanın boyunu seç. **Ctrl** basılıyken tersini yapar. **Hepsini sil** bütün caulk boyasını kaldırır. Esc bitirir.
 
 ## Orijinal görevi değiştirmek

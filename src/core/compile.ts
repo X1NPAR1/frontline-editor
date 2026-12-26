@@ -7,9 +7,10 @@ import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
-import { COVKINDS, covClass, coversOf, gunHouse, zoneCovers } from './covers.ts'
+import { COVKINDS, covClass, coversIn, gunHouse, zoneCovers } from './covers.ts'
 import { areaPosts, coverOrders, coverPlan, garrisons, moreSpots, ownList, ownPost, placeAt, placeOf, planKey, planPosts, stockOf } from './posts.ts'
 import { breachAll, outlineBox } from './breach.ts'
+import { gateLook, gateParts, openWalls } from './gate.ts'
 import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, stretchOf, caulked } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
@@ -121,7 +122,7 @@ function gunCode(k: string) {
     ...(k === 'panzer' ? ['\tself maps\\_panzer::flakers_animation (i);'] : k === 'f88' ? ['\tif (job == "sky")', '\t\tself maps\\_flak::flakers_animation_air (i);', '\telse', '\t\tself maps\\_flak::flakers_animation_tank (i);'] : []), '}', ''].join('\n')
 }
 const MINEFX = 'impacts/newimps/minefield'
-const LINESTOCK: Record<string, string> = { fe_snd_fire: 'bigfire', fe_snd_roll: 'car_roll', fe_snd_plant: 'explo_plant_no_tick', fe_snd_boom: 'explo_metal_rand', fe_snd_door: 'truck_door_open', fe_snd_tick: 'bomb_tick', fe_snd_mine: 'minefield_click', fe_snd_mineboom: 'explo_mine', fe_snd_note: 'weap_pickup', fe_snd_incoming: 'mortar_incoming1 mortar_incoming2 mortar_incoming3 mortar_incoming4', fe_snd_mortar: 'mortar_explosion1 mortar_explosion2 mortar_explosion3 mortar_explosion4', fe_snd_fall: 'tankdrive_treefall', fe_snd_kick: 'wood_door_kick', fe_snd_locked: 'door_bounce', fe_snd_break: 'wood_break', fe_snd_shot: 'weap_mp40_fire', fe_snd_siren: 'air_raid_siren_pathfinder', fe_snd_hatch: 'dawnville_tank_hatch', fe_snd_faust: 'weap_panzerfaust_fire', fe_snd_tommy: 'weap_thompson_fire', fe_snd_ppsh: 'weap_ppsh_fire' }
+const LINESTOCK: Record<string, string> = { fe_snd_fire: 'bigfire', fe_snd_roll: 'car_roll', fe_snd_plant: 'explo_plant_no_tick', fe_snd_boom: 'explo_metal_rand', fe_snd_door: 'truck_door_open', fe_snd_tick: 'bomb_tick', fe_snd_mine: 'minefield_click', fe_snd_mineboom: 'explo_mine', fe_snd_note: 'weap_pickup', fe_snd_incoming: 'mortar_incoming1 mortar_incoming2 mortar_incoming3 mortar_incoming4', fe_snd_mortar: 'mortar_explosion1 mortar_explosion2 mortar_explosion3 mortar_explosion4', fe_snd_fall: 'tankdrive_treefall', fe_snd_kick: 'wood_door_kick', fe_snd_gate: 'Tank_gate_breakthrough', fe_snd_gateopen: 'gate_open', fe_snd_gateram: 'truck_crash_gate', fe_snd_locked: 'door_bounce', fe_snd_break: 'wood_break', fe_snd_shot: 'weap_mp40_fire', fe_snd_siren: 'air_raid_siren_pathfinder', fe_snd_hatch: 'dawnville_tank_hatch', fe_snd_faust: 'weap_panzerfaust_fire', fe_snd_tommy: 'weap_thompson_fire', fe_snd_ppsh: 'weap_ppsh_fire' }
 /** the engine plays idle, drive, turret and gun of a vehicle by the names in its file. The game loads most of them only for its own maps, so every one that would be missing goes into the sound table of this map */
 export function nativeSounds(A: Pick<Assets, "alias" | "text">, types: string[]): string[] {
   const out = new Set<string>(), file = (t: string) => { const q = (A.text?.(t) ?? '').split('\\'), o: Record<string, string> = {}; for (let i = 1; i + 1 < q.length; i += 2) o[q[i].toLowerCase()] = q[i + 1].trim(); return o }
@@ -209,7 +210,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   p = holdBack(p); const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = seqd.p
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
   const cardCol = cardLight(p.env.sun, hex(p.env.suncolor), p.env.amb, hex(p.env.ambcolor))
-  const B = p.base ? A.base?.(p.base) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = p.objs.filter(o => !o.hidden), by = new Map(p.objs.map(o => [o.id, o]))
+  const B = p.base ? A.base?.(p.base) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = openWalls(p.objs.filter(o => !o.hidden)), by = new Map(p.objs.map(o => [o.id, o]))
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
   const soil = terrainPatches(p, g), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
@@ -312,7 +313,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         if (o.d.crush && !falls.has(o.id)) { // short pieces, so that only the part that was hit breaks
           if (LINES[o.d.line].group === 'row') { rowModels(o, g).forEach(m => model(m, { ...o, d: { ...o.d, crushed: 1 } })); break }
           let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; const holes = live.filter(q => q.t === 'brk')
-          for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 84)), q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let j = 0; j < n; j++) { const c = q((j + .5) / n), bits = wallBrushes({ ...o, p: [0, 0, o.p[2]], yaw: 0, d: { ...o.d, closed: false, pts: [q(j / n), q((j + 1) / n)] } }, g); /* a hole was drawn here: this piece stays in the wall so that the hole can be cut out of it */ if (holes.some(h => breachAll(bits, h, worldPos(g, h)).parts.some(q => q.hit))) { world.push(...bits); blocks.push(...bits); continue } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, script_noteworthy: 'fe_crush', spawnflags: 1 }, [...bits, org4([Math.round(c[0]), Math.round(c[1]), Math.round(g.at(c[0], c[1]) + (o.d.h ?? 48) / 2)])]); blocks.push(...bits) } }
+          for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 84)), q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let j = 0; j < n; j++) { const c = q((j + .5) / n), bits = wallBrushes({ ...o, p: [0, 0, o.p[2]], yaw: 0, d: { ...o.d, closed: false, joined: false, pts: [q(j / n), q((j + 1) / n)] } }, g); /* a hole was drawn here: this piece stays in the wall so that the hole can be cut out of it */ if (holes.some(h => breachAll(bits, h, worldPos(g, h)).parts.some(q => q.hit))) { world.push(...bits); blocks.push(...bits); continue } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, script_noteworthy: 'fe_crush', spawnflags: 1 }, [...bits, org4([Math.round(c[0]), Math.round(c[1]), Math.round(g.at(c[0], c[1]) + (o.d.h ?? 48) / 2)])]); blocks.push(...bits) } }
           doorCode.push(`\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`); break
         }
         const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
@@ -360,6 +361,17 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         for (const s of [-40, 0, 40]) nodes.push({ cls: 'node_pathnode', o: x.pt([0, s, 0]), yaw: 0 })
         break
       }
+      case 'gate': {
+        const x = new Xf(o.yaw, at), q = gateParts(o, gateLook(o, p.objs.filter(w => !w.hidden))), pr = q.prims.map(b => b.moved(x)); world.push(...pr); blocks.push(...pr)
+        for (const d of q.doors) {
+          const c = x.pt(d.hinge).map(Math.round) as V3, tg = `fe_d_${o.id}:${d.key}`; for (const b of d.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces.find(f => !f.sh.startsWith('common/'))!.sh))
+          E('script_brushmodel', null, 0, { targetname: 'fe_door_' + o.id, target: tg, script_noteworthy: 'fe_door', spawnflags: 1 }, [...d.prims.map(b => b.moved(x)), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')])
+          door(o, d.key, tg, d.kind, x.pt(d.mid), d.leaf + o.yaw, 1.5, x.pt(d.hinge)); if (breaks(d.kind)) { const [a, b] = d.size; hitBox(tg, box(a[0], a[1], a[2], b[0], b[1], b[2], 'common/trigger').moved(x)) }
+          const n = x.vec([1, 0, 0]); doorCode.push(`\tlevel.fe_door["${tg}"].gate = ${({ none: 0, swing: 2 } as Record<string, number>)[o.d.hit] ?? 1};`, `\tlevel.fe_door["${tg}"].foot = (${N(c[0])}, ${N(c[1])}, ${N(at[2] + 2)});`, `\tlevel.fe_door["${tg}"].gorg = (${at.map(N).join(', ')});`, `\tlevel.fe_door["${tg}"].gn = (${N(n[0])}, ${N(n[1])}, 0);`, `\tlevel.fe_door["${tg}"].gw = ${N((o.d.w ?? 224) / 2)};`)
+        }
+        const w = o.d.w ?? 224; for (const y of w > 150 ? [-w / 4, w / 4] : [0]) for (const v of [-70, 0, 70]) { const c = x.pt([v, y, 0]); nodes.push({ cls: 'node_pathnode', o: [c[0], c[1], g.at(c[0], c[1]) + (B ? o.p[2] : 0)], yaw: 0 }) }
+        break
+      }
       case 'rubble': wreck(o, rubbleParts(o), new Xf(o.yaw, at), true); break
       case 'flak': { // the gun itself is made by the script; here its solid base, the box that is hit and the place for the bomb
         const x = new Xf(o.yaw, at), q = GUNS[o.d.gun ?? 'panzer'], B = (b: number[], sh: string) => box(b[0], b[1], b[2], b[3], b[4], b[5], sh).moved(x); world.push(B(q.clip, 'common/clip')); blocks.push(B([q.box[0], q.box[1], 0, q.box[3], q.box[4], 60], 'common/clip'))
@@ -388,7 +400,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       case 'cover': covers.unshift({ cls: covClass(String(o.d.cov)), o: at, yaw: o.yaw, side: o.d.side }); break
       case 'coverzone': break
     }
-    if (COVKINDS.includes(o.t)) for (const q of coversOf(o, g, { model: n => A.model(n), building: id => A.building(id)?.nodes ?? null })) covers.push(q)
+    if (COVKINDS.includes(o.t) && (o.t !== 'wall' || live.find(q => q.id === o.id) === o)) for (const q of coversIn(o.t === 'wall' ? p.objs.find(q => q.id === o.id)! : o, p.objs, g, { model: n => A.model(n), building: id => A.building(id)?.nodes ?? null })) covers.push(q)
   }
   { const L = [...sown.values()].flat(), fixed = ents.filter(e => e.k.classname === 'misc_model').map(e => e.k.origin.split(' ').map(Number).slice(0, 2) as [number, number]), keep = fitSight(L, fixed, half, { max: Math.round(SEEMAX * (opt.lean ?? 1)), far: seeFar(p), rim: rimL as [number, number][] | null })
     L.forEach((m, i) => { if (keep[i]) model({ ...m, p: m.p.map(v => Math.round(v)) as V3, ang: m.ang.map(v => Math.round(v)) as V3 }) }) }
@@ -409,16 +421,16 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   for (const o0 of live) if (o0.t === 'brk' && o0.d.pts?.length > 2) {
     const o = o0.d.stay && aimed.includes(`"${o0.id}"`) ? { ...o0, d: { ...o0.d, stay: 'told' } } : o0, all = breachAll(world, o, worldPos(g, o), o.d.stay === true ? undefined : (x, y) => g.at(x, y), standing()), told: string[] = [], hits: Brush[] = []
     for (const r of all.parts) {
-    const o = r.o, at = r.at, [y0, z0, y1, z1] = outlineBox(o.d.pts), X = new Xf(o.yaw, at), mid = X.pt([0, (y0 + y1) / 2, (z0 + z1) / 2]), n = X.vec([1, 0, 0])
+    const o = r.o, at = r.at, [y0, z0, y1, z1] = outlineBox(o.d.pts), tilt = +(o.d.pitch ?? 0), X = new Xf(o.yaw, at, tilt), mid = X.pt([0, (y0 + y1) / 2, (z0 + z1) / 2]), n = X.vec([1, 0, 0])
     // drawn on nothing but a door or shutters: those alone break
-    if (!r.hit) { const inIt = (m: V3, lo: number, hi: number) => { const a = o.yaw * Math.PI / 180, dx = m[0] - at[0], dy = m[1] - at[1], y = dy * Math.cos(a) - dx * Math.sin(a), x = dx * Math.cos(a) + dy * Math.sin(a), z = m[2] - at[2]; return Math.abs(x) < 48 && y > y0 - 6 && y < y1 + 6 && z + hi > z0 + 8 && z + lo < z1 - 8 }; if (leaves.some(l => inIt(l.mid, 10, 80)) || shutL.some(w => inIt(w.mid, -20, 20))) r.hit = box(-(o.d.depth ?? 32) - 3, y0, z0, 11, y1, z1, 'common/trigger').moved(X) }
+    if (!r.hit && !tilt) { const inIt = (m: V3, lo: number, hi: number) => { const a = o.yaw * Math.PI / 180, dx = m[0] - at[0], dy = m[1] - at[1], y = dy * Math.cos(a) - dx * Math.sin(a), x = dx * Math.cos(a) + dy * Math.sin(a), z = m[2] - at[2]; return Math.abs(x) < 48 && y > y0 - 6 && y < y1 + 6 && z + hi > z0 + 8 && z + lo < z1 - 8 }; if (leaves.some(l => inIt(l.mid, 10, 80)) || shutL.some(w => inIt(w.mid, -20, 20))) r.hit = box(-(o.d.depth ?? 32) - 3, y0, z0, 11, y1, z1, 'common/trigger').moved(X) }
     if (!r.hit) continue; hits.push(r.hit); for (const q of r.pieces) E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, ...(q.floor ? { script_noteworthy: 'fe_floor' } : { spawnflags: 1 }) }, [...q.prims, org4(q.c)])
     if (r.fallen.length) { const v = r.fallen.flatMap(b => b.verts()); E('script_brushmodel', null, 0, { targetname: `fe_${o.id}_f`, script_noteworthy: 'fe_hide' }, [...r.fallen, org4([0, 1, 2].map(i => Math.round((Math.min(...v.map(q => q[i])) + Math.max(...v.map(q => q[i]))) / 2)) as V3)]) }
     // rubble at its foot, and a way through for soldiers when a man fits
-    const foot = X.pt([0, (y0 + y1) / 2, z0]), gz = g.at(foot[0], foot[1]), low = foot[2] - gz < 60, D = o.d.depth ?? 32
+    const foot = X.pt([0, (y0 + y1) / 2, z0]), gz = g.at(foot[0], foot[1]), low = !tilt && foot[2] - gz < 60, D = o.d.depth ?? 32
     if (low && o.d.stay !== true && !B) { const R = rng(o.id.length * 31 + Math.round(y1 - y0)), heap: Brush[] = [], c = X.pt([-D / 2, (y0 + y1) / 2, 0]).map(Math.round) as V3; c[2] = Math.round(gz); for (let i = 0, k = Math.round((y1 - y0) / 11) + 4; i < k; i++) { const rr = 5 + R() * 11, x = -D - 26 + R() * (D + 60), y = y0 + R() * (y1 - y0), s = 4 + Math.floor(R() * 3), a0 = R() * 6, q = X.pt([x, y, 0]); heap.push(prism(Array.from({ length: s }, (_, j) => { const a = a0 + j / s * Math.PI * 2, w = rr * (.75 + .25 * Math.cos(j * 2.3 + a0)); return [q[0] + Math.cos(a) * w, q[1] + Math.sin(a) * w] as [number, number] }), g.at(q[0], q[1]) - 4, g.at(q[0], q[1]) + 7 + R() * 9, r.sh || 'normandy/brick@redbrick1')) } E('script_brushmodel', null, 0, { targetname: `fe_${o.id}_r`, script_noteworthy: 'fe_hide' }, [...heap, org4(c)]) }
-    if (foot[2] - gz < 26 && z1 - z0 > 66 && y1 - y0 > 40) for (const x of [46, -D - 40]) { const q = X.pt([x, (y0 + y1) / 2, 0]); nodes.push({ cls: 'node_pathnode', o: [q[0], q[1], B ? foot[2] : g.at(q[0], q[1]) + (o.d.host && by.get(o.d.host)?.t === 'house' && x < 0 ? 6 : 0)], yaw: 0 }) }
-    const v = told.length ? 'c' : 's'; told.push(`\t${v} = spawnstruct();`, `\t${v}.org = (${mid.map(N).join(', ')});`, `\t${v}.n0 = (${n.map(v => String(Math.round(v * 1e4) / 1e4)).join(', ')});`, `\t${v}.w = ${N((y1 - y0) / 2)};`, `\t${v}.h = ${N((z1 - z0) / 2)};`, ...(v === 'c' ? ['\ts.more[s.more.size] = c;'] : ['\ts.more = [];']))
+    if (!tilt && foot[2] - gz < 26 && z1 - z0 > 66 && y1 - y0 > 40) for (const x of [46, -D - 40]) { const q = X.pt([x, (y0 + y1) / 2, 0]); nodes.push({ cls: 'node_pathnode', o: [q[0], q[1], B ? foot[2] : g.at(q[0], q[1]) + (o.d.host && by.get(o.d.host)?.t === 'house' && x < 0 ? 6 : 0)], yaw: 0 }) }
+    const v = told.length ? 'c' : 's'; told.push(`\t${v} = spawnstruct();`, `\t${v}.org = (${mid.map(N).join(', ')});`, `\t${v}.n0 = (${n.map(v => String(Math.round(v * 1e4) / 1e4)).join(', ')});`, `\t${v}.w = ${N((y1 - y0) / 2)};`, `\t${v}.h = ${N((z1 - z0) / 2)};`, `\t${v}.flat = ${n[2] > .2 ? 1 : 0};`, ...(v === 'c' ? ['\ts.more[s.more.size] = c;'] : ['\ts.more = [];']))
     }
     if (!hits.length) { empty.push(o.id); continue }
     world.splice(0, world.length); for (const q of all.prims) world.push(q); E('trigger_damage', null, 0, { targetname: 'fe_brkhit_' + o.id, wait: .05, spawnflags: 99 }, hits)

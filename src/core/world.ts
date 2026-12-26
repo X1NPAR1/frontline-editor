@@ -29,6 +29,7 @@ export const LAYERS: [string, [string, string]][] = [['normandy/ground/a_grass1b
 export const LINEMAT: Record<string, { side: string; top: string; scale: number }> = {
   stone: { side: 'normandy/walls/rock@normndy_extvillage1', top: 'global_use/concrete@sidewalk_trimmoss', scale: .25 }, brick: { side: 'normandy/walls/brick@brick2', top: 'global_use/concrete@sidewalk_trimmoss', scale: .25 },
   concrete: { side: 'belgium/walls/concrete@extbunkerwall2_dusted', top: 'belgium/roofs/concrete@bunker_roof', scale: .25 }, fence: { side: 'russia/walls/wood@shackwall1wtorn', top: 'normandy/floors/wood@barnboard1', scale: .25 },
+  camp: { side: 'training/metal_masked@hogwiredark', top: 'russia/walls/wood@shackwall1wtorn', scale: .125 }, chain: { side: 'industrial/metal_fence@fencing1', top: 'industrial/metal@sewerpipe_lead2', scale: .15 }, hog: { side: 'training/metal_masked@hogwirelight', top: 'normandy/trim/wood@trim_beam1', scale: .125 }, barbed: { side: 'industrial/metal_fence@barbed4pointd', top: 'normandy/trim/wood@trim_beam1', scale: .05 }, rail: { side: 'austria/transparents/metal_masked@ironfence1a', top: 'russia/walls/concrete@stalin1', scale: .25 },
   hedge: { side: 'normandy/ground/grass@lp_brecort1b', top: 'normandy/ground/grass@lp_brecort1b', scale: .5 },
   dirtroad: { side: '', top: 'normandy/ground/dirt_oldpacked', scale: 0 }, stoneroad: { side: '', top: 'normandy/floors/rock@cobbl_patrn1a', scale: 0 }, path: { side: '', top: 'normandy/ground/dirt_earthbase', scale: 0 }, kerbroad: { side: '', top: 'normandy/road/asphalt@road01', scale: 0 },
 }
@@ -419,12 +420,32 @@ export function edgeCards(o: Obj, g: Ground, col?: V3): Patch[] {
     if (S.length > 2) out.push(...cardPatches([...S, S[0]], [k], g, { size: o.d.csize, col, both: false, seed: hash(o.id + k) % 997, sink: 24 }))
   }); return out
 }
+/** a thin sheet of wire whose texture begins at the top; `tall` draws one picture from the top to the foot */
+export function wire(a: XY, b: XY, z0: number, z1: number, tex: string, scale: number, tall = 0): Brush {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * .5, ny = (b[0] - a[0]) / l * .5, N = 'common/nodraw', q = prism([[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]], z0, z1, { side: tex, ends: [tex, N, tex, N], top: N, bottom: N }, scale), s = tall ? (z1 - z0) / tall : scale
+  for (const f of q.faces) if (f.sh === tex) { f.t[3] = f.t[4] = s; f.t[1] = (z1 / s) % 4096 } return q
+}
+/** wire or bars between posts, each piece level like a real fence on a slope */
+function netBrushes(o: Obj, g: Ground, P: XY[]): Brush[] {
+  const k = o.d.line, M = LINEMAT[k], tex = o.d.tex || (k === 'rail' && o.d.h > 72 ? 'austria/transparents/metal_masked@ironfence1' : M.side), wood = o.d.top || M.top, sc = +(o.d.texs || M.scale), h = o.d.h, e = LINES[k].w / 2, out: Brush[] = [], span = k === 'chain' ? 160 : k === 'barbed' ? 96 : 128, D = P.slice(0, -1).flatMap((a, i) => { const L = densify([a, P[i + 1]], curved(o) || o.d.joined ? 64 : span); return i ? L.slice(1) : L }).filter((p, i, A) => !i || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 2)
+  const thorn = k === 'camp' && h > 110 ? 28 : k === 'chain' && h > 60 ? 9 : 0, posts: { p: XY; z: number }[] = []
+  for (let i = 0; i + 1 < D.length; i++) {
+    const [a, b] = [D[i], D[i + 1]], ga = g.at(...a), gb = g.at(...b), z1 = Math.max(ga, gb) + h, z0 = Math.min(ga, gb) - 4, top = z1 - thorn, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l
+    const beam = (z: number, t: number, w: number, m = wood) => out.push(prism([[a[0] - nx * w, a[1] - ny * w], [b[0] - nx * w, b[1] - ny * w], [b[0] + nx * w, b[1] + ny * w], [a[0] + nx * w, a[1] + ny * w]], z, z + t, m, .25))
+    if (k === 'rail') { beam(z0 - 20, Math.max(ga, gb) + 4 - z0 + 20, 4); out.push(wire(a, b, Math.max(ga, gb) + 4, z1, tex, sc, tex.endsWith('ironfence1') ? 512 : 256)) } else out.push(wire(a, b, z0, top, tex, sc))
+    if (k === 'chain' || k === 'hog') beam(top - 1, 2, k === 'hog' ? 2 : 1); if (thorn) out.push(wire(a, b, top + (k === 'chain' ? 1 : 0), z1, k === 'chain' ? 'normandy/transparents/metal_masked@barbed_fence1' : 'industrial/metal_fence_nonsolid@barbed4point', k === 'chain' ? .1 : .055))
+    for (const p of [a, b]) { const q = posts.find(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 3); if (q) q.z = Math.max(q.z, z1); else posts.push({ p, z: z1 }) }
+  }
+  for (const { p, z } of posts) out.push(box(p[0] - e, p[1] - e, g.at(...p) - 24, p[0] + e, p[1] + e, z + (k === 'rail' || k === 'barbed' ? 3 : 1), wood, .25))
+  return out
+}
 export function wallBrushes(o: Obj, g: Ground): Brush[] {
   const L = LINES[o.d.line]; if (!L || L.group !== 'wall') return []
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
-  const m = LINEMAT[o.d.line], w = L.w / 2, h = o.d.h, out: Brush[] = [], cap = ['stone', 'brick', 'concrete'].includes(o.d.line)
-  if (curved(o)) { // pieces of a bend meet in the middle of their corner, without posts
+  if (L.net) return netBrushes(o, g, P)
+  const M = LINEMAT[o.d.line], m = { side: o.d.tex || M.side, top: o.d.top || o.d.tex || M.top, scale: +(o.d.texs || M.scale) }, w = L.w / 2, h = o.d.h, out: Brush[] = [], cap = ['stone', 'brick', 'concrete'].includes(o.d.line)
+  if (curved(o) || o.d.joined) { // pieces of a bend meet in the middle of their corner, without posts
     const D = densify(P, 128).filter((p, i, a) => !i || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1), N = D.length, loop = !!o.d.closed, dir = (i: number): XY => { const a = D[i], b = D[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }
     const cut = (i: number): { n: XY; sharp: boolean } => { const u = i ? dir(i - 1) : loop ? dir(N - 2) : dir(0), v = i < N - 1 ? dir(i) : loop ? dir(0) : dir(N - 2), x = u[0] + v[0], y = u[1] + v[1], l = Math.hypot(x, y); if (l < 1.2) return { n: [-v[1], v[0]], sharp: true }; const k = 2 / l; return { n: [-y / l * k, x / l * k], sharp: false } }
     for (let i = 0; i + 1 < N; i++) {

@@ -351,6 +351,18 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Duvar panosu ve lambası kapı boşluğunda | düzeltildi, bütün iç döşeme türlerinde birim testiyle; ayrıca oyunda bakılmadı |
 | Birim testleri | 422 / 422 |
 
+## 0.4.6
+| Ne | Sonuç |
+|---|---|
+| Tank demir kapıyı devirip içinden geçer | geçti, oyunda: hareket, süre ve ses Dawnville betiğindekiyle aynı (85 derece, 0,6 saniye) |
+| Kapıyı asker tekmeler, bomba uçurur; kapısız geçit | geçti, oyunda: üçü de, asker iki geçitten de öbür yana yürüdü |
+| Esir kampı kapısını kamyon savurur | geçti, oyunda |
+| Beş kapı türü, beş tel çit, kıvrımlı duvar | oyunda görüntüyle bakıldı |
+| Eğik ve düz çatıda kırılacak yer | geçti, oyunda: biri olayla, biri patlamayla kırıldı |
+| Duvarın dokusu ve yüksekliği, atölyede caulk (yüz seç, çiz, sil, geri al) | geçti, editörde gerçek fareyle |
+| Eski görev | gerçek bir görevin üretilen haritası 0.4.5 ile birebir aynı |
+| Birim testleri | 432 / 432 |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

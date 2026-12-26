@@ -1,3 +1,4 @@
+import { openWalls } from './gate.ts'
 import { TONE } from './tones.ts'
 import { isJunk, junkOf } from './blast.ts'
 import { fix } from './fixes.ts'
@@ -39,7 +40,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (f.f === 'long' && v && v !== f.def && needsPlain(v)) add('info', `${where[0]}: oyun yazı tipinde ğ, ş, ı, İ yok; g, s, i olarak yazılacak.`, `${where[1]}: the game font has no ğ ş ı İ; plain letters are used.`, x) } }
   const acts = (l: Act[], where: [string, string], x: Partial<Issue>) => { for (const a of l) if (!a.off && ACTS[a.t]) fields(ACTS[a.t].f, a.a, [`${where[0]} › ${ACTS[a.t].l[0]}`, `${where[1]} › ${ACTS[a.t].l[1]}`], x) }
   if (p.whole) for (const [n, x] of Object.entries(p.gsc ?? {})) { const e = bracketFault(x); if (e) add('error', `${n}, ${e.line}. satır: ${e.m[0]}.`, `${n}, line ${e.line}: ${e.m[1]}.`, { gsc: { f: n, line: e.line } }) }
-  const g = new Ground(p, q => stretchBox(A.building(q.d.b)?.box, q.d)), H = g.half, solids = live.flatMap(q => q.t === 'wall' ? wallBrushes(q, g) : q.t === 'house' ? (() => { const a = worldPos(g, q), x = new Xf(q.yaw, [a[0], a[1], a[2] + 6]); return buildHouse(q).prims.map(b => b.moved(x)) })() : []), hit = solidTest(solids)
+  const g = new Ground(p, q => stretchBox(A.building(q.d.b)?.box, q.d)), H = g.half, solids = openWalls(live).flatMap(q => q.t === 'wall' ? wallBrushes(q, g) : q.t === 'house' ? (() => { const a = worldPos(g, q), x = new Xf(q.yaw, [a[0], a[1], a[2] + 6]); return buildHouse(q).prims.map(b => b.moved(x)) })() : []), hit = solidTest(solids)
   /** the nearest place where a man can stand */
   const people = live.filter(q => ['soldier', 'vehicle', 'mg', 'player', 'prop'].includes(q.t)).map(q => [q.p[0], q.p[1], q.t === 'vehicle' ? 190 : q.t === 'player' || q.t === 'soldier' ? 60 : 40, q.id] as [number, number, number, string])
   const built = !p.base && groundOf(p).gone?.length ? builtOn(live, q => stretchBox(A.building(q.d.b)?.box, q.d) as any) : null, bare = (x: number, y: number) => !!built && g.gone(x, y) && !built(x, y)

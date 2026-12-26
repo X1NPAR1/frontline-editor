@@ -2799,7 +2799,7 @@ door_pushed (from)
 			turn = -95;
 		turn = door_room (d, turn);
 	}
-	self playsound ("fe_snd_door");
+	self playsound (self door_sound());
 	self rotateyaw (turn, 0.4, 0.05, 0.1);
 	wait (0.45);
 	self leaf_open();
@@ -5460,8 +5460,17 @@ crusher (v)
 			}
 		}
 		for (i = 0; i < doors.size; i++)
-			if (isdefined (doors[i]) && !isdefined (doors[i].fe_gone) && distance (doors[i] getorigin(), p) < 100)
+		{
+			if (!isdefined (doors[i]) || isdefined (doors[i].fe_gone))
+				continue;
+			if (doors[i] is_gate())
+			{
+				if (gate_hit (doors[i], p))
+					doors[i] thread door_smash (self.origin);
+			}
+			else if (distance (doors[i] getorigin(), p) < 100)
 				doors[i] thread door_smash (self.origin);
+		}
 	}
 }
 
@@ -8321,7 +8330,7 @@ door_set (on)
 	a = 95;
 	if (isdefined (self.target) && isdefined (level.fe_door[self.target]) && isdefined (level.fe_door[self.target].right))
 		a = -95;
-	self playsound ("fe_snd_door");
+	self playsound (self door_sound());
 	if (!on && isdefined (self.fe_turned))
 	{
 		self rotateyaw (0 - self.fe_turned, 0.6, 0.1, 0.3);
@@ -10413,6 +10422,9 @@ door_kicked (from)
 		}
 	}
 	self playsound ("fe_snd_kick");
+	iron = self is_gate();
+	if (iron)
+		self thread gate_creak();
 	turn = door_room (d, turn);
 	println ("FE DOOR ", self.target, " turns ", turn);
 	// no room to open: it comes off its hinges
@@ -10422,12 +10434,24 @@ door_kicked (from)
 		self.fe_moving = undefined;
 		if (isdefined (from))
 			d.from = from;
+		if (iron)
+		{
+			self thread gate_fall (from, false);
+			return;
+		}
 		self notsolid();
 		self connectpaths();
 		self thread door_land (d);
 		return;
 	}
-	self rotateyaw (turn, 0.3, 0.05, 0.05);
+	// an iron gate is heavier than a door
+	if (iron)
+	{
+		self rotateyaw (turn, 0.75, 0.15, 0.2);
+		wait (0.45);
+	}
+	else
+		self rotateyaw (turn, 0.3, 0.05, 0.05);
 	wait (0.32);
 	self rotateyaw (turn * -0.06, 0.25, 0.05, 0.1);
 	wait (0.27);
@@ -10536,6 +10560,8 @@ door_blown()
 		d = level.fe_door[self.target];
 	if (!isdefined (d))
 		self thread piece_down ("fly", self.origin - (0, 0, 60), 0, 0);
+	else if (self is_gate())
+		self thread gate_fall (level.player.origin, true);
 	else if (d.fall == "gone")
 	{
 		self hide();
@@ -10611,6 +10637,118 @@ door_land (d)
 	h delete();
 }
 
+// ---- the iron gate between two walls
+is_gate()
+{
+	return isdefined (self.target) && isdefined (level.fe_door[self.target]) && isdefined (level.fe_door[self.target].gate);
+}
+
+door_sound()
+{
+	if (self is_gate())
+		return "fe_snd_gateopen";
+	return "fe_snd_door";
+}
+
+gate_creak()
+{
+	o = spawn ("script_origin", level.fe_door[self.target].org + (0, 0, 60));
+	o playsound ("fe_snd_gateopen");
+	wait (5);
+	o delete();
+}
+
+// does the front of a vehicle at p run into this leaf. An open gate is driven through
+gate_hit (leaf, p)
+{
+	d = level.fe_door[leaf.target];
+	if (!d.gate || isdefined (leaf.fe_open) && leaf.fe_open)
+		return false;
+	v = p - d.gorg;
+	return positive (v[0] * d.gn[0] + v[1] * d.gn[1]) < 90 && positive (v[1] * d.gn[0] - v[0] * d.gn[1]) < d.gw + 20 && positive (v[2]) < 120;
+}
+
+// thrown open by a truck and swinging back a little, as in the prison camp
+gate_swing (from)
+{
+	d = level.fe_door[self.target];
+	if (isdefined (self.fe_open) && self.fe_open)
+		return;
+	turn = 125;
+	v = from - d.org;
+	if (cos (d.leaf) * v[1] - sin (d.leaf) * v[0] > 0)
+		turn = -125;
+	if (positive (door_room (d, turn)) < 80)
+	{
+		self gate_fall (from, false);
+		return;
+	}
+	self.fe_open = 1;
+	self.fe_moving = 1;
+	self notsolid();
+	self connectpaths();
+	if (!isdefined (d.right))
+		self playsound ("fe_snd_gateram");
+	self rotateyaw (turn, 0.5, 0.2, 0);
+	wait (0.5);
+	self rotateyaw (turn * -0.1, 0.5, 0, 0.4);
+	wait (0.55);
+	self.fe_turned = turn * 0.9;
+	self.fe_moving = undefined;
+	println ("FE GATE open ", self.target, " ", self.angles);
+	// solid again when nobody stands in it
+	for (i = 0; i < 40 && self istouching (level.player); i++)
+		wait (0.25);
+	self solid();
+	self disconnectpaths();
+}
+
+// the leaf falls flat around its foot, away from what hit it, and lies there. A blast throws it further
+gate_fall (from, blast)
+{
+	d = level.fe_door[self.target];
+	self.fe_gone = 1;
+	self.fe_open = 1;
+	self.fe_moving = undefined;
+	if (!isdefined (from))
+		from = level.player.origin;
+	self notsolid();
+	self connectpaths();
+	v = from - d.gorg;
+	out = d.gn;
+	if (v[0] * d.gn[0] + v[1] * d.gn[1] > 0)
+		out = (0 - out[0], 0 - out[1], 0);
+	turn = 85;
+	if (sin (d.leaf) * out[0] - cos (d.leaf) * out[1] < 0)
+		turn = -85;
+	h = spawn ("script_origin", d.foot);
+	h.angles = (0, d.leaf, 0);
+	self linkto (h);
+	// one sound for both leaves
+	if (!isdefined (d.right))
+		h playsound ("fe_snd_gate");
+	if (blast)
+	{
+		far = 90 + randomint (60);
+		b = d.org + (0, 0, 40);
+		t = bullettrace (b, b + (out[0] * (far + 130), out[1] * (far + 130), 0), false, self);
+		k = (far + 130) * t["fraction"] - 130;
+		if (k < far)
+			far = k;
+		if (far < 0)
+			far = 0;
+		h moveto (d.foot + (out[0] * far, out[1] * far, 1), 0.6, 0, 0.3);
+		h rotateto ((0, d.leaf + randomint (24) - 12, turn), 0.6, 0.1, 0);
+	}
+	else
+		h rotateto ((0, d.leaf, turn), 0.6, 0, 0.4); // the very movement of the gate in Dawnville
+	wait (0.7);
+	println ("FE GATE down ", self.target, " ", h.angles, " ", h.origin);
+	self unlink();
+	wait (6);
+	h delete();
+}
+
 door_smash (from)
 {
 	if (isdefined (self.fe_gone))
@@ -10619,6 +10757,17 @@ door_smash (from)
 	m = self door_mate();
 	if (isdefined (m))
 		m thread door_smash (from);
+	if (self is_gate())
+	{
+		if (level.fe_door[self.target].gate == 2)
+		{
+			self.fe_gone = undefined;
+			self gate_swing (from);
+		}
+		else
+			self gate_fall (from, false);
+		return;
+	}
 	self playsound ("fe_snd_break");
 	self door_kicked (from);
 	self notsolid();
@@ -15679,6 +15828,14 @@ brk_down (id, from)
 			continue;
 		}
 		list[i] connectpaths();
+		// nobody stands on a hole in the roof
+		if (s.flat)
+		{
+			level.fe_holes[level.fe_holes.size] = list[i].origin;
+			fell = true;
+			list[i] thread brk_piece ((0, 0, 0), "fall");
+			continue;
+		}
 		way = out;
 		near = distance (list[i].origin, s.org) - s.w;
 		for (k = 0; k < s.more.size; k++)
@@ -15807,6 +15964,8 @@ brk_holds (s, p, lo, hi)
 
 brk_in (s, p, lo, hi)
 {
+	if (s.flat)
+		return false;
 	d = p - s.org;
 	side = d[1] * s.n0[0] - d[0] * s.n0[1];
 	deep = d[0] * s.n0[0] + d[1] * s.n0[1];
@@ -15872,6 +16031,8 @@ brk_piece (out, how)
 
 brk_driven (s, p)
 {
+	if (s.flat)
+		return false;
 	d = p - s.org;
 	return positive (d[0] * s.n0[0] + d[1] * s.n0[1]) < 60 && positive (d[1] * s.n0[0] - d[0] * s.n0[1]) < s.w + 60 && positive (d[2]) < s.h + 90;
 }

@@ -32,12 +32,12 @@ export function uvParams(n: V3, d: number, U: V3, V: V3, ou: number, ov: number)
 
 /** rotate about z through the origin, then translate */
 export class Xf {
-  c: number; s: number; to: V3; yaw: number
-  constructor(yaw = 0, to: V3 = [0, 0, 0]) {
+  c: number; s: number; to: V3; yaw: number; /** tilt around the y axis; -90 turns x straight up */ tc: number; ts: number
+  constructor(yaw = 0, to: V3 = [0, 0, 0], pitch = 0) {
     const q = ((yaw % 360) + 360) % 360, e: Record<number, [number, number]> = { 0: [1, 0], 90: [0, 1], 180: [-1, 0], 270: [0, -1] }
-    ;[this.c, this.s] = e[q] ?? [Math.cos(q * Math.PI / 180), Math.sin(q * Math.PI / 180)]; this.to = to; this.yaw = q
+    ;[this.c, this.s] = e[q] ?? [Math.cos(q * Math.PI / 180), Math.sin(q * Math.PI / 180)]; this.to = to; this.yaw = q; const r = pitch * Math.PI / 180; this.tc = pitch === -90 ? 0 : Math.cos(r); this.ts = Math.sin(r)
   }
-  vec(v: V3): V3 { return [this.c * v[0] - this.s * v[1], this.s * v[0] + this.c * v[1], v[2]] }
+  vec(v: V3): V3 { if (this.ts) v = [this.tc * v[0] + this.ts * v[2], v[1], this.tc * v[2] - this.ts * v[0]]; return [this.c * v[0] - this.s * v[1], this.s * v[0] + this.c * v[1], v[2]] }
   pt(p: V3): V3 { const v = this.vec(p); return [v[0] + this.to[0], v[1] + this.to[1], v[2] + this.to[2]] }
 }
 

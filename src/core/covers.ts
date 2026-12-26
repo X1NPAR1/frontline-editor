@@ -1,5 +1,6 @@
 /** Cover points that belong to an object: beside doors, behind windows, at corners, behind low walls, sandbags and crates.
  *  The same list is drawn in the editor and written to the map. */
+import { gateHalf, gateLook, wallParts } from './gate.ts'
 import { CELL, linePts, worldPos } from './world.ts'
 import { evenly } from './lines.ts'
 import type { Ground } from './world.ts'
@@ -13,7 +14,7 @@ export type Side = 'both' | 'allies' | 'axis'
 export interface Cov { cls: string; o: V3; yaw: number; side: Side; /** stands on something, not on the ground: only where there is a floor */ up?: boolean }
 export const SIDES: [string, L][] = [['both', ['Herkes', 'Everyone']], ['axis', ['Yalnız Almanlar', 'Germans only']], ['allies', ['Yalnız dostlar', 'Allies only']]]
 export interface Deps { model(n: string): { mins: ArrayLike<number>; maxs: ArrayLike<number> } | null; building(id: string): { cls: string; o: V3; yaw: number }[] | null }
-export const COVKINDS = ['wall', 'block', 'rubble', 'house', 'building', 'prop']
+export const COVKINDS = ['gate', 'wall', 'block', 'rubble', 'house', 'building', 'prop']
 /** the house a gun stands in: whoever is sent to it has to get through the doors */
 export function gunHouse(o: Obj, objs: Obj[], g: Ground, boxOf: (q: Obj) => ArrayLike<number> | null | undefined): string {
   const a = worldPos(g, o)
@@ -55,7 +56,7 @@ export function facesOf(o: Obj, g: Ground, D: Deps): Face[] {
   const at = worldPos(g, o), X = new Xf(o.yaw, at), F: Face[] = []
   const box = (x0: number, y0: number, x1: number, y1: number, h: number) => { const S: [L, V3, number, number][] = [[['Ön', 'Front'], [x0, y0, 0], x1 - x0, 90], [['Sağ', 'Right'], [x1, y0, 0], y1 - y0, 180], [['Arka', 'Back'], [x1, y1, 0], x1 - x0, 270], [['Sol', 'Left'], [x0, y1, 0], y1 - y0, 0]]; S.forEach(([l, a, len, yw], i) => { const w = X.pt(a), yaw = (yw + o.yaw + 720) % 360, r = yaw * Math.PI / 180; F.push({ k: 's' + i, l, a: [w[0], w[1]], d: [Math.sin(r), -Math.cos(r)], len, yaw, h, ends: [true, true] }) }) }
   if (o.t === 'wall') {
-    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire', 'barricade'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
+    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire', 'barricade'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; if (K.net) return F; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
     if (h) for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue; const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, first = !o.d.closed && i === 0, last = !o.d.closed && i === P.length - 2, n = P.length > 2 ? ` ${i + 1}` : ''
       F.push({ k: i + 'a', l: ['Bir yanı' + n, 'One side' + n], a: [b[0] - dy * half, b[1] + dx * half], d: [-dx, -dy], len: l, yaw: (yaw - 90 + 720) % 360, h, ends: [last, first] }, { k: i + 'b', l: ['Öbür yanı' + n, 'Other side' + n], a: [a[0] + dy * half, a[1] - dx * half], d: [dx, dy], len: l, yaw: (yaw + 90 + 720) % 360, h, ends: [first, last] }) }
   } else if (o.t === 'rubble' || o.t === 'block') box(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h)
@@ -78,6 +79,14 @@ export function autoCovers(o: Obj, F: Face[], D: Deps): HandCov[] {
 export const canEdit = (o: Obj) => BYHAND.includes(o.t)
 /** the covers of an object as a list that can be changed */
 export const handOf = (o: Obj, g: Ground, D: Deps): HandCov[] => o.d.cv?.own ?? autoCovers(o, facesOf(o, g, D), D)
+/** the covers of a wall with its gateways, and those behind the pillars of a gateway */
+export function coversIn(o: Obj, objs: Obj[], g: Ground, D: Deps): Cov[] {
+  const S = o.d.cv ?? {}
+  if (o.t === 'gate') { if (S.off || o.d.slim) return []; const W = (o.d.w ?? 224) / 2, t = gateLook(o, objs).w / 2 + 5 + 17, x = new Xf(o.yaw, worldPos(g, o)); return [-1, 1].flatMap(sx => [-1, 1].map(sy => { const q = x.pt([sx * t, sy * (W + 13), 0]); return { cls: 'node_cover_' + (sx === sy ? 'left' : 'right'), o: [q[0], q[1], g.at(q[0], q[1])] as V3, yaw: ((sx > 0 ? 180 : 0) + o.yaw + 720) % 360, side: (S.side ?? 'both') as Side } })) }
+  if (o.t !== 'wall') return coversOf(o, g, D); const P = wallParts(o, objs); if (P.length === 1 && P[0] === o) return coversOf(o, g, D)
+  const G = objs.filter(q => q.t === 'gate' && !q.hidden)
+  return (S.own ? coversOf(o, g, D) : P.flatMap(q => coversOf(q, g, D))).filter(c => !G.some(q => { const f = q.yaw * Math.PI / 180, dx = c.o[0] - q.p[0], dy = c.o[1] - q.p[1]; return Math.abs(dx * Math.cos(f) + dy * Math.sin(f)) < 60 && Math.abs(dy * Math.cos(f) - dx * Math.sin(f)) < gateHalf(q) + 24 }))
+}
 export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
   const S = o.d.cv ?? {}, side: Side = S.side ?? 'both', out: Cov[] = [], at = worldPos(g, o); if (S.off) return out
   g.from(o.p[2])

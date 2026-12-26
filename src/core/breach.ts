@@ -1,5 +1,6 @@
 /** A part of a wall that breaks. The user draws its outline on a face; here it is cut out of whatever stands there and turned into loose pieces.
  *  In the space of the object x points out of the wall, y runs along it and z up; the outline is a list of [y, z]. */
+import { onto, wallNear } from './gate.ts'
 import { Brush, T0, Xf, box, dot, planeOf, prism } from './mapfile.ts'
 import type { Face, Prim, V3 } from './mapfile.ts'
 import type { Obj } from './schema.ts'
@@ -48,15 +49,15 @@ const CORE = 'global_use/wood@floorcore_dmg', BOARD = 'normandy/floors/wood@barn
 export interface Stands { p: V3; r: number }
 /** cuts the outline of `o` (standing at `at`) out of a list of brushes; `ground` tells which floors lie on the earth and stay whole */
 export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): Breach {
-  const X = new Xf(o.yaw, at), P = o.d.pts as UV[], D = o.d.depth ?? 32, [y0, z0, y1, z1] = outlineBox(P), size = Math.max(26, Math.sqrt((y1 - y0) * (z1 - z0) / 14)), S = slices(P, size), out: Prim[] = [], loose = new Map<string, Brush[]>(), votes = new Map<string, number>()
+  const tilt = +(o.d.pitch ?? 0), X = new Xf(o.yaw, at, tilt), zn = X.vec([0, 0, 1]), P = o.d.pts as UV[], D = o.d.depth ?? 32, [y0, z0, y1, z1] = outlineBox(P), size = Math.max(26, Math.sqrt((y1 - y0) * (z1 - z0) / 14)), S = slices(P, size), out: Prim[] = [], loose = new Map<string, Brush[]>(), votes = new Map<string, number>()
   const pl = (n: V3, d: number): [V3, number] => { const m = X.vec(n); return [m, d + dot(m, at)] }, xn = X.vec([1, 0, 0]), span = (v: V3[], n: V3) => { const s = v.map(p => dot(n, p)); return [Math.min(...s), Math.max(...s)] }
   let front = -1e9, back = 1e9; const floors: { q: Brush; at: number; lo: number; hi: number; x0: number; y0: number; y1: number }[] = [], near: { q: Brush; v: V3[]; B: number[][] }[] = []
   for (const q of list) {
     if (!(q instanceof Brush) || q.faces.some(f => /^(sky|sfx)\//.test(f.sh) || f.sh === 'common/origin')) { out.push(q); continue }
-    const v = q.verts(), L = v.map(p => { const e: V3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]; return [dot(e, xn), dot(e, X.vec([0, 1, 0])), e[2]] as V3 }), B = [0, 1, 2].map(i => span(L, [+(i === 0), +(i === 1), +(i === 2)] as V3))
+    const v = q.verts(), L = v.map(p => { const e: V3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]; return [dot(e, xn), dot(e, X.vec([0, 1, 0])), dot(e, zn)] as V3 }), B = [0, 1, 2].map(i => span(L, [+(i === 0), +(i === 1), +(i === 2)] as V3))
     // floors, ceilings and the ground stay whole
-    const slab = B[2][1] - B[2][0] < 24 && B[0][1] - B[0][0] > 72 && B[1][1] - B[1][0] > 40
-    if (ground && v.length && B[0][1] > -120 && B[0][0] < 8 && B[1][1] > y0 - 20 && B[1][0] < y1 + 20 && !/^common\/(?!caulk)/.test(q.faces[0].sh)) near.push({ q, v, B })
+    const slab = !tilt && B[2][1] - B[2][0] < 24 && B[0][1] - B[0][0] > 72 && B[1][1] - B[1][0] > 40
+    if (ground && !tilt && v.length && B[0][1] > -120 && B[0][0] < 8 && B[1][1] > y0 - 20 && B[1][0] < y1 + 20 && !/^common\/(?!caulk)/.test(q.faces[0].sh)) near.push({ q, v, B })
     if (slab && ground && o.d.floor !== false && B[0][0] < 0 && B[0][1] > -D - 8 && B[1][1] > y0 + 4 && B[1][0] < y1 - 4) { const m = (B[2][0] + B[2][1]) / 2, w = v.reduce((a, p) => Math.max(a, ground(p[0], p[1])), -1e9); if (m > z0 + 3 && m < z1 - 3 && at[2] + B[2][0] > w + 40) floors.push({ q, at: out.length, lo: B[2][0], hi: B[2][1], x0: B[0][0], y0: B[1][0], y1: B[1][1] }) }
     if (!v.length || slab || B[0][1] < -D + .5 || B[0][0] > 7.5 || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + .5 || B[2][0] > z1 - .5) { out.push(q); continue }
     const pls = q.planes(), face = q.faces.map((f, i) => ({ f, k: Math.abs(dot(pls[i][0], xn)) })).filter(x => !/^common\//.test(x.f.sh)).sort((a, b) => b.k - a.k)[0]?.f.sh, sh = face ?? 'common/caulk'
@@ -77,6 +78,8 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
     if (got && face) { votes.set(sh, (votes.get(sh) ?? 0) + (B[1][1] - B[1][0]) * (B[2][1] - B[2][0])); front = Math.max(front, Math.min(8, B[0][1])); back = Math.min(back, Math.max(-D, B[0][0])) }
   }
   const drop: Breach['pieces'] = [], fallen: Brush[] = []; if (loose.size && floors.length) breakFloors()
+  // broken rafters stay in the edge of a hole in a roof; until it breaks they lie under the loose part
+  if (tilt && loose.size) { const R = rng(Math.round(Math.abs(at[0] * 5 + at[1] * 3 + at[2])) + P.length * 71); for (const s of S) { if (!s.q.length) continue; const y = (s.a + s.b) / 2, lo = Math.max(s.q[0][0], s.q[0][1]), hi = Math.min(s.q.at(-1)![2], s.q.at(-1)![3]); if (hi - lo < 40) continue; for (const e of [-1, 1]) { const len = 7 + R() * Math.min(22, (hi - lo) * .28), z = e < 0 ? lo : hi, f = R() * 5, x1 = back - .3; out.push(prism([[x1 - 4.5, y - 2.5], [x1, y - 2.5], [x1, y + 2.5], [x1 - 4.5, y + 2.5]], e < 0 ? z - 6 : z - len, e < 0 ? [z + len, z + len, z + len - f, z + len - f] : z + 6, JOIST).moved(X)) } } }
   const pieces: Breach['pieces'] = [...loose.values()].filter(l => l.some(b => b.faces.some(f => !/^common\//.test(f.sh)))).map(prims => { const v = prims.flatMap(b => b.verts()); return { c: [0, 1, 2].map(i => Math.round((Math.min(...v.map(p => p[i])) + Math.max(...v.map(p => p[i]))) / 2)) as V3, prims } })
   /** the floors behind the wall break back in uneven strips, as the ruins of the game do; torn boards and joists stay in the edge */
   function breakFloors() {
@@ -145,9 +148,12 @@ export function stretch(d: Record<string, any>, kw: number, kh: number): { pts: 
 export const hangs = (o: Obj) => o.t === 'brk' || o.t === 'window'
 /** holes move and turn with the wall they were drawn on */
 export function carryHoles(a: Obj[], b: Obj[]): Obj[] {
-  if (a === b || !b.some(o => hangs(o) && o.d.host)) return b; const was = new Map(a.map(o => [o.id, o])), now = new Map(b.map(o => [o.id, o]))
+  if (a === b || !b.some(o => (hangs(o) || o.t === 'gate') && o.d.host)) return b; const was = new Map(a.map(o => [o.id, o])), now = new Map(b.map(o => [o.id, o]))
   let any = false; const out = b.map(o => {
-    if (!hangs(o) || !o.d.host) return o; const h0 = was.get(o.d.host), h1 = now.get(o.d.host), me = was.get(o.id); if (!h0 || !h1 || h0 === h1 || me !== o || h0.p === h1.p && h0.yaw === h1.yaw) return o
+    if (!hangs(o) && o.t !== 'gate' || !o.d.host) return o; const h0 = was.get(o.d.host), h1 = now.get(o.d.host), me = was.get(o.id); if (!h0 || !h1 || h0 === h1 || me !== o) return o
+    // the wall was drawn anew under its gateway
+    if (o.t === 'gate' && h0.p === h1.p && h0.yaw === h1.yaw) { if (h0.d.pts === h1.d.pts && h0.d.bend === h1.d.bend) return o; const w = wallNear([h1], o.p[0], o.p[1], 400); if (!w || w.d < .5) return o; any = true; return onto(o, w) }
+    if (h0.p === h1.p && h0.yaw === h1.yaw) return o
     const f = (h1.yaw - h0.yaw) * Math.PI / 180, c = Math.cos(f), s = Math.sin(f), x = o.p[0] - h0.p[0], y = o.p[1] - h0.p[1], r = (v: number) => Math.round(v * 100) / 100; any = true
     return { ...o, yaw: r(((o.yaw + h1.yaw - h0.yaw) % 360 + 360) % 360), p: [r(h1.p[0] + x * c - y * s), r(h1.p[1] + x * s + y * c), r(o.p[2] + h1.p[2] - h0.p[2])] as Obj['p'] }
   })

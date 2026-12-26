@@ -14,13 +14,14 @@ export interface DoorInfo { key: string; l: L; kind: string; /** a doorway witho
 /** every door and every empty doorway of a thing; `n`: how many doors a ready building has */
 export function listDoors(o: Obj, n = 0): DoorInfo[] {
   if (o.t === 'door') return [{ key: '', l: ['Kapı', 'Door'], kind: o.d.dkind ?? 'open', gap: false }]
+  if (o.t === 'gate') return (o.d.dkind ?? 'open') === 'none' ? [] : [{ key: '', l: ['Demir kapı', 'Iron gate'], kind: o.d.dkind ?? 'open', gap: false }]
   if (o.t === 'building') return Array.from({ length: n }, (_, i) => { const kind = o.d.dset?.[i]?.kind || o.d.dkind || 'open'; return { key: String(i), l: [`${i + 1}. kapı`, `Door ${i + 1}`] as L, kind, gap: kind === 'none' } })
   if (o.t !== 'house') return []
   const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap }) } return R
 }
 /** the project with one door changed; '' as kind: as the whole building */
 export function putDoor(p: Project, id: string, key: string, kind: string): Project {
-  return { ...p, objs: p.objs.map(o => o.id !== id ? o : o.t === 'door' ? { ...o, d: { ...o.d, dkind: kind } } : { ...o, d: { ...o.d, dset: { ...(o.d.dset ?? {}), [bare(key)]: { ...(o.d.dset?.[bare(key)] ?? {}), kind } } } }) }
+  return { ...p, objs: p.objs.map(o => o.id !== id ? o : o.t === 'door' || o.t === 'gate' ? { ...o, d: { ...o.d, dkind: kind } } : { ...o, d: { ...o.d, dset: { ...(o.d.dset ?? {}), [bare(key)]: { ...(o.d.dset?.[bare(key)] ?? {}), kind } } } }) }
 }
 /** the kind a new door in an empty doorway gets: that of the building, unless the building has none */
 export const freshKind = (o?: Obj) => { const k = o?.d.dkind; return !k || k === 'none' || k === 'blocked' ? 'open' : k as string }

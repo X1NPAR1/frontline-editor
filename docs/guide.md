@@ -389,6 +389,15 @@ Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, st
 ## Nobody leaves a zone
 Place a **Zone** and choose under **May those inside leave?** who stays: allied soldiers, Germans or all soldiers. Once a man of that side is inside he does not go out again and fights in there. You can always leave. The action **Keep soldiers in a zone** starts or ends this in the scenario.
 
+## Gateways and iron gates
+1. Draw the wall first. Then choose a gate under **Build › Walls, blocks › Gateway in a wall** (rusty iron, iron with spear tips, wooden fence, barbed wire, wire mesh) or **Open passage** and click the wall. It opens there by itself, with a pillar on both sides and a pointed top. The gateway takes the texture and the height of the wall.
+2. Select the gateway to set how the gate opens (F, kick, bomb, locked), its top (pointed, flat, only pillars), width, height and texture. Choose the width **Tank** when a tank has to pass.
+- **When a vehicle hits it:** draw the way of the vehicle through the gateway. With *Falls flat* both leaves go down as with the tank in Dawnville and it drives on over them. With *Is thrown open* they fly to both sides as with the truck in the prison camp.
+- **A soldier opens it:** select him, right-click the gate, **Break this door in**. **Bomb:** set the gate to the bomb kind or use the action **Break, blast or lock doors**.
+- The gateway goes along when the wall is moved. Drag it to another wall and the old place closes while the new one opens.
+- **Wire fences:** under **Wire fences and railings** on the same page are the prison camp fence, chain-link fence, low wire mesh, barbed wire on posts and iron railings from the Russian missions. Draw them like a concrete wall. You see through them and they give no cover. Gates fit into them too and use their posts.
+- Height (8 to 640), texture, top texture and texture size of the wall itself are on the right when the wall is selected.
+
 ## Drawing a part that breaks
 1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
 2. Set it on the right: what breaks it (any explosion, only tanks and Panzerfaust, bullets too, only the scenario), how many bullets it takes, whether a vehicle breaks it by driving through, where the pieces fly, its width and height.
@@ -397,6 +406,7 @@ Place a **Zone** and choose under **May those inside leave?** who stays: allied 
 - **Around a corner:** go on around the corner with the pen and the line continues on the next wall. A **Ready hole** wraps around too when you click near a corner. Both walls and the corner between them break together.
 - **Floors:** when the hole meets the floor of an upper storey, the floor behind the wall breaks too: torn boards and joists stay in the edge and the loose boards fall to the storey below. The floor under cupboards, tables and machine guns stays. Switch off **The floor behind breaks too** in the settings if you do not want it.
 - A real hole opens in the wall; when it is as tall as a man, soldiers walk through it.
+- **Roofs too:** draw with the same pen on a slanted or a flat roof. The pieces fall in and broken rafters stay in the edge.
 - In the scenario the event **Breakable part is hit / breaks** starts what you like, and the action **Break a part of a wall** breaks it.
 - The switch that keeps it whole leaves the wall standing but still tells the scenario about the hit.
 
@@ -471,6 +481,7 @@ Things a man can hide behind (sandbags, barrels, crates, vehicles, walls) get co
 - **Slopes** turns steep ground into rock, stony earth, gravel or old stone by itself.
 - **Draw › Paint caulk** (or **K**) opens the caulk brush. Drag over ground, walls or buildings: the game does not draw them but they stay solid and carry you. On the ground only paint what nobody sees (under a house or a block). Left in the open it looks broken in the game.
 - A stroke that starts on the ground only paints ground, one that starts on a wall only paints structures. The ground of an original map cannot be changed.
+- **In the house workshop:** in the step **Caulk**, **Pick a side** paints a whole side with one click (click again to undo), **Draw** paints the pieces you move over, **Erase** removes it. The left button paints, the right one turns the house. Choose **Inside this storey** for the rooms.
 - Choose **Paint** or **Erase** and the size of the brush in the bar at the top. Holding **Ctrl** does the opposite. **Erase all** removes all caulk. Esc ends it.
 
 ## Changing an original mission
