@@ -105,7 +105,7 @@ Savunmaya tıkla, sağda **Aşamalar** bölümüne in.
 Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vardır:
 - **Ben görmüyorken, kendi yerinde:** sen başka yere bakana ya da araya duvar girene kadar bekler. Orijinal görevler böyle yapar; hazır ayar budur.
 - **Ben görmüyorken, yakındaki gizli bir yerde:** program çevrede görmediğin, yürünebilir bir yer bulur.
-- **Ben görmüyorken, seçtiğim noktalardan birinde:** birkaç doğuş noktası koyarsın, o an görmediğinden gelir.
+- **Ben görmüyorken, seçtiğim 1, 2, 3. yerlerden birinde:** *Hangi yerlerde?* satırında **Haritadan seç** de ve yerlere sırayla tıkla; boş yere tıklarsan yeni yer konur. 1. yeri görmüyorsan orada doğar. Görüyorsan ya da çok yakınındaysan 2. yere, onu da görüyorsan 3. yere geçilir. Hepsini görüyorsan sen başka yere bakana kadar bekler. *Hangi sırayla* ayarından karışık da yapabilirsin.
 - **Görsem de hemen:** sinematik sahneler için.
 
 **Bana en az uzaklığı** arkanda dibinde doğmasını önler. **En çok beklesin** süresi dolunca asker yine de gelir; 0 ise bekler. Araçlarda da aynı ayar vardır.
@@ -189,7 +189,9 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **Silahı duvara yaslama:** Silah / sağlık nesnesinde **Nasıl dursun** ayarını “Duvara yaslansın” yap, duvarın dibine koy ve mavi halkayla duvara çevir. Kırmızı ve yeşil halkayla eğimini elle ayarlarsın. Panzerfaust tek ya da kutu olarak konur.
 - **Alınca elimdeki silah yerine konsun:** oyuncu F ile alır, elindeki silah mermisiyle birlikte oraya bırakılır. Panzerfaustu kullanınca dönüp F ile silahını geri alır. Kutuda kaç tane olacağını sen seçersin; 0 hiç bitmez.
 - **Panzerfaust kutusu:** *Askerler › Donanım › Panzerfaust kutusu*. İçinde toplam kaç tane olacağını sağdan seç (1-20, 0 hiç bitmez). Kutuda tam o kadar panzerfaust görünür: bir kutuya 4 tane sığar, fazlası üst üste kutularda durur, aldıkça kutu boşalır.
-- **Askere bir kez panzerfaust attırma:** askeri seç, hedefe (tank, asker, kırılacak yer ya da herhangi bir nokta) sağ tıkla, **Buraya panzerfaustla bir kez ateş etsin…** de. Zamanı gelince eline panzerfaust gelir, hedefi gören en yakın yere geçer, ateş edene kadar ölmez ve ıskalamaz. Sonra kendi silahını alıp penceresine, MG'sine ya da yoluna döner. Sahnede bu adımın adı **Panzerfaustla vursun**; Senaryo sayfasında nereden ateş edeceğini de seçebilirsin.
+- **Askere bir kez panzerfaust attırma:** askeri seç, hedefe (tank, asker, kırılacak yer ya da herhangi bir nokta) sağ tıkla, **Buraya panzerfaustla bir kez ateş etsin…** de. Zamanı gelince eline panzerfaust gelir, siperdeyse bir adım yana çıkar, oradan görmüyorsa hedefi gören en yakın yere geçer; dışarıdaysa eve girmez, ateş edene kadar ölmez ve ıskalamaz. Sonra kendi silahını alıp penceresine, MG'sine ya da yoluna döner. Sahnede bu adımın adı **Panzerfaustla vursun**; Senaryo sayfasında nereden ateş edeceğini de seçebilirsin.
+- **Askeri sipere gönderme:** askeri seç, bir siper noktasına sağ tıkla ve **Bu sipere geçsin…** de. Duvara, sandığa, pencereye ya da boş yere sağ tıklarsan **Burada sipere geçsin…** çıkar; yakındaki siperi kendisi bulur. Ev seçmen gerekmez, kapılara dokunulmaz. Senaryo sayfasında birden çok asker için birkaç siper ekleyebilirsin.
+- **Askerin canını olayla değiştirme:** sahnede **Canı değişsin**, Senaryo sayfasında **Askerin canını değiştir**. Örnek: panzerfaust atmadan önce 2500, attıktan sonra 5. Normal asker 100'dür. Asker o an ölümsüzse yeni can, ölümsüzlük bitince geçerli olur.
 
 ## Kapı kırdırma ve duvardan atlatma
 

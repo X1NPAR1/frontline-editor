@@ -16,3 +16,8 @@ test('the kind of cover follows what stands in front', () => {
   const p = newProject('t', 41), g = new Ground(p), o = newObj(p, 'coverzone', [0, 0, 0], 0, { w: 40, l: 60 }), kind = (...b: ReturnType<typeof box>[]) => zoneCovers(o, g, solidTest(b)).map(c => c.cls.replace('node_', '')); const front = (y0: number, y1: number, h: number) => box(24, y0, 0, 40, y1, h, 'x')
   assert.deepEqual(kind(front(-200, 200, 38)), ['cover_crouch']); assert.deepEqual(kind(front(-200, 200, 54)), ['cover_stand']); assert.deepEqual(kind(front(-200, 14, 120)), ['cover_left']); assert.deepEqual(kind(front(-14, 200, 120)), ['cover_right']); assert.deepEqual(kind(), ['concealment_crouch'])
 })
+test('places to appear are taken in the order they were chosen, or mixed', async () => {
+  const { build } = await import('../src/core/compile.ts'), { newObj, newProject } = await import('../src/core/defaults.ts'), N: any = { model: () => ({ mins: [-12, -22, 0], maxs: [12, 22, 8], coll: true }), alias: (n: string) => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, hull: () => [-30, -30, 30, 30], character: () => 'x' }
+  const p = newProject(), P = [1, 2, 3].map(i => newObj(p, 'spawnpt', [i * 300, 500, 0])), s = newObj(p, 'soldier', [0, 0, 0], 0, { start: 'event', born: 'spots', spots: [P[2].id, P[0].id, P[1].id] }); p.objs.push(newObj(p, 'player', [900, 0, 0]), ...P, s)
+  const g = build(p, N).gsc; assert.ok(g.includes('u.inorder = 1;')); assert.deepEqual([...g.matchAll(/u\.spots\[(\d)\] = "(\w+)"/g)].map(m => m[2]), [P[2].id, P[0].id, P[1].id]); for (const q of P) assert.ok(g.includes(`fe_org["${q.id}"]`)); s.d.sorder = 'random'; assert.ok(!build(p, N).gsc.includes('u.inorder'))
+})

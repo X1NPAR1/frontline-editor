@@ -211,6 +211,7 @@ export function furnishRoom(kind: string, q: Space): { props: Placed[]; slabs: S
   for (const [k, m] of (WX * WY > 30000 ? T.deco ?? [] : []).entries()) { const [up, half, off] = HANG[m]; let done = false
     for (let n = 0; n < 4 && !done; n++) { const d = (spin + k + n) % 4, lo = d % 2 ? y0 : x0, hi = d % 2 ? y1 : x1; for (const f of [.5, .3, .7, .15, .85]) { const a = lo + (hi - lo) * f; if (a - half < lo + 6 || a + half > hi - 6 || q.high(d, a - half - 4, a + half + 4) < 118) continue
       const x = d === 1 ? x1 - off : d === 3 ? x0 + off : a, y = d === 0 ? y0 + off : d === 2 ? y1 - off : a, r = half + 6, b = d % 2 ? [x - 26, y - r, x + 26, y + r] : [x - r, y - 26, x + r, y + 26]
+      if (q.busy.some(u => u[0] < b[2] && u[2] > b[0] && u[1] < b[3] && u[3] > b[1])) continue // a doorway, the way to it or the stairs
       if (props.some(p => { const e = p.solid ? furnitureBox(p) : null; return e ? e[5] > z + up - 6 && e[0] < b[2] && e[1] > b[0] && e[2] < b[3] && e[3] > b[1] : p.p[2] > z + 60 && Math.hypot(p.p[0] - x, p.p[1] - y) < half + 42 })) continue
       props.push({ ...mk(m, x, y, YAW[d], up), solid: false }); done = true; break } } }
   // chest-high things in the room are cover, on the sides where a man has room to stand

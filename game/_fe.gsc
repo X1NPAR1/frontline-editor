@@ -646,6 +646,8 @@ quiet_one (sp)
 	turn = sp.angles;
 	begin = gettime();
 	end = begin + self.late * 1000;
+	// places chosen by hand: he comes from one of them and from nowhere else
+	fixed = self.quiet == "spots" && self.spots.size;
 	org = undefined;
 	while (1)
 	{
@@ -655,20 +657,21 @@ quiet_one (sp)
 			self.waves++;
 			return;
 		}
-		org = self quiet_place (home);
+		org = self quiet_place (home, gettime() - begin > 3000);
 		if (isdefined (org))
 			break;
 		if (self.late > 0 && gettime() > end)
 			break;
 		// behind a wall nobody sees him, however near it is; a door or a tank may be waiting for him
-		if (gettime() - begin > 3000 && self unseen_near (home, 110))
+		if (!fixed && gettime() - begin > 3000 && self unseen_near (home, 110))
 		{
 			org = home;
 			break;
 		}
 		if (isdefined (self.fe_hurry) && gettime() - self.fe_hurry > 5000)
 		{
-			org = self hidden_node (home, 200);
+			if (!fixed || gettime() - self.fe_hurry > 20000)
+				org = self hidden_node (home, 200);
 			if (isdefined (org))
 				break;
 			if (gettime() - self.fe_hurry > 20000)
@@ -689,7 +692,7 @@ quiet_one (sp)
 }
 
 // a place out of sight: the own spot, one of the chosen points, or path nodes around the own spot
-quiet_place (home)
+quiet_place (home, long)
 {
 	if (self.quiet == "wait")
 	{
@@ -705,11 +708,17 @@ quiet_place (home)
 				return home;
 			return undefined;
 		}
-		s = randomint (self.spots.size);
+		// in the order they were chosen, unless it is to be mixed. After a while a place nobody sees may also be near
+		s = 0;
+		if (!isdefined (self.inorder))
+			s = randomint (self.spots.size);
+		away = self.away;
+		if (isdefined (long) && long)
+			away = 110;
 		for (i = 0; i < self.spots.size; i++)
 		{
 			org = level.fe_org[self.spots[(s + i) % self.spots.size]];
-			if (isdefined (org) && self out_of_sight (org + (0, 0, 4)) && roomy (org))
+			if (isdefined (org) && self unseen_near (org + (0, 0, 4), away) && roomy (org))
 				return org + (0, 0, 4);
 		}
 		return undefined;
@@ -2486,7 +2495,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn)
 		return;
 	}
 	// all doors locked and none chosen: they line up at the nearest one, break it in and go on from there
-	if (dr == "")
+	if (dr == "" && !all_out (men, id, o))
 	{
 		q = shut_in (o, men);
 		if (isdefined (q))
@@ -2594,6 +2603,12 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn)
 	}
 }
 
+// men go to cover points and fight from there, everybody at the nearest free one
+a_cover (u, id, o, call)
+{
+	self a_garrison (u, id, o, "", 0, 1, call, "", "kick", "", 0);
+}
+
 // somebody who is just being brought gets the order too
 till_born (u)
 {
@@ -2628,8 +2643,59 @@ other_way (list, n)
 	return false;
 }
 
+// is this place inside the house? undefined for a house whose walls are not known
+in_house (o, org)
+{
+	list = door_list (o);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]) || !isdefined (level.fe_door[list[i].target].inn))
+			continue;
+		d = level.fe_door[list[i].target];
+		v = org - d.bc;
+		if (positive (v[0] * d.bx[0] + v[1] * d.bx[1]) < d.bw && positive (v[1] * d.bx[0] - v[0] * d.bx[1]) < d.bl)
+			return true;
+		known = 1;
+	}
+	if (isdefined (known))
+		return false;
+	return undefined;
+}
+
+outside (o, org)
+{
+	k = in_house (o, org);
+	return isdefined (k) && !k;
+}
+
+// every one of them has a place of his own, and it is outside the house, like the corner of a barn: the house stays as it is
+all_out (men, id, o)
+{
+	if (!isdefined (level.fe_posts) || !isdefined (level.fe_posts[id]) || not_own (men, id).size)
+		return false;
+	g = level.fe_posts[id];
+	for (i = 0; i < g.list.size; i++)
+		for (k = 0; k < men.size; k++)
+			if (isdefined (g.who[i]) && g.who[i] == men[k].fe && !outside (o, g.list[i].org))
+				return false;
+	for (k = 0; k < men.size; k++)
+		if (!outside (o, men[k].origin))
+			return false;
+	return true;
+}
+
 post_doors (o, men, skip)
 {
+	// nobody goes in or comes out: no door is touched
+	need = 0;
+	for (i = 0; i < men.size; i++)
+		if (isalive (men[i]) && !(isdefined (men[i].fe_post) && outside (o, men[i].fe_post.org) && outside (o, men[i].origin)))
+			need = 1;
+	if (!need)
+	{
+		println ("FE POST doors stay shut ", o);
+		return;
+	}
 	list = door_list (o);
 	way = [];
 	for (i = 0; i < list.size; i++)
@@ -4092,9 +4158,17 @@ working (u)
 	}
 	list = level ents (u);
 	for (i = 0; i < list.size; i++)
-		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy) || isdefined (list[i].fe_wasfreed) && isdefined (list[i].fe_captive)))
+		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy) || list[i] post_way() || isdefined (list[i].fe_wasfreed) && isdefined (list[i].fe_captive)))
 			return true;
 	return false;
+}
+
+// still on his way to the place he was told to hold
+post_way()
+{
+	if (!isdefined (self.fe_way) || !isdefined (self.fe_did) || self.fe_did.kind != "post" || !isdefined (self.fe_post))
+		return false;
+	return distance (self.origin, self.fe_post.org) > 90;
 }
 
 // one behaviour of a unit on or off, also for men who come later
@@ -4180,9 +4254,34 @@ a_god (u, on)
 
 a_sethp (u, n)
 {
+	self till_born (u);
+	// who has not come yet arrives with it
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if ((q.id == u || isdefined (q.tags[u])) && !isdefined (q.came))
+			q.hp = n;
+	}
 	list = self ents (u);
 	for (i = 0; i < list.size; i++)
-		list[i].health = n;
+		if (list[i] != level.player)
+			list[i] thread hp_set (n);
+	println ("FE HP ", u, " ", n, " men ", list.size);
+}
+
+// as long as he cannot die the shield holds his health: the new one counts when it ends
+hp_set (n)
+{
+	self notify ("fe_hpset");
+	self endon ("fe_hpset");
+	self endon ("death");
+	if (isdefined (self.magic_bullet_shield))
+	{
+		self waittill ("stop magic bullet shield");
+		wait (0.05);
+	}
+	self.health = n;
+	self.maxhealth = n;
 }
 
 a_acc (u, n)
@@ -5824,6 +5923,11 @@ faust_spot (aim, room, bad)
 {
 	if (!bad.size && faust_clear (self.origin, aim, room))
 		return self.origin;
+	// a step out of his cover is better than a walk
+	best = self faust_step (aim, room, bad);
+	if (isdefined (best))
+		return best;
+	inn = indoors (self.origin);
 	all = [];
 	if (isdefined (self.fe_fjob) && self.fe_fjob.kind == "post" && isdefined (level.fe_posts[self.fe_fjob.a]))
 	{
@@ -5832,31 +5936,77 @@ faust_spot (aim, room, bad)
 			if (!isdefined (list[i].dark) && post_free (list[i], self))
 				all[all.size] = list[i].org;
 	}
-	best = self faust_best (all, 0, 3000, aim, room, bad);
+	best = self faust_best (all, 0, 3000, aim, room, bad, inn);
 	if (isdefined (best))
 		return best;
-	inn = indoors (self.origin);
 	nodes = all_nodes();
-	from = 0;
-	for (r = 300; r < 1300; r += 300)
+	// first where it is like here, inside or outside, then anywhere
+	for (n = 0; n < 2; n++)
 	{
-		all = [];
-		for (i = 0; i < nodes.size; i++)
+		from = 0;
+		for (r = 300; r < 1300; r += 300)
 		{
-			d = distance (nodes[i].origin, self.origin);
-			if (d >= from && d < r)
-				all[all.size] = nodes[i].origin;
+			all = [];
+			for (i = 0; i < nodes.size; i++)
+			{
+				d = distance (nodes[i].origin, self.origin);
+				if (d >= from && d < r)
+					all[all.size] = nodes[i].origin;
+			}
+			best = self faust_best (all, from, r, aim, room, bad, inn);
+			if (isdefined (best))
+				return best;
+			wait (0.05);
+			from = r;
 		}
-		best = self faust_best (all, from, r, aim, room, bad);
-		if (isdefined (best))
-			return best;
-		wait (0.05);
-		from = r;
+		inn = !inn;
 	}
 	return undefined;
 }
 
-faust_best (all, from, to, aim, room, bad)
+// beside him, up to five steps away: nothing between, the same floor, room to kneel
+faust_step (aim, room, bad)
+{
+	for (r = 32; r <= 160; r += 32)
+	{
+		best = undefined;
+		far = 1000000;
+		for (a = 0; a < 360; a += 30)
+		{
+			q = self.origin + (cos (a) * r, sin (a) * r, 0);
+			t = bullettrace (self.origin + (0, 0, 30), q + (0, 0, 30), false, undefined);
+			if (t["fraction"] < 1)
+				continue;
+			q = floor_at (q - (0, 0, 120));
+			if (q[2] - self.origin[2] > 18 || self.origin[2] - q[2] > 18)
+				continue;
+			skip = false;
+			for (k = 0; k < bad.size; k++)
+				if (distance (bad[k], q) < 28)
+					skip = true;
+			for (k = 0; k < 360 && !skip; k += 90)
+			{
+				t = bullettrace (q + (0, 0, 30), q + (cos (k) * 18, sin (k) * 18, 30), false, undefined);
+				if (t["fraction"] < 1)
+					skip = true;
+			}
+			if (skip || !faust_clear (q, aim, room) || distance (q, aim) >= far)
+				continue;
+			far = distance (q, aim);
+			best = q;
+		}
+		if (isdefined (best))
+		{
+			println ("FE FAUST steps out ", r);
+			return best;
+		}
+		wait (0.05);
+	}
+	return undefined;
+}
+
+// inn: a man who stands outside does not go into a house for it, and one inside does not leave
+faust_best (all, from, to, aim, room, bad, inn)
 {
 	best = undefined;
 	far = to;
@@ -5875,10 +6025,12 @@ faust_best (all, from, to, aim, room, bad)
 		n++;
 		if (n % 40 == 0)
 			wait (0.05);
-		if (!faust_clear (floor_at (all[i]), aim, room))
+		// the floor he would stand on, not the roof above it
+		q = floor_at (all[i] - (0, 0, 120));
+		if (!faust_clear (q, aim, room) || indoors (q) != inn)
 			continue;
 		far = d;
-		best = floor_at (all[i]);
+		best = q;
 	}
 	return best;
 }
@@ -5896,6 +6048,14 @@ faust_go (who, p, w, safe, kill, b, own)
 	self.fe_busy = 1;
 	calm = self.pacifist;
 	self.pacifist = true;
+	// a man who has an enemy before him goes on shooting his rifle, also when he is peaceful: he sees nobody until he has fired
+	eyes = undefined;
+	if (!isdefined (self.fe_sight))
+	{
+		eyes = self.maxsightdistsqrd;
+		self.fe_sight = eyes;
+		self.maxsightdistsqrd = 1;
+	}
 	if (safe && !isdefined (self.magic_bullet_shield))
 	{
 		self.fe_lent = 1;
@@ -5934,6 +6094,7 @@ faust_go (who, p, w, safe, kill, b, own)
 	aim = who faust_aim (p);
 	println ("FE FAUST aims ", self.fe, " from ", self.origin, " to ", aim, " clear ", faust_clear (self.origin, aim, room));
 	at = self.origin;
+	self animscripts\shared::putguninhand ("none");
 	self faust_pose (at, aim, "panzerfaust_standidle2crouchaim");
 	wait (0.9);
 	for (t = 0; t < 3; t++)
@@ -5957,6 +6118,11 @@ faust_go (who, p, w, safe, kill, b, own)
 	self.fe_fjob = undefined;
 	self.fe_busy = undefined;
 	self.pacifist = calm;
+	if (isdefined (eyes))
+	{
+		self.maxsightdistsqrd = eyes;
+		self.fe_sight = undefined;
+	}
 	if (isdefined (self.fe_lent))
 	{
 		self.fe_lent = undefined;
@@ -9575,6 +9741,9 @@ alarm (id)
 	while (!isdefined (a.on))
 	{
 		wait (0.2);
+		// an event raised the alarm meanwhile: do not calm the men again
+		if (isdefined (a.on))
+			break;
 		if (isdefined (a.off))
 			continue;
 		list = alarm_men (a);
@@ -9664,6 +9833,9 @@ alarm_on (id, why)
 	for (i = 0; i < list.size; i++)
 	{
 		g = list[i];
+		// he may have died and gone while the ones before him were told
+		if (!isalive (g))
+			continue;
 		if (isdefined (g.fe_unit))
 			g.fe_unit.calm = 0;
 		if (isdefined (g.fe_sight))

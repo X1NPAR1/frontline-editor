@@ -33,3 +33,10 @@ test('rubble that is not there yet does not hold up the butt of the gun', () => 
   const e = newEvent(p, 'start', {}); e.acts = [{ t: 'ruin', a: { ...defaults(ACTS.ruin.f), p: g.id, m: g.id, rub: true } }] as any; p.events.push(e)
   const k = build(p, NOGAME).ents.find(q => String(q.k.targetname).startsWith('fe_ruin_'))!; assert.ok(k); const z = Math.min(...k.prims.flatMap((b: any) => b.verts().map((q: any) => q[2]))); assert.ok(z > 40 + 16, 'above the gun: ' + z)
 })
+test('men go straight to cover points, without a house', () => {
+  const p = newProject(), s = newObj(p, 'soldier', [0, 0, 0], 0, { count: 2 }), a = newObj(p, 'cover', [300, 100, 0], 90, { cov: 'right' }), c = newObj(p, 'cover', [500, 100, 0], 90, { cov: 'crouch' }); p.objs.push(newObj(p, 'player', [900, 0, 0]), s, a, c)
+  const e = newEvent(p, 'start', {}); e.acts = [...STEPS.cover.acts({ u: s.id, c: a.id }, p), { t: 'cover', a: { ...defaults(ACTS.cover.f), u: s.id, l: [a.id, c.id] } }] as any; p.events.push(e); const b = build(p, NOGAME)
+  const ids = [...b.gsc.matchAll(new RegExp(`a_cover \\("${s.id}", "(g\\d+)", "${a.id}", 1\\)`, 'g'))].map(m => m[1]); assert.equal(ids.length, 2); assert.notEqual(ids[0], ids[1])
+  assert.equal((b.gsc.match(new RegExp(`fe::post \\("${ids[0]}"`, 'g')) ?? []).length, 1); assert.equal((b.gsc.match(new RegExp(`fe::post \\("${ids[1]}"`, 'g')) ?? []).length, 2); assert.ok(!b.gsc.includes(`fe::spot ("${ids[1]}"`))
+  assert.match(b.gsc, new RegExp(`a_until \\("${s.id}", 60\\)`)); assert.ok(b.gsc.includes(`fe_org["${a.id}"]`)); assert.match(b.map, /"classname" "node_cover_right"/)
+})

@@ -105,7 +105,7 @@ Click the defence and go down to **Stages** on the right.
 Every soldier who comes later, and every battle zone, has the setting **How he appears**:
 - **On his spot, while I am not looking:** he waits until you look elsewhere or a wall stands between. The original missions do the same, and it is the default.
 - **At a hidden place nearby:** the program finds a place around him that you cannot see and that can be walked on.
-- **At one of my spawn points, out of sight:** place several spawn points; he takes one you do not see at that moment.
+- **At one of my places 1, 2, 3, out of sight:** choose **Pick on the map** under *Which places?* and click them in order; an empty place gets a new one. He appears at place 1 if you do not see it. If you see it or stand very close, at place 2, then 3. If you see them all he waits until you look away. *In which order* also offers a mixed order.
 - **At once, even in plain view:** for cinematic scenes.
 
 **Least distance from me** keeps him from appearing right behind you. When **Waits at most** is over he comes anyway; 0 waits on. Vehicles have the same setting.
@@ -185,7 +185,9 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **Weapons on a wall:** set **How it lies** of a weapon to “Leaning on a wall”, put it at the foot of the wall and turn it with the blue ring. The red and green rings set the tilt by hand. A panzerfaust can be a single one or a box.
 - **My weapon takes its place:** the player takes it with F and the weapon in hand stays there with its ammunition. After firing the panzerfaust the player goes back and takes it again with F. You choose how many a box holds; 0 never runs out.
 - **Panzerfaust box:** *Soldiers › Gear › Panzerfaust box*. Choose on the right how many it holds in total (1 to 20, 0 never runs out). Exactly that many are seen: four in a box, more of them in boxes stacked on each other, and the box gets emptier with every one that is taken.
-- **A soldier fires a panzerfaust once:** select the soldier, right click the target (a tank, a soldier, a breakable part, any place) and choose **Hit this with a panzerfaust…**. When it is time he gets a panzerfaust, goes to the nearest place that sees the target, cannot die until he has fired, and does not miss. Then he has his own weapon again and goes back to his window, machine gun or way. In a scene the step is called **Fires a panzerfaust**; the scenario page also lets you choose the place he fires from.
+- **A soldier fires a panzerfaust once:** select the soldier, right click the target (a tank, a soldier, a breakable part, any place) and choose **Hit this with a panzerfaust…**. When it is time he gets a panzerfaust, steps out of his cover or, if that is not enough, goes to the nearest place that sees the target (from outside he does not enter a house), cannot die until he has fired, and does not miss. Then he has his own weapon again and goes back to his window, machine gun or way. In a scene the step is called **Fires a panzerfaust**; the scenario page also lets you choose the place he fires from.
+- **Send a soldier to a cover point:** select the soldier, right click a cover point and choose **Take this cover…**. On a wall, a crate, a window or an empty place it is **Take cover here…**, and the nearest cover is found for you. No house is needed and no door is touched. On the scenario page you can add several cover points for several men.
+- **Change the health of a soldier with an event:** **His health changes** in a scene, **Change the health of a soldier** on the scenario page. For example 2500 before he fires a panzerfaust and 5 afterwards. A normal soldier has 100. While he cannot die, the new health waits until that ends.
 
 ## Breaking doors and jumping walls
 

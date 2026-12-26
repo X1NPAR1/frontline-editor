@@ -4,13 +4,14 @@ import { OBSTACLES, obstacleName, obstacleOf } from '../core/obstacles.ts'
 import { ACTS, ACT_CATS } from '../core/blocks.ts'
 import type { Block } from '../core/blocks.ts'
 import { aiOf, heroOf, HEROES, tagsOf, KINDS, defaults, CREWS, crewOf, manHp, SEATS, menOf, countOf, HPMAX, logPos, logVal } from '../core/schema.ts'
-import type { Act, Field, Obj } from '../core/schema.ts'
+import type { Act, Field, Obj, Vec } from '../core/schema.ts'
+import { newObj } from '../core/defaults.ts'
 import { ITEMS, WEAPONS, needsPlain } from '../core/compile.ts'
 import { ActorPlayer, getAnim, thumb } from './assets3d.ts'
 import { Icon } from './icons.tsx'
 import { EASYACTS } from '../core/easy.ts'
 import { CARDS, PLANTCATS, SPECIES } from '../core/plants.ts'
-import { useExpert, T, call, get, set, t2, useS, useT } from './store.ts'
+import { useExpert, T, call, edit, get, set, t2, useS, useT } from './store.ts'
 import * as THREE from 'three'
 import { buildHouse, doorsOf } from '../core/house.ts'
 import { BLOCKTEX } from '../core/extra.ts'
@@ -120,7 +121,7 @@ export function FieldRow({ f, v, on, all, put }: { f: Field; v: any; on: (v: any
     case 'tones': return <ToneList v={v} on={on} />
     case 'junk': return <JunkField f={f} v={v} on={on} all={all} />
     case 'killzone': return <KillField f={f} v={v} on={on} all={all} />
-    case 'refs': { const l = (v ?? []) as string[]; return <div className="f col">{L}<div className="chips wrap refs">{l.map(i => <span key={i} className="chip"><button onClick={() => set({ sel: [i] })}>{refName(i)}</button><button className="ib s" title={t(['Çıkar', 'Remove'])} onClick={() => on(l.filter(q => q !== i))}><Icon n="x" s={12} /></button></span>)}<button className={'addref' + (!l.length && !f.opt ? ' need' : '')} onClick={() => { const sel = get().sel; let cur = l; const again = () => set({ view: 'map', tool: { k: 'pick', to: f.to!, done: id => { if (!cur.includes(id)) { cur = [...cur, id]; on(cur) } set({ sel }); setTimeout(again, 0) } } }); again() }}><Icon n="pick" s={14} />{t(['Haritadan seç', 'Pick on the map'])}</button></div></div> }
+    case 'refs': { const l = (v ?? []) as string[]; return <div className="f col">{L}<div className="chips wrap refs">{l.map((i, n) => <span key={i} className="chip"><button onClick={() => set({ sel: [i] })}>{f.k === 'spots' ? `${n + 1}. ` : ''}{refName(i)}</button><button className="ib s" title={t(['Çıkar', 'Remove'])} onClick={() => on(l.filter(q => q !== i))}><Icon n="x" s={12} /></button></span>)}<button className={'addref' + (!l.length && !f.opt ? ' need' : '')} onClick={() => { const sel = get().sel; let cur = l; const again = () => f.k === 'spots' ? set({ view: 'map', tool: { k: 'ask', to: f.to!, ghost: { t: 'spawnpt', d: {} }, done: r => { let id = r.id; if (!id && r.at) { const at = r.at as Vec; edit(p => { const q = { ...p }, o = newObj(q, 'spawnpt', at, 0); o.name = t2(`Doğma yeri ${cur.length + 1}`, `Spawn place ${cur.length + 1}`); id = o.id; return { ...q, objs: [...p.objs, o] } }) } if (id && !cur.includes(id)) { cur = [...cur, id]; on(cur) } set({ sel }); setTimeout(again, 0) } } }) : set({ view: 'map', tool: { k: 'pick', to: f.to!, done: id => { if (!cur.includes(id)) { cur = [...cur, id]; on(cur) } set({ sel }); setTimeout(again, 0) } } }); again() }}><Icon n="pick" s={14} />{t(['Haritadan seç', 'Pick on the map'])}</button></div></div> }
     case 'shader': return <div className="f">{L}<span className="in"><button className="choose texb" onClick={() => so(true)}>{v ? <i><Tex sh={v} /></i> : null}<span>{v ? T(BLOCKTEX.find(q => q[0] === v)?.[1]) || nice(v.split('@').pop()!) : t(['Aynı', 'Same'])}</span><Icon n="down" s={16} /></button>{f.def === '' && v ? <button className="ib s" onClick={() => on('')}><Icon n="x" s={14} /></button> : null}</span>{open && <Pop title={t(['Doku seç', 'Choose a texture'])} close={() => so(false)}><TexGrid v={v} on={n => { on(n); so(false) }} /></Pop>}</div>
     case 'model': return <div className="f">{L}<span className="in">{choose(v && nice(v), 'prop')}{clear ?? (f.adv && v ? <button className="ib s" onClick={() => on('')}><Icon n="x" s={14} /></button> : null)}</span>{open && <Pop title={t(['Model seç', 'Choose a model'])} close={() => so(false)}><ModelGrid cols={6} v={v} on={n => { on(n); so(false) }} /></Pop>}</div>
     case 'keys': return <Keys L={L} v={v ?? []} on={on} />

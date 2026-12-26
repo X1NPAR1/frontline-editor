@@ -340,6 +340,17 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Birim testleri | 419 / 419 |
 | İki katlı evde dost ve düşman karışıkken panzerfaust atışı | oyunda denenmedi |
 
+## 0.4.5
+| Ne | Sonuç |
+|---|---|
+| Panzerfaust atacak askerin tüfekle ateş etmesi, siperden uzaklaşması, ahır kapısını açması | düzeltildi, oyunda, gerçek bir görevin kopyasında iki kez (atış yeri seçili ve boş): kapı kapalı kaldı, tek atış, hedef yıkıldı, asker siperine döndü |
+| Sipere gönderme | geçti, oyunda: iki asker iki ayrı sipere geçti ve oradan çatıştı; editörde sağ tıkla siper noktasında ve duvarda denendi |
+| Canı olayla değiştirme | geçti, oyunda: gelmeden 2500, sonra 5, ölümsüzlük bitince 700 |
+| Sırayla doğma yerleri | geçti, oyunda: hiçbiri görünmüyorken 1, 1 görünürken 2, 1 ve 2 görünürken 3, üçü de görünürken bekledi, arkaya dönünce geldi |
+| Alarm verilirken ölüp silinen asker ("dead entity is not an object") | düzeltildi, oyunda: tam alarm anında 4 asker silindi ya da öldü, 0 betik hatası; kalan 8 askerin 8'i saldırıya geçti |
+| Duvar panosu ve lambası kapı boşluğunda | düzeltildi, bütün iç döşeme türlerinde birim testiyle; ayrıca oyunda bakılmadı |
+| Birim testleri | 422 / 422 |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.
