@@ -137,6 +137,23 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.4.0
+
+Son çalıştırma: 26 Aralık 2026. **Bu sürümün son eklenenleri oyunda denenmeden yayımlandı.** Aşağıda neyin nerede denendiği tek tek yazar.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 393/393 |
+| Betiğin oyunsuz denetimi | geçti, 0 hata |
+| Ev yap atölyesi, yeni iç döşemeler, hapishane, merdivenin altı | geçti (arayüzde, görüntüyle) |
+| Esir, hız alanı ve panjur ayarları | geçti (arayüzde ve testte) |
+| MG’ye yeni asker seçilirken betik hatası | neden bulundu ve düzeltildi; oyunda yeniden denenmedi |
+| MG’yi bırakan asker | neden oyunda ölçüldü (yandaki sandık silahın açısını daraltıyor); düzeltme oyunda denenmedi |
+
+Oyunda denenmedi: esirin kalkması ve silah alması, yerden silah alma, bir ana kadar takip, araç hız alanı, aynı yerdeki iki askerin ayrılması, havan alanı ve sersemletmesi, askerin panjur açması, kapının açılma açısı, takviyenin yeni ayarları, MG’nin pervaza oturması.
+
+Açık sorun: bir haritada savunma aşamasının sinyaliyle gelmesi gereken tank gelmedi. Zincir derlenen betikte doğru; neden henüz bilinmiyor.
+
 ## 0.3.11
 
 Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz. Deneme haritası: iki katlı ev, 15 savunan, 90 saldıran.
