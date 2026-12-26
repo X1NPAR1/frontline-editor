@@ -193,10 +193,10 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 ## Make a house: draw your own
 
-Open **Make a house** on the left and choose a start (small house, two-storey house, large house, empty shell). The house is put on the map and the workshop opens: steps on the left, the plan from above in the middle, a 3D picture on the right. You can also select a house on the map and press **Open in the house workshop**; its walls and rooms come along.
+Open **Make a house** on the left and choose a start (small house, two-storey house, large house, empty shell). The house is put on the map and the workshop opens: steps on the left, the plan from above in the middle, a 3D picture on the right. A chosen part shines in all three: the wall picture, the plan and the 3D picture. You can also click a window, door, room or thing in the 3D picture. You can also select a house on the map and press **Open in the house workshop**; its walls and rooms come along.
 
 1. **Size:** width, depth, storeys. Add the stairs, move them by clicking the plan, turn them round.
-2. **Outside:** click a part of the outer wall and make it a window, door, shop window, wide gate or plain wall. The style and the extension are here too.
+2. **Outside:** click a part of the outer wall and make it a window, door, shop window, wide gate or plain wall. For a door, *How far a door opens* sets the angle and a green slice shows it. The style and the extension are here too.
 3. **Inner walls:** hold and drag to draw a wall. Then choose a door, an opening, a double door, a wide opening or a hatch and click a wall. **Select and shift** lets you drag walls and doors, Delete removes them. A storey can be copied to another.
 4. **Rooms:** click a room and choose what it is; it furnishes itself. Each room can have its own walls, floor, ceiling and lamp.
 5. **Furniture:** choose a thing and click its place. Cupboards and couches move to the wall, vases and lamps stand on the table, pictures hang on the wall. Drag: move, R: turn, arrow keys: fine steps. Click a thing the program placed and all furniture of that room becomes yours.

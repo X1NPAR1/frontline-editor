@@ -6,7 +6,8 @@ import type { Batch } from '../core/tris.ts'
 import type { Mesh } from '../core/base.ts'
 import { pose, skin } from '../core/pose.ts'
 import { toBatches } from '../core/tris.ts'
-import { buildHouse } from '../core/house.ts'
+import { BUILT, builtBrushes } from '../core/built.ts'
+import { buildHouse, kit } from '../core/house.ts'
 import { PRESET_HOUSES } from '../core/presets.ts'
 import { call } from './store.ts'
 const memo = <T,>(f: (k: string) => Promise<T>) => { const m = new Map<string, Promise<T>>(); return (k: string) => { let p = m.get(k); if (!p) m.set(k, p = f(k)); return p } }
@@ -70,9 +71,9 @@ export const thumb = memo<string>(async key => {
   const old = await call('thumb', key); if (old) return old
   const job = chain.then(async () => {
     const i = key.indexOf(':'), k = key.slice(0, i), n = key.slice(i + 1); let g: THREE.Object3D | null = null
-    if (k === 'm') g = await modelGroup(n); else if (k === 'a') g = await actorGroup(n.split(',')); else if (k === 'h' || k === 'u') { const h = buildHouse({ id: 't', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: k === 'u' ? houseThumbs.get(key)! : PRESET_HOUSES.find(q => q.id === n)!.d }), b = toBatches([...h.prims, ...h.doors.flatMap(d => d.prims)]); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'b') { const b = await getBuilding(n); if (b) { g = batchGroup(b.batches); await Promise.all(b.batches.map(q => getTex(q.sh))) } }
+    if (k === 'm' && BUILT[n]) { const b = toBatches(builtBrushes({ model: n, p: [0, 0, 0], ang: [0, 0, 0] } as any, kit('stone').trim)); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'm') g = await modelGroup(n); else if (k === 'a') g = await actorGroup(n.split(',')); else if (k === 'h' || k === 'u') { const h = buildHouse({ id: 't', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: k === 'u' ? houseThumbs.get(key)! : PRESET_HOUSES.find(q => q.id === n)!.d }), b = toBatches([...h.prims, ...h.doors.flatMap(d => d.prims)]); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'b') { const b = await getBuilding(n); if (b) { g = batchGroup(b.batches); await Promise.all(b.batches.map(q => getTex(q.sh))) } }
     if (!g) return ''
-    const names = new Set<string>(); if (k !== 'b' && k !== 'h' && k !== 'u') for (const m of k === 'm' ? [n] : n.split(',')) for (const s of (await getModel(m.replace('gun:', '')))?.lods[0].skins ?? []) names.add('skins/' + s); await Promise.all([...names].map(getTex)); await new Promise(r => setTimeout(r, 0))
+    const names = new Set<string>(); if (k !== 'b' && k !== 'h' && k !== 'u' && !BUILT[n]) for (const m of k === 'm' ? [n] : n.split(',')) for (const s of (await getModel(m.replace('gun:', '')))?.lods[0].skins ?? []) names.add('skins/' + s); await Promise.all([...names].map(getTex)); await new Promise(r => setTimeout(r, 0))
     if (!tr) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(); r.setSize(192, 144); s.add(new THREE.HemisphereLight(0xdfe8f0, 0x6a6255, 2.2)); const d = new THREE.DirectionalLight(0xfff2dc, 2.4); d.position.set(-2, -3, 4); s.add(d); const c = new THREE.PerspectiveCamera(28, 4 / 3, 1, 50000); c.up.set(0, 0, 1); tr = { r, s, c } }
     const b = new THREE.Box3().setFromObject(g), sp = b.getBoundingSphere(new THREE.Sphere()), d = Math.max(4, sp.radius) / Math.sin(14 * Math.PI / 180) * (k === 'b' || k === 'h' || k === 'u' ? .8 : .95), v = k === 'a' ? new THREE.Vector3(1, -.35, .12) : new THREE.Vector3(.75, -1, .55); tr.c.position.copy(sp.center).add(v.normalize().multiplyScalar(d)); tr.c.lookAt(sp.center); if (k === 'a') { b.setFromObject(g.children.length > 1 ? g : g); const z = Math.max(60, b.max.z - Math.max(-4, b.min.z)); sp.center.z = z / 2 + .5; tr.r.setSize(144, 172); tr.c.aspect = 144 / 172; tr.c.position.copy(sp.center).add(v.normalize().multiplyScalar(z * .54 / Math.tan(14 * Math.PI / 180))) } else { tr.r.setSize(192, 144); tr.c.aspect = 4 / 3 } tr.c.updateProjectionMatrix(); tr.c.lookAt(sp.center); tr.s.add(g); tr.r.render(tr.s, tr.c); tr.s.remove(g); const u = tr.r.domElement.toDataURL('image/webp', .85); call('thumb', key, u); return u
   }).catch(() => ''); chain = job; return job

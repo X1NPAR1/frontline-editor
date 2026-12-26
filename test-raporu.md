@@ -137,6 +137,14 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.4.2
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 400/400 |
+| Ev atölyesi: duvar resminde, planda ve 3B'de tek seçim; 3B'de pencere, kapı, eşya, çatı seçme | geçti, arayüzde gerçek fareyle |
+| Kapının açılma açısı 30, 95 ve 150 derece | geçti, oyunda: 30 ve 95 tam açıldı, 150 ayarlı kapı çarpacağı yerin önünde, 134 derecede durdu |
+| Programın yaptığı eşyaların resimleri | geçti, arayüzde |
+
 ## 0.4.1
 | Denenen | Sonuç |
 |---|---|
