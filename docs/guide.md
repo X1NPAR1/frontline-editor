@@ -95,6 +95,13 @@ Every soldier who comes later, and every battle zone, has the setting **How he a
 
 **Least distance from me** keeps him from appearing right behind you. When **Waits at most** is over he comes anyway; 0 waits on. Vehicles have the same setting.
 
+## The army of the player and automatic saves
+On the **Mission** page:
+- **Which army is the player in?** American, British or Soviet. It changes the arms, the pictures for defeat and victory and the usual weapons. Weapons you chose yourself stay. Choose the men beside the player on the map.
+- **Automatic saves › Add a save:** the game saves when the player enters a zone, when a signal arrives, when an objective is done or when enemies are dead. A badly hurt player is saved once he is better.
+
+Short way: select a zone on the map and switch on **Save the game when the player enters**. For other moments there is the action **Save the game** and the step of the same name in the scene strip.
+
 ## Stealth and alarms
 Place an **Alarm area** from the Zones tab. Choose how far it reaches and who is alarmed.
 - **They stay calm until then:** they guard and walk their routes and do not shoot at you.

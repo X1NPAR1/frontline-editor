@@ -861,6 +861,13 @@ dress (u)
 		self maps\_names::get_american_name();
 		self.weapon = "thompson";
 	}
+	// an American beside a British or Soviet player
+	else if (isdefined (self.name) && u.team == "allies" && isdefined (level.campaign) && level.campaign != "american")
+	{
+		if (!isdefined (game["americannames"]))
+			game["americannames"] = randomint (130);
+		self maps\_names::get_american_name();
+	}
 	if (u.uname != "")
 		self.name = u.uname;
 	if (isdefined (self.fe_lead))
@@ -6489,6 +6496,19 @@ a_save()
 	if (!isdefined (level.fe_saves))
 		level.fe_saves = 1;
 	level.fe_saves++;
+	level thread save_when();
+}
+
+// the game refuses to save a badly hurt player: then it waits for him to get better
+save_when()
+{
+	level notify ("fe_savewhen");
+	level endon ("fe_savewhen");
+	for (i = 0; i < 120 && isalive (level.player) && level.player.health * 10 <= level.player.maxhealth * 4; i++)
+		wait (0.5);
+	if (!isalive (level.player))
+		return;
+	println ("FE SAVE ", level.fe_saves, " ", gettime());
 	thread maps\_autosave::healthchecksave (level.fe_saves, level.fe_savetext, "levelshots/" + level.script);
 }
 

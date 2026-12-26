@@ -95,6 +95,13 @@ Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vard�
 
 **Bana en az uzaklığı** arkanda dibinde doğmasını önler. **En çok beklesin** süresi dolunca asker yine de gelir; 0 ise bekler. Araçlarda da aynı ayar vardır.
 
+## Oyuncunun ordusu ve otomatik kayıt
+**Görev** sayfasında:
+- **Oyuncu hangi ordudan?** Amerikan, İngiliz ya da Sovyet. Kolları, ölüm ve zafer ekranı ve hazır silahları değişir. Silahları elle seçtiysen seçtiklerin kalır. Yanındaki askerleri haritadan ayrıca seçersin.
+- **Otomatik kayıt › Kayıt yeri ekle:** oyuncu bölgeye girince, sinyal gelince, görev tamamlanınca ya da düşmanlar ölünce oyun kaydedilir. Ağır yaralıyken oyun kaydetmez, oyuncu iyileşince kaydeder.
+
+Kısa yol: haritada bir bölge seç, sağda **Oyuncu girince oyunu kaydet**’i aç. Başka anlar için Senaryo’da **Oyunu kaydet** eylemi, Sahne kur şeridinde **Oyun kaydedilsin** adımı vardır.
+
 ## Gizlilik ve alarm
 Bölge sekmesinden **Alarm bölgesi** koy. Çevresini ve kimlerin alarma geçeceğini seç.
 - **Alarma kadar sakin dursunlar:** nöbet tutar, yollarında yürür, sana ateş etmezler.

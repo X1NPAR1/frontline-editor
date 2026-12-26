@@ -137,6 +137,16 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.9
+
+Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 343/343 |
+| İngiliz ve Sovyet oyuncu | geçti: kollar ve silahlar görüntüde doğru; yanındaki İngiliz, Sovyet ve Amerikan askerler kendi ordularının adlarını aldı. Ölüm ve zafer ekranı ayrıca açılıp bakılmadı |
+| Otomatik kayıt | geçti: oyuncu bölgedeyken ve sinyal gelince kayıt komutu çalıştı, sinyal kaydının dosyası yazıldı. Kayıttan geri yükleme ve yaralıyken bekleme oyunda denenmedi |
+
 ## 0.3.8
 
 Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz.
