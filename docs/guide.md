@@ -400,6 +400,19 @@ The same settings work without a tank: the action **Wreck a place**.
 - On a door set to **Blown open with a planted bomb** the player plants a charge with F. **The door after the blast** flies off and stays on the ground, swings open on its hinges or is blown to pieces. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.
 - Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
 - An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, only the soldiers of that side are stopped at the line; the others walk through.
+  - **Invisible wall in a door** (Zones tab, Limits): the doors, doorways and windows of every storey shine. Click one and the wall fills it exactly; the storey below stays open. For inner doors upstairs go inside the building first and choose the storey.
+  - **Draw an invisible wall**: click along the ground or an upper floor.
+  - The step **Place and height** on the right changes the storey, the height above the ground and the size.
+
+## Interactions: lever, documents, radio, bomb
+
+Choose one in the Zones tab and click the map. On the right you first read **What happens in the game?**, then come steps in order. Whatever is missing is written in red.
+
+- **What does it look like?** Switches, radios, telephones, papers, books and bombs are chosen from pictures. An object you placed can be used too.
+- **Lever, switch** works as on / off: one press switches it on, the next one off. What happens is chosen for each.
+- **How is it done?** Hold time, text on the screen, sound.
+- **What happens then?** Actions, an objective that is done, saving the game.
+- **When is it possible?** Something that has to be done first, and the text shown until then (example: Find the explosives first).
 
 ## Ruins, fires, smoke
 The tab **Buildings › Ruins** has ruined houses, rubble heaps, fires and smoke. Every house, and every ready building from the game, has these settings:

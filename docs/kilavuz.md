@@ -427,6 +427,19 @@ Aynı ayarlar top olmadan da kullanılır: eylemlerde **Burayı harap et**.
 - **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. **Patlayınca kapı** ayarı: uçup yerde kalır, menteşesinde savrulup açılır ya da parçalanır. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
 - **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
+  - **Kapıya görünmez duvar** (Bölge sekmesi, Sınır): her kattaki kapılar, kapı boşlukları ve pencereler parlar. Birine tıkla, duvar oraya tam oturur; altındaki kat açık kalır. Üst kattaki iç kapılar için önce binanın içine gir ve katı seç.
+  - **Görünmez duvar çiz**: zeminde ya da üst kattaki döşemede tıklayarak çizilir.
+  - Sağdaki **Yeri ve yüksekliği** adımında katı, zeminden yüksekliği ve duvarın boyunu değiştirirsin.
+
+## Etkileşimler: kol, belge, telsiz, bomba
+
+Bölge sekmesinden birini seç, haritaya tıkla. Sağda önce **Oyunda ne olacak?** özeti, altında sırayla sorulan adımlar çıkar. Eksik kalan şey kırmızı yazılır.
+
+- **Neye benzesin?** Şalter, telsiz, telefon, belge, defter ve bombalar resimlerinden seçilir. Haritaya koyduğun bir eşya da kullanılabilir.
+- **Kol, şalter** aç / kapa olarak çalışır: bir basışta açılır, sonrakinde kapanır. Açınca ve kapatınca olacaklar ayrı ayrı seçilir.
+- **Nasıl yapılsın?** Basılı tutma süresi, ekrandaki yazı, ses.
+- **Sonra ne olsun?** Eylemler, tamamlanacak görev, oyunu kaydetme.
+- **Ne zaman yapılabilsin?** Önce yapılması gereken başka bir iş ve o zamana kadar çıkan yazı (örnek: Önce patlayıcıyı bul).
 
 ## Yıkıntı, yangın, duman
 **Yapı › Yıkıntı** sekmesinde yıkık evler, enkaz yığınları, ateşler ve dumanlar durur. Her evde ve oyundan gelen hazır binalarda şu ayarlar vardır:

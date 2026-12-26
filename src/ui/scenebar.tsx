@@ -267,6 +267,7 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Köprü', 'Bridge'], s: ['Nehrin bir yanından öbür yanına çiz', 'Draw it from one bank to the other'], icon: 'bridge', tool: { k: 'line', t: 'bridge', d: { line: 'wood', w: 240, arch: 10, rail: 'wood' }, pts: [] } },
   { l: ['Harita biçimi', 'Map outline'], s: ['Haritanın sınırını elle çiz, dışı tepe olur', 'Draw the border of the map, outside becomes hills'], icon: 'zone', tool: { k: 'line', t: 'edge', d: { closed: true }, pts: [] } },
   { l: ['Görünmez duvar', 'Invisible wall'], s: ['Oyuncu ya da askerler geçemez', 'Stops the player or the soldiers'], icon: 'border', tool: { k: 'line', t: 'border', d: {}, pts: [] } },
+  { l: ['Kapıya görünmez duvar', 'Invisible wall in a door'], s: ['Parlayan kapı ya da pencereye tıkla', 'Click a shining door or window'], icon: 'door', tool: { k: 'place', t: 'border', d: {} } },
   { l: MINES.l, s: MINEPEN.s, icon: 'pen', tool: { k: 'line', t: 'zone', d: { ...MINEPEN.d }, name: MINES.l[0], pts: [] } },
   { l: ['Siper alanı', 'Cover area'], s: ['Çiz: askerler orada saklanıp ateş eder', 'Draw it: soldiers hide and fire there'], icon: 'cover', tool: { k: 'place', t: 'coverzone', d: {} } },
   { l: ['Zemini sil', 'Erase ground'], s: ['Üstünden geç: zemin orada hiç yokmuş gibi olur', 'Brush over it: as if there had never been ground'], icon: 'trash', tool: { k: 'caulk', hole: true, r: 72 } },

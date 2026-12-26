@@ -455,12 +455,15 @@ export function slab(q: [number, number][], z: number[], t: number, sh: string, 
   const P = q.map((p, i) => [p[0], p[1], z[i]] as V3), U = P.map(p => [p[0], p[1], p[2] + t] as V3), T = [0, 0, 0, scale, scale, 0, 0, 0, 0], f = (a: V3, b: V3, c: V3) => ({ p: [a, c, b] as [V3, V3, V3], sh, t: [...T] })
   return new Brush([f(U[0], U[1], U[2]), f(P[2], P[1], P[0]), ...P.map((_, i) => { const j = (i + 1) % P.length; return f(P[i], P[j], U[j]) })])
 }
+/** the lower edge of an invisible wall that does not follow the ground: a storey, a doorway, a window */
+export const borderBase = (o: Obj, g: Ground): number | null => { if (!o.d.flat) return null; g.from(o.p[2]); return worldPos(g, o)[2] }
 export function borderBrushes(o: Obj, g: Ground): Brush[] {
+  const base = borderBase(o, g)
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
   const out: Brush[] = [], D = P.length > 1 ? densify(P, 192) : []
   if (o.d.who === 'axis' || o.d.who === 'allies') return out
-  for (let i = 0; i + 1 < D.length; i++) { const [a, b] = [D[i], D[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) continue; const nx = -(b[1] - a[1]) / l * 6, ny = (b[0] - a[0]) / l * 6, ex = (b[0] - a[0]) / l * 4, ey = (b[1] - a[1]) / l * 4, Z = [0, .17, .33, .5, .67, .83, 1].map(t => g.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)), z0 = Math.min(...Z) - 64, z1 = Math.max(...Z) + (o.d.h ?? 340)
+  for (let i = 0; i + 1 < D.length; i++) { const [a, b] = [D[i], D[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1) continue; const nx = -(b[1] - a[1]) / l * 6, ny = (b[0] - a[0]) / l * 6, ex = (b[0] - a[0]) / l * 4, ey = (b[1] - a[1]) / l * 4, Z = [0, .17, .33, .5, .67, .83, 1].map(t => g.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)), z0 = base === null ? Math.min(...Z) - 64 : base - 4, z1 = (base ?? Math.max(...Z)) + (o.d.h ?? 340)
     out.push(prism([[a[0] - ex - nx, a[1] - ey - ny], [b[0] + ex - nx, b[1] + ey - ny], [b[0] + ex + nx, b[1] + ey + ny], [a[0] - ex + nx, a[1] - ey + ny]], z0, z1, o.d.who === 'ai' ? 'common/clipmonster' : o.d.who === 'all' ? 'common/clip' : o.d.who === 'bullets' ? 'common/clip_nosight' : 'common/clipplayer')) }
   return out
 }

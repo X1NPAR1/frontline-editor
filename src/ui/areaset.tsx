@@ -2,11 +2,12 @@
 import { useState } from 'react'
 import { HARD, asked, missing, partsOf, saysOf, storyOf } from '../core/areas.ts'
 import type { Part, Tell } from '../core/areas.ts'
+import { looksFor } from '../core/looks.ts'
 import { KINDS, defaults } from '../core/schema.ts'
 import type { L, Obj } from '../core/schema.ts'
-import { FieldRow, objName, refName } from './fields.tsx'
+import { FieldRow, Thumb, objName, refName } from './fields.tsx'
 import { Icon } from './icons.tsx'
-import { get, set, setD, useExpert, useS, useT } from './store.ts'
+import { get, set, setD, setObj, useExpert, useS, useT } from './store.ts'
 
 const tell = (o: Obj): Tell => ({ p: get().p, o, n: refName, ai: id => (get().ix?.ai.find(a => a.id === id)?.name ?? [id, id]) as L })
 export function AreaSet({ o }: { o: Obj }) {
@@ -18,8 +19,20 @@ export function AreaSet({ o }: { o: Obj }) {
 function PartSet({ o, x }: { o: Obj; x: Part }) {
   const t = useT(), ex = useExpert(), [more, sm] = useState(ex), d: Record<string, any> = { ...defaults(KINDS[o.t].fields), ...o.d }, Q = asked(o, x), F = Q.filter(q => q.q.fine), put = (c: Record<string, any>, k?: string) => setD([o.id], c, k), at = x.hard?.findIndex(h => Object.entries(h).every(([k, v]) => d[k] === v)) ?? -1
   const row = ({ q, f }: typeof Q[0]) => <div key={q.k} className="aq">{q.c ? <><h4>{t(f.l)}</h4><div className="achoice" role="radiogroup" aria-label={t(f.l)}>{q.c.map(c => <button key={String(c[0])} role="radio" aria-checked={d[q.k] === c[0]} className={d[q.k] === c[0] ? 'on' : ''} onClick={() => put({ [q.k]: c[0] })}><i /><span><b>{t(c[1])}</b><small>{t(c[2])}</small></span></button>)}</div></> : <FieldRow f={f} v={d[q.k]} all={d} on={(v, k) => put({ [q.k]: v }, k)} put={c => put(c)} />}{q.s && <p className="ahint">{t(q.s)}</p>}</div>
-  return <div className="apb">{Q.filter(q => !q.q.fine).map(row)}{x.hard && <div className="aq"><h4>{t(o.t === 'relief' ? ['Ne kadar güçlü olsunlar?', 'How strong are they?'] : ['Ne kadar zor olsunlar?', 'How hard are they to beat?'])}</h4><div className="seg full">{x.hard.map((h, i) => <button key={i} className={at === i ? 'on' : ''} onClick={() => put(h)}>{t(o.t === 'relief' ? ([['Zayıf', 'Weak'], ['Normal', 'Normal'], ['Güçlü', 'Strong']] as L[])[i] : HARD[i])}</button>)}</div>{at < 0 && <p className="ahint">{t(['İnce ayardan özel değer verilmiş.', 'Custom values are set in the details.'])}</p>}</div>}
+  return <div className="apb">{x.own === 'look' && <LookSet o={o} d={d} />}{x.own === 'high' && <HighSet o={o} d={d} />}{Q.filter(q => !q.q.fine && !q.q.pic).map(row)}{x.hard && <div className="aq"><h4>{t(o.t === 'relief' ? ['Ne kadar güçlü olsunlar?', 'How strong are they?'] : ['Ne kadar zor olsunlar?', 'How hard are they to beat?'])}</h4><div className="seg full">{x.hard.map((h, i) => <button key={i} className={at === i ? 'on' : ''} onClick={() => put(h)}>{t(o.t === 'relief' ? ([['Zayıf', 'Weak'], ['Normal', 'Normal'], ['Güçlü', 'Strong']] as L[])[i] : HARD[i])}</button>)}</div>{at < 0 && <p className="ahint">{t(['İnce ayardan özel değer verilmiş.', 'Custom values are set in the details.'])}</p>}</div>}
     {F.length > 0 && <button className="more" aria-expanded={more} onClick={() => sm(!more)}><Icon n={more ? 'up' : 'down'} s={14} />{t(['İnce ayar', 'Details'])}</button>}{more && F.map(row)}</div>
+}
+/** pictures of what the player reaches for */
+function LookSet({ o, d }: { o: Obj; d: Record<string, any> }) {
+  const t = useT(), ix = useS(s => s.ix), k = ['bomb', 'defuse'].includes(d.mode) ? 'pack' : 'model', L = looksFor(d.mode).filter(q => !ix || ix.models.some(m => m.n.toLowerCase() === q.m.toLowerCase())); if (d.obj || !L.length) return null
+  return <div className="aq"><h4>{t(k === 'pack' ? ['Hangi bomba?', 'Which bomb?'] : ['Görünümünü seç', 'Choose its look'])}</h4><div className="cards c2 looks2">{L.map(q => <button key={q.m} className={'card' + (d[k] === q.m ? ' on' : '')} aria-pressed={d[k] === q.m} onClick={() => setD([o.id], k === 'pack' ? { pack: q.m } : { model: q.m, after: '' })}><Thumb k={'m:' + q.m} /><span>{t(q.l)}</span></button>)}</div></div>
+}
+/** how high an invisible wall starts: a storey of its building, a number, or the opening of a door */
+function HighSet({ o, d }: { o: Obj; d: Record<string, any> }) {
+  const t = useT(), tool = useS(s => s.tool), S = (window as any).feScene, base = !!get().p.base, near = d.flat && S ? S.levelsAt(o) as number[] : [], fit = tool.k === 'place' && tool.t === 'border', z = (v: number) => setObj(o.id, { p: [o.p[0], o.p[1], v] }, 'z')
+  return <><div className="aq"><button className={'btn' + (fit ? ' lit' : '')} onClick={() => set({ tool: fit ? { k: 'select' } : { k: 'place', t: 'border', d: { id: o.id } } })}><Icon n="door" s={16} />{t(['Bir kapıya ya da pencereye oturt', 'Fit it into a door or window'])}</button><p className="ahint">{t(['Düğmeye bas, haritada parlayan yerlerden birine tıkla. Boyu ve yüksekliği kendiliğinden ayarlanır.', 'Press the button and click one of the shining places on the map. Its size and height are set by themselves.'])}</p></div>
+    {d.flat && near.length > 1 && <div className="aq"><h4>{t(['Hangi katta?', 'On which storey?'])}</h4><div className="seg full">{near.map((v, i) => <button key={i} className={Math.abs(o.p[2] - v) < 9 ? 'on' : ''} onClick={() => z(v)}>{t(i ? [`${i}. kat`, `Storey ${i + 1}`] : ['Zemin kat', 'Ground floor'])}</button>)}</div></div>}
+    {d.flat && <div className="aq"><FieldRow f={{ k: 'z', l: base ? ['Alt kenarın yüksekliği (Z)', 'Height of the lower edge (Z)'] : ['Zeminden ne kadar yukarıda başlasın?', 'How far above the ground does it start?'], f: base ? 'num' : 'range', def: 0, min: base ? -20000 : 0, max: base ? 20000 : 800, step: 1 }} v={o.p[2]} all={d} on={v => z(+v)} /></div>}</>
 }
 /** who uses this point */
 export function PointUses({ o }: { o: Obj }) {

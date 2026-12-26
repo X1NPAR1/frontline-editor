@@ -8318,20 +8318,53 @@ use_done (u)
 		u.over = 1;
 		u.on = 0;
 	}
+	if (u.flip && isdefined (u.down))
+	{
+		// switched off again: the old look and its own actions
+		u.down = undefined;
+		println ("FE SWITCH ", id, " off");
+		use_look_as (u, u.base);
+		if (isdefined (u.back))
+			level thread [[u.back]] ();
+		return;
+	}
+	if (u.flip)
+	{
+		u.down = 1;
+		println ("FE SWITCH ", id, " on");
+	}
 	use_change (u);
+	use_end (u);
 	if (isdefined (u.acts))
 		level thread [[u.acts]] ();
+}
+
+// the objective this was for, and the game saved
+use_end (u)
+{
+	if (isdefined (u.ended))
+		return;
+	u.ended = 1;
+	if (u.odone > 0)
+		a_objdone (u.odone);
+	if (u.save)
+		a_save();
 }
 
 // the thing at the point turns into its broken or switched look
 use_change (u)
 {
-	if (u.after == "")
+	use_look_as (u, u.after);
+}
+
+use_look_as (u, m)
+{
+	if (m == "")
 		return;
 	if (isdefined (u.stick))
-		u.stick setmodel (u.after);
+		u.stick setmodel (m);
 	else if (isdefined (u.ent))
-		u.ent setmodel (u.after);
+		u.ent setmodel (m);
 }
 
 // broken by bullets or a blast
@@ -8491,13 +8524,18 @@ use_hint (u, on)
 		key = u.stock;
 	if (isdefined (u.said) && (u.said == "need" || u.said == "out"))
 		key = u.said;
-	else if (u.hint != "")
-		key = "own" + u.hint;
+	own = u.hint;
+	if (key == "need" && isdefined (u.nhint))
+		own = u.nhint;
+	else if (key == "need")
+		own = "";
+	if (own != "" && key != "out")
+		key = "own" + own;
 	if (key != level.fe_promptkey)
 	{
 		level.fe_promptkey = key;
-		if (key == "own" + u.hint)
-			level.fe_prompt sethintstring (level.fe_full[u.hint]);
+		if (key == "own" + own)
+			level.fe_prompt sethintstring (level.fe_full[own]);
 		else
 			level.fe_prompt sethintstring (level.fe_usetext[key]);
 		println ("FE PROMPT ", key, " ", level.player.angles);
@@ -8533,7 +8571,10 @@ blast (u)
 	use_targets (u);
 	pulse ("blown" + u.id);
 	println ("FE BLOWN ", u.id);
-	if (u.mode == "bomb" && isdefined (u.acts))
+	if (u.mode != "bomb")
+		return;
+	use_end (u);
+	if (isdefined (u.acts))
 		level thread [[u.acts]] ();
 }
 
@@ -10120,7 +10161,7 @@ room_beside (mid, n, along, s)
 // until he is there, or as close as he gets
 arrive (p)
 {
-	still = 0;
+	still = 0.0;
 	for (t = 0; t < 600 && still < 5; t++)
 	{
 		was = self.origin;
@@ -10135,11 +10176,11 @@ arrive (p)
 			return;
 		// close by he gives up soon, on the way only after five seconds without a step
 		if (distance (was, self.origin) >= 1)
-			still = 0;
+			still = 0.0;
 		else if (d < 90)
-			still++;
+			still = still + 1.0;
 		else
-			still += 0.1;
+			still = still + 0.1;
 	}
 }
 

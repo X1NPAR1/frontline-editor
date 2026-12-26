@@ -309,6 +309,17 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Betik hatası veren kullanıcı görevi: paraşütle başlama, siyah ekranda yazı, kamyonla aynı etiketi taşıyan askerler | geçti: aynı görevin kopyası 0 betik hatasıyla oynandı; kamyondan inen 9 asker düşmanla çatıştı |
 | Kamyon ve askerlerde ortak etikete 13 ayrı emir | geçti. “Ateş etsin” emrinin sonunda bir betik hatası bulundu, düzeltildi, yeniden denendi |
 
+## 0.4.3
+| Ne | Sonuç |
+|---|---|
+| Betik hatası veren kullanıcı görevi (takviye kaydı iki işleve bölünüyordu) | düzeltildi, aynı görevin kopyası takviye ve kapı kırma açıkken 85 sn 0 betik hatasıyla oynandı |
+| `still++` hatası (kapı kırmaya giden asker) | düzeltildi; ondalık sayıya `++` uygulanmıyor |
+| 2. kat kapısında görünmez duvar | geçti, oyunda: oyuncu iki yönden de durdu, alt kattan geçti, duvar kalkınca kapıdan geçti |
+| Kol aç / kapa / aç, ayrı eylemler | geçti, oyunda |
+| Belge al, görev tamamlama, kayıt | geçti, oyunda |
+| Bomba belgeden önce kurulmuyor, kendi yazısı çıkıyor; sonra kurulup patlıyor | geçti, oyunda |
+| Pencereye görünmez duvar, tek taraflı duvarın üst katta çalışması | yalnız arayüzde / kodda denendi, oyunda denenmedi |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.
