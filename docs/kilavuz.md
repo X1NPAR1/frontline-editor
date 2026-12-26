@@ -86,6 +86,12 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 
 Ele geçirme şöyle işler: içeride bizden daha kalabalık olurlarsa süre dolmaya başlar, onları püskürtürsen geri sayar.
 
+### Aşamalar: 60 düşman kalınca şu olsun
+Savunmaya tıkla, sağda **Aşamalar** bölümüne in.
+- **Aşama ekle** de ve sayıyı yaz: “60 düşman kalınca”. **2, 3, 4 eşit parçaya böl** hepsini bir kerede kurar.
+- Aşamanın altındaki **Olay ekle** ile ne olacağını seç: tank gelsin, takviye gelsin, konuşsunlar.
+- **Sinyal gönder** kutusuna bir ad yazarsan o anda bu sinyal gider. Başka bir olay “Sinyal gelince” ile onu bekleyebilir.
+
 ## Askerler gözünün önünde doğmaz
 Sonradan gelen her askerde ve savaş bölgesinde **Nasıl doğsun** ayarı vardır:
 - **Ben görmüyorken, kendi yerinde:** sen başka yere bakana ya da araya duvar girene kadar bekler. Orijinal görevler böyle yapar; hazır ayar budur.
@@ -195,6 +201,7 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - **Kapılar tek tek:** giriş kapıları ve iç kapılar adıyla sıralanır, adı haritada da görünür. Her birinin yanında 0 ile 4 arası kişi durur. 0 yazarsan o kapıda kimse durmaz.
 - **Katlar:** hangi katta kaç kişi olacağını yaz. Bu sayıya o kattaki kapılarda duranlar da dahildir.
 - **MG:** yakındaki bir makineliyi seçersen en yakın asker başına geçer. **MG'deki ölünce yerine başkası geçsin** açıksa gruptan en yakını devralır, grup bitene kadar böyle sürer.
+- **Kim tam nerede dursun?** Her askerin yanında **Yer seç** var. Bas, evin içinde mavi noktalardan birine (pencere, kapı), koyduğun bir sipere ya da istediğin yere tıkla. O asker oraya gider ve orada kalır. Başka kat için üstteki kat düğmelerini kullan. Evi büyütürsen yeri de onunla gider.
 - **Yer değiştirmesinler:** açıksa herkes noktasında kalır. Kapalıysa çatışmada evin içinde pencereden pencereye, siperden sipere geçerler. İki durumda da evden çıkmazlar; biri ölünce yeri boş kalan nöbetçiye geçer.
 - Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
@@ -381,6 +388,13 @@ Duvar, sandık ve kum torbalarının siperi kendiliğinden bulunur. Kendin eklem
 - **Nasıl siper:** kendi haline bırakırsan önündeki şeye göre seçilir: alçaksa çömelir, göğüs hizasıysa ayakta durur, duvar ucuysa köşeden bakar, bir şey yoksa çömelip gizlenir.
 - **Kim kullansın:** herkes, yalnız Almanlar ya da yalnız dostlar.
 - “Bu bölgeyi tutsunlar” ve **Savunma** bu siperleri de kullanır.
+- Siper noktasını seçince yeşil saydam bir asker çıkar: sırayla nasıl saklanacağını ve nasıl ateş edeceğini gösterir. Seçili değilken yalnız yeşil halka görünür.
+
+### Eşyanın siperi
+Kum torbası, varil, sandık, araç ve duvar gibi arkasına saklanılabilen şeylere boyuna göre kendiliğinden siper konur. Miğfer, silah, sandalye gibi şeylere konmaz. Eşyaya tıkla, sağda **Siperler** bölümünü aç:
+- Bir sipere dokun: yeşil asker orada nasıl duracağını gösterir. Oklarla ya da çubukla sağa sola kaydır.
+- Hangi yanda duracağını ve türünü değiştir, sil ya da **Siper ekle** ile yenisini koy.
+- Eşyayı taşısan ya da büyütsen de siperler yanında kalır. **Otomatiğe dön** senin ayarını kaldırır.
 
 ## Zemin ve caulk
 - **Yamaç dokusu** dik yerleri kendiliğinden kaya, taşlı toprak, çakıl ya da eski taş yapar.

@@ -82,7 +82,7 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
   if (side === 2) return bay % 2 ? 0 : 1
   return fl === 0 && side === 3 && bay === 0 && o.d.stairs && o.d.fl > 1 ? 2 : bay % 2 ? 1 : 0
 }
-export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3] }
+export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3]; /** the leaf does not stay on its hinges: it is blown off */ off?: boolean }
 export interface House { prims: Brush[]; doors: Door[]; /** doorways without a door */ gaps: { key: string; size: [V3, V3] }[]; nodes: V3[]; /** the nodes that only fill the rooms; the others are doorways and stairs */ fill: Set<V3>; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin; /** windows, also the shut ones */ wins: WinSpot[] }
 export const USES: Record<string, { l: L; f: string[][] }> = { // rooms per floor, the last row repeats
   home: { l: ['Ev', 'Home'], f: [['living', 'kitchen', 'study'], ['bedroom', 'bath', 'bedroom'], ['bedroom', 'store', 'study']] }, cafe: { l: ['Kafe', 'Café'], f: [['cafe', 'kitchen', 'store'], ['bedroom', 'living', 'bath']] }, shop: { l: ['Dükkân', 'Shop'], f: [['shop', 'store', 'office'], ['living', 'bedroom', 'kitchen']] },
@@ -212,7 +212,7 @@ function unit(o: Obj, u: Unit, H: House) {
           if (kind === 'none' || shared && !set.kind) H.gaps.push({ key, size: [at(s, c - hw, 14, z), at(s, c + hw, -t - 14, z + hi)] })
           else for (const e of twoOf ? [-1, 1] : [1]) { const two = twoOf
             const look = set.look || M.door, a = two && e > 0 ? c + .1 : c - hw - LAP, bb = two && e < 0 ? c - .1 : c + hw + LAP, cc = flat(s, a, bb, -7, -4), q = box(X + cc[0], Y + cc[1], z + .2, X + cc[2], Y + cc[3], z + hi + LAP, look); q.fit = [bb - a, hi]
-            const hu = two && e > 0 ? bb : a, dir = two && e > 0 ? 180 : 0, h = at(s, hu, -5.5, z + 50); hang(q, h, two); H.doors.push({ key: two ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: at(s, (a + bb) / 2, -5.5, z), leaf: (s % 2 ? 90 : 0) + dir, kind, size: [at(s, a - 2, 14, z), at(s, bb + 2, -t - 14, z + hi)] })
+            const hu = two && e > 0 ? bb : a, dir = two && e > 0 ? 180 : 0, h = at(s, hu, -5.5, z + 50); hang(q, h, two); H.doors.push({ key: two ? key + (e < 0 ? 'l' : 'r') : key, prims: [q], hinge: h, mid: at(s, (a + bb) / 2, -5.5, z), leaf: (s % 2 ? 90 : 0) + dir, kind, ...((kind === 'locked' || kind === 'bomb') && (set.dfall ?? o.d.dfall ?? 'fly') !== 'swing' ? { off: true } : {}), size: [at(s, a - 2, 14, z), at(s, bb + 2, -t - 14, z + hi)] })
           }
         }
       }
@@ -248,6 +248,8 @@ function unit(o: Obj, u: Unit, H: House) {
         for (let i = 2; i < steps - 2; i += 3) B(sx0 + i * run + 4, sy0 + 3, z + (i + 1) * rise, sx0 + i * run + 6, sy0 + 5, z + (i + 1) * rise + 32, M.trim)
         { const a = 2 * run, h = (d: number) => z + 38 + d / sl * (FLOOR_H - 4) /* the rail leaves both ends free, so men can turn there */; put(slab([[X + sx0 + a, Y + sy0 + 2], [X + sx1 - a, Y + sy0 + 2], [X + sx1 - a, Y + sy0 + 6], [X + sx0 + a, Y + sy0 + 6]], [h(a), h(sl - a), h(sl - a), h(a)], 3, M.trim)) }
         B(sx0, sy0 - 3, z + FLOOR_H + 34, sx1 - 40, sy0, z + FLOOR_H + 37, M.trim); for (let x = sx0; x <= sx1 - 42; x += 18) B(x, sy0 - 2.5, z + FLOOR_H, x + 2, sy0 - .5, z + FLOOR_H + 34, M.trim)
+        // the short side behind the first step: open to the floor below, unless the next flight starts there
+        if (f + 1 === N - 1) { const x = Math.max(sx0 - 3, I[0]); B(x, sy0 - 3, z + FLOOR_H + 34, x + 3, sy1, z + FLOOR_H + 37, M.trim); for (let y = sy0 + 13; y < sy1 - 6; y += 13) B(x + .5, y, z + FLOOR_H, x + 2.5, y + 2, z + FLOOR_H + 34, M.trim) }
         const ym = (sy0 + sy1) / 2, wall = Math.min(W - t, ...cuts.filter(c => c > sx1).map(c => c - 5)), top = sx1 + Math.min(22, (wall - sx1) / 2) /* the middle of the landing: beside the next flight there is just room for one man */, up = (d: number) => (d * sl + 11) / (sl + 11) + .015 /* just over the slope */; for (const [x, y, h] of [[sx0 - foot, ym, 0], [sx0 + sl * .33, ym, up(.33)], [sx0 + sl * .67, ym, up(.67)], [top, ym, 1], [top, sy0 - 40, 1]]) H.nodes.push([X + x, Y + y, z + FLOOR_H * h])
         busy.push([f, X + sx0 - 60, Y + sy0 - 36, X + sx0 + 40, Y + sy1], [f, X + sx0 - 4, Y + sy0 - 2, X + sx1, Y + sy1], [f + 1, X + sx0 - 10, Y + sy0 - 6, X + W, Y + sy1], [f + 1, X + sx1 - 40, Y + sy0 - 60, X + W, Y + sy1])
       }

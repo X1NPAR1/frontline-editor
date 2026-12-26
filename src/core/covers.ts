@@ -10,7 +10,7 @@ import type { V3 } from './mapfile.ts'
 import { buildHouse, units } from './house.ts'
 void CELL
 export type Side = 'both' | 'allies' | 'axis'
-export interface Cov { cls: string; o: V3; yaw: number; side: Side }
+export interface Cov { cls: string; o: V3; yaw: number; side: Side; /** stands on something, not on the ground: only where there is a floor */ up?: boolean }
 export const SIDES: [string, L][] = [['both', ['Herkes', 'Everyone']], ['axis', ['Yalnız Almanlar', 'Germans only']], ['allies', ['Yalnız dostlar', 'Allies only']]]
 export interface Deps { model(n: string): { mins: ArrayLike<number>; maxs: ArrayLike<number> } | null; building(id: string): { cls: string; o: V3; yaw: number }[] | null }
 export const COVKINDS = ['wall', 'block', 'rubble', 'house', 'building', 'prop']
@@ -41,28 +41,58 @@ export function zoneCovers(o: Obj, g: Ground, hit?: (x: number, y: number, z: nu
     out.push({ cls: covClass(cov), o: [q[0], q[1], z], yaw: ((o.yaw % 360) + 360) % 360, side: o.d.side ?? 'both' })
   } return out
 }
-export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
-  const S = o.d.cv ?? {}, side: Side = S.side ?? 'both', out: Cov[] = [], at = worldPos(g, o), x = new Xf(o.yaw, at), put = (cls: string, q: V3, yaw: number, keep = false) => { const w = x.pt(q); out.push({ cls: 'node_cover_' + cls, o: [w[0], w[1], keep ? w[2] : g.at(w[0], w[1])], yaw: (yaw + o.yaw + 720) % 360, side }) }; if (S.off) return out
-  g.from(o.p[2])
-  /** all round a low box, or at the corners of a high one */
-  const round = (x0: number, y0: number, x1: number, y1: number, h: number) => {
-    if (h >= 26 && h <= 62) for (let s = 0; s < 4; s++) { const a = s % 2 ? y0 : x0, b = s % 2 ? y1 : x1, len = b - a; if (len < 34) continue; const k = Math.max(1, Math.round((len - 30) / 84)); for (let j = 0; j < k; j++) { const u = a + len * (j + .5) / k; put(h <= 40 ? 'crouch' : 'stand', s === 0 ? [u, y0 - 19, 0] : s === 1 ? [x1 + 19, u, 0] : s === 2 ? [u, y1 + 19, 0] : [x0 - 19, u, 0], [90, 180, 270, 0][s]) } }
-    else if (h > 62) for (const sx of [-1, 1]) for (const sy of [-1, 1]) corner(sx, sy, (x1 - x0) / 2, (y1 - y0) / 2, (x0 + x1) / 2, (y0 + y1) / 2)
-  }
-  // stand beside each face of the corner, looking along the other face
-  const corner = (sx: number, sy: number, W: number, D2: number, X = 0, Y = 0) => { if (W < 17 || D2 < 17) return; const a: [V3, number][] = [[[sx * (W - 15) + X, sy * (D2 + 17) + Y, 0], sy > 0 ? 270 : 90], [[sx * (W + 17) + X, sy * (D2 - 15) + Y, 0], sx > 0 ? 180 : 0]]; a.forEach(([q, yaw], i) => { const f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0]; put(-Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0 ? 'left' : 'right', q, yaw) }) }
+/** a cover chosen by hand on an object: the side of it, how far along (0: his left end, 1: his right end) and the kind. It follows the object when that is moved or made larger */
+export interface HandCov { f: string; t: number; cov: string }
+/** one side of an object behind which a man can stand: `a` is the end at his left hand, `d` leads to his right */
+export interface Face { k: string; l: L; a: [number, number]; d: [number, number]; len: number; yaw: number; h: number; /** which end has nothing beside it */ ends: [boolean, boolean] }
+const BYHAND = ['wall', 'rubble', 'block', 'prop']
+/** things nobody hides behind, whatever their size: plants, lamps, pictures, chairs, helmets, weapons, men and their gear */
+const NOAUTO = /tree|shrub|grass|brush_|hedgrow|pine|spruce|maple|hurtgen|poster|lamp|light|shadow|decal|chair|stool|pic\d|picbg|paint|mirror|sink|toilet|radio|candle|clock|minen|sign|phone|soldier|officer|nco$|^gear|helmet|hat$|^head_|^viewmodel|^weapon|panzerfaust|mg42|flag|bicycle|eureka|capstan|lifeboat|yacht|supplyboat|parachute|antenna|tripod|playerbody|character|^wehrmacht|^airborne|^luftwaffe|^kriegsmarine|vase|fire|curtain|armorsuit|fall|sphere|glass|barbwire|crossfence/
+/** big and thick enough to stop a bullet for a man behind it: never a helmet, a rifle or a bottle */
+export const sturdy = (w: number, l: number, h: number) => h >= 20 && Math.max(w, l) >= 26 && Math.min(w, l) >= 12
+/** the sides of an object, in the world; none for houses, they have their own rules */
+export function facesOf(o: Obj, g: Ground, D: Deps): Face[] {
+  const at = worldPos(g, o), X = new Xf(o.yaw, at), F: Face[] = []
+  const box = (x0: number, y0: number, x1: number, y1: number, h: number) => { const S: [L, V3, number, number][] = [[['Ön', 'Front'], [x0, y0, 0], x1 - x0, 90], [['Sağ', 'Right'], [x1, y0, 0], y1 - y0, 180], [['Arka', 'Back'], [x1, y1, 0], x1 - x0, 270], [['Sol', 'Left'], [x0, y1, 0], y1 - y0, 0]]; S.forEach(([l, a, len, yw], i) => { const w = X.pt(a), yaw = (yw + o.yaw + 720) % 360, r = yaw * Math.PI / 180; F.push({ k: 's' + i, l, a: [w[0], w[1]], d: [Math.sin(r), -Math.cos(r)], len, yaw, h, ends: [true, true] }) }) }
   if (o.t === 'wall') {
     const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire', 'barricade'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
-    for (let i = 0; h && i + 1 < P.length; i++) {
-      const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue
-      const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, pw = (cls: string, s: number, sd: number, off = 19) => { const px = a[0] + dx * s - dy * sd * (half + off), py = a[1] + dy * s + dx * sd * (half + off); out.push({ cls: 'node_cover_' + cls, o: [px, py, g.at(px, py)], yaw: (yaw - sd * 90 + 720) % 360, side }) }
-      if (h >= 26 && h <= 62) { const k = Math.max(1, Math.round((l - 30) / 84)); for (let j = 0; j < k; j++) for (const s of [1, -1]) pw(h <= 40 ? 'crouch' : 'stand', l * (j + .5) / k, s) }
-      else if (h > 62) for (const s of [1, -1]) { if (!o.d.closed && i === 0) pw(s === 1 ? 'left' : 'right', 15, s, 17); if (!o.d.closed && i === P.length - 2) pw(s === 1 ? 'right' : 'left', l - 15, s, 17) }
-    }
-  } else if (o.t === 'rubble') { if (o.d.h > 26) round(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h)
-  } else if (o.t === 'block') { if (o.d.shape === 'box' || o.d.shape === 'round') round(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h) }
-  else if (o.t === 'prop') { const m = o.d.solid === false || o.d.pitch || o.d.roll || /tree|shrub|grass|brush_|hedgrow|pine|spruce|poster|lamp|light|shadow|decal/.test(o.d.model) ? null : D.model(o.d.model); if (m) { const s = o.d.scale ?? 1, h = m.maxs[2] * s; if (m.mins[2] * s < 10) round(m.mins[0] * s, m.mins[1] * s, m.maxs[0] * s, m.maxs[1] * s, h > 150 ? 0 : h) } }
-  else if (o.t === 'house') {
+    if (h) for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue; const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, first = !o.d.closed && i === 0, last = !o.d.closed && i === P.length - 2, n = P.length > 2 ? ` ${i + 1}` : ''
+      F.push({ k: i + 'a', l: ['Bir yanı' + n, 'One side' + n], a: [b[0] - dy * half, b[1] + dx * half], d: [-dx, -dy], len: l, yaw: (yaw - 90 + 720) % 360, h, ends: [last, first] }, { k: i + 'b', l: ['Öbür yanı' + n, 'Other side' + n], a: [a[0] + dy * half, a[1] - dx * half], d: [dx, dy], len: l, yaw: (yaw + 90 + 720) % 360, h, ends: [first, last] }) }
+  } else if (o.t === 'rubble' || o.t === 'block') box(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h)
+  else if (o.t === 'prop') { const m = D.model(o.d.model), s = o.d.scale ?? 1; if (m && !NOAUTO.test(o.d.model) && sturdy((m.maxs[0] - m.mins[0]) * s, (m.maxs[1] - m.mins[1]) * s, m.maxs[2] * s)) box(m.mins[0] * s, m.mins[1] * s, m.maxs[0] * s, m.maxs[1] * s, m.maxs[2] * s) }
+  return F
+}
+/** the kind that suits a side of this height at this place */
+export const kindAt = (f: Face, t: number) => f.h < 30 ? 'prone' : f.h <= 40 ? 'crouch' : f.h <= 62 ? 'stand' : t < .5 ? 'left' : 'right'
+/** what the program would choose by itself, by the size of the object */
+export function autoCovers(o: Obj, F: Face[], D: Deps): HandCov[] {
+  const R: HandCov[] = []
+  if (o.t === 'block' && !['box', 'round'].includes(o.d.shape) || o.t === 'rubble' && o.d.h <= 26) return R
+  if (o.t === 'prop') { const m = D.model(o.d.model); if (!m || o.d.solid === false || o.d.pitch || o.d.roll || m.mins[2] * (o.d.scale ?? 1) >= 10 || !F.length || F[0].h > 150 || F[0].h < 30) return R }
+  const line = o.t === 'wall', thin = !line && F.some(f => f.len < 34)
+  for (const f of F) {
+    if (f.h >= 26 && f.h <= 62) { if (f.len < (line ? 24 : 26)) continue; const k = Math.max(1, Math.round((f.len - 30) / 84)); for (let j = 0; j < k; j++) R.push({ f: f.k, t: (j + .5) / k, cov: f.h <= 40 ? 'crouch' : 'stand' }) }
+    else if (f.h > 62 && !thin) { const e = Math.min(.5, 15 / f.len); if (f.ends[0]) R.push({ f: f.k, t: e, cov: 'left' }); if (f.ends[1]) R.push({ f: f.k, t: 1 - e, cov: 'right' }) }
+  } return R
+}
+export const canEdit = (o: Obj) => BYHAND.includes(o.t)
+/** the covers of an object as a list that can be changed */
+export const handOf = (o: Obj, g: Ground, D: Deps): HandCov[] => o.d.cv?.own ?? autoCovers(o, facesOf(o, g, D), D)
+export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
+  const S = o.d.cv ?? {}, side: Side = S.side ?? 'both', out: Cov[] = [], at = worldPos(g, o); if (S.off) return out
+  g.from(o.p[2])
+  // stand beside each face of the corner, looking along the other face
+  const x = new Xf(o.yaw, at), put = (cls: string, q: V3, yaw: number) => { const w = x.pt(q); out.push({ cls: 'node_cover_' + cls, o: [w[0], w[1], g.at(w[0], w[1])], yaw: (yaw + o.yaw + 720) % 360, side }) }
+  const corner = (sx: number, sy: number, W: number, D2: number, X = 0, Y = 0) => { if (W < 17 || D2 < 17) return; const a: [V3, number][] = [[[sx * (W - 15) + X, sy * (D2 + 17) + Y, 0], sy > 0 ? 270 : 90], [[sx * (W + 17) + X, sy * (D2 - 15) + Y, 0], sx > 0 ? 180 : 0]]; a.forEach(([q, yaw], i) => { const f = yaw * Math.PI / 180, e = i ? [0, sy] : [sx, 0]; put(-Math.sin(f) * e[0] + Math.cos(f) * e[1] > 0 ? 'left' : 'right', q, yaw) }) }
+  if (canEdit(o)) {
+    const F = facesOf(o, g, D), hand = !!S.own
+    for (const c of (S.own ?? autoCovers(o, F, D)) as HandCov[]) { const f = F.find(q => q.k === c.f); if (!f) continue
+      const off = /left|right/.test(c.cov) ? 17 : 19, a = f.yaw * Math.PI / 180, u = Math.max(0, Math.min(1, c.t)) * f.len, X0 = f.a[0] + f.d[0] * u - Math.cos(a) * off, Y0 = f.a[1] + f.d[1] * u - Math.sin(a) * off, z = g.at(X0, Y0)
+      // a thing on an upper floor or on a roof: the men stand beside it, not on the ground far below
+      out.push({ cls: covClass(c.cov), o: [X0, Y0, o.t !== 'wall' && at[2] - z > 24 ? at[2] : z], yaw: f.yaw, side, ...(o.t !== 'wall' && at[2] - z > 24 ? { up: true } : {}) }) }
+    if (hand) return out
+  }
+  if (o.t === 'house') {
     at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of buildHouse(o).covers) { const w = x2.pt(c.o); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
     for (const u of units(o)) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (u.skip !== (sx < 0 ? 3 : 1) && u.skip !== (sy < 0 ? 0 : 2)) corner(sx, sy, u.w / 2, u.l / 2, u.x, u.y)
   } else if (o.t === 'building') { at[2] += o.d.dz ?? 1; const x2 = new Xf(o.yaw, at); for (const n of D.building(o.d.b) ?? []) if (/cover|conceal/.test(n.cls)) out.push({ cls: n.cls, o: x2.pt([n.o[0] * (o.d.sx ?? 1), n.o[1] * (o.d.sy ?? 1), n.o[2] * (o.d.sz ?? 1)]), yaw: n.yaw + o.yaw, side }) }

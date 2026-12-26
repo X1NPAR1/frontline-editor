@@ -21,7 +21,7 @@ export interface ScnUi { id: string; m: 'home' | 'hop' | 'posts' | 'men' | 'crew
 export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
 export interface State {
   /** the scene being put together, see scenebar.tsx */ scn: ScnUi | null
-  /** places and names shown while men take position */ dots: { p: number[]; c: string; s?: string }[] | null
+  /** places and names shown while men take position */ dots: { p: number[]; c: string; s?: string; /** a see-through man in the pose of this cover */ man?: { cov: string; yaw: number; side?: string } }[] | null
   /** places a check message talks about */ spots: number[][] | null
   up: any; p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean; roof: 0 | 1 | 2; covers: boolean }; hidden: Set<string>; modal: string; key: number; tour: number; play: { id: string; t: number } | null; toast: { m: L; bad?: boolean; n: number; act?: { l: L; f: () => void } } | null; clip: Obj[]
   /** not drawn and not clickable for now; the game keeps them */

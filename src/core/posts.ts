@@ -11,11 +11,14 @@ import type { L, Obj, Project } from './schema.ts'
 import type { WinSpot } from './windows.ts'
 import type { Ground } from './world.ts'
 import { worldPos } from './world.ts'
+import { eyeOf } from './view.ts'
 
 export interface Post { kind: 'door' | 'win' | 'room'; /** key of the door */ door?: string; /** place in the coordinates of the thing */ o: V3; yaw: number; /** node class, without one he simply stands there */ cls?: string; fl: number; /** the wall between two rooms */ inner?: boolean }
 export interface PostDoor { key: string; l: L; fl: number; inner: boolean; n: number }
 export interface Place { posts: Post[]; doors: PostDoor[]; floors: number }
-export interface Plan { /** men at each door, none: the program shares them out */ doors?: Record<string, number>; /** men on each floor, door men included */ fl?: Record<string, number> }
+export interface Plan { /** men at each door, none: the program shares them out */ doors?: Record<string, number>; /** men on each floor, door men included */ fl?: Record<string, number>; /** men with a place of their own: soldier -> the places of its men */ men?: Record<string, (Own | null)[]> }
+/** a cover on the map, or a place given as a part of the length and width, so it goes along when the house is made larger or smaller */
+export interface Own { c?: string; f?: [number, number]; fl?: number; /** exactly here, not at the nearest window or door */ free?: boolean }
 /** what the finder has to know about a building of the game */
 export interface Stock { nodes: { cls: string; o: V3; yaw: number }[]; /** boxes of the doors that open */ doors: number[][]; wins: WinSpot[] }
 export const NOPLACE: Place = { posts: [], doors: [], floors: 1 }
@@ -93,8 +96,38 @@ export function planPosts(P: Place, a: Plan, ok: (q: Post) => boolean = () => tr
   add(q => q.kind === 'win'); add(q => q.kind === 'door' && !q.inner); for (const d of P.doors) if (d.inner) { const q = at(d.key).find(rest); if (q) out.push(q) } add(q => q.kind === 'room')
   return out.slice(0, max)
 }
+const sizeOf = (o: Obj): [number, number] => { if (o.t !== 'building') return [o.d.w, o.d.l]; const k = stretchOf(o.d); return [100 * k[0], 100 * k[1]] }
+/** the place a click on the map means (`at` in the world): the nearest window, door or corner, or exactly there when none is near */
+export function ownAt(g: Ground, o: Obj, P: Place, at: V3): Own {
+  const O = o.t === 'zone' ? worldPos(g, o) : placeAt(o, g).pt([0, 0, 0]), a = -o.yaw * Math.PI / 180, x = at[0] - O[0], y = at[1] - O[1], v: V3 = [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), at[2] - O[2]], [w, l] = sizeOf(o)
+  let fl = 0, d = 1e9, near = 1e9; for (const q of P.posts) if (Math.abs(q.o[2] - v[2]) < d - 1) { d = Math.abs(q.o[2] - v[2]); fl = q.fl } for (const q of P.posts) if (q.fl === fl) near = Math.min(near, flat(q.o, v))
+  const r = (n: number) => Math.round(n * 1e4) / 1e4; return { f: [r(v[0] / w), r(v[1] / l)], fl, ...(near > 60 ? { free: true } : {}) }
+}
+/** the place that was given to a man, in the world */
+export function ownPost(p: Project, g: Ground, o: Obj, P: Place, w: Own): Post | null {
+  if (w.c) { const c = p.objs.find(q => q.id === w.c && q.t === 'cover' && !q.hidden); if (!c) return null; const cls = covClass(String(c.d.cov)); return { kind: /left|right/.test(cls) ? 'door' : 'win', o: worldPos(g, c) as V3, yaw: c.yaw, cls, fl: 0 } }
+  if (!w.f) return null; const [W, H] = sizeOf(o), at: V3 = [w.f[0] * W, w.f[1] * H, 0]
+  if (o.t === 'zone') { const q = new Xf(o.yaw, worldPos(g, o) as V3).pt(at); return { kind: 'room', o: [q[0], q[1], g.at(q[0], q[1])], yaw: o.yaw, fl: 0 } }
+  const X = placeAt(o, g), turn = (y: number) => ((y + o.yaw) % 360 + 360) % 360; let best: Post | null = null
+  for (const q of P.posts) if (q.fl === (w.fl ?? 0) && (!best || flat(q.o, at) < flat(best.o, at))) best = q
+  if (!best) return null; if (w.free) return { kind: 'room', o: X.pt([at[0], at[1], best.o[2]]), yaw: turn(best.yaw), fl: best.fl }
+  return { ...best, o: X.pt(best.o), yaw: turn(best.yaw) }
+}
+/** every man with a place of his own */
+export const ownList = (a: Plan): { who: string; i: number; w: Own }[] => Object.entries(a.men ?? {}).flatMap(([who, l]) => l.flatMap((w, i) => w ? [{ who, i, w }] : []))
+/** more places to fight from than there are men: behind the open windows, at the doors, in the rooms. The game tries which of them sees an enemy */
+export function moreSpots(P: Place, taken: Post[], ok: (q: { o: V3 }) => boolean, max = 48): { o: V3; yaw: number; kind: string; fl: number; cls?: string }[] {
+  const R: ReturnType<typeof moreSpots> = [], add = (q: typeof R[0], gap: number) => { if (R.length < max && ok(q) && ![...taken, ...R].some(z => z.fl === q.fl && flat(z.o, q.o) < gap)) R.push(q) }
+  for (const k of ['win', 'door'] as const) for (const q of P.posts) if (q.kind === k && /cover|conceal/.test(q.cls ?? '')) add({ o: q.o, yaw: q.yaw, kind: k, fl: q.fl, cls: q.cls }, 40)
+  // two more men behind every open window, a step back to its left and right
+  for (const q of P.posts) if (q.kind === 'win') { const a = q.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); for (const e of [-1, 1]) add({ o: [q.o[0] - c * 46 - s * 34 * e, q.o[1] - s * 46 + c * 34 * e, q.o[2]], yaw: q.yaw, kind: 'near', fl: q.fl }, 40) }
+  // and one further inside who looks out through the doorway
+  for (const q of P.posts) if (q.kind === 'door' && !q.inner && /cover/.test(q.cls ?? '')) { const a = q.yaw * Math.PI / 180, e = eyeOf(q); add({ o: [e[0] - Math.cos(a) * 64, e[1] - Math.sin(a) * 64, q.o[2]], yaw: q.yaw, kind: 'near', fl: q.fl }, 40) }
+  for (const q of P.posts) if (q.kind === 'room') add({ o: q.o, yaw: q.yaw, kind: 'room', fl: q.fl }, 130)
+  return R
+}
 /** how many men the choices need */
 export function planNeeds(P: Place, a: Plan, /** men with a job of their own: at the gun, at a door */ gun: boolean | number): number { const D = a.doors ?? {}, F = a.fl ?? {}; let n = Number(gun); for (let f = 0; f < P.floors; f++) { const d = P.doors.filter(q => q.fl === f).reduce((s, q) => s + (D[q.key] ?? 0), 0); n += Math.max(d, F[f] ?? 0) } return n }
 /** every order to take position in the project, also inside other actions */
 export function garrisons(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'garrison' && v.a) { R.push(v.a) } Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d.acts)); return R }
-export const planKey = (a: Record<string, any>) => JSON.stringify([a.o ?? '', a.plan?.doors ?? {}, a.plan?.fl ?? {}])
+export const planKey = (a: Record<string, any>) => JSON.stringify([a.o ?? '', a.plan?.doors ?? {}, a.plan?.fl ?? {}, a.plan?.men ?? {}])

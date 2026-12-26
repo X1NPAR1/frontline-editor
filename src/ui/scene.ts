@@ -5,6 +5,7 @@ import { Ink } from './ink.ts'
 import { DRIFT, jumpPlan, jumps, sharesPlane } from '../core/chute.ts'
 import { SCN } from '../core/scenes.ts'
 /** The 3D map view. Reads the store, never owns project data. */
+import { covPose } from '../core/covpose.ts'
 import { COVKINDS, covName, coversOf, zoneCovers } from '../core/covers.ts'
 import type { Cov } from '../core/covers.ts'
 import * as THREE from 'three'
@@ -77,7 +78,7 @@ export class Scene {
     onAsset(() => { this.dirty = true }); this.un = useS.subscribe((a, b) => { if (a.sel !== b.sel && (a.key >= 0 || a.play)) { set({ key: -1, play: null }); return } if (a.p !== b.p) this.sync(); if (a.key !== b.key || a.play !== b.play) for (const l of this.live.values()) if (l.o.d.keys) this.pos(l.g, l.o); if (a.key !== b.key || a.play !== b.play || a.p !== b.p || a.sel !== b.sel || a.show !== b.show || a.hidden !== b.hidden || a.veil !== b.veil || a.inside !== b.inside || a.floor !== b.floor || a.scn !== b.scn || a.spots !== b.spots || a.dots !== b.dots) this.marks(); if (a.p !== b.p || a.sel !== b.sel || a.inside !== b.inside) { this.hotK = ''; this.hot.clear() } if (a.inside && a.p !== b.p && !a.p.objs.some(o => o.id === a.inside)) { set({ inside: '' }); return } if (a.show.roof !== b.show.roof || a.inside !== b.inside || a.floor !== b.floor) this.roofs(); if (a.tool !== b.tool) { if (['caulk', 'ask', 'pick'].some(k => a.tool.k === k || b.tool.k === k)) this.marks(); this.ghostK = ''; this.ghost.clear(); this.moveGhost() } if (a.tool !== b.tool || a.tool.k === 'junk' && (a.p !== b.p || a.inside !== b.inside || a.floor !== b.floor)) { if (a.tool.k !== 'junk') { this.hotK = ''; this.hot.clear() } this.junkMarks() } this.dirty = true }); this.sync(); this.marks()
     let t0 = performance.now(); const loop = (t: number) => { if (this.stop) return; const dt = Math.min(.05, (t - t0) / 1000); t0 = t; if (this.walk) { if (this.walk.keys.size || this.walk.vz || Math.abs(this.walk.eye - 60) > .5) this.dirty = true; this.walk.step(dt) } else this.fly(dt); this.inkStep(); this.runKeys(t); if (this.dirty) { this.dirty = false; const z = Math.max(.35, Math.min(40, this.act.k === '3d' ? this.dist / 1000 : this.oz)); for (const q of this.giz) q.scale.setScalar(z); this.draw() } requestAnimationFrame(loop) }; requestAnimationFrame(loop); (window as any).feScene = this; (window as any).feSet = set
   }
-  dispose() { this.stop = true; this.un(); this.ro.disconnect(); removeEventListener('pointermove', this.move); removeEventListener('pointerup', this.up); removeEventListener('keydown', this.key); removeEventListener('keyup', this.keyUp); removeEventListener('blur', this.blur); this.r.dispose(); this.r.domElement.remove(); this.box.remove() }
+  dispose() { this.stop = true; clearInterval(this.beat); this.un(); this.ro.disconnect(); removeEventListener('pointermove', this.move); removeEventListener('pointerup', this.up); removeEventListener('keydown', this.key); removeEventListener('keyup', this.keyUp); removeEventListener('blur', this.blur); this.r.dispose(); this.r.domElement.remove(); this.box.remove() }
   setLayout(l: PaneK | 'four') { this.layout = l; this.split(); this.dirty = true; this.onLayout() }
   setCut(z: number) { this.cut = z; this.r.clippingPlanes = z < 9e4 ? [new THREE.Plane(new THREE.Vector3(0, 0, -1), z)] : []; this.dirty = true; this.onLayout() }
   split() { const w = this.W, h = this.Hh, a = Math.floor(w / 2), b = Math.floor(h / 2); this.panes = this.layout === 'four' ? [{ k: 'xy', x: 0, y: 0, w: a - 1, h: b - 1 }, { k: '3d', x: a + 1, y: 0, w: w - a - 1, h: b - 1 }, { k: 'xz', x: 0, y: b + 1, w: a - 1, h: h - b - 1 }, { k: 'yz', x: a + 1, y: b + 1, w: w - a - 1, h: h - b - 1 }] : [{ k: this.layout, x: 0, y: 0, w, h }]; this.act = this.panes.find(p => p.k === this.act.k) ?? this.panes[0] }
@@ -290,6 +291,7 @@ export class Scene {
   tint(g: THREE.Object3D) { if (g === this.ghost || g.parent === this.ghost) g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && !(m.material as any).isMeshBasicMaterial) { const x = (m.material as THREE.MeshLambertMaterial).clone(); x.transparent = true; x.opacity = .6; m.material = x } }) }
   covModel(n: string) { const q = this.sizes.get(n); if (q !== undefined) return q; this.sizes.set(n, null); getModel(n).then(m => { if (!m) return; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const s of m.surfs) for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]) } this.sizes.set(n, { mins: lo, maxs: hi }); this.marks() }); return null }
   covBuild(id: string) { const q = this.bnodes.get(id); if (q !== undefined) return q; this.bnodes.set(id, null); getBuilding(id).then(b => { this.bnodes.set(id, b?.covers ?? []); this.marks() }); return null }
+  covDeps = { model: (n: string) => this.covModel(n), building: (id: string) => this.covBuild(id) }
   coversOf(o: Obj) { return coversOf(o, this.g, { model: n => this.covModel(n), building: id => this.covBuild(id) }) }
   /** links between waypoints, names, selection frames */
   marks() {
@@ -297,7 +299,9 @@ export class Scene {
     const up = (o: Obj, h = 12) => { const a = worldPos(this.g, o); return V(a[0], a[1], a[2] + h) }, conn = (a: Obj, b: Obj, c: string, dash = false, txt = '') => { const A = up(a), B = up(b), n = Math.max(2, Math.ceil(A.distanceTo(B) / 70)), P: THREE.Vector3[] = []; for (let i = 0; i <= n; i++) { const q = A.clone().lerp(B, i / n); q.z = Math.max(q.z, this.g.from(q.z).at(q.x, q.y) + 10); P.push(q) } const g = new THREE.BufferGeometry().setFromPoints(P), l = new THREE.Line(g, dash ? new THREE.LineDashedMaterial({ color: c, dashSize: 26, gapSize: 18 }) : lineMat(c)); if (dash) l.computeLineDistances(); this.links.add(l); const m = P[Math.floor(n * .55)], q = P[Math.min(n, Math.floor(n * .55) + 1)], h = new THREE.Mesh(coneG, glow(c, 1)); h.position.copy(m); h.rotation.z = Math.atan2(q.y - m.y, q.x - m.x); this.links.add(h); if (txt) { const t = label(txt, c, .8); t.position.copy(m).add(V(0, 0, 26)); this.links.add(t) } }
     const vis = (o?: Obj): o is Obj => !!o && this.shown(o)
     if (s.spots) for (const q of s.spots) { const m = new THREE.Mesh(new THREE.CircleGeometry(190, 28), new THREE.MeshBasicMaterial({ color: '#ff8a3d', transparent: true, opacity: .34, depthTest: false })); m.position.set(q[0], q[1], q[2] + 10); m.renderOrder = 45; m.raycast = () => { }; this.over.add(m) }
-    if (s.dots) for (const q of s.dots) { const m = q.s ? label(q.s, q.c, .8) : new THREE.Mesh(new THREE.CircleGeometry(15, 20), new THREE.MeshBasicMaterial({ color: q.c, transparent: true, opacity: .9, depthTest: false, side: THREE.DoubleSide })); m.position.set(q.p[0], q.p[1], q.p[2] + 6); m.renderOrder = 76; m.raycast = () => { }; this.over.add(m) }
+    for (const o of p.objs) if (o.t === 'cover' && sel.has(o.id) && sel.size < 6 && vis(o)) { const a = worldPos(this.g, o); this.ghostMan(String(o.d.cov ?? 'crouch'), a, o.yaw, o.d.side) }
+    if (s.dots) for (const q of s.dots) if (q.man) this.ghostMan(q.man.cov, q.p, q.man.yaw, q.man.side)
+    if (s.dots) for (const q of s.dots) if (!q.man) { const m = q.s ? label(q.s, q.c, .8) : new THREE.Mesh(new THREE.CircleGeometry(15, 20), new THREE.MeshBasicMaterial({ color: q.c, transparent: true, opacity: .9, depthTest: false, side: THREE.DoubleSide })); m.position.set(q.p[0], q.p[1], q.p[2] + 6); m.renderOrder = 76; m.raycast = () => { }; this.over.add(m) }
     // what may be clicked now shines
     this.doorL = s.tool.k === 'ask' && s.tool.to.includes('door') || s.tool.k === 'place' && s.tool.t === 'door' ? this.doors(true).filter(d => s.tool.k === 'ask' || d.gap) : []; if (s.tool.k === 'place') this.doorMarks(); if (s.tool.k === 'ask' || s.tool.k === 'pick') {
       const gm = (o: number) => new THREE.MeshBasicMaterial({ color: '#5ff08a', transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide })
@@ -325,6 +329,13 @@ export class Scene {
         const l = label(M(lineLen(C, !!o.d.closed)) + ' m', '#ffd166'), c = C[C.length >> 1]; l.position.set(c[0], c[1], this.g.at(...c) + (o.d.h ?? 0) % 400 + 40); this.over.add(l) } else { const [x0, y0, x1, y1] = this.ext(o), a = worldPos(this.g, o), G = new THREE.BufferGeometry().setFromPoints([V(x0, y0, 5), V(x1, y0, 5), V(x1, y1, 5), V(x0, y1, 5), V(x0, y0, 5)]), l = new THREE.Line(G, new THREE.LineBasicMaterial({ color: '#ffd166', depthTest: false })); l.renderOrder = 60; const q = new THREE.Group(); q.add(l); q.position.set(...a); q.rotation.z = o.yaw * rad; if (sel.size === 1 && !o.locked && s.tool.k === 'select' && !this.walk && !s.play) this.handles(o); else this.over.add(q) } } }
     this.dirty = true
   }
+  /** a green see-through man who shows by turns how he hides here and how he fires */
+  ghostMan(cov: string, at: number[], yaw: number, side = 'both') {
+    const P = covPose(cov), G = new THREE.Group(), M = this.aiModels(side === 'axis' ? 'axis_wehrmacht_soldier_kar98k' : 'ally_airborne_garand_82nd'); G.position.set(at[0], at[1], at[2]); G.rotation.z = yaw * rad; this.over.add(G)
+    for (const [k, q] of [['hide', P.hide], ['aim', P.aim]] as const) if (q) actorGroup(M, q.an, k === 'aim' ? 4 : 0).then(m => { if (!m) return; m.rotation.z = q.yaw * rad; m.position.y = 'side' in q ? q.side ?? 0 : 0; const thru: [THREE.Object3D, THREE.Mesh][] = []; m.traverse(c => { const x = c as THREE.Mesh; c.raycast = () => { }; if (x.isMesh) { x.material = MANMAT; x.renderOrder = 74; if (!x.userData.thru) { const y = x.clone() as THREE.Mesh; y.userData = { thru: 1 }; y.material = MANTHRU; y.renderOrder = 73; y.raycast = () => { }; thru.push([c.parent!, y]) } } }); for (const [a, y] of thru) a.add(y); m.userData.turn = P.hide ? k : ''; m.visible = !P.hide || k === this.turn; G.add(m); this.dirty = true })
+    if (!this.beat) this.beat = setInterval(() => { let n = 0; this.turn = this.turn === 'aim' ? 'hide' : 'aim'; this.over.traverse(c => { if (c.userData.turn) { n++; c.visible = c.userData.turn === this.turn } }); if (n) this.dirty = true; else { clearInterval(this.beat); this.beat = 0 } }, 1400) as unknown as number
+  }
+  turn = 'aim'; beat = 0
   /** the way of the plane and where the men come down */
   jumpShow(o: Obj, on: boolean) {
     const p = get().p, pl = p.objs.find(q => q.t === 'player' && !q.hidden), at = (x: number, y: number) => this.g.at(x, y), j = jumpPlan(o, p, at, p.base ? 0 : this.g.half + farReach(p, this.g.half) - 700), c = '#5b9cf5', own = !(o !== pl && sharesPlane(o, pl)), W = o.t === 'player' ? j.path.slice(j.cut) : j.path
@@ -417,7 +428,7 @@ export class Scene {
   /** Esc while something moves: as if nothing had happened */
   cancel() { const d = this.drag; if (!d?.p0) return false; this.drag = null; this.box.style.display = 'none'; if (get().p !== d.p0) set({ p: d.p0, undo: d.u0, redo: [] }); this.dirty = true; return true }
   moved() { set({ toast: { m: ['Taşındı', 'Moved'], n: Date.now(), act: { l: ['Geri al', 'Undo'], f: undo } } }) }
-  enterB(id: string, floor = 0) { const o = obj(id); if (!o || !this.hollow(id)) return; set({ inside: id, floor, sel: [], tool: get().tool.k === 'junk' ? get().tool : { k: 'select' } }); this.setLayout('3d'); const e = this.ext(o), c = Math.cos(o.yaw * rad), s = Math.sin(o.yaw * rad), x = (e[0] + e[2]) / 2, y = (e[1] + e[3]) / 2; this.tgt.set(o.p[0] + x * c - y * s, o.p[1] + x * s + y * c, worldPos(this.g, o)[2] + (this.storeys(id)[floor] ?? 0)); this.dist = Math.max(420, Math.hypot(e[2] - e[0], e[3] - e[1]) * 1.35); this.pol = Math.max(this.pol, 55); this.dirty = true }
+  enterB(id: string, floor = 0) { const o = obj(id); if (!o || !this.hollow(id)) return; set({ inside: id, floor, sel: [], tool: get().tool.k === 'junk' || get().tool.k === 'ask' && get().inside === id ? get().tool : { k: 'select' } }); this.setLayout('3d'); const e = this.ext(o), c = Math.cos(o.yaw * rad), s = Math.sin(o.yaw * rad), x = (e[0] + e[2]) / 2, y = (e[1] + e[3]) / 2; this.tgt.set(o.p[0] + x * c - y * s, o.p[1] + x * s + y * c, worldPos(this.g, o)[2] + (this.storeys(id)[floor] ?? 0)); this.dist = Math.max(420, Math.hypot(e[2] - e[0], e[3] - e[1]) * 1.35); this.pol = Math.max(this.pol, 55); this.dirty = true }
   /** a building nobody can walk in has no inside */
   hollow(id: string) { const o = obj(id); return !o?.d.noin && (o?.t === 'house' || o?.t === 'building' && !!(this.live.get(id)?.g.userData.lv as Levels | undefined)?.floors.length) }
   within(n: XY, z: number) { return this.hostOf({ id: '~', t: 'point', name: '', p: [n[0], n[1], z], yaw: 0, d: {} }) === get().inside }
@@ -698,6 +709,9 @@ export class Scene {
 }
 type V3n = [number, number, number] | null
 const COVC: Record<string, string> = { both: '#7bd88f', axis: '#ff6b5e', allies: '#5b9cf5' }
+/** what lies behind a wall or a bush stays visible, only fainter */
+const MANTHRU = new THREE.MeshBasicMaterial({ color: '#5ff08a', transparent: true, opacity: .16, depthTest: false, depthWrite: false })
+const MANMAT = new THREE.MeshLambertMaterial({ color: '#5ff08a', emissive: '#1d7a3c', transparent: true, opacity: .62 })
 /** a little shield: the bar is what hides the man, the tip shows where he aims */
 function covMark(c: Cov) { const g = new THREE.Group(), k = covName(c.cls), h = k === 'crouch' || k === 'conceal' ? 30 : 58, m = glow(COVC[c.side], .75), b = new THREE.Mesh(new THREE.BoxGeometry(4, k === 'left' || k === 'right' ? 16 : 30, h), m), t = new THREE.Mesh(coneG, m); b.position.set(13, k === 'left' ? -9 : k === 'right' ? 9 : 0, h / 2); t.scale.setScalar(.45); t.position.set(24, k === 'left' ? 9 : k === 'right' ? -9 : 0, h * .8); g.add(b, t); g.position.set(...c.o); g.rotation.z = c.yaw * rad; g.traverse(q => { q.raycast = () => { } }); return g }
 export { ROW }

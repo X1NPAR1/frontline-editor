@@ -86,6 +86,12 @@ For “the paratroopers have taken the house, the tank is here, now Germans come
 
 Taking a place: the time runs while there are more of them inside than of us, and runs back when you push them out.
 
+### Stages: something happens when 60 are left
+Click the defence and go down to **Stages** on the right.
+- **Add a stage** and type the number: “60 enemies are left”. **Split into 2, 3, 4** sets them all at once.
+- **Add an event** under the stage says what happens: a tank, reinforcements, somebody speaks.
+- Type a name into **Send a signal** and that signal is sent at this moment. Another event can wait for it with “Signal arrives”.
+
 ## Soldiers do not appear before your eyes
 Every soldier who comes later, and every battle zone, has the setting **How he appears**:
 - **On his spot, while I am not looking:** he waits until you look elsewhere or a wall stands between. The original missions do the same, and it is the default.
@@ -195,6 +201,7 @@ Places a soldier or a group in a house, a building or an area.
 - **Door by door:** entrance doors and inner doors are listed by name, and the names show on the map. 0 to 4 men stand beside each. With 0 nobody stands there.
 - **Floors:** say how many men are on each floor. Men at the doors of that floor count too.
 - **Machine gun:** choose one nearby and the nearest man takes it. With **Another one takes over when the gunner dies** the nearest man of the group follows him, as long as anyone is left.
+- **Who stands exactly where?** Every man has a **Choose** button. Press it and click a blue dot (window, door), a cover point of yours or any spot in the house. He goes there and stays. The floor buttons above take you to another floor. When you enlarge the house his place goes along.
 - **They never change places:** when on, everybody keeps his place. When off, they move from window to window and cover to cover inside while they fight. Either way they never leave the house; when one dies, a man without a place takes his.
 - Coming from outside they open the doors of the house themselves. Doors that are locked or need a bomb stay shut.
 - You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
@@ -381,6 +388,13 @@ Walls, crates and sandbags get their cover automatically. To add your own:
 - **What kind of cover:** left alone, it goes by what stands in front: crouching behind something low, standing at chest height, leaning out at the end of a wall, crouching out of sight where there is nothing.
 - **Who uses it:** everyone, Germans only or allies only.
 - Taking position in a zone and **Defence** use these places too.
+- Select a cover point and a green see-through soldier appears. He shows by turns how he hides and how he fires. Otherwise only the green ring is drawn.
+
+### The cover of an object
+Things a man can hide behind (sandbags, barrels, crates, vehicles, walls) get cover to suit their size. Helmets, weapons or chairs get none. Click the object and open **Cover** on the right:
+- Touch a cover: the green soldier shows how he stands there. Slide it left or right with the arrows or the bar.
+- Change its side or type, delete it, or use **Add a cover**.
+- The covers stay with the object when you move or enlarge it. **Back to automatic** removes your changes.
 
 ## Ground and caulk
 - **Slopes** turns steep ground into rock, stony earth, gravel or old stone by itself.

@@ -42,6 +42,9 @@ tables()
 	level thread hands_watch();
 	level.fe_looks = [];
 	level.fe_siege = [];
+	level.fe_stage = [];
+	level.fe_places = [];
+	level.fe_runs = 0;
 	level.fe_brk = [];
 	level.fe_brkids = [];
 	level.fe_relief = [];
@@ -839,6 +842,7 @@ dress (u)
 	if (isdefined (u.sight))
 		self.maxsightdistsqrd = u.sight * u.sight;
 	self thread fog_sight();
+	self thread turn_round();
 	if (isdefined (u.still))
 		self.goalradius = 8;
 	if (isdefined (u.first))
@@ -1008,6 +1012,19 @@ post_spare (list, stay, o)
 	while (list.size)
 	{
 		wait (2 + randomfloat (1));
+		if (!stay && isdefined (self.fe_did) && self.fe_did.kind == "post" && isdefined (level.fe_posts[self.fe_did.a]))
+		{
+			best = self post_best (level.fe_posts[self.fe_did.a], undefined);
+			if (isdefined (best))
+			{
+				self.fe_post = best;
+				best.man = self;
+				println ("FE POST fights ", self.fe, " ", best.kind, " ", best.fl, " ", best.org);
+				self post_go (best);
+				self thread post_rove (list, o);
+				return;
+			}
+		}
 		for (i = 0; i < list.size; i++)
 		{
 			if (!isdefined (list[i].man) || !post_free (list[i], self))
@@ -1250,6 +1267,131 @@ player_sees (org, range)
 	return t["fraction"] > 0.97;
 }
 
+// 1: straight ahead of this direction, -1: right behind it
+ahead (org, yaw, to)
+{
+	v = vectornormalize ((to[0], to[1], 0) - (org[0], org[1], 0));
+	f = anglestoforward ((0, yaw, 0));
+	return f[0] * v[0] + f[1] * v[1];
+}
+// the nearest enemy he can see is behind his cover
+foe_behind (n)
+{
+	foe = self foe_near (1800);
+	if (!isdefined (foe) || !(self cansee (foe)))
+		return false;
+	return ahead (n.origin, n.angles[1], foe.origin) < 0 - 0.1;
+}
+// Nobody stays in a cover with his back to the enemy, and nobody only watches: after a few failed tries to aim the engine
+// takes the cover for useless, and a man who may not go anywhere else then stands there idle with the enemy before his eyes.
+turn_round ()
+{
+	self endon ("death");
+	n = undefined;
+	turned = 0;
+	idle = 0;
+	while (1)
+	{
+		wait (0.5 + randomfloat (0.4));
+		if (self.pacifist || isdefined (self.fe_busy) || isdefined (self.fe_way))
+		{
+			turned = 0;
+			idle = 0;
+			continue;
+		}
+		if (isdefined (self.node) && isdefined (self.node.type) && self.node.type != "Path" && distance (self.origin, self.node.origin) < 40)
+			n = self.node;
+		else if (isdefined (n) && distance (self.origin, n.origin) > 40)
+			n = undefined;
+		if (isdefined (self.node) && isdefined (n) && self.node == n && self foe_behind (n))
+			turned++;
+		else
+			turned = 0;
+		if (isdefined (self.anim_script) && self.anim_script == "stop")
+		{
+			foe = self foe_near (2500);
+			if (isdefined (foe) && self cansee (foe))
+				idle++;
+			else
+				idle = 0;
+		}
+		else
+			idle = 0;
+		// twice in a row, so that nobody jumps at every shadow
+		if (turned < 2 && idle < 3)
+			continue;
+		println ("FE TURN ", self.fe, " turned ", turned, " idle ", idle, " ", self.goalradius);
+		if (self.goalradius <= 64 || idle >= 3)
+		{
+			if (idle >= 3)
+			{
+				// the engine aims at one he cannot hit: now at the one he sees, with a little room to find a line
+				foe = self foe_near (2500);
+				if (isdefined (foe) && foe != level.player && self cansee (foe))
+				{
+					self.favoriteenemy = foe;
+					self thread favor_over (foe);
+				}
+				// one who may change his place takes another window
+				self.fe_stuck = 1;
+				if (isdefined (self.fe_post))
+					self.fe_post.shut = gettime();
+				self.goalradius = 90;
+			}
+			self setgoalpos (self.origin);
+			if (isdefined (n))
+				self thread turn_back (n);
+		}
+		else
+		{
+			// for a moment the place is bad for his side: the engine looks for one that faces the enemy
+			if (!isdefined (level.fe_turns))
+				level.fe_turns = 0;
+			level.fe_turns++;
+			badplace_cylinder ("fe_turn" + (level.fe_turns % 6), 4, n.origin + (0, 0, -10), 24, 90, self.team);
+		}
+		turned = 0;
+		idle = 0;
+		wait (2);
+	}
+}
+favor_over (foe)
+{
+	self endon ("death");
+	for (i = 0; i < 12 && isdefined (foe) && isalive (foe) && self cansee (foe); i++)
+		wait (0.5);
+	if (isdefined (self.fe_unit) && isdefined (self.fe_unit.first))
+	{
+		self.favoriteenemy = level.player;
+		return;
+	}
+	// the engine does not let a favourite go: the nearest one is next
+	foe = self foe_near (2500);
+	if (isdefined (foe))
+		self.favoriteenemy = foe;
+}
+// back into the cover he was given, once he sees nobody any more
+turn_back (n)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self notify ("fe_turnback");
+	self endon ("fe_turnback");
+	calm = 0;
+	while (calm < 4)
+	{
+		wait (1);
+		if (distance (self.origin, n.origin) > 60)
+			return;
+		foe = self foe_near (2500);
+		if (isdefined (foe) && self cansee (foe))
+			calm = 0;
+		else
+			calm++;
+	}
+	self.goalradius = 20;
+	self setgoalnode (n);
+}
 // stays about this far from the player, each man on a side of his own, and takes cover there
 follow_player (dist)
 {
@@ -1959,7 +2101,7 @@ a_mg (u, m)
 }
 
 // one place of a worked out position, in the order in which they are filled
-post (id, name, org, yaw, kind, fl)
+post (id, name, org, yaw, kind, fl, eye)
 {
 	if (!isdefined (level.fe_posts))
 		level.fe_posts = [];
@@ -1967,14 +2109,188 @@ post (id, name, org, yaw, kind, fl)
 	{
 		level.fe_posts[id] = spawnstruct();
 		level.fe_posts[id].list = [];
+		level.fe_posts[id].who = [];
+		level.fe_posts[id].all = [];
+		level.fe_posts[id].eyes = [];
+		level.fe_posts[id].id = id;
 	}
-	p = spawnstruct();
-	p.name = name;
+	p = place_new (name);
 	p.org = org;
+	p.eye = eye;
 	p.yaw = yaw;
 	p.kind = kind;
 	p.fl = fl;
 	level.fe_posts[id].list[level.fe_posts[id].list.size] = p;
+	level.fe_posts[id].all[level.fe_posts[id].all.size] = p;
+}
+
+// two orders for the same house share its places, so two men never get the same one
+// this place belongs to a man of that unit
+post_own (id, i, who)
+{
+	level.fe_posts[id].who[i] = who;
+}
+// the men (as numbers in the list) who have no place of their own
+not_own (men, id)
+{
+	owned = [];
+	rest = [];
+	n = 0;
+	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
+		n = level.fe_posts[id].list.size;
+	for (i = 0; i < n; i++)
+		owned[i] = level.fe_posts[id].who[i];
+	for (i = 0; i < men.size; i++)
+	{
+		hit = false;
+		for (j = 0; j < n; j++)
+			if (!hit && isdefined (owned[j]) && owned[j] == men[i].fe)
+			{
+				hit = true;
+				owned[j] = undefined;
+			}
+		if (!hit)
+			rest[rest.size] = i;
+	}
+	return rest;
+}
+// a man for a job: one without a place of his own, when there is any
+near_free (men, org, id)
+{
+	rest = not_own (men, id);
+	if (!rest.size)
+		return near_man (men, org);
+	best = rest[0];
+	for (i = 1; i < rest.size; i++)
+		if (distance (men[rest[i]].origin, org) < distance (men[best].origin, org))
+			best = rest[i];
+	return best;
+}
+place_new (name)
+{
+	if (name != "" && isdefined (level.fe_places) && isdefined (level.fe_places[name]))
+		return level.fe_places[name];
+	p = spawnstruct();
+	p.name = name;
+	p.seen = [];
+	if (name != "")
+		level.fe_places[name] = p;
+	return p;
+}
+
+// one more place to fight from: nobody is sent there at first, it is taken when the enemy can be seen from it
+spot (id, name, org, yaw, kind, fl, eye)
+{
+	if (!isdefined (level.fe_posts) || !isdefined (level.fe_posts[id]))
+		return;
+	p = place_new (name);
+	p.org = org;
+	p.eye = eye;
+	p.yaw = yaw;
+	p.kind = kind;
+	p.fl = fl;
+	level.fe_posts[id].all[level.fe_posts[id].all.size] = p;
+}
+
+// finds out again and again which places of the house see an enemy: open windows, doors, holes in the wall. A window that is shut never does
+post_eyes (id, team, o)
+{
+	g = level.fe_posts[id];
+	if (isdefined (g.eyes[team]))
+		return;
+	g.eyes[team] = 1;
+	other = "axis";
+	if (team == "axis")
+		other = "allies";
+	mid = level place (o);
+	while (1)
+	{
+		men = getaiarray (team);
+		n = 0;
+		for (i = 0; i < men.size; i++)
+			if (isalive (men[i]) && isdefined (men[i].fe_did) && men[i].fe_did.kind == "post" && men[i].fe_did.a == id)
+				n++;
+		if (!n)
+			break;
+		// the four nearest to the house
+		all = getaiarray (other);
+		if (other == "allies" && !level.player.ignoreme)
+			all[all.size] = level.player;
+		foes = [];
+		for (k = 0; k < 4; k++)
+		{
+			far = 3500;
+			b = -1;
+			for (i = 0; i < all.size; i++)
+				if (isdefined (all[i]) && isalive (all[i]) && distance (all[i].origin, mid) < far)
+				{
+					far = distance (all[i].origin, mid);
+					b = i;
+				}
+			if (b < 0)
+				break;
+			foes[foes.size] = all[b];
+			all = without (all, b);
+		}
+		if (!foes.size)
+		{
+			wait (1);
+			continue;
+		}
+		for (i = 0; i < g.all.size; i++)
+		{
+			p = g.all[i];
+			for (k = 0; k < foes.size; k++)
+			{
+				if (!isdefined (foes[k]) || !isalive (foes[k]))
+					continue;
+				// from a window or a door he only fights what is in front of it
+				if (p.kind != "room" && ahead (p.org, p.yaw, foes[k].origin) < 0.35)
+					continue;
+				t = bullettrace (p.eye + (0, 0, 58), foes[k].origin + (0, 0, 50), false, undefined);
+				if (t["fraction"] > 0.98)
+				{
+					p.seen[team] = gettime();
+					break;
+				}
+			}
+			if (i % 4 == 3)
+				wait (0.05);
+		}
+		wait (0.3);
+	}
+	g.eyes[team] = undefined;
+}
+
+// the best free place that sees an enemy: a window before a door, a door before the middle of a room, and not too far away
+post_best (g, home)
+{
+	best = undefined;
+	top = -1000;
+	for (i = 0; i < g.all.size; i++)
+	{
+		p = g.all[i];
+		if (isdefined (home) && p == home || !post_free (p, self) || !isdefined (p.seen[self.team]) || gettime() - p.seen[self.team] > 3500)
+			continue;
+		// he could not get there a moment ago
+		if (isdefined (p.shut) && gettime() - p.shut < 20000)
+			continue;
+		w = 0 - distance (self.origin, p.org) / 150;
+		if (p.org[2] - self.origin[2] > 60 || self.origin[2] - p.org[2] > 60)
+			w = w - 2;
+		if (p.kind == "win")
+			w = w + 3;
+		else if (p.kind == "door")
+			w = w + 2;
+		else if (p.kind == "near")
+			w = w + 1;
+		if (w > top)
+		{
+			top = w;
+			best = p;
+		}
+	}
+	return best;
 }
 
 // men take position in a house or an area; one of them may work a machine gun
@@ -2020,9 +2336,9 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 		skip = door_list (dr);
 		if (skip.size)
 		{
-			k = near_man (men, skip[0] getorigin());
+			k = near_free (men, skip[0] getorigin(), id);
 			if (isdefined (level.fe_door[skip[0].target]))
-				k = near_man (men, level.fe_door[skip[0].target].org);
+				k = near_free (men, level.fe_door[skip[0].target].org, id);
 			guy = men[k];
 			men = without (men, k);
 			println ("FE POST door man ", guy.fe, " ", dhow);
@@ -2036,7 +2352,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	if (men.size && m != "" && isdefined (getent ("fe_" + m, "targetname")))
 	{
 		g = getent ("fe_" + m, "targetname");
-		k = gun_choice (men, g.origin);
+		k = gun_choice (men, g.origin, id);
 		level thread gun_keep (m, mark, men[k], all, relief, o);
 		men[k].fe_way = 1;
 		men = without (men, k);
@@ -2044,8 +2360,28 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	list = [];
 	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
 		list = level.fe_posts[id].list;
+	// first the men with a place of their own: they go there and stay
+	given = [];
 	for (i = 0; i < list.size && men.size; i++)
 	{
+		if (!isdefined (level.fe_posts[id].who[i]))
+			continue;
+		k = -1;
+		for (j = 0; j < men.size; j++)
+			if (k < 0 && men[j].fe == level.fe_posts[id].who[i])
+				k = j;
+		if (k < 0)
+			continue;
+		given[i] = true;
+		println ("FE POST own ", men[k].fe, " ", list[i].name);
+		men[k].fe_way = 1;
+		men[k] thread post_hold (list[i], true, list, o);
+		men = without (men, k);
+	}
+	for (i = 0; i < list.size && men.size; i++)
+	{
+		if (isdefined (given[i]))
+			continue;
 		k = near_man (men, list[i].org);
 		men[k].fe_way = 1;
 		men[k] thread post_hold (list[i], stay, list, o);
@@ -2055,6 +2391,8 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 	for (i = 0; i < men.size; i++)
 		men[i] thread way_mid();
 	level thread post_doors (o, all, skip);
+	if (!stay && list.size && all.size)
+		level thread post_eyes (id, all[0].team, o);
 	println ("FE POST ", id, " men ", all.size, " places ", list.size, " left ", men.size);
 	// more men than places: they stay in the middle
 	for (i = 0; i < men.size; i++)
@@ -2289,9 +2627,29 @@ post_hold (p, stay, list, o)
 		self setgoalpos (p.org);
 	self arrive (p.org);
 	// the way may still be shut: he tries again until he is there
+	still = 0;
+	old = self.origin;
 	for (t = 0; t < 40 && distance (self.origin, p.org) > 90; t++)
 	{
 		wait (1);
+		if (distance (self.origin, old) < 8)
+			still++;
+		else
+			still = 0;
+		old = self.origin;
+		if (!stay && still >= 6)
+		{
+			self post_here (p);
+			break;
+		}
+		// he may not go anywhere else: he fights where he is and tries again a little later
+		if (stay && still >= 6)
+		{
+			self setgoalpos (self.origin);
+			wait (4);
+			still = 0;
+			old = self.origin;
+		}
 		if (isdefined (n))
 			self setgoalnode (n);
 		else
@@ -2346,7 +2704,7 @@ post_worth (p, foe)
 	v = vectornormalize ((foe.origin[0], foe.origin[1], 0) - (p.org[0], p.org[1], 0));
 	f = anglestoforward ((0, p.yaw, 0));
 	w = (f[0] * v[0] + f[1] * v[1]) * 2 - distance (self.origin, p.org) / 400;
-	t = bullettrace (p.org + (0, 0, 56), foe.origin + (0, 0, 50), false, undefined);
+	t = bullettrace (p.eye + (0, 0, 58), foe.origin + (0, 0, 50), false, undefined);
 	if (t["fraction"] > 0.96)
 		w = w + 3;
 	return w;
@@ -2359,13 +2717,17 @@ post_rove (list, o)
 	self endon ("fe_newtask");
 	home = self.fe_post;
 	home.man = self;
+	g = undefined;
+	if (isdefined (self.fe_did) && self.fe_did.kind == "post" && isdefined (level.fe_posts[self.fe_did.a]))
+		g = level.fe_posts[self.fe_did.a];
 	blind = 0;
 	since = gettime();
+	came = 0;
 	self.goalradius = 40;
 	while (1)
 	{
 		wait (1.2 + randomfloat (1.3));
-		foe = self foe_near (2500);
+		foe = self foe_near (3500);
 		if (!isdefined (foe))
 		{
 			blind = 0;
@@ -2373,7 +2735,17 @@ post_rove (list, o)
 				self post_go (home);
 			continue;
 		}
-		if (self cansee (foe))
+		back = home.kind != "room" && distance (self.origin, home.org) < 70 && ahead (home.org, home.yaw, foe.origin) < 0 - 0.1;
+		if (back)
+			came = 0;
+		stuck = isdefined (self.fe_stuck);
+		self.fe_stuck = undefined;
+		if (stuck)
+		{
+			back = true;
+			came = 0;
+		}
+		if (self cansee (foe) && !back)
 		{
 			blind = 0;
 			// he shoots from here; now and then he changes his place
@@ -2382,6 +2754,28 @@ post_rove (list, o)
 		}
 		else
 			blind++;
+		// there is a fight and he sees nothing from here: to a place that does
+		if (blind && isdefined (g))
+		{
+			if (!back && isdefined (home.seen[self.team]) && gettime() - home.seen[self.team] < 3500 && blind < 5)
+				continue;
+			// just arrived: he looks around first
+			if (gettime() - came < 5000)
+				continue;
+			best = self post_best (g, home);
+			if (isdefined (best))
+			{
+				home = best;
+				self.fe_post = home;
+				home.man = self;
+				since = gettime();
+				println ("FE POST fights ", self.fe, " ", home.kind, " ", home.fl, " ", home.org);
+				self post_go (home);
+				came = gettime();
+				blind = 0;
+				continue;
+			}
+		}
 		if (blind == 1)
 			continue;
 		best = undefined;
@@ -2438,29 +2832,53 @@ post_rove (list, o)
 post_go (p)
 {
 	self.goalradius = 40;
-	n = getnode (p.name, "targetname");
+	n = undefined;
+	if (p.name != "")
+		n = getnode (p.name, "targetname");
 	if (isdefined (n))
 		self setgoalnode (n);
 	else
 		self setgoalpos (p.org);
-	for (t = 0; t < 16 && distance (self.origin, p.org) > 60; t++)
+	still = 0;
+	old = self.origin;
+	for (t = 0; t < 40 && distance (self.origin, p.org) > 60; t++)
+	{
 		wait (0.5);
+		if (distance (self.origin, old) < 8)
+			still++;
+		else
+			still = 0;
+		old = self.origin;
+		if (still >= 6)
+			break;
+	}
 	self.goalradius = 40;
+	if (distance (self.origin, p.org) > 60)
+		self post_here (p);
+}
+
+// the way there is shut, or somebody to shoot at holds him up: with a goal he cannot reach a man just stands, so he fights from where he is
+post_here (p)
+{
+	p.shut = gettime();
+	println ("FE POST here ", self.fe, " ", p.kind, " ", p.fl, " ", distance (self.origin, p.org));
+	self setgoalpos (self.origin);
 }
 
 // the nearest one who is not immortal; if all are, simply the nearest
-gun_choice (men, org)
+gun_choice (men, org, id)
 {
 	best = -1;
 	far = 1000000;
-	for (i = 0; i < men.size; i++)
-		if (!isdefined (men[i].magic_bullet_shield) && distance (men[i].origin, org) < far)
+	rest = not_own (men, id);
+	for (i = 0; i < rest.size; i++)
+		if (!isdefined (men[rest[i]].magic_bullet_shield) && distance (men[rest[i]].origin, org) < far)
 		{
-			far = distance (men[i].origin, org);
-			best = i;
+			far = distance (men[rest[i]].origin, org);
+			best = rest[i];
 		}
 	if (best < 0)
-		best = near_man (men, org);
+		best = near_free (men, org, id);
 	return best;
 }
 
@@ -5269,8 +5687,9 @@ shot (foe, miss, force)
 		return;
 	}
 	self notify ("turret_fire");
+	self.fe_shotdone = 1;
 	pulse ("shot" + self.fe);
-	println ("FE SHOT ", self.fe, " ", distance (self.origin, foe.origin));
+	println ("FE SHOT ", self.fe, " ", distance (self.origin, foe.origin), " ", gettime());
 	wait (0.6);
 	if (!isdefined (self.fe_still))
 		self clearturrettarget();
@@ -5320,7 +5739,8 @@ shot_run (o)
 {
 	self endon ("death");
 	self shot (o, 0, 1);
-	self.fe_shotdone = 1;
+	// also when it could not fire: nobody waits for it any longer
+	self.fe_shotover = 1;
 }
 
 a_vshot (v, p, key)
@@ -5332,15 +5752,31 @@ a_vshot (v, p, key)
 		if (list[i].fe_v.gun)
 		{
 			k = list[i];
+			// a shot of its own may still be on the way
+			for (j = 0; j < 20 && isdefined (k) && isdefined (k.fe_shooting); j++)
+				wait (0.05);
+			if (!isdefined (k))
+				continue;
 			k.fe_shotdone = undefined;
+			k.fe_shotover = undefined;
 			k.fe_order = 1;
 			k thread shot_run (o);
-			for (j = 0; j < 80 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotdone); j++)
-				wait (0.1);
+			for (j = 0; j < 160 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotdone) && !isdefined (k.fe_shotover); j++)
+				wait (0.05);
+			// the shell flies 10000 units a second: all happens when it strikes
+			if (isdefined (k) && isdefined (k.fe_shotdone))
+			{
+				far = distance (k.origin, o.origin) / 10000;
+				if (far > 0.05)
+					wait (far);
+			}
 			if (isdefined (level.fe_brk[p]) && isdefined (k) && isdefined (k.fe_shotdone))
 				brk_hit (p, "tank", k.origin, 1);
 			if (isdefined (k) && isdefined (k.fe_shotdone))
 				self ruin_go (p, key, k.origin);
+			println ("FE STRIKE ", p, " ", gettime());
+			for (j = 0; j < 20 && isdefined (k) && k.health > 0 && !isdefined (k.fe_shotover); j++)
+				wait (0.05);
 			if (isdefined (k))
 				k.fe_order = undefined;
 		}
@@ -13205,6 +13641,9 @@ a_siege (id)
 	s.fed = undefined;
 	s.called = undefined;
 	s.n = 0;
+	s.dead = 0;
+	level.fe_runs++;
+	s.run = level.fe_runs;
 	s.old = u.guys.size;
 	u.due = 1;
 	println ("FE SIEGE start ", id, " ", s.goal, " ", s.end, " ", gettime());
@@ -13233,6 +13672,8 @@ a_siege (id)
 		if (isdefined (s.called))
 			break;
 		alive = siege_men (s, u).size;
+		if (s.n - alive > s.dead)
+			s.dead = s.n - alive;
 		if (s.end == "count")
 		{
 			if (isdefined (s.fed) && !alive)
@@ -13277,6 +13718,26 @@ a_siegestop (id, how)
 	s = level.fe_siege[id];
 	if (isdefined (s) && isdefined (s.on))
 		s.called = how;
+}
+
+// a stage of the defence: so many have fallen, or are left of all who come. Once in every run of it
+e_siegeleft (ev, o, how, n)
+{
+	s = level.fe_siege[o];
+	if (!isdefined (s) || !isdefined (s.run) || !isdefined (s.dead) || !s.dead)
+		return false;
+	if (isdefined (level.fe_stage[ev]) && level.fe_stage[ev] == s.run)
+		return false;
+	if (how == "left")
+	{
+		if (s.end != "count" || s.total - s.dead > n)
+			return false;
+	}
+	else if (s.dead < n)
+		return false;
+	level.fe_stage[ev] = s.run;
+	println ("FE SIEGE stage ", o, " ", how, " ", n, " dead ", s.dead, " ", gettime());
+	return true;
 }
 
 e_siegeon (ev, o) { return fresh (ev, "siegeon" + o); }

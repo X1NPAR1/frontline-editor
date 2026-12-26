@@ -1,12 +1,13 @@
 /** The events that belong to a thing or to another event: a numbered list for every moment. */
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
+import type { ReactNode } from 'react'
 import { ACTS, EVENTS } from '../core/blocks.ts'
 import { newEvent } from '../core/defaults.ts'
-import { EVSLOTS, batches, free, own, ownedBy, shift, slotsOf, under } from '../core/owned.ts'
-import type { Slot } from '../core/owned.ts'
+import { EVSLOTS, badStage, batches, counts, fallen, free, own, ownedBy, shift, slotsOf, stageAdd, stageSplit, stageText, stagesOf, under } from '../core/owned.ts'
+import type { Slot, Stage } from '../core/owned.ts'
 import { KINDS, defaults } from '../core/schema.ts'
 import type { Act, Ev, L, Obj, Project } from '../core/schema.ts'
-import { ActPicker, Acts, FieldRow, Modal, Sentence, objName } from './fields.tsx'
+import { ActPicker, Acts, FieldRow, Modal, Num, Sentence, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { dropEv, edit, obj, set, setEv, T, useS, useT } from './store.ts'
 
@@ -32,19 +33,32 @@ function Card({ e, n, first, last }: { e: Ev; n: string; first: boolean; last: b
       <div className="abf"><button className="btn s" onClick={() => show(e.id)}><Icon n="story" s={15} />{t(['Senaryoda aç', 'Open in the scenario'])}</button><button className="btn s" onClick={() => edit(q => free(q, e.id))}><Icon n="unlock" s={15} />{t(['Ayır', 'Untie'])}</button><button className="btn s bad" onClick={() => dropEv(e.id)}><Icon n="trash" s={15} />{t(['Sil', 'Delete'])}</button></div></div>}
   </div>
 }
-function SlotList({ id, s, self }: { id: string; s: Slot; self: boolean }) {
+function SlotList({ id, s, self, head }: { id: string; s: Slot; self: boolean; /** instead of the plain title */ head?: ReactNode }) {
   const t = useT(), p = useS(q => q.p), L = ownedBy(p, id, s.k), [add, sa] = useState(false), [tie, st] = useState(false), can = p.events.filter(e => !e.scene && !under(p, e.id, id) && !(e.host?.o === id && e.host.k === s.k))
   const N = numbers(L)
   const make = (k: string) => { const d = defaults(ACTS[k].f); if (self) for (const w of ['u', 'v']) if (w in d && ACTS[k].f.find(f => f.k === w)?.to?.includes('self')) d[w] = '@self'; edit(p0 => { const q = { ...p0 }, e = newEvent(q, 'called', {}, t(ACTS[k].l)); e.acts = [{ t: k, a: d } as Act]; return { ...q, events: [...q.events, { ...e, host: { o: id, k: s.k } }] } }); sa(false) }
-  return <div className="oslot"><h4>{t(s.l)}</h4>{L.map((e, i) => <Card key={e.id} e={e} n={N.get(e.id)!} first={!i} last={i === L.length - 1} />)}
+  return <div className="oslot">{head ?? <h4>{t(s.l)}</h4>}{L.map((e, i) => <Card key={e.id} e={e} n={N.get(e.id)!} first={!i} last={i === L.length - 1} />)}
     <div className="btns"><button className="btn s" onClick={() => sa(true)}><Icon n="plus" s={15} />{t(['Olay ekle', 'Add an event'])}</button>{can.length > 0 && <button className="btn s" onClick={() => st(true)}><Icon n="branch" s={15} />{t(['Var olanı bağla', 'Tie one that exists'])}</button>}</div>
     {add && <ActPicker close={() => sa(false)} done={make} />}
     {tie && <Modal title={t(['Hangi olay buraya bağlansın?', 'Which event is tied here?'])} onClose={() => st(false)}><div className="hostl">{can.map(e => { const h = hostText(p, e); return <button key={e.id} className="btn" onClick={() => { edit(q => own(q, e.id, id, s.k)); st(false) }}><b>{evName(e)}</b>{h && <small>{t([`Şimdi buna bağlı: ${h.who}`, `Tied to ${h.who} now`])}</small>}</button> })}</div></Modal>}</div>
 }
+/** the stages of a defence on a line from the first to the last enemy, each with what happens then */
+function Stages({ o }: { o: Obj }) {
+  const t = useT(), p = useS(s => s.p), d: Record<string, any> = { ...defaults(KINDS.siege.fields), ...o.d }, L = stagesOf(d), fix = counts(d), all: number = fix ? d.n : Math.max(20, ...L.map(s => s.n + 10)), [at, sat] = useState('')
+  const put = (steps: Stage[], key = '') => edit(q => ({ ...q, objs: q.objs.map(z => z.id === o.id ? { ...z, d: { ...z.d, steps } } : z) }), key), change = (id: string, c: Partial<Stage>, key = '') => put((d.steps as Stage[]).map(s => s.id === id ? { ...s, ...c } : s), key && key + id)
+  const drop = (id: string) => edit(q => ({ ...q, objs: q.objs.map(z => z.id === o.id ? { ...z, d: { ...z.d, steps: (z.d.steps as Stage[]).filter(s => s.id !== id) } } : z), events: q.events.filter(e => !(e.host?.o === o.id && e.host.k === id)) }))
+  const slots = slotsOf(o)
+  return <div className="stages"><h4>{t(['Aşamalar', 'Stages'])}</h4><p className="tip">{t(fix ? [`Toplam ${d.n} düşman geliyor. Sayı azaldıkça ne olacağını adım adım kur: 60 kalınca tank gelsin, 30 kalınca takviye gelsin.`, `${d.n} enemies come in all. Set up what happens as their number drops: a tank at 60 left, reinforcements at 30 left.`] : ['Kaç düşman ölünce ne olacağını adım adım kur.', 'Set up what happens after so many enemies have fallen.'])}</p>
+    {L.length > 0 && <div className="stline" aria-hidden="true"><i />{L.filter(s => !badStage(d, s)).map(s => <button key={s.id} tabIndex={-1} className={at === s.id ? 'on' : ''} style={{ left: Math.min(100, fallen(d, s) / all * 100) + '%' }} onClick={() => { sat(s.id); document.getElementById(`st_${o.id}_${s.id}`)?.scrollIntoView({ block: 'center' }) }}>{s.n}</button>)}<span>{fix ? d.n : 0}</span><span>{fix ? 0 : all}</span></div>}
+    {L.map(s => { const n = ownedBy(p, o.id, s.id).length, bad = badStage(d, s); return <div key={s.id} id={`st_${o.id}_${s.id}`} className={'stg' + (at === s.id ? ' on' : '') + (bad ? ' bad' : '')}><SlotList id={o.id} s={slots.find(q => q.k === s.id)!} self={false} head={<div className="sthead"><Num v={s.n} f={{ k: 'n', l: ['Kaç düşman', 'How many enemies'], f: 'num', min: 1, max: 999, step: 1 }} on={v => change(s.id, { n: Math.round(v) }, 'stage')} />
+      {fix ? <select value={s.how} aria-label={t(['Neyi sayalım', 'What is counted'])} onChange={e => change(s.id, { how: e.target.value as Stage['how'] })}><option value="left">{t(['düşman kalınca', 'enemies are left'])}</option><option value="dead">{t(['düşman ölünce', 'enemies are dead'])}</option></select> : <b>{t(['düşman ölünce', 'enemies are dead'])}</b>}
+      <button className="ib s" title={t(n ? [`Aşamayı ve ${n} olayını sil`, `Delete the stage and its ${n} events`] : ['Aşamayı sil', 'Delete the stage'])} onClick={() => drop(s.id)}><Icon n="trash" s={15} /></button></div>} /><label className="stsig" title={t(['Bu aşamaya gelinince bu adla sinyal gider. Başka bir olayda “Sinyal gelince” seçip aynı adı yaz.', 'This signal is sent when the stage is reached. Use “Signal arrives” with the same name in another event.'])}><span>{t(['Sinyal gönder', 'Send a signal'])}</span><input type="text" list="signals" value={s.sig ?? ''} placeholder={t(['yok, istersen ad yaz', 'none, type a name'])} onChange={e => change(s.id, { sig: e.target.value }, 'sig')} /></label>{bad && <p className="ahint">{t([`Bu aşamaya gelinemez: sayı 1 ile ${d.n - 1} arasında olmalı.`, `This stage cannot be reached: use a number from 1 to ${d.n - 1}.`])}</p>}</div> })}
+    <div className="btns"><button className="btn s go" onClick={() => put(stageAdd(d))}><Icon n="plus" s={15} />{t(['Aşama ekle', 'Add a stage'])}</button>{!L.length && fix && d.n >= 8 && [2, 3, 4].map(k => <button key={k} className="btn s" onClick={() => put(stageSplit(d, k))}>{t([`${k} eşit parçaya böl`, `Split into ${k}`])}</button>)}</div></div>
+}
 /** for the settings of a thing on the map */
 export function OwnEvents({ o }: { o: Obj }) {
   const t = useT(), S = slotsOf(o), n = useS(s => ownedBy(s.p, o.id).length); if (!S.length) return null
-  return <section className="ownev"><h3>{t(['Olaylar', 'Events'])}{n > 0 && <em>{n}</em>}</h3><p className="tip">{t(['Yalnız buna ait olaylar. Biri bitince sıradaki başlar.', 'Events of this thing only. When one is over the next one starts.'])}</p>{S.map(s => <SlotList key={s.k} id={o.id} s={s} self={['wp', 'vwp'].includes(o.t)} />)}</section>
+  return <section className="ownev"><h3>{t(['Olaylar', 'Events'])}{n > 0 && <em>{n}</em>}</h3><p className="tip">{t(['Yalnız buna ait olaylar. Biri bitince sıradaki başlar.', 'Events of this thing only. When one is over the next one starts.'])}</p>{S.filter(s => s.on?.t !== 'siegeleft').map(s => <Fragment key={s.k}><SlotList id={o.id} s={s} self={['wp', 'vwp'].includes(o.t)} />{s.k === 'go' && o.t === 'siege' && <Stages o={o} />}</Fragment>)}</section>
 }
 /** for the page of an event */
 export function NextEvents({ e }: { e: Ev }) { const t = useT(), p = useS(s => s.p); return <section className="stepbox next"><h3>{t(['Buna bağlı olaylar', 'Events tied to this one'])}</h3>{EVSLOTS.map(s => <SlotList key={s.k} id={e.id} s={s} self={hasSelf(p, e)} />)}</section> }

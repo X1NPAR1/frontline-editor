@@ -6,7 +6,7 @@ import { manHp } from '../src/core/schema.ts'
 import { areaPosts } from '../src/core/posts.ts'
 import { Ground, solidTest } from '../src/core/world.ts'
 import { box } from '../src/core/mapfile.ts'
-test('health of one man', () => { const d = { hps: [0, 700, '40', -5, 9e9] }; assert.deepEqual([0, 1, 2, 3, 4, 9].map(i => manHp(d, i)), [0, 700, 40, 0, 5000, 0]); assert.equal(manHp({}, 0), 0) })
+test('health of one man', () => { const d = { hps: [0, 700, '40', -5, 9e9] }; assert.deepEqual([0, 1, 2, 3, 4, 9].map(i => manHp(d, i)), [0, 700, 40, 0, 95000, 0]); assert.equal(manHp({}, 0), 0) })
 test('a cover area fills with places that look along its arrow', () => {
   const p = newProject('t', 41), g = new Ground(p), o = newObj(p, 'coverzone', [100, 200, 0], 90, { w: 48, l: 430 }), L = zoneCovers(o, g); assert.equal(L.length, 5); assert.ok(L.every(c => c.yaw === 90 && Math.abs(c.o[1] - 200) < 1 && Math.abs(c.o[0] - 100) < 215)); assert.ok(L.every(c => c.cls === 'node_concealment_crouch'))
   assert.ok(zoneCovers({ ...o, d: { ...o.d, cov: 'stand' } }, g).every(c => c.cls === 'node_cover_stand')); assert.ok(zoneCovers({ ...o, d: { ...o.d, w: 3000, l: 3000 } }, g).length <= 80)

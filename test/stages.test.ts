@@ -1,0 +1,10 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { storyOf } from '../src/core/areas.ts'
+import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
+import { badStage, own, sequences, slotsOf, stageAdd, stageSplit, stagesOf } from '../src/core/owned.ts'
+const get = (d = {}) => { const p = newProject(), o = newObj(p, 'siege', [0, 0, 0], 0, { end: 'count', n: 80, ...d }); p.objs.push(o); return { p, o } }
+test('stages stand in the order in which they come', () => { const { o } = get({ steps: [{ id: 's0', how: 'left', n: 30 }, { id: 's1', how: 'dead', n: 20 }, { id: 's2', how: 'left', n: 50 }] }); assert.deepEqual(stagesOf(o.d).map(s => s.id), ['s1', 's2', 's0']); assert.deepEqual(slotsOf(o).map(s => s.k).slice(0, 5), ['go', 's1', 's2', 's0', 'won']) })
+test('a stage keeps its events when its number changes', () => { let { p, o } = get({ steps: [{ id: 's0', how: 'left', n: 60 }] }); const e = newEvent(p, 'start', {}, 'tank'); p.events.push(e); p = own(p, e.id, o.id, 's0'); o.d.steps[0].n = 45; const q = sequences(p), x = q.p.events.find(v => v.id === `${o.id}_s0`)!; assert.deepEqual(x.on, { t: 'siegeleft', a: { o: o.id, how: 'left', n: 45 } }); assert.equal(q.seqs.size, 1); assert.ok(storyOf({ p, o, n: i => i, ai: i => [i, i] }).some(l => l[0].startsWith('45 düşman kalınca: tank'))) })
+test('new stages lie halfway to the end, and the whole can be split', () => { const { o } = get(); o.d.steps = stageAdd(o.d); assert.equal(o.d.steps[0].n, 40); o.d.steps = stageAdd(o.d); assert.equal(o.d.steps[1].n, 20); assert.equal(new Set(o.d.steps.map((s: any) => s.id)).size, 2); assert.deepEqual(stageSplit({ end: 'count', n: 80 }, 4).map(s => s.n), [60, 40, 20]) })
+test('a stage out of reach is noticed, without a fixed number only the dead count', () => { const { o } = get(); assert.ok(badStage(o.d, { id: 'a', how: 'left', n: 80 })); assert.ok(!badStage(o.d, { id: 'a', how: 'left', n: 79 })); assert.ok(!badStage(o.d, { id: 'a', how: 'dead', n: 80 })); assert.ok(badStage(o.d, { id: 'a', how: 'dead', n: 81 })); assert.equal(stagesOf({ end: 'time', steps: [{ id: 'a', how: 'left', n: 5 }] })[0].how, 'dead') })

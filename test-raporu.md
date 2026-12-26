@@ -137,6 +137,25 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.11
+
+Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı oyun kopyası, sessiz. Deneme haritası: iki katlı ev, 15 savunan, 90 saldıran.
+
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 361/361 |
+| Evde siper: açık pencereler, iki kat | geçti, oyunda: askerler üst kata çıkıyor, açık pencere değiştiriyor |
+| Düşmanı görüp ateş etmeyen asker | düzeldi. Neden: oyun, nişan alınamayan siperi iptal ediyor ve asker donuyordu. Aynı sürede ölçülen atış 29'dan 53'e çıktı |
+| Düşmana arkası dönük siper | ölçümde hiç görülmedi. Kural yine de eklendi; tetiklendiği bir an oyunda yakalanmadı |
+| Emirle tank atışı | geçti: patlama, duvar ve MG aynı karede (atıştan 0,15 sn sonra, merminin uçuş süresi) |
+| Askere özel yer: bir siper noktası, bir serbest nokta | geçti, oyunda: ikisi de yerine gitti ve orada kaldı |
+| Savunma aşamaları ve aşama sinyali | geçti, oyunda |
+| Can 95000 | geçti (arayüzde ve testte) |
+| Eşya siperi: otomatik, elle kaydırma, ekleme, otomatiğe dönme | geçti (arayüzde, testte ve derlemede); o siperde çatışan asker oyunda ayrıca izlenmedi |
+| Duvar uçlarındaki siperin yönü | düzeldi (testte) |
+| Yeşil saydam asker | geçti (arayüzde): sol, sağ, alçak ve göğüs hizası |
+| Üst kat merdiven korkuluğu | geçti, oyunda görüldü |
+
 ## 0.3.10
 
 - Evin önüne ya da arkasına konan ek yapı ile ev arasındaki 12 birimlik boşluk kapandı. Birim testi dört yönü, bir-üç katı ve kaydırılmış eki denetler; oyunda bir köşeye bakıldı. Birim testleri 344/344.

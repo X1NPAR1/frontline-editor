@@ -8,7 +8,7 @@ import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
 /** Project -> .map, .gsc, string table, sound table. */
 import { COVKINDS, covClass, coversOf, gunHouse, zoneCovers } from './covers.ts'
-import { areaPosts, garrisons, placeAt, placeOf, planKey, planPosts, stockOf } from './posts.ts'
+import { areaPosts, garrisons, moreSpots, ownList, ownPost, placeAt, placeOf, planKey, planPosts, stockOf } from './posts.ts'
 import { breach, outlineBox } from './breach.ts'
 import { Brush, Patch, Xf, box, prism, mapText, planeOf, uvVectors, dot, stretch as pulled, stretchBox, stretchOf, caulked } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
@@ -26,7 +26,7 @@ import type { Tone } from './tones.ts'
 import { mineSigns, snowy } from './obstacles.ts'
 import { Ground, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
-import { buildHouse, kit, units } from './house.ts'
+import { buildHouse, kit, underLeaf, units } from './house.ts'
 import { houseWays } from './ways.ts'
 import { bare, breaks, freeDoor } from './doors.ts'
 import { dress, dropLeaves, freeWindow, pulledSpot, plugDoor, shutTight, winEff } from './windows.ts'
@@ -34,6 +34,7 @@ import type { WinSpot } from './windows.ts'
 import { fillInside, hideInside } from './seal.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
+import { eyeOf, mend } from './view.ts'
 import { CLIMBS, blockPrims, expand, ladderPrims, waterPrims } from './extra.ts'
 
 export interface ModelInfo { mins: V3; maxs: V3; coll: boolean }
@@ -227,7 +228,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   }
   const rim = edgeOf(p), rimL = rim ? edgeLine(rim) : null
   // ---- things
-  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
+  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean; up?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
   // woods together stay below what the tools and the game can hold
   const sown = thinOut(live.filter(o => o.t === 'plants').map(o => [o.id, plantModels(o, g, live, foot)] as [string, ReturnType<typeof plantModels>]), Math.round(PLANTMAX * (opt.lean ?? 1)))
   const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'use') scan(o.d.obj); if (o.d.glow || o.d.shove) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
@@ -507,21 +508,34 @@ const flak = new Set<string>(); let chutes = false
     const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
+  // every cover is tried on the finished walls: he has to see out from it, or he comes nearer to the edge, or it is only a point on the way
+  const swung = live.filter(o => o.t === 'house' && !o.d.noin).flatMap(o => { const X = placeAt(o, g); return buildHouse(o).doors.filter(d => !d.off).map(d => ({ ...d, mid: X.pt(d.mid), hinge: X.pt(d.hinge), leaf: d.leaf + o.yaw })) })
+  const fits = (q: V3) => !hit(q[0], q[1], q[2], 14) && !underLeaf(swung, q, 20)
+  for (let i = covers.length - 1; i >= 0; i--) if (covers[i].up && !hit(covers[i].o[0], covers[i].o[1], covers[i].o[2], 4, -16, -1)) covers.splice(i, 1)
+  covers.forEach((n, i) => { covers[i] = mend(hit, n, fits) })
   // places drawn by hand go before those the program finds
   covers.unshift(...live.filter(o => o.t === 'coverzone').flatMap(o => zoneCovers(o, g, hit)))
   const named = new Map<string, string>()
+  // stairs and doorways: a man who stands there, or his point, would cut the way to the other floor
+  const passage = (o: V3) => nodes.some(n => n.way && Math.abs(n.o[2] - o[2]) < 60 && Math.hypot(n.o[0] - o[0], n.o[1] - o[1]) < 46)
   const sided: { o: V3; side: string }[] = [], placed: { o: V3; side: string }[] = []
   // men who take position in a house or an area: the places are worked out here, each with a point of its own
   for (const a of garrisons(p)) {
     const o = by.get(a.o), k = planKey(a); if (!o || G.plans.has(k)) continue; const id = 'g' + G.plans.size; G.plans.set(k, id); g.from(o.p[2])
-    const X = o.t === 'zone' ? null : placeAt(o, g), P0 = o.t === 'zone' ? { posts: areaPosts(o, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }, hit), doors: [], floors: 1 } : placeOf(o, o.t === 'building' ? stockOf(A, o.d.b) : null)
+    const X = o.t === 'zone' ? null : placeAt(o, g), P1 = o.t === 'zone' ? { posts: areaPosts(o, p, g, { model: n => A.model(n), building: q => A.building(q)?.nodes ?? null }, hit), doors: [], floors: 1 } : placeOf(o, o.t === 'building' ? stockOf(A, o.d.b) : null)
+    // in the world, tried on the walls; those who see something come before those who do not
+    const all = P1.posts.map(q => mend(hit, { ...q, o: X ? X.pt(q.o) : q.o, yaw: ((q.yaw + (X ? o.yaw : 0)) % 360 + 360) % 360 }, fits)), blind = (q: { cls?: string }) => q.cls === 'node_pathnode', P0 = { ...P1, posts: [...all.filter(q => !blind(q)), ...all.filter(q => blind(q) && q.kind !== 'win')] }
     // men who hold a building of the game stay under its roof; an open ruin keeps all its places
-    const free = (q: { o: V3 }) => { const w = X ? X.pt(q.o) : q.o; return !hit(w[0], w[1], w[2], 14) }, roofed = (q: { o: V3 }) => { const w = X!.pt(q.o); return hit(w[0], w[1], w[2], 2, 90, 420) }, inn = o.t === 'building' ? new Set(P0.posts.filter(q => free(q) && roofed(q))) : null
-    planPosts(P0, a.plan ?? {}, q => free(q) && (!inn || inn.size < 4 || inn.has(q))).forEach((q, i) => {
-      let w = X ? X.pt(q.o) : q.o, yaw = ((q.yaw + (X ? o.yaw : 0)) % 360 + 360) % 360; const old = out.find(n => n.name?.startsWith('fe_post_') && Math.abs(n.o[2] - w[2]) < 60 && Math.hypot(n.o[0] - w[0], n.o[1] - w[1]) < 34); if (old) { w = old.o; yaw = old.yaw } // an area and a house in it share their places
-      const same = named.get(w.map(Math.round).join()), name = same ?? `fe_post_${id}_${i}`
-      if (!same) { named.set(w.map(Math.round).join(), name); add({ cls: q.cls ?? 'node_pathnode', o: w, yaw, name }) }
-      gen.push(`\tmaps\\_fe::post ("${id}", "${name}", (${w.map(N).join(', ')}), ${N(yaw)}, "${q.kind}", ${q.fl});`)
+    const free = (q: { o: V3 }) => !hit(q.o[0], q.o[1], q.o[2], 14), roofed = (q: { o: V3 }) => hit(q.o[0], q.o[1], q.o[2], 2, 90, 420), inn = o.t === 'building' ? new Set(P0.posts.filter(q => free(q) && roofed(q))) : null
+    // men with a place of their own come first; nobody else gets that place
+    const own = ownList(a.plan ?? {}).flatMap(({ who, w }) => { const q = ownPost(p, g, o, P1, w); return q ? [{ ...mend(hit, q, fits), who }] : [] }), theirs = (q: { o: V3 }) => own.some(w => Math.abs(w.o[2] - q.o[2]) < 60 && Math.hypot(w.o[0] - q.o[0], w.o[1] - q.o[1]) < 44)
+    const first: (typeof all[number] & { who?: string })[] = [...own, ...planPosts(P0, a.plan ?? {}, q => !theirs(q) && free(q) && (!inn || inn.size < 4 || inn.has(q)))], more = a.fix ? [] : moreSpots(P0, first, z => free(z) && (!inn || roofed(z)) && !passage(z.o))
+    for (const [L, fn] of [[first, 'post'], [more, 'spot']] as const) L.forEach((q, i) => {
+      let w = q.o, yaw = q.yaw, cls = q.cls; const old = out.find(n => n.name?.startsWith('fe_post_') && Math.abs(n.o[2] - w[2]) < 60 && Math.hypot(n.o[0] - w[0], n.o[1] - w[1]) < 34); if (old) { w = old.o; yaw = old.yaw; cls = old.cls } // an area and a house in it share their places
+      const at = w.map(Math.round).join(), same = named.get(at), name = same ?? (fn === 'post' || cls ? `fe_post_${id}_${fn === 'post' ? '' : 'm'}${i}` : '')
+      if (!same && name) { named.set(at, name); add({ cls: cls ?? 'node_pathnode', o: w, yaw, name }) }
+      gen.push(`\tmaps\\_fe::${fn} ("${id}", "${name}", (${w.map(N).join(', ')}), ${N(yaw)}, "${q.kind}", ${q.fl}, (${eyeOf({ o: w, yaw, cls }).map(N).join(', ')}));`)
+      if ('who' in q && q.who) gen.push(`\tmaps\\_fe::post_own ("${id}", ${i}, "${q.who}");`)
     })
   }
   // doorways and stairs first: a window post beside them must not take their place
