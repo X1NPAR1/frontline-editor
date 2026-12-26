@@ -139,20 +139,23 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 ## 0.4.0
 
-Son çalıştırma: 26 Aralık 2026. **Bu sürümün son eklenenleri oyunda denenmeden yayımlandı.** Aşağıda neyin nerede denendiği tek tek yazar.
+Son çalıştırma: 26 Aralık 2026, oyun 1.3.
 
 | Denenen | Sonuç |
 |---|---|
-| Birim testleri | geçti, 393/393 |
-| Betiğin oyunsuz denetimi | geçti, 0 hata |
-| Ev yap atölyesi, yeni iç döşemeler, hapishane, merdivenin altı | geçti (arayüzde, görüntüyle) |
-| Esir, hız alanı ve panjur ayarları | geçti (arayüzde ve testte) |
-| MG’ye yeni asker seçilirken betik hatası | neden bulundu ve düzeltildi; oyunda yeniden denenmedi |
-| MG’yi bırakan asker | neden oyunda ölçüldü (yandaki sandık silahın açısını daraltıyor); düzeltme oyunda denenmedi |
+| Birim testleri | geçti, 395/395 |
+| Ev yap atölyesi, iç döşemeler, hapishane, merdivenin altı | geçti (arayüzde, görüntüyle) |
+| Geri çekilme, “az asker kalınca”, yer değiştirme panelleri | geçti (arayüzde, görüntüyle) |
+| Esir: kalkma, silahını alma (2 esir) | geçti (oyunda) |
+| Yerden silah alma, süre dolana kadar takip | geçti (oyunda) |
+| Havan alanı ve sersemletme | geçti (oyunda) |
+| Geri çekilme: 10 asker, iki yere dağılma, ateşli ve ateşsiz, varınca tutma, silinme | geçti (oyunda); ilk denemede yatan bir asker takıldı, düzeltildi, ikincide takılan yok |
+| Araç hız alanı | ilk denemede çalışmadı, düzeltildi; ikincide kamyon alana girişte ve çıkışta hız değiştirdi |
+| Aynı yerdeki iki asker | geçti (oyunda), biri ayrıldı |
+| MG’li ev savunması, 90 düşman | geçti (oyunda), betik hatası yok; 60 ve 40 kişi kalınca sinyaller gitti, tank ve kamyon geldi |
+| “Gerektikçe” yer değiştirme | 70 saniyelik kuşatmada 13 askerde 32 yerine 19 yer değiştirme (tek ölçüm) |
 
-Oyunda denenmedi: esirin kalkması ve silah alması, yerden silah alma, bir ana kadar takip, araç hız alanı, aynı yerdeki iki askerin ayrılması, havan alanı ve sersemletmesi, askerin panjur açması, kapının açılma açısı, takviyenin yeni ayarları, MG’nin pervaza oturması.
-
-Açık sorun: bir haritada savunma aşamasının sinyaliyle gelmesi gereken tank gelmedi. Zincir derlenen betikte doğru; neden henüz bilinmiyor.
+Oyunda denenmedi: askerin panjur açması, kapının açılma açısı, “belli aralıkla” yer değiştirme, geri çekilmenin “az asker kalınca” ile başlaması, alana ya da sinyale kadar takip, MG’nin pervaza oturmasının görüntüsü, takviye askerlerinin son hedefi.
 
 ## 0.3.11
 

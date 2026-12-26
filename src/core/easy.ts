@@ -48,7 +48,7 @@ export const EASY: Record<string, Q[]> = {
 }
 /** these are pulled on the map or came with the model: no need to talk about them */
 const SIZES = new Set(['w', 'l', 'h', 'seed', 'rooms', 'sx', 'sy', 'sz'])
-export const EASYACTS = ['spawn', 'go', 'attack', 'defend', 'follow', 'followtill', 'takegun', 'free', 'stay', 'garrison', 'nade', 'mg', 'kick', 'shutter', 'shutman', 'board', 'unload', 'vgo', 'say', 'sound', 'obj', 'objdone', 'hint', 'give', 'heal', 'save', 'boom', 'barrage', 'fly', 'vwaves', 'siege', 'wait', 'win', 'lose']
+export const EASYACTS = ['spawn', 'go', 'attack', 'defend', 'retreat', 'follow', 'followtill', 'takegun', 'free', 'stay', 'garrison', 'nade', 'mg', 'kick', 'shutter', 'shutman', 'board', 'unload', 'vgo', 'say', 'sound', 'obj', 'objdone', 'hint', 'give', 'heal', 'save', 'boom', 'barrage', 'fly', 'vwaves', 'siege', 'wait', 'win', 'lose']
 export const EASYEVENTS = ['start', 'time', 'enter', 'leave', 'dead', 'left', 'used', 'blown', 'dooropen', 'talked', 'objend']
 export const EASYCONDS = ['wiped', 'objis', 'inzone', 'alive', 'wasblown', 'wasopen', 'wastalk']
 const same = (a: any, b: any) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || (a === '' || a === undefined || a === null || Array.isArray(a) && !a.length) && (b === '' || b === undefined || b === null || Array.isArray(b) && !b.length)

@@ -218,7 +218,7 @@ Places a soldier or a group in a house, a building or an area.
 - **Floors:** say how many men are on each floor. Men at the doors of that floor count too.
 - **Machine gun:** choose one nearby and the nearest man takes it. With **Another one takes over when the gunner dies** the nearest man of the group follows him, as long as anyone is left.
 - **Who stands exactly where?** Every man has a **Choose** button. Press it and click a blue dot (window, door), a cover point of yours or any spot in the house. He goes there and stays. The floor buttons above take you to another floor. When you enlarge the house his place goes along.
-- **They never change places:** when on, everybody keeps his place. When off, they move from window to window and cover to cover inside while they fight. Either way they never leave the house; when one dies, a man without a place takes his.
+- **Changing places:** **When needed** (whoever sees the enemy stays; he moves when he sees nobody, the enemy comes from behind or his window is shut), **At intervals** (you set the seconds) or **Never**. They never leave the house; when one dies, a man without a place takes his.
 - Coming from outside they open the doors of the house themselves. Doors that are locked or need a bomb stay shut.
 - You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
 
@@ -235,6 +235,16 @@ Example: 7 or 8 Germans wait in a house. They stay hidden until you arrive. Then
 - The man nearest to the door opens it and goes on from there. When he is shot the nearest other man takes over. The others stay where they are.
 - You can give the same group more orders later: attack, go somewhere, follow me.
 - Click a name under **Groups** at the top of the list **On the map** to select all its men. A soldier can be in several groups.
+
+## Falling back
+Right-click a soldier and choose **Fall back to here…**, or choose **Falls back** / **A group falls back** in a scene. Then set:
+
+- **When:** the usual choices and **Only a few men are left** (how many of which unit).
+- **Where:** one place or several. With several the men spread out.
+- **On the way:** they shoot or they do not. A man who stops too long to shoot holds his fire and runs on.
+- **When they are there:** they hold the place, disappear when you do not look, or disappear at once. A man who disappears counts as dead.
+
+The Expert view also has **Nobody comes after them**, on by default.
 
 ## Following the player
 Choose **Follows me** in a scene and set the distance with the button below it: **Right beside me**, **Near me** or **Around me, far off**. A soldier whose task is **Player's squad** has the same setting in the panel on the right, **How close to me?**, and men who arrive later keep to it too. The Expert view takes a number. In a fight they look for cover and may go a little beyond it.

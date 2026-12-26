@@ -7,6 +7,7 @@ import { FURN } from '../src/core/plan.ts'
 import { ROOMS, furnitureBox } from '../src/core/rooms.ts'
 import { heldBack, holdBack } from '../src/core/waits.ts'
 import { FULL, room, solids } from '../src/core/swing.ts'
+import { newScene, putScene } from '../src/core/quick.ts'
 import { box } from '../src/core/mapfile.ts'
 import { expand } from '../src/core/extra.ts'
 import { build as compile } from '../src/core/compile.ts'
@@ -48,4 +49,15 @@ test('the barred door is cut out of its picture without gaps', () => {
 test('a machine gun stands on the sill below its feet, and speed areas are known', () => {
   const p = newProject(); p.objs.push(newObj(p, 'player', [0, -500, 0], 0), newObj(p, 'block', [0, 0, 0], 0, { w: 80, l: 80, h: 40 }), newObj(p, 'mg', [0, 0, 47], 90), newObj(p, 'zone', [900, 0, 0], 0, { fx: 'speed', smph: 30 })); const c = compile(p, NOGAME)
   const m = c.map.match(/"classname" "misc_mg42"[^}]*/)![0], z = Number(m.match(/"origin" "\S+ \S+ (\S+)"/)![1]); assert.ok(Math.abs(z - 40) < 1.1, String(z)); assert.match(c.gsc, /z\.smph = 30;/); assert.match(c.gsc, /fe_speedids\[0\] = /)
+})
+test('men in a house change places when needed or at the chosen interval', () => {
+  const p = newProject(); const h = newObj(p, 'house', [0, 0, 0], 0), u = newObj(p, 'soldier', [0, 0, 6], 0); p.objs.push(newObj(p, 'player', [0, -900, 0], 90), h, u)
+  const last = (a: any) => { const e = newEvent(p); e.acts = [A('garrison', { u: u.id, o: h.id, ...a })]; return compile({ ...p, events: [e] }, NOGAME).gsc.match(/a_garrison \(.*, (\d+)\);/)![1] }
+  assert.equal(last({}), '0'); assert.equal(last({ chg: 'time', csec: 60 }), '60'); assert.equal(last({ chg: 'need', csec: 60 }), '0')
+})
+test('men fall back to several places, shoot or not and disappear', () => {
+  const p = newProject(), u = newObj(p, 'soldier', [0, 0, 6], 0), a = newObj(p, 'point', [900, 0, 0], 0), b = newObj(p, 'point', [900, 600, 0], 0); u.d.count = 4; p.objs.push(newObj(p, 'player', [0, -900, 0], 90), u, a, b)
+  const s = newScene(p, 'R'); s.when = { t: 'left', a: { u: u.id, n: 2 } }; s.steps = [{ t: 'retreat', a: { u: u.id, p: a.id, more: [b.id], fire: true, end: 'unseen' } }]
+  const g = compile(putScene(p, s), NOGAME).gsc; assert.match(g, new RegExp(`a_retreat \\("${u.id}", "${a.id}", maps\\\\_fe::names \\("${b.id}"\\), (1|true), "unseen", (1|true)\\)`)); assert.match(g, /e_left/)
+  for (const q of [a, b]) assert.ok(g.includes(`"${q.id}"`))
 })

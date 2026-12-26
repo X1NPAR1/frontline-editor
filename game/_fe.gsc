@@ -1170,6 +1170,7 @@ newtask()
 	if (isdefined (self.fe_captive))
 		self.fe_letgo = 1;
 	self notify ("fe_newtask");
+	self fled();
 	self.fe_did = undefined;
 	self.fe_gar = undefined;
 	self.fe_way = undefined;
@@ -1870,26 +1871,133 @@ a_defend (u, p, r)
 	}
 }
 
-a_retreat (u, p)
+// they run to their places whatever happens; fire: they shoot on the way
+// end: "" they hold the place, "gone" they disappear there, "unseen" they do so when the player does not see it
+a_retreat (u, p, more, fire, end, stop)
 {
 	self till_born (u);
-	org = self place (p);
+	spots = [];
+	spots[0] = self place (p);
+	if (isdefined (more))
+		for (i = 0; i < more.size; i++)
+			spots[spots.size] = self place (more[i]);
+	if (stop)
+		no_more (u);
 	list = self men_of (u);
+	near = [];
 	for (i = 0; i < list.size; i++)
-		list[i] thread fall_back (org);
+	{
+		// the men are spread over the places, each takes the nearest one that still has room
+		best = -1;
+		room = (list.size + spots.size - 1) - (list.size + spots.size - 1) % spots.size;
+		room = room / spots.size;
+		for (k = 0; k < spots.size; k++)
+		{
+			if (!isdefined (near[k]))
+				near[k] = 0;
+			if (near[k] < room && (best < 0 || distance (list[i].origin, spots[k]) < distance (list[i].origin, spots[best])))
+				best = k;
+		}
+		if (best < 0)
+			best = 0;
+		n = near[best];
+		near[best]++;
+		list[i] thread fall_back (spots[best], fire, end, n);
+	}
 }
 
-fall_back (org)
+// nobody comes after the men who leave
+no_more (u)
+{
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if (q.id == u || isdefined (q.tags[u]))
+			q.waves = 0;
+	}
+}
+
+// the retreat is over, or another order came on the way: he fights like before
+fled()
+{
+	if (!isdefined (self.fe_fled))
+		return;
+	self.fe_fled = undefined;
+	self.ignoreme = self.fe_washid;
+	self allowedstances ("stand", "crouch", "prone");
+	if (!isdefined (self.fe_unit.tough))
+		self.suppressionwait = 0.75;
+}
+
+fall_back (org, fire, end, n)
 {
 	self newtask();
 	self did ("at", org, 256);
 	self endon ("death");
 	self endon ("fe_newtask");
-	self.pacifist = true;
-	self.goalradius = 96;
+	self.fe_to = "back";
+	self.fe_way = 1;
+	// he gets up and no fire pins him down: a man who lies there would never leave
+	self allowedstances ("stand");
+	self.suppressionwait = 0;
+	self.fe_washid = self.ignoreme;
+	self.fe_fled = 1;
+	lost = false;
+	self.pacifist = !fire;
+	self.goalradius = 64 + n * 24;
 	self setgoalpos (org);
-	for (i = 0; i < 120 && distance (self.origin, org) > 160; i++)
-		wait (0.25);
+	println ("FE RETREAT ", self.fe, " ", org, " fire ", fire, " end ", end);
+	old = self.origin;
+	since = gettime();
+	still = 0;
+	calm = 0;
+	while (distance (self.origin, org) > self.goalradius + 60)
+	{
+		wait (0.5);
+		if (distance (self.origin, old) < 12)
+			still++;
+		else
+			still = 0;
+		old = self.origin;
+		// he stopped to fight: he holds his fire for a while and runs on
+		if (still >= 3)
+		{
+			self.pacifist = true;
+			calm = gettime() + 6000;
+			// still there: for a moment nobody shoots at him
+			if (still >= 8)
+				self.ignoreme = true;
+			if (still % 3 == 0)
+				self setgoalpos (org);
+		}
+		else if (calm && gettime() > calm)
+		{
+			self.pacifist = !fire;
+			self.ignoreme = self.fe_washid;
+			calm = 0;
+		}
+		// no way leads there: he ends it where he is
+		if (still >= 60 || gettime() - since > 120000)
+		{
+			println ("FE RETREAT stuck ", self.fe, " ", distance (self.origin, org));
+			lost = true;
+			break;
+		}
+	}
+	println ("FE RETREAT there ", self.fe, " ", distance (self.origin, org));
+	self.fe_way = undefined;
+	self.ignoreme = self.fe_washid;
+	if (end == "gone" || end == "unseen")
+	{
+		for (i = 0; (end == "unseen" || lost) && i < 240 && !(self unseen_near (self.origin, 200)); i++)
+			wait (0.25);
+		println ("FE RETREAT gone ", self.fe);
+		self.fe_to = undefined;
+		self delete();
+		return;
+	}
+	self.fe_to = undefined;
+	self fled();
 	self.pacifist = self.fe_unit.calm;
 	self.goalradius = 256;
 }
@@ -2173,7 +2281,7 @@ not_own (men, id)
 	owned = [];
 	rest = [];
 	n = 0;
-	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
+	if (isdefined (id) && isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
 		n = level.fe_posts[id].list.size;
 	for (i = 0; i < n; i++)
 		owned[i] = level.fe_posts[id].who[i];
@@ -2331,7 +2439,7 @@ post_best (g, home)
 }
 
 // men take position in a house or an area; one of them may work a machine gun
-a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
+a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn)
 {
 	if (call)
 		self bring_men (u);
@@ -2363,6 +2471,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw)
 		men[i] newtask();
 		men[i] did ("post", id, o, stay, m);
 		men[i].fe_did.mark = mark;
+		men[i].fe_did.turn = turn;
 		men[i].fe_gar = mark;
 		men[i].fe_post = undefined;
 	}
@@ -2759,13 +2868,21 @@ post_rove (list, o)
 	g = undefined;
 	if (isdefined (self.fe_did) && self.fe_did.kind == "post" && isdefined (level.fe_posts[self.fe_did.a]))
 		g = level.fe_posts[self.fe_did.a];
+	// 0: he changes his place only when he has to; otherwise about every so many seconds
+	turn = 0;
+	if (isdefined (self.fe_did) && isdefined (self.fe_did.turn))
+		turn = self.fe_did.turn;
 	blind = 0;
+	at = gettime();
 	since = gettime();
-	came = 0;
+	came = since;
 	self.goalradius = 40;
 	while (1)
 	{
 		wait (1.2 + randomfloat (1.3));
+		hold = 20000;
+		if (turn > 0)
+			hold = turn * (800 + randomint (400));
 		// he has just made room for somebody else
 		if (isdefined (self.fe_newhome))
 		{
@@ -2808,10 +2925,18 @@ post_rove (list, o)
 				self post_go (home);
 			continue;
 		}
+		// when needed only: he has somebody before his gun and nobody stands right behind him, so he stays
+		if (!turn && isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy) && (foe == self.enemy || distance (self.origin, foe.origin) > 500))
+		{
+			blind = 0;
+			self.fe_stuck = undefined;
+			continue;
+		}
 		back = home.kind != "room" && distance (self.origin, home.org) < 70 && ahead (home.org, home.yaw, foe.origin) < 0 - 0.1;
 		if (back)
 			came = 0;
-		stuck = isdefined (self.fe_stuck);
+		// no shot of his hits: only after a good while does he look for another place
+		stuck = isdefined (self.fe_stuck) && gettime() - since > hold;
 		self.fe_stuck = undefined;
 		if (stuck)
 		{
@@ -2822,18 +2947,21 @@ post_rove (list, o)
 		{
 			blind = 0;
 			// he shoots from here; now and then he changes his place
-			if (gettime() - since < 9000 + randomint (9000))
+			if (!turn || gettime() - since < hold)
 				continue;
 		}
 		else
 			blind++;
+		// an enemy out of sight for a moment is no need yet: about 15 seconds without one are
+		if (!turn && blind && !back && blind < 8)
+			continue;
 		// there is a fight and he sees nothing from here: to a place that does
 		if (blind && isdefined (g))
 		{
 			if (!back && isdefined (home.seen[self.team]) && gettime() - home.seen[self.team] < 3500 && blind < 5)
 				continue;
 			// just arrived: he looks around first
-			if (gettime() - came < 5000)
+			if (!back && gettime() - came < hold || back && gettime() - since < 8000)
 				continue;
 			best = self post_best (g, home);
 			if (isdefined (best))
@@ -2842,14 +2970,15 @@ post_rove (list, o)
 				self.fe_post = home;
 				home.man = self;
 				since = gettime();
-				println ("FE POST fights ", self.fe, " ", home.kind, " ", home.fl, " ", home.org);
+				println ("FE POST fights ", self.fe, " ", home.kind, " ", home.fl, " ", home.org, " why back ", back, " stuck ", stuck, " blind ", blind, " after ", gettime() - at);
+				at = gettime();
 				self post_go (home);
 				came = gettime();
 				blind = 0;
 				continue;
 			}
 		}
-		if (blind == 1)
+		if (blind == 1 || blind && !back && gettime() - since < hold)
 			continue;
 		best = undefined;
 		top = -100;
@@ -2872,7 +3001,8 @@ post_rove (list, o)
 			home = best;
 			self.fe_post = home;
 			home.man = self;
-			println ("FE POST moves ", self.fe, " ", home.name);
+			println ("FE POST moves ", self.fe, " ", home.name, " why back ", back, " stuck ", stuck, " blind ", blind, " after ", gettime() - at);
+			at = gettime();
 			self post_go (home);
 			blind = 0;
 			continue;
@@ -2895,7 +3025,8 @@ post_rove (list, o)
 				home = best;
 				self.fe_post = home;
 				home.man = self;
-				println ("FE POST nearer ", self.fe, " ", home.name);
+				println ("FE POST nearer ", self.fe, " ", home.name, " why back ", back, " stuck ", stuck, " blind ", blind, " after ", gettime() - at);
+				at = gettime();
 				self post_go (home);
 			}
 		}
@@ -7824,7 +7955,9 @@ speed_zones()
 	while (1)
 	{
 		wait (0.15);
-		list = level ents ("@vehicles");
+		list = [];
+		for (i = 0; i < level.fe_vehids.size; i++)
+			list = living_v (level.fe_v[level.fe_vehids[i]], list);
 		for (i = 0; i < list.size; i++)
 		{
 			t = list[i];

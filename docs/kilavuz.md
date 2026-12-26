@@ -224,7 +224,7 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - **Katlar:** hangi katta kaç kişi olacağını yaz. Bu sayıya o kattaki kapılarda duranlar da dahildir.
 - **MG:** yakındaki bir makineliyi seçersen en yakın asker başına geçer. **MG'deki ölünce yerine başkası geçsin** açıksa gruptan en yakını devralır, grup bitene kadar böyle sürer.
 - **Kim tam nerede dursun?** Her askerin yanında **Yer seç** var. Bas, evin içinde mavi noktalardan birine (pencere, kapı), koyduğun bir sipere ya da istediğin yere tıkla. O asker oraya gider ve orada kalır. Başka kat için üstteki kat düğmelerini kullan. Evi büyütürsen yeri de onunla gider.
-- **Yer değiştirmesinler:** açıksa herkes noktasında kalır. Kapalıysa çatışmada evin içinde pencereden pencereye, siperden sipere geçerler. İki durumda da evden çıkmazlar; biri ölünce yeri boş kalan nöbetçiye geçer.
+- **Yer değiştirme:** **Gerektikçe** (düşmanı gören yerinde kalır; kimseyi göremezse, düşman arkadan gelirse ya da penceresi kapanırsa başka yere geçer), **Belli aralıkla** (süreyi sen yazarsın) ya da **Hiç**. Hiçbirinde evden çıkmazlar; biri ölünce yeri boş kalan nöbetçiye geçer.
 - Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
 
@@ -241,6 +241,16 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - Kapıyı ona en yakın asker açar ve oradan ilerler. Vurulursa en yakındaki başkası devralır. Ötekiler yerinde kalır.
 - Aynı gruba sonra başka işler de verebilirsin: saldırsın, bir yere gitsin, beni takip etsin.
 - **Haritadakiler** listesinin başındaki **Gruplar** bölümünden bir gruba tıklarsan hepsi seçilir. Bir asker birden çok grupta olabilir.
+
+## Geri çekilsinler
+Askere sağ tıklayıp **Buraya geri çekilsin…** de ya da sahnede **Geri çekilsin** / **Grup geri çekilsin** seç. Sonra:
+
+- **Ne zaman:** her zamanki seçenekler ve **Az asker kalınca** (hangi birlikten kaç kişi kalınca).
+- **Nereye:** bir ya da birden çok yer. Birden çoksa askerler dağılır.
+- **Giderken:** ateş etsinler ya da etmesinler. Ateş ederken uzun duran asker ateşi kesip koşmaya devam eder.
+- **Varınca:** orayı tutsunlar, ben görmeyince silinsinler ya da hemen silinsinler. Silinen asker ölmüş gibi sayılır.
+
+Uzman görünümde **Arkalarından yeni asker gelmesin** ayarı da vardır; baştan açıktır.
 
 ## Beni takip etsinler
 Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
