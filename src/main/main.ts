@@ -20,6 +20,7 @@ import { LEAN, cureOf, withCure } from '../core/cure.ts'
 import { buildKeys, swapEnts } from '../core/swap.ts'
 import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
+import { readKept } from '../core/planedit.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
 
@@ -29,6 +30,8 @@ let home = data; try { fs.mkdirSync(home, { recursive: true }); fs.accessSync(ho
 app.setPath('userData', path.join(home, 'profile')); app.setPath('sessionData', path.join(home, 'profile')); app.setPath('crashDumps', path.join(home, 'profile', 'dumps'))
 const P = (...a: string[]) => { const f = path.join(home, ...a); fs.mkdirSync(path.dirname(f), { recursive: true }); return f }
 const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
+/** a house the user made, kept as an own file; gives its name on disk */
+const keepHouse = (h: { id?: string; name: string; d: any }): string => { const k = readKept(h); if (!k) return ''; const id = h.id && /^[\w-]+$/.test(h.id) ? h.id : mapName(k.name) + '-' + Date.now().toString(36); try { saveSafe(P('houses', id + '.fehouse'), JSON.stringify({ format: 'fehouse', v: 1, at: Date.now(), ...k })); return id } catch { return '' } }
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
 interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean }
 /** the language chosen in the installer */
@@ -131,6 +134,11 @@ const H: Record<string, (...a: any[]) => any> = {
   building: (id: string) => { const p = G().piece(id), b = G().building(id); return p && b ? { batches: toBatches(p.prims.concat(p.ents.flatMap(e => e.prims))), box: b.box, models: p.ents.filter(e => e.k.classname === 'misc_model').map(e => ({ m: e.k.model.replace(/^xmodel\//, ''), o: e.k.origin.split(' ').map(Number), a: e.k.angles.split(' ').map(Number), s: +(e.k.modelscale ?? 1) })), nodes: p.nodes.map(n => n.o), covers: p.nodes.filter(n => /cover|conceal/.test(n.cls)), doors: p.ents.filter(e => e.k.targetname === 'fe_stockdoor').length, doorAt: p.ents.filter(e => e.k.targetname === 'fe_stockdoor').map(e => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of toBatches(e.prims)) for (let i = 0; i < q.pos.length; i++) { b[i % 3] = Math.min(b[i % 3], q.pos[i]); b[3 + i % 3] = Math.max(b[3 + i % 3], q.pos[i]) } return b }) } : null },
   sound: (n: string) => { if (n.startsWith('wav:')) { const f = P('sounds', path.basename(n.slice(4))); return fs.existsSync(f) ? fs.readFileSync(f) : null } const r = G().alias(n)?.[0]?.split(',')[2]; return r ? G().fs.read('sound/' + r) : null },
   addWav: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'WAV', extensions: ['wav'] }] })).filePaths[0]; if (!f) return ''; const n = path.basename(f).toLowerCase().replace(/[^a-z0-9.]+/g, '_'); fs.copyFileSync(f, P('sounds', n)); return 'wav:' + n },
+  houses: () => { const d = path.dirname(P('houses', 'x')); return fs.readdirSync(d).filter(n => /^[\w-]+\.fehouse$/.test(n)).flatMap(n => { const v = readJ<any>(path.join(d, n), null), k = readKept(v); return k ? [{ id: n.replace(/\.fehouse$/, ''), at: +v.at || 0, ...k }] : [] }).sort((a, b) => b.at - a.at) },
+  houseSave: (h: { id?: string; name: string; d: any }) => keepHouse(h),
+  houseDel: async (id: string) => { if (!/^[\w-]+$/.test(id)) return; for (const e of ['.fehouse', '.fehouse.bak']) { const f = P('houses', id + e); if (fs.existsSync(f)) await shell.trashItem(f) } },
+  houseExport: async (id: string) => { const a = P('houses', id + '.fehouse'); if (!/^[\w-]+$/.test(id) || !fs.existsSync(a)) return false; const f = (await dialog.showSaveDialog(win, { defaultPath: id.replace(/-[a-z0-9]+$/, '') + '.fehouse', filters: [{ name: 'Frontline', extensions: ['fehouse'] }] })).filePath; if (!f) return false; fs.copyFileSync(a, f); return true },
+  houseImport: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Frontline', extensions: ['fehouse'] }] })).filePaths[0]; if (!f) return null; const k = readKept(readJ(f, null)); return k && keepHouse(k) ? { ok: true } : { error: true } },
   thumb: (k: string, png?: string) => { const f = P('thumbs', 'v4_' + k.replace(/[^\w.-]+/g, '_') + '.webp'); if (png) { fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); return png } return fs.existsSync(f) ? 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64') : '' },
   save: async (p: Project, f?: string) => { if (!f) f = (await dialog.showSaveDialog(win, { defaultPath: P('projects', mapName(p.title) + '.femap'), filters: [{ name: 'Frontline', extensions: ['femap'] }] })).filePath; if (!f) return ''; saveSafe(f, JSON.stringify(p)); S.recent = [f, ...S.recent.filter(q => q !== f)].slice(0, 8); saveS(); return f },
   auto: (p: Project, f: string) => { saveSafe(P('autosave.json'), JSON.stringify({ f, t: Date.now(), p })); return true }, autoLoad: () => readJ(P('autosave.json'), null), autoClear: () => fs.rmSync(P('autosave.json'), { force: true }),

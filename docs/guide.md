@@ -191,6 +191,22 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
 - **Double doors:** a wide opening gets two leaves; the left one opens to the left, the right one to the right, both face the middle.
 
+## Make a house: draw your own
+
+Open **Make a house** on the left and choose a start (small house, two-storey house, large house, empty shell). The house is put on the map and the workshop opens: steps on the left, the plan from above in the middle, a 3D picture on the right. You can also select a house on the map and press **Open in the house workshop**; its walls and rooms come along.
+
+1. **Size:** width, depth, storeys. Add the stairs, move them by clicking the plan, turn them round.
+2. **Outside:** click a part of the outer wall and make it a window, door, shop window, wide gate or plain wall. The style and the extension are here too.
+3. **Inner walls:** hold and drag to draw a wall. Then choose a door, an opening, a double door, a wide opening or a hatch and click a wall. **Select and shift** lets you drag walls and doors, Delete removes them. A storey can be copied to another.
+4. **Rooms:** click a room and choose what it is; it furnishes itself. Each room can have its own walls, floor, ceiling and lamp.
+5. **Furniture:** choose a thing and click its place. Cupboards and couches move to the wall, vases and lamps stand on the table, pictures hang on the wall. Drag: move, R: turn, arrow keys: fine steps. Click a thing the program placed and all furniture of that room becomes yours.
+6. **Roof:** shape, texture, chimney.
+7. **Save:** give it a name and keep it. The house now stays in **Make a house** and in **Buildings › My houses** and can be placed on any map like a ready building. You can also save it as a file for a friend.
+
+Walls shift by themselves so they never end in a window. A room nobody can enter, a thing before a door and an upper storey without stairs are marked on the plan; **Add a door** beside a closed room does it for you. A drawn house works like every other one: soldiers walk in it, open its doors and take position inside.
+
+Limits: walls are straight and at right angles. The inside of an extension is not drawn, it furnishes itself. Windows and outer doors stand in equal parts of the wall.
+
 ## Taking position in a house
 Places a soldier or a group in a house, a building or an area.
 
@@ -227,6 +243,16 @@ Choose **Follows me** in a scene and set the distance with the button below it: 
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
 With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
+
+## Prisoners, mortars, shutters, vehicle speed
+
+- **Prison:** **Structures › Buildings › German** has a prison with six cells and a small one with two: guard room, iron double door, corridor, barred doors, plank bunks.
+- **Prisoner:** use the ready scene **Free a prisoner**, or select a soldier and choose **He is a prisoner**. Set how he is freed (his door opens, F beside him, you come near, the scenario), where his weapon comes from (from the ground, his own, none) and what he does then (follows you, defends, goes somewhere, waits). Put a sitting man before the bunk with his back to it. Events can be tied to **When freed** and **When he has his weapon**. If the player takes the weapon first, he gets up with his own.
+- Any soldier can be told to **take a weapon** or to **follow until** you enter an area, a signal comes or the time is up.
+- **Mortar area:** a zone with start, number of shells, chance to hit each side and damage to the player. A shell that lands close without killing dazes the player.
+- **Shutters:** nobody takes cover at a shut window. The player opens them with F, an event or a soldier can open them.
+- **Vehicle speed area:** vehicles inside drive at the speed you choose and go back to their own when they leave. A vehicle point also has its own speed.
+- **How far a door opens** is set from 15 to 170 degrees; such a door stays on its hinges when it is kicked.
 
 ## Planes
 **Make a scene › A plane comes**: click the place, choose the plane and what it does on the card. For all settings use the action **A plane comes and performs** in the scenario: where it comes from, how many, the formation, height and damage.

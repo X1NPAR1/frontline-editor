@@ -478,3 +478,9 @@ export function solidTest(brushes: Brush[], more: [V3, number][][] = []) {
   }
 }
 export type { Prim }
+/** the machine guns that stand in a house, in its own coordinates: the furniture keeps away from them */
+export function gunsIn(o: Obj, objs: Obj[], g: Ground): V3[] {
+  if (o.t !== 'house' || o.d.noin) return []; const a = worldPos(g, o), r = -o.yaw * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), far = Math.max(o.d.w, o.d.l) + 700
+  return objs.filter(q => q.t === 'mg' && !q.hidden && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < far).flatMap(q => { const p = worldPos(g, q), x = p[0] - a[0], y = p[1] - a[1], l: V3 = [Math.round(x * c - y * s), Math.round(x * s + y * c), Math.round(p[2] - a[2] - 6)], A = o.d.annex?.w ? Math.max(o.d.annex.w, o.d.annex.l) : 0; return Math.abs(l[0]) < o.d.w / 2 + A + 20 && Math.abs(l[1]) < o.d.l / 2 + A + 20 ? [l] : [] })
+}
+export const withGuns = (o: Obj, objs: Obj[], g: Ground): Obj => { const l = gunsIn(o, objs, g); return l.length ? { ...o, d: { ...o.d, guns: l } } : o }

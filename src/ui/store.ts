@@ -12,7 +12,7 @@ import { dropScene, freeScene, hush, mend, settle } from '../core/quick.ts'
 import type { Issue } from '../core/check.ts'
 declare global { interface Window { fe: { call: (c: string, ...a: any[]) => Promise<any>; on: (c: string, f: (d: any) => void) => () => void; closeOk: () => void } } }
 export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
-export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air'
+export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air' | 'home'
 export type View = 'map' | 'story' | 'talk' | 'mission' | 'gsc'
 /** what the mouse does on the map */
 export type Tool = { k: 'select' } | { k: 'caulk'; /** takes the ground away instead of painting it */ hole?: boolean; /** erases */ off?: boolean; /** brush in pixels */ r?: number } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; d: Record<string, any>; pts: [number, number][]; name?: string } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; done: (id: string) => void } | /** choosing furniture and things that will disappear */ { k: 'junk'; ids: string[]; on: (ids: string[]) => void; back: () => void }
@@ -23,6 +23,7 @@ export interface State {
   /** the scene being put together, see scenebar.tsx */ scn: ScnUi | null
   /** places and names shown while men take position */ dots: { p: number[]; c: string; s?: string; /** a see-through man in the pose of this cover */ man?: { cov: string; yaw: number; side?: string } }[] | null
   /** places a check message talks about */ spots: number[][] | null
+  /** the house open in the workshop */ shop: string
   up: any; p: Project; file: string; dirty: boolean; sel: string[]; tab: Tab; view: View; tool: Tool; undo: Project[]; redo: Project[]; ix: Index | null; settings: any; ev: string; talk: string; issues: Issue[] | null; brush: { r: number; s: number }; snap: boolean; show: { nodes: boolean; labels: boolean; border: boolean; roof: 0 | 1 | 2; covers: boolean }; hidden: Set<string>; modal: string; key: number; tour: number; play: { id: string; t: number } | null; toast: { m: L; bad?: boolean; n: number; act?: { l: L; f: () => void } } | null; clip: Obj[]
   /** not drawn and not clickable for now; the game keeps them */
   veil: Set<string>
@@ -31,7 +32,7 @@ export interface State {
   /** a place to open in the script view, all script names, names the original scripts use */
   gsc: { f: string; line: number } | null; gscAll: string[]; names: { notify: string[]; flag: string[] }
 }
-export const useS = create<State>(() => ({ up: null, spots: null, dots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
+export const useS = create<State>(() => ({ shop: '', up: null, spots: null, dots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
 /** breakable parts go with the wall they were drawn on */
 useS.subscribe((s, q) => { if (s.p === q.p) return; const o = carryHoles(q.p.objs, s.p.objs); if (o !== s.p.objs) useS.setState({ p: { ...s.p, objs: o } }) })
 export const get = useS.getState, set = useS.setState

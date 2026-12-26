@@ -12,3 +12,11 @@ test('the walls of an extension reach the house on every side and storey', () =>
     }
   }
 })
+test('an extension has no hole in a floor or towards the roof of the house', () => {
+  for (const side of [0, 1, 2, 3]) for (const roof of ['hip', 'gable', 'shed']) {
+    const o = newObj(newProject('x'), 'house', [0, 0, 0], 0, { w: 1072, l: 784, fl: 2, roof: 'gable', annex: { side, w: 176, l: 176, fl: 3, roof } }), B = buildHouse(o, false).prims.map(b => b.planes()), solid = (p: number[]) => B.some(P => P.every(([n, d]) => p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d < .01)), u = units(o)[1], out = side === 1 || side === 2 ? 1 : -1
+    // from the middle of the room up to the wall of the house, along the whole room
+    for (const f of [1, 2]) for (let a = -70; a <= 70; a += 10) for (let g = -4; g < 80; g += 4) { const v = out * ((side % 2 ? o.d.w : o.d.l) / 2 + g), p = side % 2 ? [v, a, f * FLOOR_H - 3] : [a, v, f * FLOOR_H - 3]; assert.ok(solid(p), `floor ${f} side ${side} ${p}`) }
+    for (let a = -80; a <= 80; a += 10) for (const z of [20, 70, 120]) { const v = out * ((side % 2 ? o.d.w : o.d.l) / 2 + 6), p = side % 2 ? [v, a + u.y, 2 * FLOOR_H + z] : [a + u.x, v, 2 * FLOOR_H + z]; assert.ok(solid(p), `wall side ${side} ${roof} ${p}`) }
+  }
+})

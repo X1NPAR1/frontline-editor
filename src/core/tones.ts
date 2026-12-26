@@ -45,5 +45,5 @@ export function hornParts(o: Obj): { prims: Brush[]; props: Placed[] } {
   return { prims, props }
 }
 /** every sound a mission starts that way */
-export function tones(p: Project): Tone[] { const R: Tone[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'tone' && v.a && !v.off) R.push(toneOf(v.a)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d.acts)); return R }
+export function tones(p: Project): Tone[] { const R: Tone[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'tone' && v.a && !v.off) R.push(toneOf(v.a)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => [o.d.acts, o.d.bacts])); return R }
 export const toneKey = (a: Tone) => JSON.stringify(TONE.map(f => toneOf(a)[f.k]))

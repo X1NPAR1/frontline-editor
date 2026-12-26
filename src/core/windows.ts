@@ -1,5 +1,5 @@
 /** Windows: finds them on the ready buildings, and makes painted windows and shutters for every kind of building. */
-import { Brush, Patch, Xf, box } from './mapfile.ts'
+import { Brush, Patch, Xf, box, planeOf } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
 import { toBatches } from './tris.ts'
@@ -13,10 +13,10 @@ export const PANES: { id: string; sh: string; l: L }[] = [
 export const LEAVES: { id: string; sh: string; pair?: boolean; l: L }[] = [
   { id: 'old', sh: NW + 'wood@shutter_old1', l: ['Koyu', 'Dark'] }, { id: 'green', sh: NW + 'wood@shutter_g', l: ['Yeşil', 'Green'] }, { id: 'brown', sh: NW + 'wood@shutter4a', pair: true, l: ['Kahverengi', 'Brown'] }, { id: 'blue', sh: NW + 'wood@shutter4b', pair: true, l: ['Mavi gri', 'Blue grey'] }, { id: 'white', sh: NW + 'wood@shutter_closed', pair: true, l: ['Beyaz', 'White'] }, { id: 'plank', sh: NW + 'wood@woodshutter3b', l: ['Tahta', 'Planks'] }]
 /** what the user chose for one window; nothing chosen: as the building has it */
-export interface WinSet { pane?: string; shut?: string; leaf?: string }
+export interface WinSet { pane?: string; shut?: string; leaf?: string; /** closed shutters that open: 'key' by the player and the scenario, 'ev' by the scenario alone */ move?: string }
 export const SHUTS: [string, L][] = [['open', ['Açık', 'Open']], ['none', ['Yok', 'None']], ['closed', ['Kapalı', 'Closed']]]
 /** the setting of one window: its own, else that of the whole building */
-export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf } }
+export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf, ...(b.move ?? a.move ? { move: b.move ?? a.move } : {}) } }
 /** the same for a building nobody goes into: there every opening is shut */
 export const winEff = (o: Obj, q: { key: string; hole: number; thru?: boolean }): WinSet => { const s = winOf(o, q.key); return o.d.noin && (!s.pane || s.pane === 'none') && (q.hole || q.thru) ? { ...s, pane: o.d.style === 'concrete' ? 'dark' : 'curtain' } : s }
 /** a doorway of such a building gets a door that is only a picture */
@@ -66,7 +66,7 @@ export function findWindows(prims: Prim[], doors: number[][] = [], ground = 0): 
 /** the same window on a building that was pulled larger or smaller */
 export const pulledSpot = (q: WinSpot, k: V3): WinSpot => ({ ...q, p: [q.p[0] * k[0], q.p[1] * k[1], q.p[2] * k[2]], w: q.w * (Math.abs(Math.cos(q.yaw * Math.PI / 180)) > .7 ? k[1] : k[0]), h: q.h * k[2] })
 /** is there something solid in the window, so nobody sees or shoots through */
-export const shutTight = (q: WinSpot, s: WinSet) => q.hole === 0 && !q.thru || !!s.pane && s.pane !== 'none' || s.shut === 'closed'
+export const shutTight = (q: WinSpot, s: WinSet) => q.hole === 0 && !q.thru || !!s.pane && s.pane !== 'none' || s.shut === 'closed' && !s.move
 /** pane and shutters of one window, in the coordinates of its building */
 export function dress(q: WinSpot, s: WinSet, trim = ''): Brush[] {
   const R: Brush[] = [], w = q.w / 2, X = new Xf(q.yaw - 90, q.p), add = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, sh: string, whole = true) => { if (x1 - x0 < .5) return; const b = box(x0, y0, z0, x1, y1, z1, sh); if (whole) b.fit = [x1 - x0, z1 - z0]; R.push(b.moved(X)) }
@@ -74,7 +74,10 @@ export function dress(q: WinSpot, s: WinSet, trim = ''): Brush[] {
   // in a real hole the pane goes a little under the frame, or the sky shows through the crack
   const u = q.hole ? 2 : 0; if (pane) add(-w - u, w + u, q.hole ? -3 : -1, q.hole ? -1 : .8, -u, q.h + u, pane.sh)
   if (trim) { const o = 3; add(-w - 5, -w, -1, 2, 0, q.h, trim, false); add(w, w + 5, -1, 2, 0, q.h, trim, false); add(-w - 8, w + 8, -1, o, q.h, q.h + 7, trim, false); add(-w - 8, w + 8, -1, o + 1, -5, 0, trim, false) }
-  if (s.shut === 'closed') { if (leaf.pair) add(-w, w, face, face + 1.6, 0, q.h, leaf.sh); else { add(-w, -.2, face, face + 1.6, 0, q.h, leaf.sh); add(.2, w, face, face + 1.6, 0, q.h, leaf.sh) } }
+  if (s.shut === 'closed' && s.move) for (const e of [-1, 1]) { // two leaves on hinges, each with its half of the picture
+    const b = box(e < 0 ? -w + .2 : .1, face + .1, .2, e < 0 ? -.1 : w - .2, face + 1.5, q.h - .2, leaf.sh); b.fit = [w, q.h]; if (leaf.pair) for (const f of b.faces) { const [n] = planeOf(f.p); if (Math.abs(n[2]) < .5) f.half = -n[1] * e > 0 ? 1 : 0 }
+    const m = b.moved(X); m.shut = q.key + (e < 0 ? '/l' : '/r'); R.push(m)
+  } else if (s.shut === 'closed') { if (leaf.pair) add(-w, w, face, face + 1.6, 0, q.h, leaf.sh); else { add(-w, -.2, face, face + 1.6, 0, q.h, leaf.sh); add(.2, w, face, face + 1.6, 0, q.h, leaf.sh) } }
   if (s.shut === 'open') { const l = Math.min(w, 34), g = trim ? 5 : 2; add(-w - g - l, -w - g, 0, 1.4, 0, q.h, leaf.sh); add(w + g, w + g + l, 0, 1.4, 0, q.h, leaf.sh) }
   return R
 }
@@ -94,7 +97,7 @@ export function dropLeafTris<T extends { sh: string; pos: number[]; nrm: number[
 }
 /** a window of its own: it hangs on a wall and looks along its yaw */
 export const freeSpot = (o: Obj): WinSpot => ({ key: '', p: [0, 0, 0], yaw: 0, w: Math.max(16, o.d.w ?? 48), h: Math.max(16, o.d.h ?? 72), hole: o.d.pane === 'none' ? 12 : 0 })
-export const freeWindow = (o: Obj) => dress(freeSpot(o), { pane: o.d.pane ?? 'curtain', shut: o.d.shut ?? 'none', leaf: o.d.leaf }, o.d.frame === false ? '' : 'normandy/trim/rock@windowborder_7')
+export const freeWindow = (o: Obj) => dress(freeSpot(o), { pane: o.d.pane ?? 'curtain', shut: o.d.shut ?? 'none', leaf: o.d.leaf, move: o.d.move }, o.d.frame === false ? '' : 'normandy/trim/rock@windowborder_7')
 /** names for the list: by side, counted from the left as one looks at that side */
 export function nameWindows(S: WinSpot[], house: boolean): Map<string, L> {
   const R = new Map<string, L>(), N: L[] = [['Ön', 'Front'], ['Sağ', 'Right'], ['Arka', 'Back'], ['Sol', 'Left']], G = new Map<string, WinSpot[]>(); if (!house) { S.forEach((q, i) => R.set(q.key, [`${i + 1}. pencere`, `Window ${i + 1}`])); return R }

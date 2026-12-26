@@ -19,7 +19,7 @@ export const junkOf = (o: Obj): { key: string; m: Placed }[] => o.t !== 'house' 
 /** the name of such a piece in the game */
 export const junkName = (k: string) => { if (!isJunk(k)) return k; let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `${k.split(':')[0]}_j${h.toString(36)}` }
 /** every shot and blast of a mission that does more than explode */
-export function blasts(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { const a = v as Act; if ((a.t === 'vshot' || a.t === 'ruin') && a.a && !a.off) R.push({ ...blastOf({}), ...(a.t === 'ruin' ? { rub: true, fire: 'small' } : {}), ...a.a }); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d.acts)); return R }
+export function blasts(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { const a = v as Act; if ((a.t === 'vshot' || a.t === 'ruin') && a.a && !a.off) R.push({ ...blastOf({}), ...(a.t === 'ruin' ? { rub: true, fire: 'small' } : {}), ...a.a }); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => [o.d.acts, o.d.bacts])); return R }
 /** a low heap of broken wall around a point, with a few splintered beams */
 export function heapAt(c: V3, sh: string, seed: number): Brush[] {
   const R = rng(seed), out: Brush[] = []

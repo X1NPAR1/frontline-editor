@@ -34,3 +34,8 @@ test('a man alone at a door may be kept alive, by hand and in a scene', () => {
   const z = mk(); put(z, 'player', [0, -900, 0]); const n = put(z, 'soldier', [300, 0, 0], { ai: 'ally_airborne_garand_82nd', count: 1 }), g = put(z, 'door', [500, 0, 0]); put(z, 'soldier', [900, 0, 0], { ai: 'axis_wehrmacht_soldier_kar98k', count: 1 })
   const sc = newScene(z, 'S'); sc.when = { t: 'start', a: {} }; sc.steps = [{ t: 'kick', a: { u: n.id, o: g.id } }]; const q = mends(putScene(z, sc), 'guard'); assert.equal(q.scenes![0].steps[0].a.safe, true); assert.equal(q.events[0].acts.find(a => a.t === 'kick')!.a.safe, true)
 })
+test('a double path point is taken out on its own storey only', async () => {
+  const { badNodes, dropFromText } = await import('../src/core/repair.ts'), n = (z: number, c = 'node_pathnode') => `{\n"classname" "${c}"\n"origin" "10 20 ${z}"\n}\n`
+  const log = 'Duplicate linking nodes at 10 20 41\nERROR: Pathnode (Cover Stand) at (10 20 289.125) has no connections leaving it', b = badNodes(log); assert.equal(b.length, 2)
+  const r = dropFromText(n(41) + n(41) + n(177) + n(313, 'node_cover_stand'), b); assert.equal(r.n, 2); assert.deepEqual([...r.text.matchAll(/20 (\d+)"/g)].map(m => m[1]), ['41', '177'])
+})

@@ -12,9 +12,11 @@ const make = (a: (x: any) => any, t = 'vshot') => {
   const p = newProject('x'), h = newObj(p, 'house', [0, 0, 0], 30), v = newObj(p, 'vehicle', [900, 0, 0], 180, { veh: 'tiger' }), g = newObj(p, 'mg', [0, 0, 150], 0), z = newObj(p, 'zone', [0, 0, 136], 0, { w: 160, l: 160, h: 110 }); p.objs.push(newObj(p, 'player', [0, -900, 0], 90), h, v, g, z)
   const e = newEvent(p); e.acts = [{ t, a: a({ h, v, g, z }) }]; p.events.push(e); return { p, h, v, g, z }
 }
+/** what stands away from the gun: nothing of the house stands around it */
+const far = (h: any) => junkOf({ ...h, d: { ...h.d, guns: [[0, 0, 144]] } })
 test('a shot without extras leaves nothing behind', () => { const { p } = make(q => ({ v: q.v.id, p: q.g.id })), c = compile(p, NONE); assert.ok(!/targetname" "fe_ruin_/.test(c.map)); assert.match(c.gsc, /a_vshot \([^)]*"r0"\)/); assert.match(c.gsc, /r\.fire = "";/); assert.match(c.gsc, /r\.die = "gun";/) })
 test('chosen furniture gets a name, the rest stays part of the house', () => {
-  const { p, h, z } = make(q => ({ v: q.v.id, p: q.g.id, gone: junkOf(q.h).slice(0, 2).map(j => j.key), rub: true, fire: 'mid', kz: q.z.id })), J = junkOf(h).slice(0, 2), c = compile(p, NONE)
+  const { p, h, z } = make(q => ({ v: q.v.id, p: q.g.id, gone: far(q.h).slice(0, 2).map(j => j.key), rub: true, fire: 'mid', kz: q.z.id })), J = far(h).slice(0, 2), c = compile(p, NONE)
   for (const j of J) { const n = junkName(j.key); assert.ok(c.gsc.includes(`"${n}"`), n); assert.ok(c.map.includes(`"targetname" "fe_${n}"`), n) }
   assert.match(c.map, /fe_ruin_r0/); assert.match(c.gsc, /r\.fn = 4;/); assert.ok(c.gsc.includes(`r.kz = "${z.id}"`)); assert.ok(c.gsc.includes(`level.fe_zone["${z.id}"]`)); assert.match(c.gsc, /fire\/firesmall/)
   assert.ok(!/undefined|NaN/.test(c.map))
@@ -27,3 +29,4 @@ test('everything in the square is found, what stands outside is not', () => {
   const { p, h, z } = make(q => ({ v: q.v.id, p: q.g.id, kz: q.z.id, kall: true })); z.p = [0, 0, 0]; z.d.w = z.d.l = 1200; const inn = newObj(p, 'prop', [200, 0, 0], 0, { model: 'crate_misc1' }), out = newObj(p, 'prop', [2000, 0, 0], 0, { model: 'crate_misc1' }); p.objs.push(inn, out)
   const q = inSquare(p, blasts(p)[0], o => o.p as any); assert.ok(q.gone.includes(inn.id)); assert.ok(!q.gone.includes(out.id)); assert.ok(q.gone.some(k => k.startsWith(h.id + ':j:'))); const c = compile(p, NONE); assert.match(c.gsc, /r\.kall = 1;/); assert.ok(c.map.includes(`"targetname" "fe_${inn.id}"`)); assert.ok(!c.map.includes(`"targetname" "fe_${out.id}"`))
 })
+test('no furniture of the house stands around a machine gun', () => { const { h } = make(q => ({})); assert.ok(far(h).length < junkOf(h).length); for (const j of far(h)) if (Math.abs(j.m.p[2] - 136) < 60) assert.ok(Math.hypot(j.m.p[0], j.m.p[1]) > 60, j.key) })

@@ -1,5 +1,9 @@
 /** Sixty buildings in the look of the three campaigns. Each one is only a set of options for the generator, so everything stays editable. */
 import type { L } from './schema.ts'
+import type { Hole, PItem, PRoom, PWall } from './plan.ts'
+import { bays } from './house.ts'
+/** as many windows and doors as fit on a wall */
+const bayCount = (w: number) => bays(w)
 export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de'; l: L; d: Record<string, any> }
 const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...x } })
 const front = (n: number, k: number, o: Record<string, number> = {}) => { const b: Record<string, number> = {}; for (let i = 0; i < n; i++) b[`0-0-${i}`] = k; return { bays: { ...b, ...o } } }
@@ -21,6 +25,24 @@ add('de', 'de_station', 'İstasyon binası', 'Railway station', 'redbrick', 768,
 add('de', 'de_school', 'Alman okulu', 'German school', 'redbrick', 736, 416, 2, 'hip', 'school', { rooms: 3 })
 add('de', 'de_hospital', 'Askerî hastane', 'Military hospital', 'white', 800, 416, 2, 'hip', 'hospital', { rooms: 3 })
 add('de', 'de_manor', 'Subay konağı', 'Officers\' manor', 'white', 704, 448, 2, 'hip', 'manor', { rooms: 3 })
+/** A prison like those of the camp where Ingram was held and of the castle where Price was: a guard room, an iron double door, a corridor and barred cells on both sides */
+function jail(cells: number, both: boolean, look: { wall: string; floor: string }) {
+  const cw = 144, hall = 208, W2 = (hall + 8 + cells * (cw + 8) - 8) / 2, L2 = both ? 184 : 124, cy = both ? 0 : -60, walls: PWall[] = [], rooms: PRoom[] = [], items: PItem[] = [], dset: Record<string, any> = {}, x0 = -W2 + hall + 4; let n = 1
+  const wall = (dir: 'x' | 'y', c: number, a: number, b: number, holes: Hole[] = []) => walls.push({ id: n++, dir, c, a, b, holes }), hole = (at: number, w: number, d: any): Hole => { const h: Hole = { n: n++, at, w, k: 'way' }; dset[`i-0-${h.n}`] = d; return h }, room = (x: number, y: number, use: string, x2: any = {}) => rooms.push({ x, y, use, ...look, ...x2 })
+  wall('y', x0, -L2, L2, [hole(cy, 100, { look: 'austria/doors/metal@chateau_heavydoor', kind: 'open', two: true })]); room(-W2 + hall / 2, 0, 'guard'); room(W2 - 40, cy, 'empty', { lamp: true })
+  for (const s of both ? [1, -1] : [1]) {
+    const mid = (i: number) => x0 + 4 + cw / 2 + i * (cw + 8), c = cy + s * 64
+    wall('x', c, x0, W2, Array.from({ length: cells }, (_, i) => hole(mid(i) - 30, 50, { look: 'austria/doors/metal@celldoor', kind: 'open', dturn: 100 })))
+    for (let i = 0; i < cells; i++) { if (i) wall('y', mid(i) - cw / 2 - 4, s > 0 ? c : -L2, s > 0 ? L2 : c); room(mid(i), s * (L2 - 40), 'empty', { lamp: false }); items.push({ id: n++, m: 'plank', x: mid(i) + 14, y: s * L2, z: 0, yaw: s > 0 ? 270 : 90 }, { id: n++, m: 'bucket', x: mid(i) - cw / 2 + 14, y: s * (L2 - 14), z: 0, yaw: 0 }) }
+  }
+  return { w: 2 * (W2 + 12), l: 2 * (L2 + 12), plan: { floors: [{ walls, rooms, items }], stair: null }, dset }
+}
+const jailHouse = (id: string, tr: string, en: string, style: string, roof: string, cells: number, both: boolean, look: { wall: string; floor: string }) => {
+  const { w, l, ...x } = jail(cells, both, look), bays: Record<string, number> = {}, k = (n: number) => bayCount(n); for (let i = 0; i < k(w); i++) bays[`0-0-${i}`] = bays[`2-0-${i}`] = 0; for (let i = 0; i < k(l); i++) { bays[`1-0-${i}`] = 0; bays[`3-0-${i}`] = i === Math.floor(k(l) / 2) ? 2 : 0 }
+  add('de', id, tr, en, style, w, l, 1, roof, 'empty', { rooms: 0, stairs: false, shutters: false, chimney: false, bays, ...x })
+}
+jailHouse('de_prison', 'Hapishane (6 hücre)', 'Prison (6 cells)', 'dam', 'flat', 3, true, { wall: 'austria/walls/rock@chateauwall_ext1', floor: 'austria/floors/rock@floordirt_granite1' })
+jailHouse('de_cells', 'Kamp hücreleri (2 hücre)', 'Camp cells (2 cells)', 'concrete', 'flat', 2, false, { wall: 'austria/walls/rock@chateau_bsmntwl2a', floor: 'austria/floors/rock@floordirt_granite1' })
 add('de', 'de_flat', 'Şehir apartmanı', 'City apartment block', 'brick', 512, 384, 4, 'parapet', 'home', { rooms: 2 })
 add('de', 'de_ruin', 'Bombalanmış apartman', 'Bombed apartment block', 'brick', 512, 384, 3, 'none', 'home', { rub: 2, burn: 'some', hfire: 2, hsmoke: 'heavy', damage: 3, chimney: false })
 add('de', 'de_barn', 'Alman ahırı', 'German barn', 'wood', 560, 400, 1, 'gable', 'store', { rooms: 0, chimney: false })

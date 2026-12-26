@@ -48,6 +48,7 @@ export function expand(p: Project): Project {
       if (d.start === 'begin') ev(o.id + '_run', o.name || o.id, { t: 'start', a: {} }, go, x); else if (d.start === 'enter' && d.zone) ev(o.id + '_run', o.name || o.id, { t: 'enter', a: { u: '@player', z: d.zone, n: 1 } }, go, x); else if (d.start === 'after' && d.after) ev(o.id + '_run', o.name || o.id, { t: 'called', a: {} }, go, { ...x, par: true, host: { o: d.after, k: 'end' } })
       continue
     }
+    if (o.t === 'zone' && o.d.fx === 'mortar' && !o.hidden && (o.d.mstart === 'enter' || o.d.mstart === 'begin')) { ev(o.id + '_mortar', o.name || o.id, o.d.mstart === 'begin' ? { t: 'start', a: {} } : { t: 'enter', a: { u: '@player', z: o.id, n: 1 } }, [A('barrage', { o: o.id, on: true })], { delay: o.d.mdelay ?? 0 }); continue }
     if (o.t !== 'battle' || o.hidden) continue
     const d = { ...defaults(KINDS.battle.fields), ...o.d }, refs = (l: string[]) => (l ?? []).map(i => by.get(i)).filter(Boolean) as Obj[], at = refs(d.from), n = Math.max(1, d.loops), nm = o.name || o.id, go = refs(d.to)
     objs.push({ ...o, t: 'zone', d: { ...defaults(KINDS.zone.fields), w: d.w, l: d.l, h: d.h } })

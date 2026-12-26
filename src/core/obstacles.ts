@@ -24,6 +24,8 @@ export const obstacleZ = (n: string) => obstacleOf(n)?.z ?? 0
 /** rows drawn from point to point that block the way */
 export const BARLINES = ['barricade', 'traps', 'wire', 'sandbag', 'logs']
 export const MINES: { l: L; s: L; d: Record<string, any> } = { l: ['Mayın tarlası', 'Minefield'], s: ['Basılı tut, köşeden köşeye çek: içine giren mayına basar', 'Hold and drag from corner to corner: whoever walks in steps on a mine'], d: { fx: 'mines' } }
+export const SHELLS: { l: L; s: L; d: Record<string, any> } = { l: ['Havan alanı', 'Mortar area'], s: ['Köşeden köşeye çek: istediğin anda içine havan yağar', 'Drag from corner to corner: shells fall into it when you want'], d: { fx: 'mortar', w: 900, l: 900 } }
+export const SPEEDS: { l: L; s: L; d: Record<string, any> } = { l: ['Araç hız alanı', 'Vehicle speed area'], s: ['Yolun üstüne çek: içinden geçen araç hızlanır ya da yavaşlar', 'Drag it over a road: vehicles passing through speed up or slow down'], d: { fx: 'speed', w: 500, l: 500 } }
 /** Signs that warn of a minefield: a row on each side, a step in front of the mines, their faces to whoever comes. None in a house or in another minefield */
 export function mineSigns(o: Obj, g: Ground, objs: Obj[], boxOf: (q: Obj) => ArrayLike<number> | null | undefined, snow = false): Placed[] {
   if (o.t !== 'zone' || o.d.fx !== 'mines' || o.d.signs === false) return []

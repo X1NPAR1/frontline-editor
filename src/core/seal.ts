@@ -29,7 +29,7 @@ export function hideInside(prims: Prim[]): { prims: Prim[]; sees: (p: V3) => boo
   const out = prims.filter(b => { if (!(b instanceof Patch)) return true; const v = b.rows.flat(), p = v.map(q => [q[0], q[1], q[2]] as V3), on = p.some(q => see([q[0], q[1], q[2] + .5], null)) || p.length > 0 && see([0, 1, 2].map(k => p.reduce((s, q) => s + q[k], 0) / p.length) as V3, null); if (!on) hidden++; return on }).map(b => {
     if (!(b instanceof Brush)) return b; const P = b.planes(), v = b.verts(); let any = false
     const F = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return f; const [n, d] = P[i], w = v.filter(q => Math.abs(dot(n, q) - d) < .15); if (w.length < 3 || spread(w, n).some(q => see(q, n, b))) return f; any = true; hidden++; return { p: f.p, sh: CAULK, t: [...f.t] } })
-    if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; return q
+    if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; q.shut = b.shut; return q
   })
   return { prims: out, sees: p => see(p, null), hidden }
 }

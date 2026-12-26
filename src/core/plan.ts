@@ -1,0 +1,101 @@
+/** The inside of a house drawn by hand: inner walls with doorways, rooms, stairs and furniture.
+ *  Everything is kept in the coordinates of the main building (centre 0,0), so it moves and is saved with the house. */
+import type { L } from './schema.ts'
+
+/** a hole in an inner wall; `n` never changes, the door settings of the house are found with it. `win` is a hatch nobody walks through */
+export interface Hole { n: number; at: number; w: number; k: 'way' | 'win' }
+/** runs along x or along y, `c` is where it stands on the other axis */
+export interface PWall { id: number; dir: 'x' | 'y'; c: number; a: number; b: number; holes: Hole[] }
+/** settings of the room this point lies in */
+export interface PRoom { x: number; y: number; use?: string; wall?: string; floor?: string; ceil?: string; lamp?: boolean; /** what it was before its furniture was taken over by hand */ was?: string }
+/** `w`, `l`, `h`, `sh`: a board or rug instead of a model */
+export interface PItem { id: number; m: string; x: number; y: number; z: number; yaw: number; w?: number; l?: number; h?: number; sh?: string; tilt?: number }
+export interface PFloor { walls: PWall[]; rooms: PRoom[]; items: PItem[] }
+/** stands along the outer wall `s` (0 front, 1 right, 2 back, 3 left), begins at `a` */
+export interface PStair { s: number; a: number; flip?: boolean; /** depth of one step */ run?: number }
+export interface Plan { floors: PFloor[]; stair: PStair | null }
+
+/** half the thickness of an inner wall, height of a doorway, depth of the stairs */
+export const HALF = 4, WAY_H = 104, STAIR_D = 52, GRID = 8, MINWALL = 32
+export const emptyFloor = (): PFloor => ({ walls: [], rooms: [], items: [] })
+export const nextNo = (p: Plan): number => 1 + Math.max(0, ...p.floors.flatMap(f => [...f.walls.flatMap(w => [w.id, ...w.holes.map(h => h.n)]), ...f.items.map(i => i.id)]))
+export const snap = (v: number, g = GRID) => Math.round(v / g) * g
+
+export type Rect = [number, number, number, number]
+export interface Strip { x0: number; y0: number; x1: number; y1: number; dir: 'x' | 'y'; c: number; a: number; b: number; wall: PWall }
+export interface Region { i: number; cells: Rect[]; area: number; set: PRoom; /** the biggest clear rectangle, without the stairs */ best: Rect }
+export interface Floor { walls: PWall[]; strips: Strip[]; regions: Region[]; items: PItem[]; at(x: number, y: number): Region | null }
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
+/** walls inside the house as it is now: ends near the outer wall touch it, pieces in one line become one */
+export function tidyWalls(l: PWall[], iw: number, il: number): PWall[] {
+  const out: PWall[] = []
+  for (const w of l) {
+    const i = w.dir === 'x' ? iw : il, k = w.dir === 'x' ? il : iw; if (Math.abs(w.c) > k - 20) continue
+    let a = clamp(Math.min(w.a, w.b), -i, i), b = clamp(Math.max(w.a, w.b), -i, i); if (a < -i + 14) a = -i; if (b > i - 14) b = i; if (b - a < MINWALL) continue
+    const same = out.find(q => q.dir === w.dir && Math.abs(q.c - w.c) < 2 * HALF && q.a <= b && q.b >= a)
+    if (same) { same.a = Math.min(same.a, a); same.b = Math.max(same.b, b); same.holes = [...same.holes, ...w.holes] } else out.push({ ...w, a, b, holes: [...w.holes] })
+  }
+  for (const w of out) { const H: Hole[] = []; for (const h of [...w.holes].sort((p, q) => p.at - q.at)) { const s = Math.min(h.w, w.b - w.a - 16); if (s < 40) continue; const at = clamp(h.at, w.a + 8 + s / 2, w.b - 8 - s / 2); if (H.some(q => Math.abs(q.at - at) < (q.w + s) / 2 + 8)) continue; H.push({ ...h, at, w: s }) } w.holes = H }
+  return out
+}
+/** how the walls meet: one runs through, the other one ends at its side */
+export function strips(W: PWall[]): Strip[] {
+  const X = W.filter(w => w.dir === 'x'), out: Strip[] = [], Y = W.filter(w => w.dir === 'y').map(w => {
+    let { a, b } = w; for (const h of X) { if (h.a - HALF > w.c || h.b + HALF < w.c) continue; const through = h.a < w.c - HALF && h.b > w.c + HALF; if (Math.abs(a - h.c) <= 8) a = through ? h.c + HALF : h.c - HALF; else if (Math.abs(b - h.c) <= 8) b = through ? h.c - HALF : h.c + HALF } return { ...w, a, b, wall: w } })
+  for (const w of Y) out.push({ dir: 'y', c: w.c, a: w.a, b: w.b, x0: w.c - HALF, x1: w.c + HALF, y0: w.a, y1: w.b, wall: w.wall })
+  for (const w of X) {
+    let P: [number, number][] = [[w.a, w.b]]; for (const v of Y) if (v.a < w.c + HALF - .1 && v.b > w.c - HALF + .1) P = P.flatMap(([a, b]): [number, number][] => v.c < a - HALF || v.c > b + HALF ? [[a, b]] : [[a, v.c - HALF], [v.c + HALF, b]].filter(q => q[1] - q[0] > .5) as [number, number][])
+    for (const [a, b] of P) out.push({ dir: 'x', c: w.c, a, b, x0: a, x1: b, y0: w.c - HALF, y1: w.c + HALF, wall: w })
+  }
+  return out
+}
+const uniq = (l: number[]) => l.sort((a, b) => a - b).filter((v, i) => !i || v - l[i - 1] > .05)
+/** the walls and rooms of one storey; `keep` is where the stairs are: a room may hold them, its furniture may not stand there */
+export function layFloor(f: PFloor | undefined, iw: number, il: number, keep: Rect | null = null): Floor {
+  const walls = tidyWalls(f?.walls ?? [], iw, il), S = strips(walls), k = keep, xs = uniq([-iw, iw, ...S.flatMap(s => [s.x0, s.x1]), ...(k ? [k[0], k[2]] : [])].map(v => clamp(v, -iw, iw))), ys = uniq([-il, il, ...S.flatMap(s => [s.y0, s.y1]), ...(k ? [k[1], k[3]] : [])].map(v => clamp(v, -il, il)))
+  const nx = xs.length - 1, ny = ys.length - 1, id = new Int32Array(nx * ny).fill(-1), mid = (l: number[], i: number) => (l[i] + l[i + 1]) / 2
+  const solid = (x: number, y: number) => S.some(s => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1)
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (solid(mid(xs, i), mid(ys, j))) id[j * nx + i] = -2
+  const regions: Region[] = []
+  for (let c = 0; c < id.length; c++) { if (id[c] !== -1) continue; const n = regions.length, Q = [c]; id[c] = n; for (const q of Q) { const i = q % nx; for (const [d, ok] of [[1, i < nx - 1], [-1, i > 0], [nx, true], [-nx, true]] as [number, boolean][]) { const m = q + d; if (ok && m >= 0 && m < id.length && id[m] === -1) { id[m] = n; Q.push(m) } } }
+    const cells = Q.map((q): Rect => [xs[q % nx], ys[Math.floor(q / nx)], xs[q % nx + 1], ys[Math.floor(q / nx) + 1]]), free = (i: number, j: number) => id[j * nx + i] === n && !(k && mid(xs, i) > k[0] && mid(xs, i) < k[2] && mid(ys, j) > k[1] && mid(ys, j) < k[3])
+    let best: Rect = cells[0], top = 0; for (let i = 0; i < nx; i++) for (let e = i; e < nx; e++) { let from = -1; for (let j = 0; j <= ny; j++) { let ok = j < ny; for (let q = i; ok && q <= e; q++) ok = free(q, j); if (ok) { if (from < 0) from = j; const w = xs[e + 1] - xs[i], h = ys[j + 1] - ys[from], v = w * h * Math.min(1, Math.min(w, h) / 90); if (v > top) { top = v; best = [xs[i], ys[from], xs[e + 1], ys[j + 1]] } } else from = -1 } }
+    regions.push({ i: n, cells, area: cells.reduce((s, q) => s + (q[2] - q[0]) * (q[3] - q[1]), 0), best, set: { x: 0, y: 0 } }) }
+  const cell = (l: number[], v: number) => { let i = 0; while (i < l.length - 2 && v >= l[i + 1]) i++; return i }
+  const at = (x: number, y: number) => x < -iw || x > iw || y < -il || y > il ? null : regions[id[cell(ys, y) * nx + cell(xs, x)]] ?? null
+  for (const r of regions) r.set = { x: (r.best[0] + r.best[2]) / 2, y: (r.best[1] + r.best[3]) / 2 }
+  const named = new Set<Region>(); for (const q of f?.rooms ?? []) { const r = at(q.x, q.y); if (r && !named.has(r)) { named.add(r); r.set = { ...q } } }
+  return { walls, strips: S, regions, items: f?.items ?? [], at }
+}
+/** the corner points of a stair drawn along the back wall, turned to the wall it belongs to */
+export function frame(st: PStair, W: number, L: number): { W: number; L: number; pt(x: number, y: number): [number, number]; flip: boolean } {
+  const k = st.flip ? -1 : 1
+  return { W: st.s % 2 ? L : W, L: st.s % 2 ? W : L, flip: !!st.flip, pt: (x, y) => { const u = x * k; return st.s === 2 ? [u, y] : st.s === 0 ? [-u, -y] : st.s === 3 ? [-y, u] : [y, -u] } }
+}
+/** what the stairs take: the steps, and with `room` also the floor in front of and behind them */
+export function stairRect(st: PStair, W: number, L: number, t: number, len: number, room = 0): Rect {
+  const F = frame(st, W, L), a = F.pt(st.a - 2 - room, F.L - t - STAIR_D - (room ? 4 : 0)), b = F.pt(st.a + len + room, F.L - t); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]
+}
+/** joins cells with the same key to as few rectangles as possible */
+export function tiles(rects: Rect[], keyAt: (x: number, y: number) => string | null): { r: Rect; key: string }[] {
+  const xs = uniq(rects.flatMap(r => [r[0], r[2]])), ys = uniq(rects.flatMap(r => [r[1], r[3]])), nx = xs.length - 1, ny = ys.length - 1, K: (string | null)[] = [], out: { r: Rect; key: string }[] = []
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) K.push(keyAt((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2))
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = K[j * nx + i]; if (k === null) continue; let e = i, f = j; while (e + 1 < nx && K[j * nx + e + 1] === k) e++; const row = (q: number) => { for (let x = i; x <= e; x++) if (K[q * nx + x] !== k) return false; return true }; while (f + 1 < ny && row(f + 1)) f++; for (let y = j; y <= f; y++) for (let x = i; x <= e; x++) K[y * nx + x] = null; out.push({ r: [xs[i], ys[j], xs[e + 1], ys[f + 1]], key: k }) }
+  return out
+}
+
+/** what can be put into a room by hand. `on`: floor, on top of a table, or on the wall at this height */
+export interface Furn { m: string; l: L; g: string; on?: 'top' | number; big?: boolean }
+export const FGROUPS: [string, L][] = [['sit', ['Oturma', 'Seats']], ['table', ['Masa', 'Tables']], ['bed', ['Yatak', 'Beds']], ['shelf', ['Dolap', 'Cupboards']], ['kitchen', ['Mutfak, banyo', 'Kitchen, bath']], ['army', ['Askerî', 'Military']], ['deco', ['Süs, ışık', 'Decoration']]]
+const G = (g: string, l: [string, string, string, (Furn['on'])?][]): Furn[] => l.map(([m, tr, en, on]) => ({ m, l: [tr, en], g, ...(on !== undefined ? { on } : {}) }))
+export const FURN: Furn[] = [
+  ...G('sit', [['couch', 'Kanepe', 'Couch'], ['couch_victorian', 'Süslü kanepe', 'Fine couch'], ['highbackarmchair', 'Koltuk', 'Armchair'], ['plainchair', 'Sandalye', 'Chair'], ['chair_office', 'Ofis koltuğu', 'Office chair'], ['chair_utility', 'Basit sandalye', 'Plain stool'], ['bench', 'Bank', 'Bench'], ['pew', 'Sıra koltuk', 'Row bench'], ['ship_stool', 'Tabure', 'Stool']]),
+  ...G('table', [['longdiningtable', 'Uzun masa', 'Long table'], ['ovaldiningtable', 'Oval masa', 'Oval table'], ['smallfoldingtable', 'Küçük masa', 'Small table'], ['smallcoffeetable', 'Sehpa', 'Coffee table'], ['walltable1', 'Uzun konsol', 'Long side table'], ['walltable2', 'Komodin', 'Small side table'], ['desk_rolltop', 'Çalışma masası', 'Desk'], ['counter', 'Tezgâh', 'Counter'], ['reception', 'Karşılama masası', 'Reception desk'], ['workdesk', 'Büro masası', 'Office desk'], ['conftable', 'Toplantı masası', 'Meeting table'], ['messtable', 'Yemekhane masası', 'Mess table'], ['schooldesk', 'Okul sırası', 'School desk'], ['labbench', 'Laboratuvar masası', 'Lab bench'], ['lectern', 'Kürsü', 'Lectern']]),
+  ...G('bed', [['fullbed', 'Çift kişilik yatak', 'Double bed'], ['canopybed', 'Perdeli yatak', 'Canopy bed'], ['bed_bunk', 'Ranza', 'Bunk bed'], ['stretcher', 'Sedye', 'Stretcher'], ['cot', 'Asker yatağı', 'Army cot'], ['plank', 'Hücre ranzası', 'Prison bunk'], ['bucket', 'Kova', 'Bucket'], ['cotwhite', 'Hastane yatağı', 'Hospital bed'], ['childbed', 'Çocuk yatağı', 'Child’s bed']]),
+  ...G('shelf', [['armoir', 'Gardırop', 'Wardrobe'], ['dresser', 'Şifonyer', 'Dresser'], ['chinacabinet', 'Vitrinli dolap', 'China cabinet'], ['bookshelvewide', 'Geniş kitaplık', 'Wide bookcase'], ['bookshelvetall', 'Yüksek kitaplık', 'Tall bookcase'], ['bookshelveshort', 'Dar kitaplık', 'Narrow bookcase'], ['ship_locker1', 'Metal dolap', 'Locker'], ['clockgrandfathertall', 'Sarkaçlı saat', 'Grandfather clock'], ['filecab', 'Dosya dolabı', 'Filing cabinet'], ['locker', 'Soyunma dolabı', 'Tall locker'], ['rack', 'Depo rafı', 'Storage rack'], ['files', 'Arşiv rafı', 'File shelves'], ['winerack', 'Şarap rafı', 'Wine rack'], ['pigeonholes', 'Posta gözleri', 'Pigeonholes'], ['medcab', 'İlaç dolabı', 'Medicine cabinet']]),
+  ...G('kitchen', [['stove', 'Ocak', 'Stove'], ['sink', 'Lavabo', 'Sink'], ['preparingtable', 'Mutfak tezgâhı', 'Worktop'], ['plainrefrigerator', 'Buzdolabı', 'Refrigerator'], ['tub', 'Küvet', 'Bathtub'], ['toilet', 'Klozet', 'Toilet'], ['sink_industrial', 'Büyük evye', 'Large sink'], ['stove_industrial', 'Büyük ocak', 'Large stove'], ['partition', 'Tuvalet bölmesi', 'Toilet partition'], ['clothesline', 'Çamaşır ipi', 'Clothes line'], ['optable', 'Ameliyat masası', 'Operating table'], ['trolley', 'Tekerlekli sehpa', 'Trolley'], ['screen', 'Paravan', 'Folding screen'], ['potdeep', 'Tencere', 'Pot', 'top'], ['panlarge', 'Tava', 'Pan', 'top']]),
+  ...G('army', [['crate_misc1', 'Sandık', 'Crate'], ['crate_misc2', 'Küçük sandık', 'Small crate'], ['crate_russianrifle', 'Rus tüfek sandığı', 'Russian rifle crate'], ['barrel_black1', 'Siyah varil', 'Black barrel'], ['barrel_tan', 'Bej varil', 'Tan barrel'], ['gunrack', 'Silahlık', 'Gun rack'], ['switchboard', 'Elektrik panosu', 'Switchboard'], ['generator', 'Jeneratör', 'Generator'], ['cage', 'Hücre parmaklığı', 'Cell bars'], ['cask', 'Fıçı', 'Cask'], ['haybale', 'Saman balyası', 'Hay bale'], ['manger', 'Yemlik', 'Manger'], ['stallside', 'Ahır bölmesi', 'Stall side'], ['german_radio1', 'Alman telsizi', 'German radio', 'top'], ['german_field_radio', 'Sahra telsizi', 'Field radio', 'top'], ['artillerymap2', 'Harita', 'Map', 'top'], ['phoneplain', 'Telefon', 'Telephone', 'top'], ['gascan', 'Benzin bidonu', 'Petrol can', 'top']]),
+  { m: '#rug', l: ['Halı', 'Rug'], g: 'deco' }, { m: '#red', l: ['Kırmızı halı', 'Red carpet'], g: 'deco' },
+  ...G('deco', [['lamp_plain_on', 'Lamba', 'Lamp', 'top'], ['lamp_ornate_on', 'Süslü lamba', 'Fine lamp', 'top'], ['lamp_desk_on', 'Masa lambası', 'Desk lamp', 'top'], ['light_lantern_on', 'Fener', 'Lantern', 'top'], ['vaseflowers', 'Çiçekli vazo', 'Vase of flowers', 'top'], ['bottle_wine', 'Şarap şişesi', 'Wine bottle', 'top'], ['bottles', 'Şişeler', 'Bottles', 'top'], ['bookopen', 'Açık kitap', 'Open book', 'top'], ['clocktablesimple', 'Masa saati', 'Table clock', 'top'], ['ovalpic1', 'Oval resim', 'Oval picture', 78], ['ovalpic2', 'Oval resim 2', 'Oval picture 2', 78], ['austriapicbg1', 'Küçük tablo', 'Small painting', 78], ['austriapicbg2', 'Küçük tablo 2', 'Small painting 2', 78], ['austriapicbg6', 'Büyük tablo', 'Large painting', 78], ['armorsuit', 'Şövalye zırhı', 'Suit of armour'], ['fireplace', 'Şömine', 'Fireplace'], ['piano', 'Piyano', 'Piano'], ['stage', 'Sahne', 'Stage'], ['noticeboard', 'İlan panosu', 'Notice board', 46], ['blackboard', 'Kara tahta', 'Blackboard'], ['walllightcrystal', 'Duvar lambası', 'Wall lamp', 82], ['walllightornate', 'Süslü duvar lambası', 'Fine wall lamp', 84]])]
+export const RUGS: Record<string, { sh: string; w: number; l: number }> = { '#rug': { sh: 'global_use/cloth@intcarpet_t1', w: 160, l: 112 }, '#red': { sh: 'austria/floors/cloth@carpeting_chateaured', w: 176, l: 120 } }

@@ -150,6 +150,10 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **Patlayamaz** açıksa araç hasar almaz.
 - Oyuncu araca F ile ya da yaklaşınca biner; oturacağı yeri sen seçersin.
 
+### Yolda hızlanma ve yavaşlama
+
+Bir araç noktasında **Buradaki hız** o noktadan sonrasının hızıdır. Belli bir yerde değişsin istersen **Bölge › Araç hız alanı** çiz: içinden geçen araç seçtiğin hızla gider, çıkınca eski hızına döner. İstersen yalnız seçtiğin araçlar etkilenir, istersen çıkınca da o hızda kalırlar.
+
 ## Uçaksavarlar
 
 Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardır.
@@ -191,6 +195,24 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
 - **Çift kapı:** geniş boşluğa iki kanat takılır; sol kanat sola, sağ kanat sağa açılır, ikisi de ortaya bakar.
 
+**Kapı ne kadar açılsın** 15 ile 170 derece arasındadır. Bunu ayarladığın kapı kırılınca menteşesinden çıkmaz, tam o kadar açılır; duvara ya da eşyaya çarpacaksa önünde durur.
+
+## Ev yap: kendi evini çiz
+
+Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katlı ev, büyük ev, boş kutu). Ev haritaya konur ve atölye açılır. Solda adımlar, ortada evin üstten planı, sağda 3B görüntüsü vardır. Haritadaki bir evi de seçip **Ev atölyesinde aç** diyebilirsin; duvarları ve odaları olduğu gibi gelir.
+
+1. **Boy ve kat:** genişlik, derinlik, kat sayısı. Merdiveni koy, yerini planda tıklayarak değiştir, ters çevir.
+2. **Dış duvar:** planda dış duvarın bir parçasına tıkla; pencere, kapı, vitrin, geniş kapı ya da düz duvar yap. Dış görünüm ve ek bina da burada.
+3. **İç duvar:** basılı tutup sürükle, duvar çizilir. Sonra kapı, kapısız geçiş, çift kapı, geniş geçiş ya da iç pencere seçip duvara tıkla. **Seç ve kaydır** ile duvarı ve kapıyı sürüklersin, Delete siler. Bir katı ötekine kopyalayabilirsin.
+4. **Odalar:** odaya tıkla, ne odası olduğunu seç; içi kendiliğinden döşenir. Duvar, zemin ve tavan dokusunu, lambasını odaya özel seçersin.
+5. **Eşya:** eşyayı seç, planda yerine tıkla. Dolap ve kanepe duvara yanaşır, vazo ve lamba masanın üstünde durur, tablo duvara asılır. Sürükle: taşı, R: döndür, ok tuşları: ince ayar. Hazır döşenmiş bir eşyaya tıklarsan o odanın bütün eşyası senin olur.
+6. **Çatı:** biçimi, dokusu, bacası.
+7. **Kaydet:** ada ver, sakla. Ev artık **Ev yap** ve **Yapı › Benim evlerim** listesinde durur; her haritaya hazır bina gibi konur. Dosya olarak kaydedip arkadaşına da verebilirsin.
+
+Duvarlar pencerenin ortasına gelmesin diye kendiliğinden yana kayar. Girilmeyen oda, kapının önünü kapatan eşya, merdivensiz üst kat planda ünlemle gösterilir; kapısız odanın yanındaki **Kapı koy** düğmesi kapıyı kendi koyar. Çizdiğin ev de öbür evler gibidir: askerler yürür, kapıları açar, içinde mevzi alır.
+
+Sınırlar: duvarlar yalnız düz ve dik çizilir, çapraz olmaz. Ek binanın içi çizilmez, kendiliğinden döşenir. Pencere ve dış kapılar duvarın eşit parçalarında durur.
+
 ## Evde mevzi aldırmak
 Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 
@@ -227,6 +249,28 @@ Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
 **Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
+
+### Panjurlar
+
+Panjur kapalıyken pencere kullanılmaz: kimse orada siper almaz. Oyuncu **F** ile açar, **Panjur açılsın** olayıyla ya da **Panjuru açsın** adımıyla bir asker de açabilir. Kanatlar canlandırma olmadan hemen dışa döner.
+
+## Esir ve hapishane
+
+**Yapı › Binalar › Alman** altında **Hapishane (6 hücre)** ve **Kamp hücreleri (2 hücre)** var: nöbetçi odası, demir çift kapı, koridor, parmaklıklı hücre kapıları, tahta ranzalar. Her kapıyı ayrı ayarlarsın.
+
+En kolayı **Hazır sahneler › Esir kurtarma**. Kendin kurmak için bir asker seç, **Esir olsun** de:
+
+- **Nasıl kurtulsun:** kapısı açılınca, yanında F’ye basınca, yanına gelince ya da senaryo isteyince.
+- **Silahı:** yerden alsın, kendi silahı yanında olsun, silahsız kalsın. Yerden alacaksa haritaya koyduğun silahı seç; seçmezsen en yakınını alır. Silahı ondan önce oyuncu alırsa kendi silahıyla kalkar.
+- **Sonra ne yapsın:** beni takip etsin, bir yeri savunsun, bir yere gitsin, orada beklesin.
+
+Oturan esiri ranzanın önüne, sırtı ranzaya koy. **Serbest kalınca** ve **Silahını alınca** olay bağlayabilirsin.
+
+Esir olmayan askerler için de iki emir var: **Yerden silah alsın** ve **Bir alana girene kadar takip etsin** (alan yerine sinyal ya da süre de olur; sonra ne yapacağını da seçersin).
+
+## Havan alanı
+
+**Bölge › Havan alanı** çiz. Ne zaman başlayacağını, kaç mermi düşeceğini, kimi hangi olasılıkla vuracağını, oyuncuya en az ve en çok ne kadar hasar vereceğini ayarla. Yakına düşüp öldürmeyen mermi oyuncuyu sersemletir. **Havan yağsın** adımıyla istediğin anda başlatırsın.
 
 ## Uçaklar
 **Sahne kur › Uçak gelsin**: yerine tıkla, uçağı ve hareketini kutudan seç. Bütün ayarlar için Senaryo'da **Uçak gelsin ve hareket yapsın** eylemini kullan: nereden gelsin, kaç uçak, nasıl dizilsinler, yükseklik, hasar.

@@ -36,6 +36,8 @@ tables()
 	level.fe_anim = [];
 	level.fe_door = [];
 	level.fe_kept = [];
+	level.fe_win = [];
+	level.fe_winids = [];
 	level.fe_alias = [];
 	level.fe_walk = [];
 	level.fe_sky = [];
@@ -69,6 +71,7 @@ tables()
 	level.fe_events = [];
 	level.fe_dead = [];
 	level.fe_usetext = [];
+	level.fe_gunname = [];
 	level.fe_unitids = [];
 	level.fe_vehids = [];
 	level.fe_cap = 29;
@@ -203,6 +206,8 @@ start()
 	level.fe_health = level.player.health;
 	thread player_watch();
 	thread zone_effects();
+	thread speed_zones();
+	thread stand_apart();
 	thread glows();
 	thread run_all();
 }
@@ -1090,6 +1095,11 @@ guy_hurt (u)
 task (u)
 {
 	self endon ("death");
+	if (isdefined (u.cap) && !isdefined (self.fe_wasfreed))
+	{
+		self thread captive (u.cap, u);
+		return;
+	}
 	self setgoalpos (self.origin);
 	if (u.task == "route" && isdefined (level.fe_wp[u.wp]))
 	{
@@ -1107,6 +1117,8 @@ task (u)
 	}
 	else if (u.task == "attack")
 		self thread hunt ("@player");
+	else if (u.task == "relief" && isdefined (level.fe_relief[u.id]))
+		self thread relief_man (level.fe_relief[u.id]);
 	else if (u.task == "squad")
 		self thread follow_player();
 	else if (u.task == "guard")
@@ -1154,6 +1166,9 @@ circle_hit()
 
 newtask()
 {
+	// an order for a prisoner frees him first; he carries it out when he is on his feet
+	if (isdefined (self.fe_captive))
+		self.fe_letgo = 1;
 	self notify ("fe_newtask");
 	self.fe_did = undefined;
 	self.fe_gar = undefined;
@@ -1161,7 +1176,7 @@ newtask()
 	self.fe_to = undefined;
 	self.fe_busy = undefined;
 	self gait ("run");
-	if (isdefined (self.fe_unit) && !self.fe_unit.calm && !isdefined (self.fe_hold))
+	if (isdefined (self.fe_unit) && !self.fe_unit.calm && !isdefined (self.fe_hold) && !isdefined (self.fe_captive))
 	{
 		self.pacifist = false;
 		self.ignoreme = false;
@@ -2107,6 +2122,9 @@ post (id, name, org, yaw, kind, fl, eye)
 		level.fe_posts = [];
 	if (!isdefined (level.fe_posts[id]))
 	{
+		if (!isdefined (level.fe_postids))
+			level.fe_postids = [];
+		level.fe_postids[level.fe_postids.size] = id;
 		level.fe_posts[id] = spawnstruct();
 		level.fe_posts[id].list = [];
 		level.fe_posts[id].who = [];
@@ -2122,6 +2140,25 @@ post (id, name, org, yaw, kind, fl, eye)
 	p.fl = fl;
 	level.fe_posts[id].list[level.fe_posts[id].list.size] = p;
 	level.fe_posts[id].all[level.fe_posts[id].all.size] = p;
+}
+
+// waits until the men stand at their places in the house
+a_posted (u, sec)
+{
+	end = gettime() + sec * 1000;
+	wait (0.5);
+	while (gettime() < end)
+	{
+		list = self men_of (u);
+		n = 0;
+		for (i = 0; i < list.size; i++)
+			if (isdefined (list[i].fe_did) && list[i].fe_did.kind == "post" && (!isdefined (list[i].fe_post) || distance (list[i].origin, list[i].fe_post.org) > 90))
+				n++;
+		if (!n)
+			break;
+		wait (0.2);
+	}
+	println ("FE POSTED ", u);
 }
 
 // two orders for the same house share its places, so two men never get the same one
@@ -2695,6 +2732,8 @@ foe_near (range)
 
 post_free (p, me)
 {
+	if (isdefined (p.dark))
+		return false;
 	return !isdefined (p.man) || p.man == me || !isalive (p.man) || !isdefined (p.man.fe_post) || p.man.fe_post != p;
 }
 
@@ -2727,6 +2766,40 @@ post_rove (list, o)
 	while (1)
 	{
 		wait (1.2 + randomfloat (1.3));
+		// he has just made room for somebody else
+		if (isdefined (self.fe_newhome))
+		{
+			home = self.fe_newhome;
+			self.fe_newhome = undefined;
+			since = gettime();
+			came = since;
+			continue;
+		}
+		// somebody closed the shutters before him: he looks for another place
+		if (isdefined (home.dark))
+		{
+			best = undefined;
+			far = 1000000;
+			all = list;
+			if (isdefined (g))
+				all = g.all;
+			for (i = 0; i < all.size; i++)
+				if (post_free (all[i], self) && distance (self.origin, all[i].org) + 300 * (all[i].kind == "room") < far)
+				{
+					far = distance (self.origin, all[i].org) + 300 * (all[i].kind == "room");
+					best = all[i];
+				}
+			if (isdefined (best))
+			{
+				home = best;
+				self.fe_post = home;
+				home.man = self;
+				println ("FE POST dark ", self.fe, " to ", home.kind);
+				self post_go (home);
+				since = gettime();
+				continue;
+			}
+		}
 		foe = self foe_near (3500);
 		if (!isdefined (foe))
 		{
@@ -2870,6 +2943,8 @@ gun_choice (men, org, id)
 {
 	best = -1;
 	far = 1000000;
+	if (!isdefined (id))
+		id = "";
 	rest = not_own (men, id);
 	for (i = 0; i < rest.size; i++)
 		if (!isdefined (men[rest[i]].magic_bullet_shield) && distance (men[rest[i]].origin, org) < far)
@@ -2904,7 +2979,10 @@ gun_keep (m, mark, guy, all, relief, o)
 		g = getent ("fe_" + m, "targetname");
 		if (!free.size || !isdefined (g))
 			return;
-		guy = free[gun_choice (free, g.origin)];
+		pid = "";
+		if (isdefined (guy) && isdefined (guy.fe_did) && isdefined (guy.fe_did.a))
+			pid = guy.fe_did.a;
+		guy = free[gun_choice (free, g.origin, pid)];
 		one = [];
 		one[0] = guy;
 		level thread gun_way (o, one);
@@ -3629,7 +3707,7 @@ working (u)
 	}
 	list = level ents (u);
 	for (i = 0; i < list.size; i++)
-		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy)))
+		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy) || isdefined (list[i].fe_wasfreed) && isdefined (list[i].fe_captive)))
 			return true;
 	return false;
 }
@@ -3923,6 +4001,15 @@ veh_spawn (v)
 	{
 		level thread sky_placed (v, v.move, v.mto, v.mside, v.mh, v.msec, v.mdmg);
 		return;
+	}
+	// an event tells him when to leave: until then he stands at the start of his route
+	if (isdefined (n) && isdefined (v.parked))
+	{
+		t.fe_hold = 1;
+		while (isdefined (t) && t.fe_hold)
+			wait (0.1);
+		if (!isdefined (t) || v.lost)
+			return;
 	}
 	if (isdefined (n))
 		t thread drive (v, v.route);
@@ -4421,6 +4508,10 @@ go_speed (mph)
 		mph = self.fe_mph;
 	if (mph == 0)
 		mph = self.fe_v.speed;
+	// in a speed area its speed counts; outside again the last one asked for
+	self.fe_own = mph;
+	if (isdefined (self.fe_area))
+		mph = level.fe_zone[self.fe_area].smph;
 	self.fe_want = mph;
 	if (isdefined (self.fe_yield))
 		return;
@@ -6364,6 +6455,7 @@ veh_copy (v)
 	c.lost = 0;
 	c.born = 0;
 	c.more = [];
+	c.parked = v.parked;
 	c.model = v.model;
 	c.type = v.type;
 	c.front = v.front;
@@ -7420,6 +7512,201 @@ doors()
 	}
 }
 
+// shutters on hinges. Closed at first; while they are, no way leads to the cover behind them
+shutters()
+{
+	for (i = 0; i < level.fe_winids.size; i++)
+	{
+		w = level.fe_win[level.fe_winids[i]];
+		w.open = 0;
+		w.leaf = getentarray ("fe_w_" + level.fe_winids[i], "target");
+		w.lid = getentarray ("fe_lid_" + level.fe_winids[i], "targetname");
+		w shut_lid (0);
+	}
+	level.fe_shutok = 1;
+	while (1)
+	{
+		wait (0.05);
+		if (!pressing())
+			continue;
+		best = undefined;
+		top = 0.75;
+		for (i = 0; i < level.fe_winids.size; i++)
+		{
+			w = level.fe_win[level.fe_winids[i]];
+			z = w.org[2] - level.player.origin[2] - 40;
+			if (!w.play || isdefined (w.gone) || z > 70 || z < -70)
+				continue;
+			if (distance ((w.org[0], w.org[1], 0), (level.player.origin[0], level.player.origin[1], 0)) > 76)
+				continue;
+			k = looks_at (w.org);
+			if (k > top)
+			{
+				top = k;
+				best = w;
+			}
+		}
+		// a door he looks at more goes first
+		if (isdefined (best))
+		{
+			list = getentarray ("fe_door", "script_noteworthy");
+			for (i = 0; i < list.size; i++)
+				if (!isdefined (list[i].fe_gone) && distance (level.player.origin, list[i] getorigin()) < 84 && looks_at (list[i] getorigin()) > top)
+					best = undefined;
+		}
+		if (isdefined (best))
+			best thread shut_set (!best.open);
+		while (pressing())
+			wait (0.05);
+	}
+}
+
+shut_lid (on)
+{
+	for (i = 0; i < self.lid.size; i++)
+	{
+		if (on)
+			self.lid[i] connectpaths();
+		else
+		{
+			self.lid[i] solid();
+			self.lid[i] disconnectpaths();
+		}
+		self.lid[i] notsolid();
+		// a place behind closed shutters is no post
+		c = self.lid[i] getorigin();
+		for (k = 0; isdefined (level.fe_postids) && k < level.fe_postids.size; k++)
+		{
+			g = level.fe_posts[level.fe_postids[k]];
+			for (j = 0; j < g.all.size; j++)
+			{
+				d = c - g.all[j].org;
+				if (d[2] < -20 || d[2] > 70 || distance ((c[0], c[1], 0), (g.all[j].org[0], g.all[j].org[1], 0)) > 22)
+					continue;
+				g.all[j].dark = undefined;
+				if (!on)
+					g.all[j].dark = 1;
+			}
+		}
+	}
+}
+
+// a soldier walks to a window and opens its shutters: no breaking and no animation, they swing open as he gets there
+a_shutman (u, o, w, stay, call)
+{
+	while (!isdefined (level.fe_shutok))
+	{
+		if (!level.fe_winids.size)
+			return;
+		wait (0.05);
+	}
+	if (call)
+		self bring_men (u);
+	list = self free_men (u);
+	guy = undefined;
+	best = undefined;
+	far = 1000000;
+	for (k = 0; k < level.fe_winids.size; k++)
+	{
+		q = level.fe_win[level.fe_winids[k]];
+		if (level.fe_winids[k] != o && q.house != o || q.open || isdefined (q.gone) || isdefined (q.taken))
+			continue;
+		for (i = 0; i < list.size; i++)
+			if (distance (list[i].origin, q.org) < far)
+			{
+				far = distance (list[i].origin, q.org);
+				guy = list[i];
+				best = q;
+			}
+	}
+	if (!isdefined (guy))
+	{
+		println ("FE SHUTMAN nobody or open already");
+		return;
+	}
+	best.taken = 1;
+	// from inside; a window that stands alone from the side he is on
+	s = -1;
+	v = guy.origin - best.org;
+	if (!best.inner && v[0] * best.out[0] + v[1] * best.out[1] > 0)
+		s = 1;
+	spot = floor_at (best.org + (best.out[0] * 40 * s, best.out[1] * 40 * s, -20));
+	guy newtask();
+	guy.fe_busy = 1;
+	guy.goalradius = 16;
+	guy setgoalpos (spot);
+	guy arrive (spot);
+	best.taken = undefined;
+	// he fell on the way: the next one goes
+	if (!isalive (guy))
+	{
+		println ("FE SHUTMAN fell");
+		self a_shutman (u, o, w, stay, 0);
+		return;
+	}
+	println ("FE SHUTMAN ", guy.fe, " ", distance (guy.origin, spot));
+	best shut_set (1);
+	if (!isalive (guy))
+		return;
+	if (w != "" || !stay || s > 0)
+	{
+		guy after_job (w);
+		return;
+	}
+	// he stays there and fights from the window
+	guy newtask();
+	guy.goalradius = 24;
+	if (best.lid.size)
+		spot = best.lid[0] getorigin() - (0, 0, 28);
+	guy setgoalpos (spot);
+}
+
+shut_set (on)
+{
+	while (isdefined (self.busy))
+		wait (0.05);
+	if (self.open == on || isdefined (self.gone))
+		return;
+	self.busy = 1;
+	self.open = on;
+	for (i = 0; i < self.leaf.size; i++)
+	{
+		a = 0;
+		if (self.leaf[i].script_noteworthy == "l" && isdefined (self.tl))
+			a = self.tl;
+		else if (isdefined (self.tr))
+			a = self.tr;
+		if (!on)
+			a = 0 - a;
+		if (!i)
+			self.leaf[i] playsound ("fe_snd_door");
+		// open leaves lie on the wall: nobody shall get stuck in them
+		self.leaf[i] notsolid();
+		self.leaf[i] rotateyaw (a, 0.5, 0.1, 0.2);
+	}
+	wait (0.55);
+	if (!on)
+		for (i = 0; i < self.leaf.size; i++)
+			self.leaf[i] solid();
+	self shut_lid (on);
+	println ("FE SHUT ", self.house, " ", on);
+	self.busy = undefined;
+}
+
+// one window ("house:window"), or every window of a house
+a_shutter (o, on)
+{
+	while (!isdefined (level.fe_shutok))
+	{
+		if (!level.fe_winids.size)
+			return;
+		wait (0.05);
+	}
+	for (i = 0; i < level.fe_winids.size; i++)
+		if (level.fe_winids[i] == o || level.fe_win[level.fe_winids[i]].house == o)
+			level.fe_win[level.fe_winids[i]] thread shut_set (on);
+}
+
 looks_at (org)
 {
 	f = anglestoforward (level.player.angles);
@@ -7528,6 +7815,164 @@ step_on_mine (z)
 	}
 	if (isdefined (self))
 		self.fe_onmine = undefined;
+}
+
+speed_zones()
+{
+	if (!level.fe_speedids.size)
+		return;
+	while (1)
+	{
+		wait (0.15);
+		list = level ents ("@vehicles");
+		for (i = 0; i < list.size; i++)
+		{
+			t = list[i];
+			if (!isdefined (t.fe_v) || !isdefined (t.fe_want))
+				continue;
+			now = undefined;
+			for (k = 0; k < level.fe_speedids.size; k++)
+				if (speed_for (t, level.fe_zone[level.fe_speedids[k]]) && flat_in (t.origin, level.fe_zone[level.fe_speedids[k]]))
+					now = level.fe_speedids[k];
+			if (!isdefined (now) && !isdefined (t.fe_area) || isdefined (now) && isdefined (t.fe_area) && now == t.fe_area)
+				continue;
+			if (isdefined (t.fe_area) && level.fe_zone[t.fe_area].skeep)
+				t.fe_mph = level.fe_zone[t.fe_area].smph;
+			mph = t.fe_own;
+			if (isdefined (t.fe_area) && level.fe_zone[t.fe_area].skeep)
+				mph = t.fe_mph;
+			t.fe_area = now;
+			println ("FE SPEED ", t.fe_v.id, " ", mph, " in ", isdefined (now));
+			if (isdefined (t.fe_parked) || isdefined (t.fe_hold) && t.fe_hold)
+				t.fe_own = mph;
+			else
+				t go_speed (mph);
+		}
+	}
+}
+
+speed_for (t, z)
+{
+	if (!z.sveh.size)
+		return true;
+	for (i = 0; i < z.sveh.size; i++)
+		if (z.sveh[i] == t.fe_v.id)
+			return true;
+	return false;
+}
+
+// ---- two men at one place: one of them looks for another
+stand_apart()
+{
+	while (1)
+	{
+		wait (0.8);
+		ai = getaiarray ("axis", "allies");
+		for (i = 0; i < ai.size; i++)
+		{
+			if (!isalive (ai[i]))
+				continue;
+			ai[i].fe_calmly = isdefined (ai[i].fe_was) && distance (ai[i].fe_was, ai[i].origin) < 6;
+			ai[i].fe_was = ai[i].origin;
+		}
+		for (i = 0; i < ai.size; i++)
+		{
+			a = ai[i];
+			if (!(a may_move()) || !a.fe_calmly)
+				continue;
+			other = undefined;
+			for (k = 0; k < ai.size && !isdefined (other); k++)
+				if (k != i && isalive (ai[k]) && ai[k].team == a.team && ai[k].fe_calmly && !isdefined (ai[k].fe_aside) && distance (ai[k].origin, a.origin) < 50)
+					other = ai[k];
+			if (!isdefined (other))
+			{
+				a.fe_crowd = 0;
+				continue;
+			}
+			// the one whose place it is stays: he who stands nearer to it, or came first
+			if (other may_move() && !(a comes_second (other)))
+				continue;
+			if (!isdefined (a.fe_crowd))
+				a.fe_crowd = 0;
+			a.fe_crowd++;
+			if (a.fe_crowd < 2)
+				continue;
+			a.fe_crowd = 0;
+			a thread step_aside (ai);
+		}
+	}
+}
+
+// men in a scene, a vehicle, at a gun, at a door or told to stand still are left alone
+may_move()
+{
+	if (!isalive (self) || !isdefined (self.fe_unit) || isdefined (self.fe_busy) || isdefined (self.fe_way) || isdefined (self.fe_guntok) || isdefined (self.fe_seat) || isdefined (self.fe_aside) || isdefined (self.fe_captive))
+		return false;
+	if (isdefined (self.fe_unit.still) || isdefined (self getturret()))
+		return false;
+	if (!isdefined (self.fe_did))
+		return self.fe_unit.task != "route" && self.fe_unit.task != "patrol" && self.fe_unit.task != "hold" || !self.fe_unit.calm;
+	k = self.fe_did.kind;
+	return k == "post" || k == "follow" || k == "attack" || k == "defend";
+}
+
+comes_second (other)
+{
+	if (isdefined (self.fe_post) != isdefined (other.fe_post))
+		return !isdefined (self.fe_post);
+	if (isdefined (self.fe_post))
+		return distance (self.origin, self.fe_post.org) > distance (other.origin, other.fe_post.org);
+	return self getentitynumber() > other getentitynumber();
+}
+
+// the nearest path point on this floor where nobody stands and nobody is about to stand
+step_aside (ai)
+{
+	self endon ("death");
+	all = all_nodes();
+	best = undefined;
+	far = 520;
+	for (i = 0; i < all.size; i++)
+	{
+		o = all[i].origin;
+		z = o[2] - self.origin[2];
+		d = distance (o, self.origin);
+		if (d < 64 || d >= far || z > 70 || z < -70)
+			continue;
+		free = distance (o, level.player.origin) > 60;
+		for (k = 0; k < ai.size && free; k++)
+			if (isalive (ai[k]) && ai[k] != self && (distance (ai[k].origin, o) < 72 || isdefined (ai[k].fe_post) && distance (ai[k].fe_post.org, o) < 60))
+				free = false;
+		if (!free)
+			continue;
+		far = d;
+		best = all[i];
+	}
+	if (!isdefined (best))
+		return;
+	println ("FE APART ", self.fe, " ", far);
+	self.fe_aside = 1;
+	// a man who holds a house makes this his place
+	if (isdefined (self.fe_post))
+	{
+		p = spawnstruct();
+		p.org = best.origin;
+		p.eye = best.origin;
+		p.yaw = self.fe_post.yaw;
+		p.kind = "near";
+		p.fl = self.fe_post.fl;
+		p.name = self.fe_post.name;
+		p.seen = [];
+		p.man = self;
+		self.fe_post = p;
+		self.fe_newhome = p;
+	}
+	self.goalradius = 24;
+	self setgoalnode (best);
+	for (t = 0; t < 40 && distance (self.origin, best.origin) > 40; t++)
+		wait (0.15);
+	wait (2);
+	self.fe_aside = undefined;
 }
 
 zone_effects()
@@ -7946,6 +8391,15 @@ a_collapse (o, how)
 			doors[i] hide();
 			doors[i] connectpaths();
 		}
+		doors = getentarray ("fe_leaf_" + o, "targetname");
+		for (i = 0; i < doors.size; i++)
+		{
+			doors[i] notsolid();
+			doors[i] hide();
+		}
+		for (i = 0; i < level.fe_winids.size; i++)
+			if (level.fe_win[level.fe_winids[i]].house == o)
+				level.fe_win[level.fe_winids[i]].gone = 1;
 		heap = getentarray ("fe_" + o + "_r", "targetname");
 		for (i = 0; i < heap.size; i++)
 		{
@@ -8510,6 +8964,8 @@ e_talked (ev, t) { return fresh (ev, "talk" + t); }
 e_gunleft (ev, o) { return fresh (ev, "gunleft" + o); }
 e_timeok (ev) { return fresh (ev, "timeok"); }
 e_faded (ev, how) { return fresh (ev, "fade" + how); }
+e_freed (ev, u) { return fresh (ev, "freed" + u); }
+e_armed (ev, u) { return fresh (ev, "armed" + u); }
 e_called (ev) { return false; }
 e_timeup (ev) { return fresh (ev, "timeup"); }
 e_health (ev, n) { return (level.player.health * 100 <= n * level.fe_health); }
@@ -8648,6 +9104,151 @@ ground_at (org)
 // shells that fall around a place, never on the player
 a_mortar (p, r, n, gap, dmg) { level thread mortars (self place (p), r, n, gap, dmg); }
 
+// ---- a mortar area: the shells fall inside it, on the player, on men, on chosen things or anywhere, each as often as asked for
+a_barrage (o, on)
+{
+	z = level.fe_zone[o];
+	if (!isdefined (z) || !isdefined (z.mgap))
+		return;
+	if (on)
+		level thread barrage (o, z);
+	else
+		z.halt = 1;
+}
+
+barrage (id, z)
+{
+	z.halt = undefined;
+	if (isdefined (z.firing))
+		return;
+	z.firing = 1;
+	println ("FE BARRAGE ", id, " ", z.mn);
+	for (i = 0; (z.mn == 0 || i < z.mn) && !isdefined (z.halt); i++)
+	{
+		level thread barrage_shell (barrage_spot (z), z);
+		wait (z.mgap * (0.7 + randomfloat (0.6)));
+	}
+	z.firing = undefined;
+	println ("FE BARRAGE end ", id, " ", i);
+}
+
+flat_in (org, z)
+{
+	return inside ((org[0], org[1], z.org[2] + 1), z);
+}
+
+barrage_spot (z)
+{
+	all = z.cme + z.cally + z.caxis + z.caim;
+	if (all < 100)
+		all = 100;
+	r = randomint (all);
+	list = [];
+	if (r < z.cme)
+		list[0] = level.player;
+	else if (r < z.cme + z.cally)
+		list = getaiarray ("allies");
+	else if (r < z.cme + z.cally + z.caxis)
+		list = getaiarray ("axis");
+	else if (r < z.cme + z.cally + z.caxis + z.caim && z.maim.size)
+	{
+		// a chosen thing may also stand outside the area
+		org = level place (z.maim[randomint (z.maim.size)]);
+		println ("FE SHELL at chosen");
+		return near_spot (org, z.mscat);
+	}
+	men = [];
+	for (i = 0; i < list.size; i++)
+		if (isalive (list[i]) && flat_in (list[i].origin, z))
+			men[men.size] = list[i];
+	if (men.size)
+	{
+		m = men[randomint (men.size)];
+		if (m == level.player)
+			println ("FE SHELL at player");
+		else
+			println ("FE SHELL at ", m.team);
+		return near_spot (m.origin, z.mscat);
+	}
+	println ("FE SHELL anywhere");
+	p = z.org;
+	for (k = 0; k < 30; k++)
+	{
+		x = (randomfloat (2) - 1) * z.w;
+		y = (randomfloat (2) - 1) * z.l;
+		p = z.org + (x * z.c - y * z.s, x * z.s + y * z.c, 0);
+		if (flat_in (p, z))
+			break;
+	}
+	return p;
+}
+
+near_spot (org, far)
+{
+	a = randomfloat (360);
+	d = randomfloat (far + 1);
+	return org + (cos (a) * d, sin (a) * d, 0);
+}
+
+barrage_shell (p, z)
+{
+	// it comes from above: a roof stops it
+	t = bullettrace (p + (0, 0, 700), p - (0, 0, 3000), false, undefined);
+	org = t["position"];
+	if (t["fraction"] == 0)
+		org = ground_at (p);
+	o = spawn ("script_origin", org);
+	o playsound ("fe_snd_incoming");
+	wait (0.8);
+	playfx (level._effect["fe_mortar"], org);
+	o playsound ("fe_snd_mortar");
+	earthquake (0.3, 1.2, org, 1600);
+	me = level.player;
+	d = distance (org, me.origin);
+	// the player has a damage of his own: the common one must not reach him
+	h = me.health;
+	if (d < z.mrad + 60 && isalive (me))
+		me.health = 100000;
+	if (z.mdmen > 0)
+		radiusdamage (org + (0, 0, 16), z.mrad, z.mdmen, z.mdmen * 0.15);
+	if (d < z.mrad + 60 && h > 0)
+	{
+		me.health = h;
+		if (d < z.mrad && z.mdme > 0)
+		{
+			k = 1 - 0.75 * d / z.mrad;
+			// behind a wall most of it stays outside
+			t = bullettrace (org + (0, 0, 24), me.origin + (0, 0, 40), false, undefined);
+			if (t["fraction"] < 1)
+				k = k * 0.35;
+			dmg = (int) (me.maxhealth * z.mdme * 0.01 * k);
+			if (dmg > 0)
+				me dodamage (dmg, org + (0, 0, 16));
+			println ("FE SHELL hurts ", dmg, " of ", h, " at ", d);
+		}
+	}
+	level shell_shock (org, z.mrad * 1.5, z.mshock);
+	wait (5);
+	o delete();
+}
+
+// whoever survives a shell close by is dazed: the closer the longer
+shell_shock (org, far, sec)
+{
+	me = level.player;
+	d = distance (org, me.origin);
+	if (d >= far || sec <= 0 || !isalive (me) || me.health <= 0)
+		return;
+	sec = sec * (1 - 0.5 * d / far);
+	// a shorter one does not cut off a longer one
+	if (isdefined (level.fe_dazed) && level.fe_dazed > gettime() + sec * 1000)
+		return;
+	level.fe_dazed = gettime() + sec * 1000;
+	me viewkick (60, org);
+	me shellshock ("default", sec);
+	println ("FE DAZED ", sec, " at ", d);
+}
+
 mortars (org, r, n, gap, dmg)
 {
 	for (i = 0; i < n; i++)
@@ -8676,6 +9277,7 @@ shell (org, dmg)
 	earthquake (0.3, 1.2, org, 1600);
 	if (dmg > 0)
 		radiusdamage (org + (0, 0, 16), 260, dmg, dmg * 0.1);
+	level shell_shock (org, 400, 5);
 	wait (5);
 	o delete();
 }
@@ -8766,7 +9368,7 @@ door_kicked (from)
 	turn = door_room (d, turn);
 	println ("FE DOOR ", self.target, " turns ", turn);
 	// no room to open: it comes off its hinges
-	if (positive (turn) < 50 && !isdefined (self.fe_gone))
+	if (positive (turn) < 50 && !isdefined (self.fe_gone) && !(isdefined (d) && isdefined (d.keep)))
 	{
 		self.fe_gone = 1;
 		self.fe_moving = undefined;
@@ -9008,7 +9610,7 @@ free_men (u)
 	list = self men_of (u);
 	out = [];
 	for (i = 0; i < list.size; i++)
-		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && isdefined (list[i].fe_unit) && !isdefined (list[i].fe_busy) && (!isdefined (list[i].fe_unit.crew) || isdefined (list[i].fe_out)))
+		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && isdefined (list[i].fe_unit) && !isdefined (list[i].fe_busy) && !isdefined (list[i].fe_captive) && (!isdefined (list[i].fe_unit.crew) || isdefined (list[i].fe_out)))
 			out[out.size] = list[i];
 	return out;
 }
@@ -9353,6 +9955,273 @@ stack_up (p, door)
 }
 
 // back to work: to a place, or to the task of the unit
+// ---- prisoners: like Price in the castle and Ingram in the camp
+captive (c, u)
+{
+	self endon ("death");
+	self.fe_captive = 1;
+	self.pacifist = true;
+	self.ignoreme = true;
+	self.dropweapon = 0;
+	self.goalradius = 8;
+	self setgoalpos (self.origin);
+	own = self.weapon;
+	self unarm();
+	home = self.origin;
+	self thread captive_wait (c, home);
+	println ("FE CAPTIVE ", u.id, " ", c.by, " ", c.door, " ", home);
+	hand = spawnstruct();
+	hand.mode = "press";
+	hand.hint = c.hint;
+	while (!isdefined (self.fe_letgo))
+	{
+		wait (0.1);
+		d = distance (level.player.origin, self.origin);
+		if (c.by == "door" && c.door != "" && e_dooropen ("", c.door))
+			break;
+		if (c.by == "near" && d < 130)
+			break;
+		if (c.by != "use")
+			continue;
+		if (d < 90 && looks_at (self.origin + (0, 0, 40)) > 0.4)
+		{
+			use_say (hand, "press");
+			hand thread hint_out();
+			if (pressing())
+				break;
+		}
+	}
+	if (c.by == "use")
+		use_hint (hand, 0);
+	self.fe_wasfreed = 1;
+	self.fe_letgo = undefined;
+	println ("FE FREED ", u.id, " ", gettime());
+	pulse ("freed" + u.id);
+	wait (c.sec);
+	self notify ("fe_sitend");
+	if (c.pose == "sit")
+	{
+		n = sit_node (home, self.fe_yaw);
+		self animscripted ("fe_up", n, (0, self.fe_yaw + 180, 0), level.fe_anim["levelchateau_woundedpickup_wounded"]);
+		self.allowdeath = 1;
+		wait (0.05);
+		self waittillmatch ("fe_up", "end");
+	}
+	else
+		self stopanimscripted();
+	self unarm();
+	self bare_moves (1);
+	told = isdefined (self.fe_letgo);
+	if (c.arm == "ground")
+		self take_gun (c.gun, own);
+	else if (c.arm == "own")
+		self arm_with (own);
+	self.fe_captive = undefined;
+	self.fe_letgo = undefined;
+	if (c.arm != "none")
+	{
+		self bare_moves (0);
+		self.pacifist = false;
+		self.ignoreme = false;
+	}
+	println ("FE ARMED ", u.id, " ", self.weapon, " ", gettime());
+	pulse ("armed" + u.id);
+	if (!told)
+		self what_then (c.next, c.at);
+}
+
+// where the picture of the sitting man has its origin, so that he sits with his feet at this place
+sit_node (org, yaw)
+{
+	f = anglestoforward ((0, yaw + 180, 0));
+	return org - (f[0] * 30.2 - f[1] * 6.4, f[1] * 30.2 + f[0] * 6.4, 0);
+}
+
+captive_wait (c, home)
+{
+	self endon ("death");
+	self endon ("fe_sitend");
+	k = 0;
+	while (1)
+	{
+		a = "unarmed_standidle_officer";
+		n = home;
+		yaw = self.fe_yaw;
+		if (c.pose == "sit")
+		{
+			n = sit_node (home, yaw);
+			yaw = yaw + 180;
+			a = "levelchateau_sitidle_wounded";
+			if (k % 3 == 2)
+				a = "levelchateau_price_lookarond_idle";
+		}
+		self animscripted ("fe_sit", n, (0, yaw, 0), level.fe_anim[a]);
+		self.allowdeath = 1;
+		wait (0.05);
+		self waittillmatch ("fe_sit", "end");
+		k++;
+	}
+}
+
+unarm()
+{
+	self.hasweapon = false;
+	self.weapon = "none";
+	self animscripts\shared::PutGunInHand ("none");
+}
+
+arm_with (w)
+{
+	self.weapon = w;
+	self.primaryweapon = w;
+	self.hasweapon = true;
+	self.dropweapon = 1;
+	self animscripts\shared::PutGunInHand ("right");
+}
+
+// without a weapon he runs and stands like the unarmed men of the ship mission
+bare_moves (on)
+{
+	if (!on)
+	{
+		self.anim_combatrunanim = self.fe_oldrun;
+		self.run_noncombatanim = undefined;
+		self.walk_noncombatanim = undefined;
+		self.walk_noncombatanim2 = undefined;
+		self.standanim = undefined;
+		self allowedstances ("stand", "crouch", "prone");
+		return;
+	}
+	run = level.fe_anim["unarmed_run_officer"];
+	self.fe_oldrun = self.anim_combatrunanim;
+	self.anim_combatrunanim = run;
+	self.run_noncombatanim = run;
+	self.walk_noncombatanim = run;
+	self.walk_noncombatanim2 = run;
+	self.standanim = level.fe_anim["unarmed_standidle_officer"];
+	self allowedstances ("stand");
+}
+
+// he runs to a weapon that lies on the map and takes it; when it is gone he gets the one he had
+take_gun (id, own)
+{
+	g = getent ("fe_" + id, "targetname");
+	org = level.fe_org[id];
+	if (isdefined (g))
+		org = g.origin;
+	if (!isdefined (org))
+	{
+		self arm_with (own);
+		return;
+	}
+	spot = floor_at (org + (0, 0, -130));
+	self.goalradius = 20;
+	self.fe_busy = 1;
+	self setgoalpos (spot);
+	self arrive (spot);
+	if (!isalive (self))
+		return;
+	println ("FE TAKE ", id, " ", distance (self.origin, spot), " there ", isdefined (g));
+	wait (0.3);
+	if (!isalive (self))
+		return;
+	self.fe_busy = undefined;
+	if (isdefined (level.fe_gunname[id]) && (isdefined (g) || isdefined (level.fe_rack) && isdefined (level.fe_rack[id])))
+		own = level.fe_gunname[id];
+	self playsound ("weap_pickup");
+	if (isdefined (g))
+		g delete();
+	self arm_with (own);
+}
+
+what_then (how, p)
+{
+	if (how == "")
+		return;
+	self newtask();
+	if (how == "follow")
+	{
+		self did ("follow", "@player", "", 280);
+		self thread follow_player (280);
+	}
+	else if (how == "attack")
+	{
+		self did ("attack", "@axis");
+		t = "@axis";
+		if (self.team == "axis")
+			t = "@player";
+		self thread hunt (t);
+	}
+	else if (how == "go" && p != "" && isdefined (level.fe_wp[p]))
+		self thread walk (p, "", 0);
+	else if (how != "stay" && p != "")
+	{
+		self did ("defend", p, 200);
+		self.goalradius = 200;
+		if (how == "go")
+			self.goalradius = 48;
+		self setgoalpos (level place (p));
+	}
+	else
+	{
+		self did ("at", self.origin, 48);
+		self.goalradius = 48;
+		self setgoalpos (self.origin);
+	}
+}
+
+a_free (u)
+{
+	self till_born (u);
+	list = self men_of (u);
+	for (i = 0; i < list.size; i++)
+		if (isdefined (list[i].fe_captive))
+			list[i].fe_letgo = 1;
+}
+
+a_takegun (u, o, how, p)
+{
+	self till_born (u);
+	list = self free_men (u);
+	if (!list.size || !isdefined (level.fe_org[o]))
+	{
+		println ("FE TAKE nobody");
+		return;
+	}
+	guy = list[near_man (list, level.fe_org[o])];
+	guy newtask();
+	guy take_gun (o, guy.weapon);
+	if (!isalive (guy))
+		return;
+	pulse ("armed" + guy.fe);
+	guy what_then (how, p);
+}
+
+a_followtill (u, dist, end, z, sig, sec, how, p)
+{
+	self a_follow (u, "@player", "", dist);
+	k = "sig" + sig;
+	n = 0;
+	if (isdefined (level.fe_pulse[k]))
+		n = level.fe_pulse[k];
+	last = gettime() + sec * 1000;
+	while (1)
+	{
+		wait (0.1);
+		if (end == "zone" && count_in ("@player", z) > 0)
+			break;
+		if (end == "signal" && isdefined (level.fe_pulse[k]) && level.fe_pulse[k] > n)
+			break;
+		if (end == "sec" && gettime() > last)
+			break;
+	}
+	println ("FE FOLLOWTILL over ", u, " ", end, " ", how);
+	list = self men_of (u);
+	for (i = 0; i < list.size; i++)
+		if (isalive (list[i]) && isdefined (list[i].fe_did) && list[i].fe_did.kind == "follow")
+			list[i] what_then (how, p);
+}
+
 after_job (w)
 {
 	self.fe_set = undefined;
@@ -10010,20 +10879,160 @@ relief (id)
 			continue;
 		// one of the chosen types; one that stands in the list twice comes twice as often
 		k = randomint (r.ais.size);
-		sp = u near_hidden (r.ais[k], r.heroes[k]);
+		sp = u near_hidden (r.ais[k], r.heroes[k], r.any);
 		if (!isdefined (sp))
 			continue;
 		r.left--;
 		u spawn_one (sp);
-		println ("FE RELIEF ", id, " ", r.ais[k]);
+		println ("FE RELIEF ", id, " ", r.ais[k], " alive ", n);
 	}
 }
 
-// the closest spawner out of the player's sight
-near_hidden (type, hero)
+// what a man of the reinforcements does: first his orders at the start, then the way, then what he does there
+relief_man (r)
+{
+	if (!isdefined (self.fe_step))
+	{
+		self.fe_step = 0;
+		if (isdefined (r.born))
+		{
+			self relief_acts (r.born);
+			if (!isalive (self))
+				return;
+		}
+		self.fe_step = 1;
+		if (self relief_led())
+			return;
+	}
+	if (self.fe_step == 0 || self.fe_step == 2)
+		return;
+	if (self.fe_step == 1)
+		self relief_way (r);
+	else
+		self relief_there (r);
+}
+
+relief_acts (f)
+{
+	self endon ("death");
+	println ("FE RELIEF acts ", self.fe, " ", self.fe_step);
+	self [[f]]();
+}
+
+// has one of his own orders sent him somewhere for good?
+relief_led()
+{
+	return isdefined (self.fe_did) || isdefined (self.fe_to) || isdefined (self.fe_busy);
+}
+
+relief_way (r)
+{
+	self endon ("death");
+	self newtask();
+	quiet = r.run != "fight";
+	pace = "run";
+	if (r.run == "walk")
+		pace = "walk";
+	goal = "";
+	if (r.to.size)
+	{
+		goal = r.to[r.turn % r.to.size];
+		r.turn++;
+	}
+	println ("FE RELIEF way ", self.fe, " ", goal);
+	if (goal != "" && isdefined (level.fe_wp[goal]))
+	{
+		self thread relief_orders();
+		self walk (goal, pace, quiet);
+		self notify ("fe_relway");
+		self.fe_goal = self.origin;
+	}
+	else
+	{
+		self endon ("fe_newtask");
+		self gait (pace);
+		if (quiet)
+			self.pacifist = true;
+		if (goal != "")
+		{
+			org = level place (goal);
+			// they do not all stand on one spot
+			k = randomint (360);
+			t = bullettrace (org + (0, 0, 30), org + (cos (k) * 90, sin (k) * 90, 30), false, undefined);
+			if (t["fraction"] == 1)
+				org = floor_at (t["position"]);
+			self.goalradius = 64;
+			self setgoalpos (org);
+			self arrive (org);
+			self.fe_goal = level place (goal);
+		}
+		else
+		{
+			self.goalradius = 180;
+			r.turn++;
+			for (t = 0; t < 180 && distance (self.origin, level.player.origin) > 380; t++)
+			{
+				if (t % 4 == 0)
+					self setgoalpos (beside (level.player, 140 + (r.turn % 5) * 30, 200));
+				wait (0.5);
+			}
+			self.fe_goal = self.origin;
+		}
+		if (quiet)
+			self.pacifist = self.fe_unit.calm;
+	}
+	self.fe_step = 2;
+	println ("FE RELIEF there ", self.fe, " ", distance (self.origin, self.fe_goal));
+	self thread relief_come (r);
+}
+
+// an order at a point of his route ends the way: what the reinforcements do there no longer counts
+relief_orders()
+{
+	self endon ("death");
+	self endon ("fe_relway");
+	wait (0.1);
+	self waittill ("fe_newtask");
+	self.fe_step = 2;
+}
+
+relief_come (r)
+{
+	if (isdefined (r.acts))
+	{
+		self relief_acts (r.acts);
+		if (!isalive (self) || self relief_led())
+			return;
+	}
+	self.fe_step = 3;
+	self relief_there (r);
+}
+
+relief_there (r)
+{
+	self newtask();
+	if (r.there == "follow")
+		self thread follow_player();
+	else if (r.there == "attack")
+	{
+		self did ("attack", "@axis");
+		self thread hunt ("@axis");
+	}
+	else
+	{
+		self.goalradius = r.rad;
+		if (r.there == "stay")
+			self.goalradius = 40;
+		self setgoalpos (self.fe_goal);
+	}
+}
+
+// the closest spawner out of the player's sight, or any of them
+near_hidden (type, hero, any)
 {
 	best = undefined;
 	bd = 1000000;
+	n = 0;
 	for (i = 0; i < self.sp.size; i++)
 	{
 		if (self.sp[i].classname != type)
@@ -10033,9 +11042,12 @@ near_hidden (type, hero)
 		if (hero == "" && isdefined (self.sp[i].script_noteworthy) && self.sp[i].script_noteworthy != "")
 			continue;
 		d = distance (self.sp[i].origin, level.player.origin);
-		if (d < 350 || d > bd)
+		if (d < 350 || d > bd && !any)
 			continue;
 		if (player_sees (self.sp[i].origin + (0, 0, 50), 6000))
+			continue;
+		n++;
+		if (any && randomint (n))
 			continue;
 		best = self.sp[i];
 		bd = d;

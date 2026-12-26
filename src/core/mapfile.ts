@@ -1,7 +1,7 @@
 /** Radiant .map primitives. Faces: p1 p2 p3 with cross(p3-p1, p2-p1) pointing outward, shader, nine numbers. */
 import type { V3 } from './xmodel.ts'
 export type { V3 }
-export type Face = { /** the picture is turned left to right */ mir?: boolean; /** only the left (0) or the right (1) half of the picture */ half?: 0 | 1; p: [V3, V3, V3]; sh: string; t: number[] }
+export type Face = { /** the picture is turned left to right */ mir?: boolean; /** only the left (0) or the right (1) half of the picture */ half?: 0 | 1; /** only this part of the picture: left, right, top, bottom, each 0 to 1 */ crop?: [number, number, number, number]; p: [V3, V3, V3]; sh: string; t: number[] }
 export type PVert = [number, number, number, number, number, number, number, number, number] // x y z u v r g b a
 export const T0 = () => [0, 0, 0, .25, .25, 0, 0, 0, 0]
 export const CAULK = 'common/caulk'
@@ -45,6 +45,7 @@ export class Brush {
   faces: Face[]; detail = true
   /** width and height on which one whole picture is stretched */
   fit?: [number, number]
+  /** a leaf of shutters on hinges: window and side */ shut?: string
   /** storey it belongs to, 99 is the roof */
   lvl?: number
   constructor(faces: Face[]) { this.faces = faces }
@@ -54,16 +55,16 @@ export class Brush {
       const q = f.p.map(p => x.pt(p)) as [V3, V3, V3]
       if (/^(common|sky)\//.test(f.sh)) return { p: q, sh: f.sh, t: [...f.t] }
       const [n] = planeOf(f.p), [U, V, ou, ov] = uvVectors(n, f.t), U2 = x.vec(U), V2 = x.vec(V), [n2, d2] = planeOf(q)
-      return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)], ...(f.mir ? { mir: true } : {}), ...(f.half === undefined ? {} : { half: f.half }) }
-    })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; return b
+      return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)], ...(f.mir ? { mir: true } : {}), ...(f.half === undefined ? {} : { half: f.half }), ...(f.crop ? { crop: f.crop } : {}) }
+    })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; b.shut = this.shut; return b
   }
   /** made longer, wider or higher; pictures stretch with it */
   scaled(k: V3): Brush {
     const m = (v: V3): V3 => [v[0] * k[0], v[1] * k[1], v[2] * k[2]], b = new Brush(this.faces.map(f => {
       const q = f.p.map(m) as [V3, V3, V3]; if (/^(common|sky)\//.test(f.sh)) return { p: q, sh: f.sh, t: [...f.t] }
       const [n] = planeOf(f.p), [U, V, ou, ov] = uvVectors(n, f.t), [n2, d2] = planeOf(q), on = (A: V3): V3 => { const w: V3 = [A[0] / k[0], A[1] / k[1], A[2] / k[2]], h = dot(w, n2); return [w[0] - n2[0] * h, w[1] - n2[1] * h, w[2] - n2[2] * h] }, U2 = on(U), V2 = on(V)
-      return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)], ...(f.mir ? { mir: true } : {}), ...(f.half === undefined ? {} : { half: f.half }) }
-    })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; return b
+      return { p: q, sh: f.sh, t: [...uvParams(n2, d2, U2, V2, dot(U, f.p[0]) + ou - dot(U2, q[0]), dot(V, f.p[0]) + ov - dot(V2, q[0])), ...f.t.slice(5)], ...(f.mir ? { mir: true } : {}), ...(f.half === undefined ? {} : { half: f.half }), ...(f.crop ? { crop: f.crop } : {}) }
+    })); b.detail = this.detail; b.fit = this.fit; b.lvl = this.lvl; b.shut = this.shut; return b
   }
   verts(): V3[] { return cornersOf(this.planes()) }
   text(i: number) {
@@ -129,6 +130,6 @@ export function caulked<P extends Prim>(prims: P[], marks?: Mark[]): P[] {
   return prims.map(b => {
     if (!(b instanceof Brush)) return b; const pl = b.planes(), hit = new Set<number>()
     for (const m of marks) pl.forEach(([n, d], i) => { if (!hit.has(i) && dot(n, m.n) > .98 && Math.abs(dot(n, m.p) - d) < 1.2 && pl.every((q, j) => j === i || dot(q[0], m.p) <= q[1] + 1.5)) hit.add(i) })
-    if (!hit.size) return b; const o = new Brush(b.faces.map((f, i) => hit.has(i) && !/^(common|sky)\//.test(f.sh) ? { ...f, sh: 'common/caulk' } : f)); o.detail = b.detail; o.fit = b.fit; o.lvl = b.lvl; return o as P
+    if (!hit.size) return b; const o = new Brush(b.faces.map((f, i) => hit.has(i) && !/^(common|sky)\//.test(f.sh) ? { ...f, sh: 'common/caulk' } : f)); o.detail = b.detail; o.fit = b.fit; o.lvl = b.lvl; o.shut = b.shut; return o as P
   })
 }
