@@ -137,6 +137,16 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.4.1
+| Denenen | Sonuç |
+|---|---|
+| Birim testleri | geçti, 397/397 |
+| Kapalı panjurun arkasından MG (hazır sahne): panjur açılırken MG belirir, nişancı seçilen yerden gelir, ateş eder | geçti, oyunda; görüntü alındı |
+| Aynısı, panjuru asker açar, nişancı görünmeyen yerden kendiliğinden gelir | geçti, oyunda (kayıttan) |
+| Senaryo MG'yi getirir, asker önceden bekleyip başına geçer; sonra MG kaldırılır | geçti, oyunda (kayıttan) |
+| "Panjur açılsın, MG çıksın" ve "MG ortaya çıksın" adımları | geçti, arayüzde |
+| 12 panjur dokusu, seçicide ve evde | geçti, arayüzde |
+
 ## 0.4.0
 
 Son çalıştırma: 26 Aralık 2026, oyun 1.3.

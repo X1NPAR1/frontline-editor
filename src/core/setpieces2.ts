@@ -1,4 +1,5 @@
 /** More ready scenes. Made like the first ones (setpieces.ts) of ordinary objects and events. */
+import { buildHouse } from './house.ts'
 import { PRESET_HOUSES } from './presets.ts'
 import type { Plan } from './plan.ts'
 import { toneOf } from './tones.ts'
@@ -34,6 +35,10 @@ export const MORE: { id: string; cat: string; /** over as soon as it has begun *
     const z = zone(m, L), p = m.o('point', 450, 0, 0, {}, L('Patlama yeri', 'Where it explodes')), U = [[600, 620, 230], [600, -620, 130]].map((q, i) => m.o('soldier', q[0], q[1], q[2], { ai: i ? K : M, count: 3, start: 'event', born: 'any', task: 'hold' }, L(`Pusu ${i + 1}`, `Ambush ${i + 1}`)))
     m.e(L('Pusu', 'Ambush'), 'enter', enter(z), [['boom', { p: p.id, r: 250, dmg: 60 }], ['spawn', { u: U[0].id }], ['spawn', { u: U[1].id }], ['sub', { text: L('Pusu! Siper alın!', 'Ambush! Take cover!'), sec: 3 }]])
     U.forEach(u => { u.d.group = 'yol_pusu' }); m.e(L('Pusu temizlendi', 'Ambush cleared'), 'dead', { u: '#yol_pusu' }, [['save', {}]]) } },
+  { id: 'gunshut', cat: 'fight', l: ['Panjurun arkasından MG', 'Machine gun behind shutters'], s: ['Yaklaşınca kapalı panjurlar açılır, pencerede bir MG ortaya çıkar. Arkadan bir Alman gelip başına geçer.', 'When you come near, closed shutters open and a machine gun is in the window. A German comes from behind and takes it.'], f: (m, L) => {
+    const z = zone(m, L, -900, 0, 500), h = m.o('house', 300, 0, 0, { w: 448, l: 384, fl: 1, use: 'empty', rooms: 0, stairs: false }, L('MG’li ev', 'House with the gun')), w = buildHouse(h).wins.filter(q => Math.abs(Math.cos(q.yaw * Math.PI / 180) + 1) < .1).sort((a, b) => Math.abs(a.p[1]) - Math.abs(b.p[1]))[0], ref = h.id + ':' + w.key; h.d.winset = { [w.key]: { shut: 'closed', move: 'ev' } }
+    const g = m.o('mg', 300 + w.p[0] + w.hole / 2, w.p[1], 180, { gwhen: 'shut', swin: ref }, 'MG42'), f = m.o('point', 440, 100, 0, {}, L('Nişancı buradan gelir', 'The gunner comes from here')); g.p[2] = w.p[2] + 7; f.p[2] = 6; g.d.gfrom = f.id
+    m.e(L('Panjur açılır', 'The shutters open'), 'enter', enter(z), [['shutter', { o: ref, on: true }]]) } },
   { id: 'mgnest', cat: 'fight', l: ['MG yuvası', 'Machine gun nest'], s: ['Kum torbası arkasında bir makineli tüfek ve iki koruma. Hepsini temizlemek görevdir.', 'A machine gun behind sandbags with two guards. Clear them all.'], f: (m, L) => {
     const z = zone(m, L, -900, 0, 500), g = m.o('mg', 0, 0, 180, { manned: false }, 'MG42'), a = m.o('soldier', 70, 0, 180, { ai: K, count: 1, task: 'hold', group: 'mg_yuvasi' }, L('MG’ci', 'Gunner')), b = m.o('soldier', 120, 200, 180, { ai: M, count: 2, task: 'hold', group: 'mg_yuvasi' }, L('Korumalar', 'Guards'))
     void b; m.o('wall', -46, -110, 90, { line: 'sandbag', pts: [[0, 0], [220, 0]] }, L('Kum torbası', 'Sandbags')); m.e(L('MG yuvası', 'Machine gun nest'), 'enter', enter(z), [['mg', { u: a.id, m: g.id }], ['obj', { n: 1, text: L('MG yuvasını temizle', 'Clear the machine gun nest'), p: a.id, auto: false }]]); m.e(L('Yuva temiz', 'Nest cleared'), 'dead', { u: '#mg_yuvasi' }, [['objdone', { n: 1 }], ['save', {}]]) } },

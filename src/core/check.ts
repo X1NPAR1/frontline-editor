@@ -16,7 +16,8 @@ import { badStage, stageText, stagesOf } from './owned.ts'
 import { buildHouse } from './house.ts'
 import { planIssues } from './planedit.ts'
 import { twins, twinText } from './twice.ts'
-import { shutNow } from './shutters.ts'
+import { shutNow, uses } from './shutters.ts'
+import { winOf } from './windows.ts'
 import { areaPosts, garrisons, ownList, placeOf, planNeeds, stockOf } from './posts.ts'
 import { heldBack } from './waits.ts'
 import { Xf, stretchBox } from './mapfile.ts'
@@ -59,6 +60,8 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
   for (const q of live) {
     const w: [string, string] = [nm(q), nme(q)], x = { obj: q.id }, k = KINDS[q.t]; fields(k.fields, q.d, w, x)
     if (Math.abs(q.p[0]) > H - 32 || Math.abs(q.p[1]) > H - 32) add('error', `${w[0]} haritanın dışında.`, `${w[1]} is outside the map.`, { ...x, ...(k.poly ? {} : { fix: [fix('inside', [Math.max(48 - H, Math.min(H - 48, q.p[0])), Math.max(48 - H, Math.min(H - 48, q.p[1])), q.p[2]])] }) })
+    if (q.t === 'mg' && q.d.gwhen === 'event' && !JSON.stringify([p.events, p.objs.map(o => o.d)]).includes(`"t":"mgshow","a":{"m":"${q.id}"`)) add('warn', `${w[0]} hiç ortaya çıkmayacak. Senaryoya “MG’yi getir” ekle ya da baştan beri dursun.`, `${w[1]} will never appear. Add “Bring a machine gun” to the scenario, or let it be there from the start.`, x)
+    if (q.t === 'mg' && q.d.gwhen === 'shut' && q.d.swin) { const [hi, hk = ''] = String(q.d.swin).split(':'), h = p.objs.find(o => o.id === hi), U = uses(p); if (h && !U.has(hi) && !U.has(q.d.swin) && (h.t === 'window' ? h.d.move : winOf(h, hk).move) !== 'key') add('warn', `${w[0]} bir panjurun açılmasını bekliyor, ama o panjuru açan yok. Sahneye “Panjur açılsın” ekle.`, `${w[1]} waits for shutters that nobody opens. Add “Shutters open” to a scene.`, x) }
     if (['soldier', 'player', 'wp', 'cover'].includes(q.t)) { const a = worldPos(g, q); if (hit(a[0], a[1], a[2], 15)) { const at = free(q.p, q.p[2], q.id); add('error', `${w[0]} duvarın içinde duruyor. Oyunda sıkışır, kıpırdayamaz.`, `${w[1]} stands inside a wall and would be stuck.`, { ...x, ...(at ? { fix: [fix('aside', at)] } : {}) }) } }
     if (built && ['soldier', 'player', 'wp', 'vwp', 'cover', 'vehicle', 'mg', 'flak', 'spawnpt', 'item', 'use'].includes(q.t) && !VEH[q.d.veh]?.air && bare(q.p[0], q.p[1])) { const at = free(q.p, q.p[2], q.id); add(['player', 'soldier', 'vehicle', 'flak'].includes(q.t) ? 'error' : 'warn', `${w[0]} zemini silinmiş yerde duruyor. Altında basacak yer yok.`, `${w[1]} stands where the ground was erased. There is nothing under it.`, { ...x, ...(at ? { fix: [fix('aside', at)] } : {}) }) }
     if (q.t === 'house' && q.d.plan && !q.d.noin) { for (const i of planIssues(q)) add('warn', `${w[0]}, ${i.f ? i.f + '. kat' : 'zemin kat'}: ${i.l[0]}`, `${w[1]}, ${i.f ? 'floor ' + i.f : 'ground floor'}: ${i.l[1]}`, x) }

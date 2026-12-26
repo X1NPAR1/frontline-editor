@@ -264,6 +264,16 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açı
 
 Panjur kapalıyken pencere kullanılmaz: kimse orada siper almaz. Oyuncu **F** ile açar, **Panjur açılsın** olayıyla ya da **Panjuru açsın** adımıyla bir asker de açabilir. Kanatlar canlandırma olmadan hemen dışa döner.
 
+Panjurun 12 görünüşü vardır: koyu, yeşil, kahverengi, mavi gri, beyaz, tahta, koyu yeşil, haki, kirli, demir kuşaklı, çapraz kirişli ve kamp panjuru.
+
+**Panjurun arkasından MG çıksın:**
+1. *Sahne kur*'a bas ve ne zaman olacağını seç, örneğin *Oyuncu bir yere gelince*.
+2. *Panjur açılsın, MG çıksın* adımını seç ve pencereye tıkla. Pencereye kapalı panjur takılır, MG de içine konur.
+3. MG'yi istediğin yere taşı. Panjur açılmaya başlayana kadar görünmez.
+4. Nişancı arkadan kendiliğinden gelir. Belli bir yerden gelsin istersen MG'yi seç ve **Nişancı nereden gelsin** ayarında bir yer göster. Kaç saniye sonra geleceğini de orada yazarsın.
+
+Panjursuz bir yerde de olur: *MG ortaya çıksın* adımı MG'yi istediğin anda getirir. Hazır sahnelerde **Panjurun arkasından MG** var.
+
 ## Esir ve hapishane
 
 **Yapı › Binalar › Alman** altında **Hapishane (6 hücre)** ve **Kamp hücreleri (2 hücre)** var: nöbetçi odası, demir çift kapı, koridor, parmaklıklı hücre kapıları, tahta ranzalar. Her kapıyı ayrı ayarlarsın.

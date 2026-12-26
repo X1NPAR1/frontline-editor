@@ -1,4 +1,5 @@
 /** Shutters that turn on hinges: closed at first, opened outwards with F or by the scenario. A window behind closed ones is no cover. */
+import { newObj } from './defaults.ts'
 import { bayOf, buildHouse } from './house.ts'
 import { Xf } from './mapfile.ts'
 import type { Brush, V3 } from './mapfile.ts'
@@ -14,7 +15,8 @@ export function shutNow(o: Obj, key: string): boolean {
   if (o.t === 'window') return o.d.shut === 'closed'
   const s = winOf(o, key).shut; if (s) return s === 'closed'; const m = o.t === 'house' && key.match(/^(a?)(\d)-(\d+)-(\d+)$/); return !!m && bayOf(o, +m[2], +m[3], +m[4], m[1]) === 5
 }
-const uses = (p: Project) => { const R = new Set<string>(), walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if ((v.t === 'shutter' || v.t === 'shutman') && v.a?.o && !v.off) R.add(String(v.a.o)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d)); return R }
+/** what the scenario opens: windows or whole buildings */
+export const uses = (p: Project) => { const R = new Set<string>(), walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if ((v.t === 'shutter' || v.t === 'shutman') && v.a?.o && !v.off) R.add(String(v.a.o)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d)); return R }
 /** the project for the game: the shutters the scenario opens can turn, also when the player may not open them */
 export function readyShutters(p: Project, wins: (o: Obj) => WinSpot[]): Project {
   for (const u of uses(p)) {
@@ -36,6 +38,11 @@ export const wide = (q: WinSpot, all: WinSpot[]) => all.some(w => w !== q && w.k
 export function sweep(S: Solid[], l: Leaf2, h: number, max: number): number {
   const s = l.side === 'l' ? 1 : -1, near = S.filter(q => [0, 1].every(k => q.lo[k] < l.hinge[k] + l.len && q.hi[k] > l.hinge[k] - l.len) && q.lo[2] < l.hinge[2] + h / 2 && q.hi[2] > l.hinge[2] - h / 2)
   for (let a = 20; a <= max; a += 8) { const f = (l.dir + s * a) * Math.PI / 180; for (let r = 5; r < l.len; r += 4) for (const z of [-.38, 0, .38]) if (hitAt(near, l.hinge[0] + Math.cos(f) * r, l.hinge[1] + Math.sin(f) * r, l.hinge[2] + z * h)) return a - 10 } return max
+}
+/** a machine gun on the sill of this window, looking out. `at`: puts the building into the world, `floor`: height of the ground there */
+export function windowGun(p: Project, ref: string, w: WinSpot, at: Xf, yaw: number, floor: (x: number, y: number) => number): Obj {
+  const r = w.yaw * Math.PI / 180, k = w.hole ? w.hole / 2 : 8, q = at.pt([w.p[0] - Math.cos(r) * k, w.p[1] - Math.sin(r) * k, w.p[2] + 1]), N = (v: number) => Math.round(v * 10) / 10
+  return newObj(p, 'mg', [N(q[0]), N(q[1]), N(q[2] - floor(q[0], q[1]))], ((yaw + w.yaw) % 360 + 360) % 360, { gwhen: 'shut', swin: ref })
 }
 /** a place to hide that belongs to this window: behind it, looking out through it */
 export const behind = (w: { mid: V3; yaw: number; house: boolean }, n: { o: V3; yaw: number; cls?: string }) => /cover|conceal/.test(n.cls ?? '') && !(w.house && /left|right/.test(n.cls!)) && Math.hypot(w.mid[0] - n.o[0], w.mid[1] - n.o[1]) < 52 && w.mid[2] > n.o[2] + 10 && w.mid[2] < n.o[2] + 110 && Math.abs(((n.yaw - w.yaw) % 360 + 540) % 360 - 180) < 50

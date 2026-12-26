@@ -67,6 +67,7 @@ tables()
 		level thread cheats_on();
 	level.fe_talk = [];
 	level.fe_gunner = [];
+	level.fe_gunwin = [];
 	level.fe_gunhouse = [];
 	level.fe_events = [];
 	level.fe_dead = [];
@@ -215,6 +216,8 @@ start()
 run_all()
 {
 	wait (0.05);
+	for (i = 0; i < level.fe_hidguns.size; i++)
+		gun_hide (level.fe_hidguns[i]);
 	keys = level.fe_mgids;
 	for (i = 0; i < keys.size; i++)
 		thread mg_nest (keys[i]);
@@ -3294,6 +3297,16 @@ gun_mount (g, m)
 		one[0] = self;
 		level thread post_doors (level.fe_gunhouse[m], one);
 	}
+	// the gun is not there yet: he waits at the place, and what comes next in the scenario goes on
+	if (isdefined (g.fe_absent))
+	{
+		self.goalradius = 16;
+		self setgoalpos (back);
+		self arrive (back);
+		self.fe_manned = 1;
+		while (isdefined (g) && isdefined (g.fe_absent) && self gun_mine (m))
+			wait (0.1);
+	}
 	moved = 0;
 	for (t = 0; t < 8 && isdefined (g) && self gun_mine (m); t++)
 	{
@@ -3543,6 +3556,45 @@ near_dead (org)
 	}
 }
 
+// a gun nobody sees or uses until it is brought
+gun_hide (m)
+{
+	g = getent ("fe_" + m, "targetname");
+	if (!isdefined (g) || isdefined (g.fe_absent))
+		return;
+	g.fe_absent = 1;
+	guy = level.fe_gunner[m];
+	if (isdefined (guy) && isalive (guy) && isdefined (guy.fe_guntok) && guy.fe_guntok == m)
+	{
+		if (isdefined (guy getturret()))
+			guy stopuseturret();
+		guy what_then ("stay", "");
+	}
+	g setmode ("manual");
+	g maketurretunusable();
+	g hide();
+	println ("FE MG hidden ", m);
+}
+
+gun_show (m)
+{
+	g = getent ("fe_" + m, "targetname");
+	if (!isdefined (g) || !isdefined (g.fe_absent))
+		return;
+	g.fe_absent = undefined;
+	g show();
+	g maketurretusable();
+	println ("FE MG appears ", m, " ", gettime());
+}
+
+a_mgshow (m, on)
+{
+	if (on)
+		gun_show (m);
+	else
+		gun_hide (m);
+}
+
 mg_nest (id)
 {
 	m = level.fe_mg[id];
@@ -3551,6 +3603,21 @@ mg_nest (id)
 		return;
 	u = level.fe_u[id];
 	u.came = 1;
+	// a gun that is not there yet: its man comes when it is, from his own place or from one nobody sees
+	if (isdefined (g.fe_absent))
+	{
+		while (isdefined (g) && isdefined (g.fe_absent))
+			wait (0.05);
+		wait (m.late);
+		if (!isdefined (g))
+			return;
+		if (!m.from)
+		{
+			org = u hidden_node (g.origin, 200);
+			if (isdefined (org))
+				u.sp[0].origin = org;
+		}
+	}
 	left = m.refill + 1;
 	while (left > 0)
 	{
@@ -7800,6 +7867,13 @@ shut_set (on)
 		return;
 	self.busy = 1;
 	self.open = on;
+	// the guns behind these shutters are there as soon as the leaves move
+	for (i = 0; on && i < level.fe_hidguns.size; i++)
+	{
+		w = level.fe_gunwin[level.fe_hidguns[i]];
+		if (w != "" && (w == self.house || isdefined (level.fe_win[w]) && level.fe_win[w] == self))
+			gun_show (level.fe_hidguns[i]);
+	}
 	for (i = 0; i < self.leaf.size; i++)
 	{
 		a = 0;

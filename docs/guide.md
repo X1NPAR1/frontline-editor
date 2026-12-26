@@ -260,7 +260,8 @@ With **Only for show** switched on, doors and windows close and the inside is le
 - **Prisoner:** use the ready scene **Free a prisoner**, or select a soldier and choose **He is a prisoner**. Set how he is freed (his door opens, F beside him, you come near, the scenario), where his weapon comes from (from the ground, his own, none) and what he does then (follows you, defends, goes somewhere, waits). Put a sitting man before the bunk with his back to it. Events can be tied to **When freed** and **When he has his weapon**. If the player takes the weapon first, he gets up with his own.
 - Any soldier can be told to **take a weapon** or to **follow until** you enter an area, a signal comes or the time is up.
 - **Mortar area:** a zone with start, number of shells, chance to hit each side and damage to the player. A shell that lands close without killing dazes the player.
-- **Shutters:** nobody takes cover at a shut window. The player opens them with F, an event or a soldier can open them.
+- **Shutters:** nobody takes cover at a shut window. The player opens them with F, an event or a soldier can open them. There are twelve kinds.
+- **A machine gun behind shutters:** in a scene pick *Shutters open on a machine gun* and click a window. The gun is put into it and stays unseen until the shutters begin to move; you can move it anywhere. Its man then comes from behind, or from the place you set under *Where the gunner comes from*. *A machine gun appears* brings a gun without shutters.
 - **Vehicle speed area:** vehicles inside drive at the speed you choose and go back to their own when they leave. A vehicle point also has its own speed.
 - **How far a door opens** is set from 15 to 170 degrees; such a door stays on its hinges when it is kicked.
 

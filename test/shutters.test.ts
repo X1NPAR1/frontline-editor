@@ -3,10 +3,15 @@ import assert from 'node:assert/strict'
 import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
 import { buildHouse } from '../src/core/house.ts'
 import { Xf, box } from '../src/core/mapfile.ts'
-import { behind, leavesOf, readyShutters, shutNow, sweep, wide } from '../src/core/shutters.ts'
+import { behind, leavesOf, readyShutters, shutNow, sweep, wide, windowGun } from '../src/core/shutters.ts'
+import { check } from '../src/core/check.ts'
+import { build } from '../src/core/compile.ts'
+import { placeAt } from '../src/core/posts.ts'
+import { Ground } from '../src/core/world.ts'
 import { solids } from '../src/core/swing.ts'
 import { dress, putWin, winOf } from '../src/core/windows.ts'
 
+const NOGAME: any = { model: () => ({ mins: [-20, -20, 0], maxs: [20, 20, 40], coll: true }), alias: (n: string) => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, hull: () => [-30, -30, 30, 30], character: () => 'x' }
 const house = (d = {}) => { const p = newProject(), o = newObj(p, 'house', [0, 0, 0], 0, { w: 480, l: 384, fl: 2, ...d }); p.objs.push(o); return { p, o } }, spot = { key: 'a', p: [0, 0, 40] as any, yaw: 0, w: 48, h: 64, hole: 12 }
 const span = (b: any, k: number) => { const v = b.verts().map((q: any) => q[k]); return [Math.min(...v), Math.max(...v)] }
 test('closed shutters are no cover, those that open keep the place behind them', () => {
@@ -29,3 +34,17 @@ test('a leaf stops before a wall, and a near window leaves less room', () => {
   assert.equal(wide(spot, [spot]), 172); assert.equal(wide(spot, [spot, { ...spot, key: 'b', p: [0, 80, 40] as any }]), 100); assert.equal(wide(spot, [spot, { ...spot, key: 'b', p: [0, 80, 180] as any }]), 172)
 })
 test('the place behind a window is told from others', () => { const w = { mid: [0, 0, 72] as any, yaw: 0, house: true }; assert.ok(behind(w, { o: [-28, 0, 0], yaw: 0, cls: 'node_cover_stand' })); assert.ok(!behind(w, { o: [-28, 0, 0], yaw: 180, cls: 'node_cover_stand' })); assert.ok(!behind(w, { o: [-28, 0, 0], yaw: 0, cls: 'node_cover_left' })); assert.ok(!behind(w, { o: [-28, 0, 136], yaw: 0, cls: 'node_cover_stand' })); assert.ok(!behind(w, { o: [-28, 0, 0], yaw: 0, cls: 'node_pathnode' })) })
+test('a machine gun waits behind the shutters and its man comes from the chosen place', () => {
+  const p = newProject(), h = newObj(p, 'house', [0, 0, 0], 90), pl = newObj(p, 'player', [0, -900, 0], 90), pt = newObj(p, 'point', [300, 40, 0], 0), wins = buildHouse(h).wins, w = wins[0], g = new Ground(p), ref = h.id + ':' + w.key; p.objs.push(h, pl, pt)
+  const m = windowGun(p, ref, w, placeAt(h, g), h.yaw, (x, y) => g.floor ? 0 : g.at(x, y)); m.d.gfrom = pt.id; p.objs.push(m); assert.equal(m.yaw, (90 + w.yaw) % 360)
+  h.d.winset = { [w.key]: { shut: 'closed' } }; const e = newEvent(p, 'start', {}); e.acts.push({ t: 'shutter', a: { o: ref, on: true } } as any); p.events.push(e)
+  const s = build(p, NOGAME).gsc; assert.ok(s.includes(`level.fe_hidguns[0] = "${m.id}";`)); assert.ok(s.includes(`level.fe_gunwin["${m.id}"] = "${ref}";`)); assert.match(s, /m\.from = 1;/)
+  assert.ok(build({ ...p, objs: p.objs.map(o => o === m ? { ...o, d: { ...o.d, gwhen: 'begin' } } : o) }, NOGAME).gsc.includes('level.fe_hidguns = [];'))
+})
+test('a gun nobody brings is pointed out', () => {
+  const p = newProject(), h = newObj(p, 'house', [0, 0, 0], 0), m = newObj(p, 'mg', [0, 600, 0], 0, { gwhen: 'event' }), w = buildHouse(h).wins[0]; p.objs.push(h, m)
+  const says = (t: string) => check(p, NOGAME).some(i => JSON.stringify(i).includes(t)); assert.ok(says('will never appear'))
+  const e = newEvent(p, 'start', {}); e.acts.push({ t: 'mgshow', a: { m: m.id, on: true } } as any); p.events.push(e); assert.ok(!says('will never appear'))
+  m.d.gwhen = 'shut'; m.d.swin = h.id + ':' + w.key; h.d.winset = { [w.key]: { shut: 'closed' } }; assert.ok(says('that nobody opens'))
+  e.acts.push({ t: 'shutter', a: { o: m.d.swin, on: true } } as any); assert.ok(!says('that nobody opens'))
+})
