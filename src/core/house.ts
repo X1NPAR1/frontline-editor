@@ -161,6 +161,11 @@ function unit(o: Obj, u: Unit, H: House) {
       // a piece of the wall is cut where a room ends inside, or where the extension ends outside: every room keeps its own wallpaper
       const ex = !u.pre && o.d.annex?.w && o.d.annex.side === s && f < o.d.annex.fl ? units(o)[1] : null, em = ex ? s % 2 ? ex.y : ex.x : 0, eh = ex ? lenOf(ex, s) / 2 - t : 0, seams = [...(s % 2 ? [] : cuts), ...(ex ? [em - eh, em + eh] : [])].sort((a, b) => a - b)
       const wb = (u0: number, u1: number, z0: number, z1: number, sill = false) => { const S = [u0, ...seams.filter(q => q > u0 + .5 && q < u1 - .5), u1]; for (let q = 0; q + 1 < S.length; q++) { const mid = (S[q] + S[q + 1]) / 2, i = inn(mid), room = ex && Math.abs(mid - em) < eh, x = room ? M.inn[f % M.inn.length] : M.out, e: [string, string, string, string] = s === 0 ? [x, M.trim, i, M.trim] : s === 1 ? [M.trim, x, M.trim, i] : s === 2 ? [i, M.trim, x, M.trim] : [M.trim, i, M.trim, x]; sb(s, S[q], S[q + 1], -t, 0, z + z0, z + z1, { side: M.out, ends: e, top: sill ? M.trim : M.out, bottom: M.trim }); if (room && z0 === 0) sb(s, S[q], S[q + 1], 0, 1, z, z + 6, M.trim) } }
+      // the side walls leave room for the thickness of the wall across their ends; an extension has none where it meets the house, so they run on to it
+      if (u.pre && s % 2 && u.skip % 2 === 0) {
+        const e = u.skip === 2 ? 1 : -1, a = Math.min(e * len / 2, e * (len / 2 + t)), q = a + t, g = broken(s, e * len / 2, len, f), h = g > 0 ? Math.max(10, (1 - g) * 120 - 14) : FLOOR_H
+        wb(a, q, 0, h); if (!bunker) { if (f === 0) sb(s, a, q, 0, 2, -8, 15, M.base); if (h === FLOOR_H) { if (f < N - 1) sb(s, a, q, 0, 2, z + FLOOR_H - 7, z + FLOOR_H, M.trim); sb(s, a, q, -t - 1, -t, z, z + 6, M.trim) } } if (f === N - 1 && u.roof !== 'none' && h === FLOOR_H) sb(s, a, q, 0, 4, z + FLOOR_H - 8, z + FLOOR_H, M.trim)
+      }
       for (let b = 0; b < k0; b++) {
         const u0 = -len / 2 + b * bw, u1 = u0 + bw, c = (u0 + u1) / 2, key = `${u.pre}${s}-${f}-${b}`; let k = bayOf(o, s, f, b, u.pre)
         const ws = winEff(o, { key, hole: 12 }), wyaw = [270, 0, 90, 180][s]; if (k === 5) { H.wins.push({ key, p: at(s, c, 0, z + 38), yaw: wyaw, w: 44, h: 64, hole: 12 }); if (ws.shut && ws.shut !== 'closed') k = 1 }

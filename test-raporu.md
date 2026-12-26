@@ -137,6 +137,10 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Her paraşütçüye ayrı tip | geçti: oyunda Thompson’lı subay, BAR, Thompson ve Garand indi |
 | Paraşütçülerin iniş yerini halkadan sürükleme | geçti (arayüzde) |
 
+## 0.3.10
+
+- Evin önüne ya da arkasına konan ek yapı ile ev arasındaki 12 birimlik boşluk kapandı. Birim testi dört yönü, bir-üç katı ve kaydırılmış eki denetler; oyunda bir köşeye bakıldı. Birim testleri 344/344.
+
 ## 0.3.9
 
 Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3.
