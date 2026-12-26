@@ -44,6 +44,7 @@ export function expand(p: Project): Project {
       continue
     }
     if (o.t === 'siege' && !o.hidden) { // how it starts becomes an event
+      for (const i of (o.d.vehs ?? []) as string[]) { const v = by.get(i); if (v?.t === 'vehicle' && v.d.start !== 'event' && !objs.some(q => q.id === i)) objs.push({ ...v, d: { ...v.d, start: 'event' } }) }
       const d = { ...defaults(KINDS.siege.fields), ...o.d }, go = [A('siege', { o: o.id })], x = { delay: d.delay }
       if (d.start === 'begin') ev(o.id + '_run', o.name || o.id, { t: 'start', a: {} }, go, x); else if (d.start === 'enter' && d.zone) ev(o.id + '_run', o.name || o.id, { t: 'enter', a: { u: '@player', z: d.zone, n: 1 } }, go, x); else if (d.start === 'after' && d.after) ev(o.id + '_run', o.name || o.id, { t: 'called', a: {} }, go, { ...x, par: true, host: { o: d.after, k: 'end' } })
       continue

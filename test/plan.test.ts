@@ -7,7 +7,8 @@ import type { L } from '../src/core/schema.ts'
 import * as E from '../src/core/planedit.ts'
 import { PRESET_HOUSES } from '../src/core/presets.ts'
 import { ROOMS } from '../src/core/rooms.ts'
-import { houseWays } from '../src/core/ways.ts'
+import { furnitureBox } from '../src/core/rooms.ts'
+import { houseNet, houseWays } from '../src/core/ways.ts'
 const house = (d: any = {}): any => ({ id: 'h', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: { style: 'white', w: 416, l: 320, fl: 1, roof: 'gable', use: 'home', rooms: 0, seed: 5, plan: { stair: null, floors: [emptyFloor(), emptyFloor()] }, ...d } })
 const ROOMNAMES = Object.keys(ROOMS)
 const ok = <T,>(v: T): Exclude<T, L> => { assert.ok(!Array.isArray(v), String(v)); return v as Exclude<T, L> }
@@ -75,4 +76,14 @@ test('the houses to start with have no faults, every room can be walked to', () 
 test('a smaller house drops what no longer fits, a saved one is read back', () => {
   let o = house({ w: 640, l: 480 }); o = E.withPlan(o, ok(E.addWall(o, 0, 'y', 200, -240, 240)).plan); o = E.withPlan(o, E.addItem(o, 0, 'couch', 280, 0).plan); const s = { ...o, d: { ...o.d, w: 320, l: 256 } }; assert.equal(layOf(s).floors[0].walls.length, 0); assert.ok(!buildHouse(s).props.some(p => p.model === 'couch'))
   assert.deepEqual(E.readKept(JSON.parse(JSON.stringify({ name: 'A', d: o.d })))!.d.plan, o.d.plan); for (const v of [null, {}, { d: { w: 9, l: 300, fl: 1 } }, { d: { w: 300, l: 300, fl: 1, plan: { floors: [1] } } }]) assert.equal(E.readKept(v), null)
+})
+test('furniture that parts a large room leaves a way to every window', () => {
+  const W = (id: number, c: number): any => ({ id, dir: 'y', c, a: -380, b: 380, holes: [{ n: id, at: 296, w: 56, k: 'way' }] })
+  for (const seed of [220, 5]) for (const use of ['office', 'study', 'store', 'radio']) {
+    const o = house({ w: 1072, l: 784, fl: 1, style: 'stalinbrick', use: 'office', seed, plan: { stair: null, floors: [{ walls: [W(0, -178.67), W(1, 178.67)], rooms: [[-351, 'office'], [0, 'radio'], [351, use]].map(([x, u]) => ({ x, y: -26, use: u })), items: [] }] } }), h = buildHouse(o), box = h.props.filter(p => p.solid).map(p => furnitureBox(p)).filter(b => b && b[5] > 19) as number[][]
+    const open = (x: number, y: number) => !solidAt(h, [x, y, 40]) && !box.some(b => x > b[0] - 14 && x < b[1] + 14 && y > b[2] - 14 && y < b[3] + 14)
+    const clear = (a: number[], b: number[]) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > 200) return false; for (let i = 0; i <= d; i += 6) if (!open(a[0] + (b[0] - a[0]) * i / (d || 1), a[1] + (b[1] - a[1]) * i / (d || 1))) return false; return true }
+    const net = houseNet(o, h), N = [...h.nodes, ...net.ways].filter(n => Math.abs(n[2]) < 3 && open(n[0], n[1])), got = new Set([N.find(n => !h.fill.has(n))!]); for (const a of got) for (const b of N) if (!got.has(b) && clear(a, b)) got.add(b)
+    for (const c of h.covers) if (!c.out && /stand|crouch/.test(c.cls) && open(c.o[0], c.o[1]) && !net.lost.includes(c.o)) assert.ok([...got].some(n => clear(n, c.o)), `${seed} ${use} ${c.o}`); assert.ok(net.lost.filter(q => h.covers.some(c => c.o === q)).length <= 3)
+  }
 })

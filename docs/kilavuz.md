@@ -86,6 +86,15 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 
 Ele geçirme şöyle işler: içeride bizden daha kalabalık olurlarsa süre dolmaya başlar, onları püskürtürsen geri sayar.
 
+### Savunmaya tank ve kamyon katmak
+1. Haritaya aracı koy, yolunu çiz.
+2. Savunmaya tıkla, **Tank ve kamyon gelsin mi?** bölümünde **Haritadan seç** de ve araca tıkla.
+3. Her araç için **kaç düşman ölünce** geleceğini yaz. 0: saldırı başlar başlamaz.
+
+- Tank 1 düşman sayılır, kamyon içindeki asker sayısı kadar. Toplam sayının içindedirler: 50 düşmanın 9’u kamyonla gelirse 41’i yaya gelir.
+- Kamyon durunca içindekiler iner ve saldırıya katılır.
+- Tank patlatılmadan savunma bitmez. Yanına panzerfaust ya da tank ekibi koymayı unutma.
+
 ### Aşamalar: 60 düşman kalınca şu olsun
 Savunmaya tıkla, sağda **Aşamalar** bölümüne in.
 - **Aşama ekle** de ve sayıyı yaz: “60 düşman kalınca”. **2, 3, 4 eşit parçaya böl** hepsini bir kerede kurar.
@@ -177,8 +186,10 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 
 Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir.
 
-- **Silahı duvara yaslama:** Silah / sağlık nesnesinde **Nasıl dursun** ayarını “Duvara yaslansın” yap, duvarın dibine koy ve mavi halkayla duvara çevir. Kırmızı ve yeşil halkayla eğimini elle ayarlarsın. Panzerfaust tek ya da üç çeşit kutu olarak konur.
+- **Silahı duvara yaslama:** Silah / sağlık nesnesinde **Nasıl dursun** ayarını “Duvara yaslansın” yap, duvarın dibine koy ve mavi halkayla duvara çevir. Kırmızı ve yeşil halkayla eğimini elle ayarlarsın. Panzerfaust tek ya da kutu olarak konur.
 - **Alınca elimdeki silah yerine konsun:** oyuncu F ile alır, elindeki silah mermisiyle birlikte oraya bırakılır. Panzerfaustu kullanınca dönüp F ile silahını geri alır. Kutuda kaç tane olacağını sen seçersin; 0 hiç bitmez.
+- **Panzerfaust kutusu:** *Askerler › Donanım › Panzerfaust kutusu*. İçinde toplam kaç tane olacağını sağdan seç (1-20, 0 hiç bitmez). Kutuda tam o kadar panzerfaust görünür: bir kutuya 4 tane sığar, fazlası üst üste kutularda durur, aldıkça kutu boşalır.
+- **Askere bir kez panzerfaust attırma:** askeri seç, hedefe (tank, asker, kırılacak yer ya da herhangi bir nokta) sağ tıkla, **Buraya panzerfaustla bir kez ateş etsin…** de. Zamanı gelince eline panzerfaust gelir, hedefi gören en yakın yere geçer, ateş edene kadar ölmez ve ıskalamaz. Sonra kendi silahını alıp penceresine, MG'sine ya da yoluna döner. Sahnede bu adımın adı **Panzerfaustla vursun**; Senaryo sayfasında nereden ateş edeceğini de seçebilirsin.
 
 ## Kapı kırdırma ve duvardan atlatma
 
@@ -226,6 +237,7 @@ Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.
 - **Kim tam nerede dursun?** Her askerin yanında **Yer seç** var. Bas, evin içinde mavi noktalardan birine (pencere, kapı), koyduğun bir sipere ya da istediğin yere tıkla. O asker oraya gider ve orada kalır. Başka kat için üstteki kat düğmelerini kullan. Evi büyütürsen yeri de onunla gider.
 - **Yer değiştirme:** **Gerektikçe** (düşmanı gören yerinde kalır; kimseyi göremezse, düşman arkadan gelirse ya da penceresi kapanırsa başka yere geçer), **Belli aralıkla** (süreyi sen yazarsın) ya da **Hiç**. Hiçbirinde evden çıkmazlar; biri ölünce yeri boş kalan nöbetçiye geçer.
 - Dışarıdan geliyorlarsa evin kapılarını kendileri açarlar. Kilitli ve bombayla açılan kapı kapalı kalır; oradan giremezler.
+- Yerine yol bulamayan asker ortada beklemez, en yakın boş yere geçer. Eşyanın dört yandan kapattığı yer hiç kullanılmaz.
 - Asker sayısı yetmezse uyarı çıkar. Oyunun kendi binalarının çoğunda açılan kapı yoktur; orada pencere, siper ve odalar kullanılır. Bölgede siper (duvar, kum torbası, siper noktası) olmalı.
 
 ## Gruplar: çok askere tek seferde iş ver
@@ -397,11 +409,18 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - Askerler köprüden kendiliğinden geçer, araç yolu da üstünden gidebilir. Yol, köprünün altında kendiliğinden kesilir.
 - Sağdan genişlik, kemer, korkuluk ve üst yüzeyin dokusu değişir. **Ortası yıkık** açılırsa köprüden kimse geçemez.
 
+- **Ölünce kaç kez daha gelsin** ayarı olan asker, öldükçe yeniden gelip kaldığı işi sürdürür (örneğin yine MG’nin başına geçer). Bunu bir olayla bitirmek için **Ölünce yenisi gelmesin** adımını ekle: yaşayan asker kalır, ölünce kimse gelmez. **Yok et** de aynı işi yapar ve askeri hemen kaldırır.
+
+## Bölgeden çıkmasınlar
+**Bölge** koy, **İçeri giren çıkabilsin mi?** bölümünde kimin çıkamayacağını seç: dost askerler, Almanlar ya da bütün askerler. O taraftan bir asker bölgeye bir kez girince dışarı çıkmaz, içeride savaşır. Sen her zaman çıkabilirsin. Senaryoda **Bölgeden çıkma yasağı** bunu başlatır ya da bitirir.
+
 ## Kırılacak yer çizmek
 1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
 2. Sağda ayarla: **Ne kırsın** (her patlama, yalnız tank ve panzerfaust, mermi de, yalnız senaryo), mermiyle kaç vuruşta kırılacağı, araç geçince kırılması, parçaların nereye savrulacağı, eni ve boyu.
-3. Tutup sürükleyince aynı ya da başka bir duvara taşınır. Binayı taşırsan delik onunla gider, binayı silersen o da silinir.
+3. Çizdiğin yerin içindeki panjur ve kapılar da birlikte kırılır. Tutup sürükleyince aynı ya da başka bir duvara taşınır. Binayı taşırsan delik onunla gider, binayı silersen o da silinir.
 
+- **Köşeden kırmak:** kalemle çizerken köşeyi dön, çizgi öbür duvarda sürer. **Hazır delik** de köşeye yakın tıklarsan köşeyi sarar. Vurulunca iki duvar ve aradaki köşe birlikte kırılır.
+- **Zemin:** delik bir üst katın zeminine denk gelirse duvarın arkasındaki döşeme de kopar: kenarda kırık tahta ve kiriş uçları kalır, kopan tahtalar alt kata düşer. Dolap, masa, MG gibi şeylerin altındaki zemin yerinde durur. İstemezsen ayarlardan **Arkadaki üst kat zemini de kırılsın** düğmesini kapat.
 - Kırılınca duvarda gerçekten delik açılır; adam boyundaysa askerler içinden geçer.
 - Senaryoda **Kırılacak yer vurulunca / kırılınca** olayı istediğini başlatır, **Kırılacak yeri kır** eylemi orayı olayla kırar.
 - **Kırılmasın, yalnız olay çalışsın** açıksa duvar durur ama vurulduğunu senaryo bilir.

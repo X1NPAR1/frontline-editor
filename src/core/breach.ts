@@ -1,9 +1,10 @@
 /** A part of a wall that breaks. The user draws its outline on a face; here it is cut out of whatever stands there and turned into loose pieces.
  *  In the space of the object x points out of the wall, y runs along it and z up; the outline is a list of [y, z]. */
-import { Brush, T0, Xf, box, dot, planeOf } from './mapfile.ts'
+import { Brush, T0, Xf, box, dot, planeOf, prism } from './mapfile.ts'
 import type { Face, Prim, V3 } from './mapfile.ts'
 import type { Obj } from './schema.ts'
 import { simplify } from './lines.ts'
+import { rng } from './ruin.ts'
 export type UV = [number, number]
 /** ready outlines, w wide and h high around the middle */
 export function holeShape(k: string, w: number, h: number): UV[] {
@@ -41,17 +42,22 @@ export function clip(b: Brush, n: V3, d: number, sh: string): Brush | null {
 }
 /** drops faces that no longer touch the brush and brushes without a body */
 function tidy(b: Brush): Brush | null { const v = b.verts(); if (v.length < 4) return null; const pl = b.planes(), keep = b.faces.filter((_, i) => v.filter(p => Math.abs(dot(pl[i][0], p) - pl[i][1]) < .15).length > 2); if (keep.length < 4) return null; b.faces = keep; for (const [n] of pl) { const s = v.map(p => dot(n, p)); if (Math.max(...s) - Math.min(...s) < .8) return null } return b }
-export interface Breach { prims: Prim[]; pieces: { c: V3; prims: Brush[] }[]; hit: Brush | null; sh: string }
-/** cuts the outline of `o` (standing at `at`) out of a list of brushes */
-export function breach(list: Prim[], o: Obj, at: V3): Breach {
+export interface Breach { prims: Prim[]; pieces: { c: V3; prims: Brush[]; /** part of a floor: it drops */ floor?: boolean }[]; /** broken boards that lie below, unseen until then */ fallen: Brush[]; hit: Brush | null; sh: string }
+const CORE = 'global_use/wood@floorcore_dmg', BOARD = 'normandy/floors/wood@barnboard1rd', JOIST = 'normandy/trim/wood@trim_beam1moldy', JEND = 'normandy/trim/wood@wood_end'
+/** what stands on a floor and may not lose it */
+export interface Stands { p: V3; r: number }
+/** cuts the outline of `o` (standing at `at`) out of a list of brushes; `ground` tells which floors lie on the earth and stay whole */
+export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): Breach {
   const X = new Xf(o.yaw, at), P = o.d.pts as UV[], D = o.d.depth ?? 32, [y0, z0, y1, z1] = outlineBox(P), size = Math.max(26, Math.sqrt((y1 - y0) * (z1 - z0) / 14)), S = slices(P, size), out: Prim[] = [], loose = new Map<string, Brush[]>(), votes = new Map<string, number>()
   const pl = (n: V3, d: number): [V3, number] => { const m = X.vec(n); return [m, d + dot(m, at)] }, xn = X.vec([1, 0, 0]), span = (v: V3[], n: V3) => { const s = v.map(p => dot(n, p)); return [Math.min(...s), Math.max(...s)] }
-  let front = -1e9, back = 1e9
+  let front = -1e9, back = 1e9; const floors: { q: Brush; at: number; lo: number; hi: number; x0: number; y0: number; y1: number }[] = [], near: { q: Brush; v: V3[]; B: number[][] }[] = []
   for (const q of list) {
     if (!(q instanceof Brush) || q.faces.some(f => /^(sky|sfx)\//.test(f.sh) || f.sh === 'common/origin')) { out.push(q); continue }
     const v = q.verts(), L = v.map(p => { const e: V3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]; return [dot(e, xn), dot(e, X.vec([0, 1, 0])), e[2]] as V3 }), B = [0, 1, 2].map(i => span(L, [+(i === 0), +(i === 1), +(i === 2)] as V3))
     // floors, ceilings and the ground stay whole
     const slab = B[2][1] - B[2][0] < 24 && B[0][1] - B[0][0] > 72 && B[1][1] - B[1][0] > 40
+    if (ground && v.length && B[0][1] > -120 && B[0][0] < 8 && B[1][1] > y0 - 20 && B[1][0] < y1 + 20 && !/^common\/(?!caulk)/.test(q.faces[0].sh)) near.push({ q, v, B })
+    if (slab && ground && o.d.floor !== false && B[0][0] < 0 && B[0][1] > -D - 8 && B[1][1] > y0 + 4 && B[1][0] < y1 - 4) { const m = (B[2][0] + B[2][1]) / 2, w = v.reduce((a, p) => Math.max(a, ground(p[0], p[1])), -1e9); if (m > z0 + 3 && m < z1 - 3 && at[2] + B[2][0] > w + 40) floors.push({ q, at: out.length, lo: B[2][0], hi: B[2][1], x0: B[0][0], y0: B[1][0], y1: B[1][1] }) }
     if (!v.length || slab || B[0][1] < -D + .5 || B[0][0] > 7.5 || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + .5 || B[2][0] > z1 - .5) { out.push(q); continue }
     const pls = q.planes(), face = q.faces.map((f, i) => ({ f, k: Math.abs(dot(pls[i][0], xn)) })).filter(x => !/^common\//.test(x.f.sh)).sort((a, b) => b.k - a.k)[0]?.f.sh, sh = face ?? 'common/caulk'
     let rest: Brush | null = q; const cut = (n: V3, d: number) => { if (!rest) return; const [m, e] = pl(n, d), away = clip(rest, [-m[0], -m[1], -m[2]], -e, sh); if (away && away !== rest) { out.push(away); rest = clip(rest, m, e, sh) } else if (away) { out.push(away); rest = null } }
@@ -70,9 +76,71 @@ export function breach(list: Prim[], o: Obj, at: V3): Breach {
     }
     if (got && face) { votes.set(sh, (votes.get(sh) ?? 0) + (B[1][1] - B[1][0]) * (B[2][1] - B[2][0])); front = Math.max(front, Math.min(8, B[0][1])); back = Math.min(back, Math.max(-D, B[0][0])) }
   }
-  const pieces = [...loose.values()].filter(l => l.some(b => b.faces.some(f => !/^common\//.test(f.sh)))).map(prims => { const v = prims.flatMap(b => b.verts()); return { c: [0, 1, 2].map(i => Math.round((Math.min(...v.map(p => p[i])) + Math.max(...v.map(p => p[i]))) / 2)) as V3, prims } })
-  return { prims: pieces.length ? out : list, pieces, hit: pieces.length ? box(back - 3, y0, z0, front + 3, y1, z1, 'common/trigger').moved(X) : null, sh: [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' }
+  const drop: Breach['pieces'] = [], fallen: Brush[] = []; if (loose.size && floors.length) breakFloors()
+  const pieces: Breach['pieces'] = [...loose.values()].filter(l => l.some(b => b.faces.some(f => !/^common\//.test(f.sh)))).map(prims => { const v = prims.flatMap(b => b.verts()); return { c: [0, 1, 2].map(i => Math.round((Math.min(...v.map(p => p[i])) + Math.max(...v.map(p => p[i]))) / 2)) as V3, prims } })
+  /** the floors behind the wall break back in uneven strips, as the ruins of the game do; torn boards and joists stay in the edge */
+  function breakFloors() {
+    const R = rng(Math.round(Math.abs(at[0] * 3 + at[1] * 7 + at[2])) + P.length * 131), gone = new Map<number, Brush[]>()
+    for (const zc of [...new Set(floors.map(f => Math.round((f.lo + f.hi) / 2 / 12)))]) {
+      const F = floors.filter(f => Math.round((f.lo + f.hi) / 2 / 12) === zc), top = Math.max(...F.map(f => f.hi)), low = Math.min(...F.map(f => f.lo)), zm = (top + low) / 2, C: number[] = []
+      P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a[1] - zm) * (b[1] - zm) <= 0 && a[1] !== b[1]) C.push(a[0] + (b[0] - a[0]) * (zm - a[1]) / (b[1] - a[1])) }); if (C.length < 2) continue
+      const a = Math.round(Math.min(...C)), b = Math.round(Math.max(...C)), w = b - a; if (w < 20) continue
+      const n = Math.max(2, Math.round(w / 26)), deep = Math.max(26, Math.min(66, w * .42)), Y = Array.from({ length: n + 1 }, (_, i) => Math.round(a + w * i / n + (i && i < n ? (R() - .5) * 10 : 0)))
+      // how far each strip breaks: most in the middle, never under something that stands there
+      const reach = Y.slice(1).map((y1, i) => { const y0 = Y[i], t = ((y0 + y1) / 2 - a) / w * 2 - 1; let r = deep * (.38 + .62 * Math.sqrt(1 - t * t)) * (.74 + R() * .34); for (const s of stands) { const e: V3 = [s.p[0] - at[0], s.p[1] - at[1], s.p[2] - at[2]], x = dot(e, xn), y = dot(e, X.vec([0, 1, 0])); if (e[2] < top - 6 || e[2] > top + 40 || y < y0 - s.r || y > y1 + s.r || x > back + s.r) continue; r = Math.min(r, back - x - s.r - 2) } for (const { B } of near) if (B[2][0] > top - 3 && B[2][0] < top + 3 && B[2][1] - B[2][0] > 4 && B[0][0] < back - 12 /* not the lining of the wall */ && B[0][1] < back + 4 && B[1][1] > y0 && B[1][0] < y1) r = Math.min(r, back - B[0][1] - 2); return Math.max(0, r) })
+      const stubs: Brush[] = [], fell: { y: number; r: number }[] = []
+      reach.forEach((r, i) => {
+        const y0 = Y[i], y1 = Y[i + 1], sl = r < 14 ? 0 : (R() - .5) * 16, E = [back - r - sl / 2, back - r + sl / 2] /* where it ends on either side */, l = Math.hypot(y1 - y0, E[1] - E[0]), nx: V3 = [-(y1 - y0) / l, (E[1] - E[0]) / l, 0], [en, ed] = pl(nx, nx[0] * E[0] + nx[1] * y0), [sa, da] = pl([0, -1, 0], -y0), [sb, db] = pl([0, 1, 0], y1), [sf, df] = pl([1, 0, 0], 8), got: Brush[] = []
+        for (const f of F) {
+          const next: Brush[] = []; for (const q of gone.get(f.at) ?? [f.q]) {
+            let rest: Brush | null = q; const cut = (nn: V3, d: number, sh: string) => { if (!rest) return; const away = clip(rest, [-nn[0], -nn[1], -nn[2]], -d, sh); if (away) next.push(away); rest = away === rest ? null : clip(rest, nn, d, sh) }
+            cut(sa, da, CORE); cut(sb, db, CORE); cut(sf, df, CORE); cut(en, ed, CORE); if (rest) got.push(rest)
+          }
+          gone.set(f.at, next)
+        }
+        if (!got.length) return
+        const xe = (y: number) => E[0] + (E[1] - E[0]) * (y - y0) / (y1 - y0), whole = F.filter(f => f.y0 < y0 + 2 && f.y1 > y1 - 2).some(f => f.x0 < Math.min(...E) - 6)
+        // boards stick out of the edge; until it breaks they are inside the loose part
+        if (whole && r > 14) for (let y = y0 + 2; y < y1 - 5;) { const bw = 4 + R() * 4, e = Math.min(y1 - 1, y + bw), len = Math.min(r - 3, 4 + R() * R() * 26), x = xe(y), tip = 2 + R() * Math.min(8, len * .5), z = top - .6 - R() * .5; if (len > 5 && e - y > 2.5) stubs.push(prism([[x - 3, y], [x + len - (R() < .5 ? tip : 0), y], [x + len, (y + e) / 2 + (R() - .5) * 2], [x + len - tip, e], [x - 3, e]], z - 1.6, z, BOARD)); y = e + .6 + (R() < .25 ? 6 : 0) }
+        if (whole && r > 18 && top - low > 6) { const y = (y0 + y1) / 2 - 2.5, len = Math.min(r - 4, 9 + R() * 20), x = xe(y); stubs.push(prism([[x - 4, y], [x + len, y], [x + len - 3, y + 5], [x - 4, y + 5]], low + .6, top - 2.8, { side: JOIST, ends: [JOIST, JEND, JOIST, JOIST] })) }
+        // a long strip comes down in two parts
+        const half = r > 38 ? pl([1, 0, 0], back - r * .45) : null, two = half ? [got.map(q => clip(q, half[0], half[1], CORE)), got.map(q => clip(q, half[0].map(v => -v) as V3, -half[1], CORE))] : [got]
+        for (const g of two) { const l2 = g.filter((q): q is Brush => !!q); if (!l2.length) continue; const v = l2.flatMap(q => q.verts()); drop.push({ c: [0, 1, 2].map(k => Math.round((Math.min(...v.map(p => p[k])) + Math.max(...v.map(p => p[k]))) / 2)) as V3, prims: l2, floor: true }) }
+        if (r > 14) fell.push({ y: (y0 + y1) / 2, r })
+      })
+      out.push(...stubs.map(q => q.moved(X)))
+      // what fell lies on the next floor below, or on the ground
+      if (fell.length) { const under = (x: number, y: number) => { const p = X.pt([x, y, 0]); let z = ground!(p[0], p[1]); for (const { q, v, B } of near) { const t = B[2][1] + at[2]; if (t > z && B[2][1] < low - 30 && v.length && q.planes().every(([n, d]) => n[2] > .7 || n[0] * p[0] + n[1] * p[1] + n[2] * (t - 1) < d + .1)) z = t } return z - at[2] }
+        for (const f of fell) for (let k = 0; k < 3; k++) { const x = back - 14 - R() * f.r * 1.3, y = f.y + (R() - .5) * 30, z = under(x, y), len = 9 + R() * 16, bw = 2 + R() * 2, t = R() * Math.PI, c = Math.cos(t), s = Math.sin(t), h = R() * 1.6; fallen.push(prism([[-len, -bw], [len - 3, -bw], [len, bw], [-len + 4, bw]].map(q => [x + q[0] * c - q[1] * s, y + q[0] * s + q[1] * c] as [number, number]), z - .5, z + 1.2 + h, BOARD).moved(X)) } }
+    }
+    for (const f of floors) { const i = out.indexOf(f.q); if (i >= 0 && gone.has(f.at)) out.splice(i, 1, ...gone.get(f.at)!) }
+  }
+  pieces.push(...drop)
+  return { prims: pieces.length ? out : list, pieces, fallen, hit: pieces.length ? box(back - 3, y0, z0, front + 3, y1, z1, 'common/trigger').moved(X) : null, sh: [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' }
 }
+/** a corner the outline goes around: where it is along the wall and how far the next wall is turned */
+export interface Fold { y: number; turn: number }
+export interface Panel { yaw: number; /** its foot, seen from the foot of the object */ off: [number, number]; pts: UV[] }
+const upTo = (P: UV[], y: number, s: number): UV[] => P.flatMap((a, i) => { const b = P[(i + 1) % P.length], ia = (a[0] - y) * s <= 0, ib = (b[0] - y) * s <= 0, m: UV[] = ia !== ib ? [[y, a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0])]] : []; return ia ? [a, ...m] : m })
+/** the outline of `o`, wall by wall: one drawn around a corner lies on two or three of them */
+export function panels(o: Obj, over = false): Panel[] {
+  const all = o.d.pts as UV[], [y0, , y1] = outlineBox(all), F = ((o.d.fold ?? []) as Fold[]).filter(f => f.y > y0 + 4 && f.y < y1 - 4).sort((a, b) => a.y - b.y).filter((f, i, l) => l.findIndex(q => (q.y > 0) === (f.y > 0)) === i); if (!F.length) return [{ yaw: o.yaw, off: [0, 0], pts: all }]
+  const dir = (a: number): UV => [-Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)], u = dir(o.yaw), out: Panel[] = []; let base = all
+  for (const f of F) {
+    const s = f.y > 0 ? 1 : -1, yaw = ((o.yaw + f.turn) % 360 + 360) % 360, side = upTo(all, f.y, -s).map(q => [q[0] - f.y, q[1]] as UV); base = upTo(base, f.y, s)
+    // what stands out at the corner, or the post in an inner one, goes with the wall it was drawn on
+    if (over) { const k = f.turn * s > 0 ? 8 : Math.min(20, o.d.depth ?? 32); base = base.map(q => Math.abs(q[0] - f.y) < .01 ? [f.y + s * k, q[1]] : q) }
+    out.push({ yaw, off: [u[0] * f.y, u[1] * f.y], pts: side })
+  }
+  return [{ yaw: o.yaw, off: [0, 0] as UV, pts: base }, ...out].filter(q => q.pts.length > 2)
+}
+/** cuts every wall the outline lies on; the largest part comes first */
+export function breachAll(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): { prims: Prim[]; parts: (Breach & { o: Obj; at: V3 })[] } {
+  let prims = list; const parts = panels(o, true).map(q => { const a: V3 = [at[0] + q.off[0], at[1] + q.off[1], at[2]], me = { ...o, yaw: q.yaw, d: { ...o.d, pts: q.pts } }, r = breach(prims, me, a, ground, stands); prims = r.prims; return { ...r, o: me, at: a } }), size = (q: { o: Obj }) => { const b = outlineBox(q.o.d.pts); return (b[2] - b[0]) * (b[3] - b[1]) }
+  return { prims, parts: parts.sort((a, b) => size(b) - size(a)) }
+}
+/** other sizes for an outline; its corners stay where they are */
+export function stretch(d: Record<string, any>, kw: number, kh: number): { pts: UV[] } { const c = (d.fold as Fold[] | undefined)?.[0]?.y ?? 0; return { pts: (d.pts as UV[]).map(q => [Math.round(c + (q[0] - c) * kw), Math.round(q[1] * kh)]) } }
 /** holes and windows hang on a wall */
 export const hangs = (o: Obj) => o.t === 'brk' || o.t === 'window'
 /** holes move and turn with the wall they were drawn on */

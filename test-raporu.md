@@ -320,6 +320,26 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Bomba belgeden önce kurulmuyor, kendi yazısı çıkıyor; sonra kurulup patlıyor | geçti, oyunda |
 | Pencereye görünmez duvar, tek taraflı duvarın üst katta çalışması | yalnız arayüzde / kodda denendi, oyunda denenmedi |
 
+## 0.4.4
+| Ne | Sonuç |
+|---|---|
+| Mevzi alan 14 askerden 4'ünün yerinde durması (mobilya yolu kapatıyordu, bir pencereye hiç yol yoktu) | düzeltildi; aynı görevin kopyasında 14 asker de yaklaşık 11 sn içinde yerini buldu |
+| Kapı kıran askerin görünmemesi (çok uzakta ya da evin içinde doğuyor, tavandan üst kata geçiyordu) | düzeltildi, oyunda: dışarıda ve yakında doğdu, kapıyı dışarıdan kırdı, aynı katta kaldı |
+| Panzerfaustla bir kez vurma: penceredeki, MG'deki ve yürüyen asker | geçti, oyunda 0 betik hatası: iki tank ilk atışta patladı, duvar vuruldu; hepsi kendi silahına ve eski işine döndü, ölümsüzlük kalktı |
+| Dolu panzerfaust kutusu: 6, 11 ve bitmeyen | geçti, oyunda: görünen sayı her alışta azaldı, boş kutudan alınamadı |
+| Kırılacak yerin içindeki panjur ve kapı | geçti, oyunda: üst kat panjuru ve ön kapı duvarla birlikte kırıldı |
+| Boş MG'nin duruşu | geçti, oyunda ölçüldü: dipçik aşağı iniyor, asker başına geçince doğruluyor, asker ölünce yeniden iniyor; açılar orijinal haritalarınkiyle aynı aralıkta |
+| Ateş ederken yok edilen MG ("dead entity … ShootTurret" hatası) | düzeltildi, oyunda: 6 MG ateş ederken patlatıldı, 0 betik hatası |
+| Köşeden kırılan duvar | geçti, oyunda: iki duvar ve aradaki köşe birlikte açıldı; editörde kalemle ve tek tıkla konuyor |
+| İçine girenin çıkmadığı bölge | geçti, oyunda: dışarı yürüme ve takip emrine rağmen 3 dost içeride kaldı, yasak kalkınca çıktı |
+| Savunmada kamyon ve tank | geçti, oyunda: 14 düşmanın 6'sı kamyondan, 1'i tank; sayaç her ölümle indi, tank patlayınca 0 oldu ve savunma bitti |
+| Takviyelerin yerinde durması | düzeltildi, oyunda: gerçek bir görevin kopyasında gelen 5 kişinin 5'i de yerine geçti; MG'ye yalnız nişancısı ölünce gidildi. Evin bütün kapıları kilitliyse biri açılana kadar dışarıda beklerler |
+| Duvarın arkasındaki üst kat zemini | geçti, oyunda: üç ev türünde ve gerçek bir görevin kopyasında kırıldı; eşyanın altındaki zemin yerinde kaldı, üstünde duran asker alt kata düştü |
+| Ölünce yenisi gelmesin / gelsin | geçti, oyunda: asker ve MG nişancısı durduruldu, yeniden açılınca geldi |
+| Panzerfaustla hareket eden tanka, yukarıdaki ve aşağıdaki hedefe atış | geçti, oyunda birer kez denendi, üçü de vuruldu |
+| Birim testleri | 419 / 419 |
+| İki katlı evde dost ve düşman karışıkken panzerfaust atışı | oyunda denenmedi |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

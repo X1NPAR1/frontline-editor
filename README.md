@@ -1,99 +1,531 @@
-# Frontline Editor
+<h1 align="center">Frontline Editor</h1>
 
-A no-code map and mission editor for **Call of Duty (2003)** single player, for Windows. Place buildings, soldiers, vehicles and waypoints, connect events, press Play.
+<p align="center"><b>Make your own Call of Duty (2003) single player maps and missions. No code.</b><br>
+Place buildings, soldiers and tanks, say what happens when, press Play.</p>
 
-[Türkçe](#türkçe) · [Guide](docs/guide.md) · [Kılavuz](docs/kilavuz.md) · [What the original missions do and what covers it](docs/original-scripts.md) · [Test report](test-raporu.md)
+<p align="center">
+<a href="https://github.com/X1NPAR1/frontline-editor/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/X1NPAR1/frontline-editor?label=download&color=d9a43b"></a>
+<img alt="Windows" src="https://img.shields.io/badge/Windows-10-2b6cb0">
+<img alt="Languages: English, Turkish" src="https://img.shields.io/badge/language-English%20%7C%20T%C3%BCrk%C3%A7e-4a5568">
+<a href="LICENSE"><img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-2f855a"></a>
+</p>
 
-> **Version 0.4.0.** What has been tried in the game, and what has not, is listed in the [test report](test-raporu.md) (Turkish).
+<p align="center"><b><a href="#english">English</a> · <a href="#türkçe">Türkçe</a></b></p>
 
-![Start screen](docs/img/start.jpg)
-![The sample mission on the map](docs/img/map.jpg)
-![A scene put together on the map](docs/img/scene.jpg)
-![The scenario page](docs/img/scenario.jpg)
-![Speech list](docs/img/speech.jpg)
+![A village mission in the editor](docs/img/en/map.jpg)
 
-The language, Turkish or English, is chosen in the installer and can be changed later in the settings. On the first start five short tasks teach the basics by doing. The guide behind the ? button explains every page and button.
+---
 
-## What it does
-- **Maps:** ready buildings from the original maps, 60 furnished houses, roads, walls, hills, water, plants, weather, lamps. Views from the top, front and side, a 3D view, and a walk mode.
-- **Make a house:** draw inner walls, doors and stairs on a plan, choose what each room is, place the furniture, see it in 3D and keep it as your own ready building.
-- **Walls and roads from a few points:** smooth bends, length in metres, ready arcs and rings, junctions that build themselves.
-- **Streets with pavements** and every road texture of the game.
-- **Rivers, streams and canals:** drawn like a road, straight or curved; the bed and the banks are dug into the ground.
-- **Parts that break:** draw an outline on any wall with the mouse; a tank, a blast or bullets open a real hole there, and the scenario can react.
-- **Things settle on slopes:** drag a tank onto a hill and it lies along the ground.
-- **Ruins:** damaged houses, rubble, burnt floors, blocked doors, fires and smoke that the scenario can light and put out.
-- **Original missions** open whole, with their soldiers, triggers, vehicles and scripts, or as an empty map for your own mission.
-- **Soldiers:** waypoints that lead to several others, a list of actions at each one, patrols, squads, reinforcements, automatic covers for either side.
-- **Vehicles:** hidden trucks that arrive with men, tanks with their own rules for when to fire, convoys, chases, crashes, fences that break.
-- **Flak guns:** a flak panzer, an 88 and a four-barrelled gun with their own crews and orders. You choose what can destroy them, and the player can use one.
-- **Guide inside the program:** explains every page on a sample mission and points at the real buttons.
-- **Paratroopers:** a C-47 flies the route you draw, the men land where you click, and the player can jump with them.
-- **Windows and shutters** one by one, and buildings nobody can enter whose inside is left out of the map.
-- **Scenario:** when → only if → then, with timers between the steps, as a list or a flow chart whose lines you tie and cut. Dialogue, subtitles, sounds, bombs, opening text, fades, countdowns.
-- **Objectives:** stars on the compass that follow a moving tank, optional objectives, objects that pulse yellow, weapons that lean on a wall and change places with the one in hand.
-- **Scenes:** press “Make a scene” and say on the map when it starts, who comes and what he does. Easy and Expert view, more than 40 ready scenes.
-- **Groups:** name some soldiers and give them one order: hidden until called, then one takes the machine gun, one breaks the door and moves on, the others hold the house.
-- **Map outline:** a map does not have to be a square; choose a shape or drag the points of its border.
-- **Holding a house:** a group takes position in a house or an area, with the number of men set for each door and floor, and somebody always at the machine gun. Friends follow the player as closely as you like.
-- **Assaults:** a soldier breaks a door in while others wait in cover beside it, and another man takes over if he is shot, a bomb takes only the door you chose, men jump over a wall and fight, move on or disappear.
-- **Stealth:** alarm areas that react to your shots or to being seen, guards who stay calm until then, a start without weapons.
-- **Fair spawns:** later soldiers appear only where you are not looking: on their spot, at a hidden place nearby or at one of your points.
-- **Speech of the whole game:** every line of Foley, Price and the others by person, with text, sound and movement. Any soldier, radio or vehicle can say it.
-- **Scenes of the original missions:** mortar team, wounded, medics, a squad gathering round its leader, air raids, parachutes.
+# English
+
+**Contents:** [What it is](#what-it-is) · [What you need](#what-you-need) · [Install](#install) · [Your first mission](#your-first-mission-in-ten-minutes) · [Tour of the program](#tour-of-the-program) · [All features](#all-features) · [Play and errors](#play-and-errors) · [Shortcuts](#shortcuts) · [Questions](#questions-and-answers) · [Build it yourself](#build-it-yourself) · [Licence](#licence)
+
+More to read: [Guide to every feature](docs/guide.md) · [What the original missions do and what covers it](docs/original-scripts.md) · [Test report (mostly Turkish)](test-raporu.md)
+
+## What it is
+
+Making a mission for Call of Duty used to mean learning a level editor from 2003, writing scripts by hand and starting several tools in the right order. Frontline Editor does all of that behind one **Play** button.
+
+- **You see what you build.** The map is a 3D view with the real models and textures of your game.
+- **You say what happens in plain sentences.** “When the player enters the village, bring the truck, wait 10 seconds, the men get out.”
+- **You are told what is wrong.** **Check** explains each problem in everyday words, leads you to the spot and often repairs it with one press.
+- **Easy or Expert.** Easy asks a few questions about each thing. Expert shows every setting. Your mission stays the same.
+- **English and Turkish**, in the program, the installer and the guide.
 
 ## What you need
-- Your own copy of Call of Duty (2003), version 1.3 (1.5 has not been tested yet)
-- The official CoD Tools (`q3map.exe`, `flare.exe`); the first-run wizard helps you get them
 
-This repository contains **no files of the game or of the CoD Tools**. Everything is read from your own installation.
+| | |
+|---|---|
+| Windows | Tested on Windows 10 |
+| Call of Duty (2003) | Your own copy, version **1.3**. Version 1.5 has not been tested yet |
+| CoD Tools | The official, free `q3map.exe` and `flare.exe`. If they are missing, the first start helps you get them |
+
+> [!NOTE]
+> This repository and the program contain **no files of the game or of the CoD Tools**. Models, textures, sounds and buildings are read from your own installation.
+
+## Install
+
+1. Open the [latest release](https://github.com/X1NPAR1/frontline-editor/releases/latest).
+2. Download **`FrontlineEditor-Setup-….exe`**. If you would rather not install anything, take **`…-portable.zip`** and unpack it.
+3. Start it. The program is not signed, so Windows may show a warning: choose *More info › Run anyway*.
+4. On the first start, choose the folder of your game. If the CoD Tools are missing, the wizard opens the download page or lets you pick the file you downloaded.
+
+New versions are announced inside the program.
+
+![Start screen](docs/img/en/start.jpg)
+
+From here you start a new mission, open a file, look at the sample mission, or open one of the **27 original levels**.
+
+## Your first mission in ten minutes
+
+The program offers five short tasks on the first start and ticks each line when you have done it. The same way by hand:
+
+1. **New mission.** You get an empty field with the player on it.
+2. **Build › Buildings.** Click a farmhouse, then click the ground. It is furnished already.
+3. **Soldiers.** Choose a German and click behind the house. Right click the ground to send him somewhere.
+4. **Make a scene.** Choose *The player gets somewhere* and draw the area. Choose *Soldiers come* and click where they come from. Choose *Breaks a door in* and click the shining door. Press **Done**.
+5. **Check**, then **Play**. The map is built and the game opens on it.
+
+## Tour of the program
+
+### The map
+
+![Map page](docs/img/en/map.jpg)
+
+On the left is what you can place, on the right what is on the map. Click once to select, then drag: nothing moves by accident. Things stand on the ground, floor or crate beneath them, and a tank on a hill leans with the slope. **From above**, **Open roofs** and **Walk inside** change the view.
+
+### Inside a building
+
+Double click a house to go in. The roof disappears, you choose the storey, and only the things inside can be clicked. Doors and windows can be opened, locked, shuttered or closed one by one.
+
+![Inside a three-storey house, placing an invisible wall in a doorway](docs/img/en/fit.jpg)
+
+In the picture an **invisible wall** is being put into a doorway upstairs: click a door or window and it fills the opening exactly. It can stop the player, the soldiers or both, and an event can remove it.
+
+### Make a house
+
+Draw your own house: size, outer walls, inner walls, rooms, furniture, roof. The plan, the wall picture and the 3D view show the same house, and what you click shines in all three. Say what a room is and it furnishes itself. A finished house can be placed on any map or given to a friend as a file.
+
+![House workshop](docs/img/en/shop.jpg)
+
+### Soldiers
+
+![A squad and its settings](docs/img/en/soldier.jpg)
+
+Choose each man of a squad, his weapon and his health. Give him a route, let him follow you, guard, attack, hold a house or fall back. Soldiers who come later appear only where you are not looking.
+
+On a signal a soldier can take a **panzerfaust**, move to a clear spot, hit exactly what you chose and go back to his own weapon and his old task. You can also place panzerfaust boxes for the player and choose how many they hold.
+
+### Vehicles
+
+![A Tiger and its settings](docs/img/en/vehicle.jpg)
+
+Trucks, halftracks, motorcycles, tanks, flak guns and planes. Say who sits in which seat, which way it goes, when it comes, when it fires and how much it takes. Convoys keep their distance, a driver can be shot and the truck turns over.
+
+### Make a scene
+
+Answer *When?*, *But first* and *What happens?* right on the map. When a door, a tank or a place is needed, everything you can choose shines.
+
+![The scene strip on the map](docs/img/en/scene.jpg)
+
+No idea yet? There are **45 ready scenes**: ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
+
+![Ready scenes](docs/img/en/ready.jpg)
+
+### Reinforcements, defence and attack waves
+
+![Allied reinforcements](docs/img/en/siege.jpg)
+
+Areas explain themselves: at the top you read what will happen in the game, below are numbered questions. When do they come? From where? How many? Set up a defence from three sides, let something new happen when 60 enemies are left, and keep your own squad filled.
+
+### Things the player uses
+
+![A switch and the choice of its look](docs/img/en/use.jpg)
+
+Levers, radios, documents, explosives, doors, ammunition. Choose the look from pictures and say what happens: switch something on and off, complete an objective, save the game, blow up a wall. An interaction can wait until something else is done.
+
+### The scenario
+
+Every rule reads **when → only if → then**. See all of them as a list or as a chart whose boxes you tie together with the mouse.
+
+![The scenario as a list](docs/img/en/story.jpg)
+![The scenario as a chart](docs/img/en/chart.jpg)
+
+### Dialogue
+
+Every line of the original game is there by person, with text, sound and movement: Foley, Moody, Price and the others. Any soldier, radio or vehicle can say it, and you can add your own sounds.
+
+![The dialogue page](docs/img/en/talk.jpg)
+
+### The mission
+
+Name, army, weapons at the start, weather and light, automatic saves.
+
+![The mission page](docs/img/en/mission.jpg)
+
+## All features
+
+<details open>
+<summary><b>Building the map</b></summary>
+
+- Ready buildings of the original maps and 60 furnished houses
+- House workshop with inner walls, stairs, rooms, wallpaper and furniture
+- Walls, fences and roads from a few points, with smooth bends and junctions that build themselves
+- Pavements, and every road texture of the game
+- Hills, painted ground, rivers and canals that dig their own bed, bridges
+- Trees, bushes and woods, weather, fog, light and lamps
+- Ruins, rubble, burnt floors, fire and smoke that the scenario can light and put out
+- Parts of a wall that break: draw the outline, around a corner too, and a tank or a blast opens a real hole; the upper floor behind it breaks into torn boards
+- Zones that soldiers do not leave once they are inside
+- Barricades, barbed wire, tank traps, minefields
+- Any outline for the map, and invisible walls on the ground, in doorways and in windows
+</details>
+
+<details open>
+<summary><b>Soldiers</b></summary>
+
+- American, British, Soviet and German soldiers, and the heroes of the game
+- Waypoints that branch, with a list of actions at each one
+- Squads, patrols, reinforcements that keep coming
+- Taking position in a house: by itself, by door and floor, or each man in his exact place, with somebody always at the machine gun
+- Groups that take one order together, and falling back
+- Breaking doors in, with others in cover beside the door; jumping walls
+- Prisoners, wounded men, medics, mortar teams, paratroopers
+- Stealth: guards who stay calm, alarm areas, sirens, a start without weapons
+</details>
+
+<details open>
+<summary><b>Vehicles and guns</b></summary>
+
+- Seats one by one, convoys, chases, crashes, fences that break
+- Tanks with their own rules for what they aim at and when
+- Tank hunters who climb on and drop a grenade through the hatch
+- Flak panzer, 88 and four-barrelled flak with crews, also for the player
+- Planes that bomb, strafe, loop, land or crash
+</details>
+
+<details open>
+<summary><b>The story</b></summary>
+
+- Scenes on the map, events as a list or a chart, timers, conditions, signals
+- Objectives with stars that follow a moving target, optional objectives
+- Dialogue, subtitles, sounds, opening text, fades, countdowns
+- Automatic saves at the moments you choose
+</details>
+
+<details open>
+<summary><b>Original missions</b></summary>
+
+- All 27 levels open whole, with soldiers, triggers, vehicles and scripts
+- Or take only the map and put your own mission on it
+</details>
+
+What has been tried in the game, and what has not, is in the [test report](test-raporu.md).
+
+## Play and errors
+
+- **Play** builds the map, prepares the ways of the soldiers and opens the game. A full build of a village takes a minute or two.
+- When walls, ground and light are unchanged, soldiers, events and settings get into the game within seconds.
+- **The arrow beside Play › Open without building** opens the last build at once.
+- If something fails, the program first tries to solve it. If it cannot, it shows **Why** and **What to do**.
+
+## Shortcuts
+
+| Key | Action |
+|---|---|
+| WASD, mouse | Move in the 3D view |
+| Wheel, + and − | Zoom |
+| 0 | Show everything, or the selection |
+| Q / E | Turn the selected thing |
+| Ctrl+D | Duplicate |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Ctrl+F | Search everything |
+| Ctrl+S | Save |
+| H | Open or close the roofs |
+| J | Show covers |
+| F1 | Help |
+| F5 | Play |
+
+## Questions and answers
+
+**Do I have to know scripting?** No. If you do, there is an action for your own code.
+
+**Can my friends play my map?** They need Call of Duty and the files of your map. They do not need this program.
+
+**Does it change my game?** It adds the files of your maps to the game folder. The files of the game stay as they are.
+
+**Why are ğ, ş and ı missing in the game?** The font of the game does not have them. They appear as g, s and i.
+
+**Soldiers do not walk in a far corner.** The game allows 2048 path points on a map. Make the map smaller or put less in it.
+
+**Multiplayer? Call of Duty 2?** Not supported.
+
+**I found a mistake.** [Open an issue](https://github.com/X1NPAR1/frontline-editor/issues) and say what you did and what you saw. A picture helps a lot.
 
 ## Build it yourself
+
+You need [Node.js](https://nodejs.org).
+
 ```
+git clone https://github.com/X1NPAR1/frontline-editor.git
+cd frontline-editor
 npm install
 npm test
 npm start
 ```
-`npm run dist` makes the installer. It is not signed, so Windows may show a warning when you first run it.
+
+`npm run dist` makes the installer. The program is made with Electron, TypeScript, React and Three.js.
+
+| Folder | What is in it |
+|---|---|
+| `src/core` | Reading the game files, building the map, writing the script |
+| `src/ui` | The program you see |
+| `game` | The script that runs in the game |
+| `docs` | Guides and pictures |
+| `test`, `tools` | Unit tests, and test maps for the game |
+
+Changes are welcome. Please run `npm test` first, and never add files of the game.
 
 ## Licence
+
 Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This project is not affiliated with Activision.
+
+<p align="right"><a href="#frontline-editor">Back to the top</a></p>
 
 ---
 
-## Türkçe
+# Türkçe
 
-**Call of Duty (2003)** tek oyunculu için kod yazmadan harita ve görev yapma programı. Bina, asker, araç ve yol noktalarını yerleştir, olayları bağla, Oyna'ya bas.
+**İçindekiler:** [Nedir?](#nedir) · [Gerekenler](#gerekenler) · [Kurulum](#kurulum) · [İlk görevin](#on-dakikada-ilk-görevin) · [Programı gezelim](#programı-gezelim) · [Bütün özellikler](#bütün-özellikler) · [Oyna ve hatalar](#oyna-ve-hatalar) · [Kısayollar](#kısayollar) · [Sorular](#sorular-ve-cevaplar) · [Kendin derle](#kendin-derle) · [Lisans](#lisans)
 
-> **Sürüm 0.4.0.** Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+Daha fazlası: [Her özelliğin kılavuzu](docs/kilavuz.md) · [Orijinal görevlerde ne var, programda karşılığı ne (İngilizce)](docs/original-scripts.md) · [Test raporu](test-raporu.md)
 
-Türkçe ya da İngilizce kurulumda seçilir, sonra ayarlardan değişir. İlk açılışta beş kısa görev temel işleri yaptırarak öğretir. ? düğmesindeki öğretici her sayfayı ve düğmeyi anlatır.
+## Nedir?
 
-- **Harita:** orijinal haritalardan hazır binalar, 60 döşenmiş ev, yol, duvar, tepe, su, bitki, hava, lamba. Üst, ön, yan ve 3B görünüm, haritada yürüme.
-- **Ev yap:** planda iç duvar, kapı ve merdiven çiz, odaların ne olduğunu seç, eşyasını yerleştir, 3B gör ve kendi hazır binan olarak sakla.
-- **Birkaç noktayla duvar ve yol:** yumuşak kıvrım, metreyle uzunluk, hazır yay ve daire, kendiliğinden kurulan kavşak.
-- **Kaldırımlı yollar** ve oyundaki bütün yol dokuları.
-- **Nehir, dere, kanal:** yol gibi çizilir, düz ya da kıvrımlı; yatağı ve kıyısı araziye kendiliğinden kazılır.
-- **Kırılacak yer:** herhangi bir duvara fareyle çizersin; tank, patlama ya da kurşun orada gerçek bir delik açar, senaryo da buna göre bir şey başlatabilir.
-- **Yokuşa oturma:** tankı yamaca sürükle, zemine göre kendisi yatar.
-- **Yıkıntı:** hasarlı evler, enkaz, yanık zemin, kapanmış kapılar, senaryonun yakıp söndürebildiği ateş ve duman.
-- **Orijinal görevler** askerleri, tetikleri, araçları ve betikleriyle bütün olarak ya da kendi görevin için boş harita olarak açılır.
-- **Askerler:** birden çok yere bağlanan yol noktaları, her noktada yapılacaklar listesi, devriye, ekip, takviye, iki taraf için otomatik siper.
-- **Araçlar:** gizli bekleyip askerle gelen kamyon, ne zaman ateş edeceği ayarlanan tanklar, konvoy, takip, kaza, kırılan çit.
-- **Uçaksavarlar:** flak tankı, 88’lik ve dörtlü uçaksavar; mürettebatı, emri ve canı ayarlanır. Neyin patlatacağını sen seçersin, istersen oyuncu kullanır.
-- **Programın içinde öğretici:** örnek bir görev üstünde her sayfayı anlatır ve gerçek düğmeleri gösterir.
-- **Paraşütçüler:** C-47 çizdiğin yoldan geçer, askerler tıkladığın yere iner, oyuncu da onlarla atlayabilir.
-- **Pencere ve panjurlar** tek tek ayarlanır; içine girilemeyen binaların içi haritaya hiç girmez.
-- **Senaryo:** ne olunca → hangi şartla → ne yapılsın; adımların arasında zamanlayıcı, çizgileri bağlanıp koparılan akış şeması. Konuşma, altyazı, ses, bomba, başlangıç yazısı, kararma, geri sayım.
-- **Görevler:** hareket eden tankı izleyen pusula yıldızı, isteğe bağlı görevler, sarı yanıp sönen eşyalar, duvara yaslanan ve elindeki silahla yer değiştiren silahlar.
-- **Sahneler:** “Sahne kur”a bas; ne zaman başlayacağını, kimin geleceğini ve ne yapacağını haritada göster. Kolay ve Uzman görünümü, 40’tan fazla hazır sahne.
-- **Gruplar:** birkaç askere bir ad ver, tek seferde görev ver: çağrılana kadar görünmezler, sonra biri MG'ye geçer, biri kapıyı kırıp ilerler, ötekiler evde siper alır.
-- **Harita biçimi:** harita kare olmak zorunda değil; sınırı hazır biçimlerden seç ya da noktalarını çekerek istediğin şekle sok.
-- **Evde mevzi:** bir grup, her kapı ve kat için yazdığın sayıyla evde ya da bölgede mevzi alır, MG'nin başı boş kalmaz. Dostların seni istediğin yakınlıktan izler.
-- **Baskın:** bir asker kapıyı kırarken ötekiler yanında siper alır, kıran vurulursa yerine başkası geçer, bomba yalnız seçtiğin kapıyı uçurur, askerler duvardan atlayıp savaşır, ilerler ya da kaybolur.
-- **Gizlilik:** ateş edersen ya da görülürsen çalışan alarm bölgeleri, o ana kadar sakin duran nöbetçiler, silahsız başlangıç.
-- **Gözünün önünde doğmayan askerler:** sonradan gelenler yalnız bakmadığın yerde belirir: kendi yerinde, yakındaki gizli bir yerde ya da seçtiğin noktalarda.
-- **Oyunun bütün konuşmaları:** Foley, Price ve ötekilerin her repliği kişi kişi; metni, sesi ve hareketiyle. İstediğin asker, telsiz ya da araç söyler.
-- **Orijinal görevlerin sahneleri:** havan ekibi, yaralılar, sıhhiye, komutanın etrafında toplanan ekip, uçak saldırısı, paraşüt.
+Call of Duty'ye görev yapmak için eskiden 2003'ten kalma bir harita programını öğrenmek, elle kod yazmak ve birkaç aracı doğru sırayla çalıştırmak gerekiyordu. Frontline Editor bunların hepsini tek bir **Oyna** düğmesinin arkasında yapar.
 
-**Gerekenler:** kendi Call of Duty (2003) kurulumun (sürüm 1.3; 1.5 henüz denenmedi) ve resmî CoD Tools. Depoda oyun ya da CoD Tools dosyası yoktur. Kullanım için [kılavuza](docs/kilavuz.md) bak.
+- **Ne yaptığını görürsün.** Harita, oyununun gerçek model ve dokularıyla 3B görünür.
+- **Ne olacağını düz cümleyle söylersin.** “Oyuncu köye girince kamyon gelsin, 10 saniye beklesin, askerler insin.”
+- **Yanlışı program söyler.** **Denetle** her sorunu günlük dille anlatır, yerini gösterir, çoğu zaman tek tıkla düzeltir.
+- **Kolay ya da Uzman.** Kolay görünüm her şey için birkaç soru sorar, Uzman bütün ayarları açar. Görevin değişmez.
+- **Türkçe ve İngilizce:** program, kurulum ve kılavuz iki dilde.
+
+## Gerekenler
+
+| | |
+|---|---|
+| Windows | Windows 10'da denendi |
+| Call of Duty (2003) | Kendi oyunun, sürüm **1.3**. Sürüm 1.5 henüz denenmedi |
+| CoD Tools | Resmî ve ücretsiz `q3map.exe` ile `flare.exe`. Yoksa ilk açılış bulmana yardım eder |
+
+> [!NOTE]
+> Bu depoda ve programda **oyunun ya da CoD Tools'un hiçbir dosyası yoktur**. Model, doku, ses ve binalar senin kurulumundan okunur.
+
+## Kurulum
+
+1. [Son sürümü](https://github.com/X1NPAR1/frontline-editor/releases/latest) aç.
+2. **`FrontlineEditor-Setup-….exe`** dosyasını indir. Kurmak istemiyorsan **`…-portable.zip`** dosyasını indirip bir klasöre çıkar.
+3. Çalıştır. Program imzalı olmadığı için Windows uyarı gösterebilir: *Ek bilgi › Yine de çalıştır*.
+4. İlk açılışta oyununun klasörünü seç. CoD Tools yoksa sihirbaz indirme sayfasını açar ya da indirdiğin dosyayı seçtirir.
+
+Yeni sürüm çıkınca program haber verir.
+
+![Başlangıç ekranı](docs/img/tr/start.jpg)
+
+Buradan yeni görev başlatır, dosya açar, örnek göreve bakar ya da **27 orijinal bölümden** birini açarsın.
+
+## On dakikada ilk görevin
+
+İlk açılışta program beş kısa görev verir, yaptıkça her satıra tik koyar. Aynı yol elle şöyle:
+
+1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır.
+2. **Yapı › Binalar.** Bir çiftlik evine, sonra zemine tıkla. İçi döşenmiş gelir.
+3. **Asker.** Bir Alman seç, evin arkasına tıkla. Bir yere göndermek için zemine sağ tıkla.
+4. **Sahne kur.** *Oyuncu bir yere gelince*yi seç, bölgeyi çiz. *Asker gelsin*i seç, nereden geleceğine tıkla. *Kapıyı kırsın*ı seç, parlayan kapıya tıkla. **Bitti**'ye bas.
+5. **Denetle**, sonra **Oyna**. Harita kurulur, oyun senin haritanla açılır.
+
+## Programı gezelim
+
+### Harita
+
+![Harita sayfası](docs/img/tr/map.jpg)
+
+Solda haritaya koyabileceklerin, sağda haritadakiler durur. Önce tıklayıp seç, sonra sürükle: hiçbir şey kazayla kaymaz. Koyduğun şey altındaki zemine, kata ya da sandığa oturur; yokuştaki tank zemine göre yatar. **Üstten bak**, **Çatıyı aç** ve **İçinde yürü** görünümü değiştirir.
+
+### Binanın içi
+
+Eve çift tıkla, içine gir. Çatı kalkar, katı seçersin, yalnız içerideki şeyler tıklanır. Kapı ve pencereleri tek tek açar, kilitler, panjur takar ya da kapatırsın.
+
+![Üç katlı evin içinde kapıya görünmez duvar koymak](docs/img/tr/fit.jpg)
+
+Resimde üst kattaki bir kapıya **görünmez duvar** konuyor: kapıya ya da pencereye tıklarsın, duvar oraya tam oturur. Oyuncuyu, askerleri ya da ikisini birden durdurur; istersen bir olay onu kaldırır.
+
+### Ev yap
+
+Kendi evini çiz: boyu, dış duvarı, iç duvarı, odaları, eşyası, çatısı. Plan, duvar resmi ve 3B görünüm aynı evi gösterir; tıkladığın yer üçünde de parlar. Odanın ne olduğunu söyle, kendi kendine döşensin. Biten evi her haritaya koyabilir, dosya olarak arkadaşına verebilirsin.
+
+![Ev atölyesi](docs/img/tr/shop.jpg)
+
+### Askerler
+
+![Bir manga ve ayarları](docs/img/tr/soldier.jpg)
+
+Mangadaki her askeri, silahını ve canını ayrı ayrı seç. Yol çiz; seni izlesin, nöbet tutsun, saldırsın, evde mevzi alsın ya da geri çekilsin. Sonradan gelen askerler yalnız senin bakmadığın yerde belirir.
+
+Bir sinyalle askerin eline **panzerfaust** verebilirsin: uygun yere geçer, seçtiğin hedefi ıskalamadan vurur, sonra kendi silahına ve eski görevine döner. Oyuncu için panzerfaust kutusu koyup içinde kaç tane olacağını da seçebilirsin.
+
+### Araçlar
+
+![Tiger ve ayarları](docs/img/tr/vehicle.jpg)
+
+Kamyon, yarım paletli, motosiklet, tank, uçaksavar ve uçak. Hangi koltukta kim var, nereden gidecek, ne zaman gelecek, ne zaman ateş edecek, ne kadar dayanacak, hepsini sen söylersin. Konvoy arayı korur; sürücü vurulursa kamyon takla atabilir.
+
+### Sahne kur
+
+*Ne zaman?*, *Ama önce* ve *Ne olsun?* sorularını haritanın üstünde cevapla. Kapı, tank ya da yer gerektiğinde seçebileceğin her şey parlar.
+
+![Haritadaki sahne şeridi](docs/img/tr/scene.jpg)
+
+Aklına bir şey gelmiyor mu? **45 hazır sahne** var: pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
+
+![Hazır sahneler](docs/img/tr/ready.jpg)
+
+### Takviye, savunma ve saldırı dalgaları
+
+![Dost takviyesi](docs/img/tr/siege.jpg)
+
+Bölgeler kendini anlatır: en üstte oyunda ne olacağını okursun, altında numaralı sorular durur. Ne zaman gelsinler? Nereden? Kaç kişi? Üç yandan saldırı kur, 60 düşman kalınca yeni bir şey olsun, kendi mangan hep dolu kalsın.
+
+### Oyuncunun kullandığı şeyler
+
+![Bir şalter ve görünüş seçimi](docs/img/tr/use.jpg)
+
+Şalter, telsiz, belge, patlayıcı, kapı, mühimmat. Görünüşünü resimlerden seç, ne olacağını söyle: bir şeyi açıp kapatsın, görevi tamamlasın, oyunu kaydetsin, duvarı uçursun. İstersen başka bir iş bitene kadar çalışmaz.
+
+### Senaryo
+
+Her kural **ne olunca → hangi şartla → ne yapılsın** diye okunur. Hepsini liste olarak ya da kutularını fareyle bağladığın bir şema olarak görürsün.
+
+![Liste olarak senaryo](docs/img/tr/story.jpg)
+![Şema olarak senaryo](docs/img/tr/chart.jpg)
+
+### Konuşma
+
+Oyunun bütün replikleri kişi kişi, metni, sesi ve hareketiyle burada: Foley, Moody, Price ve ötekiler. İstediğin asker, telsiz ya da araç söyler; kendi sesini de ekleyebilirsin.
+
+![Konuşma sayfası](docs/img/tr/talk.jpg)
+
+### Görev
+
+Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otomatik kayıt.
+
+![Görev sayfası](docs/img/tr/mission.jpg)
+
+## Bütün özellikler
+
+<details open>
+<summary><b>Haritayı kurmak</b></summary>
+
+- Orijinal haritalardan hazır binalar ve 60 döşenmiş ev
+- İç duvar, merdiven, oda, duvar kâğıdı ve eşyasıyla ev atölyesi
+- Birkaç noktayla duvar, çit ve yol; yumuşak kıvrım, kendiliğinden kurulan kavşak
+- Kaldırım ve oyundaki bütün yol dokuları
+- Tepe, boyanan zemin, yatağını kendi kazan nehir ve kanal, köprü
+- Ağaç, çalı ve orman, hava, sis, ışık ve lamba
+- Yıkıntı, enkaz, yanık zemin; senaryonun yakıp söndürdüğü ateş ve duman
+- Kırılan duvar: çevresini çizersin, köşeyi de dönebilirsin; tank ya da patlama gerçek bir delik açar, arkasındaki üst kat zemini de tahta tahta kopar
+- İçine giren askerin dışarı çıkmadığı bölgeler
+- Barikat, dikenli tel, tank tuzağı, mayın tarlası
+- İstediğin biçimde harita sınırı; zeminde, kapıda ve pencerede görünmez duvar
+</details>
+
+<details open>
+<summary><b>Askerler</b></summary>
+
+- Amerikan, İngiliz, Sovyet ve Alman askerleri, oyunun kahramanları
+- Dallanan yol noktaları ve her noktada yapılacaklar listesi
+- Ekip, devriye, arkası kesilmeyen takviye
+- Evde mevzi alma: kendiliğinden, kapı ve kata göre ya da her askerin yeri tek tek; MG'nin başı boş kalmaz
+- Tek emirle iş gören gruplar, geri çekilme
+- Yanında siper alanlarla kapı kırma, duvardan atlama
+- Esir, yaralı, sıhhiye, havan ekibi, paraşütçü
+- Gizlilik: sakin duran nöbetçiler, alarm bölgesi, siren, silahsız başlangıç
+</details>
+
+<details open>
+<summary><b>Araçlar ve toplar</b></summary>
+
+- Koltuk koltuk yolcu seçimi, konvoy, takip, kaza, kırılan çit
+- Neye ve ne zaman ateş edeceği ayarlanan tanklar
+- Tanka tırmanıp kapağından bomba atan tank ekibi
+- Mürettebatlı flak tankı, 88'lik ve dörtlü uçaksavar; oyuncu da kullanabilir
+- Bombalayan, tarayan, takla atan, inen ya da düşen uçaklar
+</details>
+
+<details open>
+<summary><b>Hikâye</b></summary>
+
+- Haritada sahne, liste ya da şema olarak olaylar, zamanlayıcı, şart, sinyal
+- Hareket eden hedefi izleyen yıldızlı görevler, isteğe bağlı görevler
+- Konuşma, altyazı, ses, başlangıç yazısı, kararma, geri sayım
+- Seçtiğin anlarda otomatik kayıt
+</details>
+
+<details open>
+<summary><b>Orijinal görevler</b></summary>
+
+- 27 bölümün hepsi askerleri, tetikleri, araçları ve betikleriyle açılır
+- İstersen yalnız haritasını alıp üstüne kendi görevini kurarsın
+</details>
+
+Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
+
+## Oyna ve hatalar
+
+- **Oyna** haritayı kurar, askerlerin yollarını hazırlar ve oyunu açar. Bir köyün baştan kurulması bir iki dakika sürer.
+- Duvar, zemin ve ışık değişmediyse asker, olay ve ayar değişiklikleri birkaç saniyede oyuna girer.
+- **Oyna'nın yanındaki ok › Derlemeden aç** son kurulan haritayı hemen açar.
+- Hata çıkarsa program önce kendisi çözmeye çalışır. Çözemezse **Neden** ve **Çözüm** yazar.
+
+## Kısayollar
+
+| Tuş | İş |
+|---|---|
+| WASD, fare | 3B görünümde gez |
+| Tekerlek, + ve − | Yakınlaş, uzaklaş |
+| 0 | Hepsini ya da seçileni göster |
+| Q / E | Seçileni döndür |
+| Ctrl+D | Çoğalt |
+| Ctrl+Z / Ctrl+Y | Geri al / yinele |
+| Ctrl+F | Her şeyi ara |
+| Ctrl+S | Kaydet |
+| H | Çatıları aç ya da kapat |
+| J | Siperleri göster |
+| F1 | Yardım |
+| F5 | Oyna |
+
+## Sorular ve cevaplar
+
+**Kod bilmem gerekiyor mu?** Hayır. Biliyorsan kendi kodun için ayrı bir eylem var.
+
+**Arkadaşlarım haritamı oynayabilir mi?** Call of Duty ve haritanın dosyaları yeter. Bu programa ihtiyaçları yok.
+
+**Oyunumu değiştirir mi?** Oyun klasörüne yalnız senin haritalarının dosyalarını ekler. Oyunun kendi dosyaları olduğu gibi kalır.
+
+**Oyunda ğ, ş ve ı neden çıkmıyor?** Oyunun yazı tipinde bu harfler yok; g, s ve i olarak görünür.
+
+**Uzak köşede askerler yürümüyor.** Oyun bir haritada en çok 2048 yürüme noktasına izin verir. Haritayı küçült ya da içindekileri azalt.
+
+**Çok oyunculu ya da Call of Duty 2 var mı?** Desteklenmiyor.
+
+**Bir hata buldum.** [Buradan yaz](https://github.com/X1NPAR1/frontline-editor/issues): ne yaptığını ve ne gördüğünü anlat. Resim eklersen çok işe yarar.
+
+## Kendin derle
+
+[Node.js](https://nodejs.org) gerekir.
+
+```
+git clone https://github.com/X1NPAR1/frontline-editor.git
+cd frontline-editor
+npm install
+npm test
+npm start
+```
+
+`npm run dist` kurulum dosyasını yapar. Program Electron, TypeScript, React ve Three.js ile yazıldı.
+
+| Klasör | İçinde ne var |
+|---|---|
+| `src/core` | Oyun dosyalarını okuma, haritayı kurma, betiği yazma |
+| `src/ui` | Gördüğün program |
+| `game` | Oyunun içinde çalışan betik |
+| `docs` | Kılavuzlar ve resimler |
+| `test`, `tools` | Birim testleri ve oyun için deneme haritaları |
+
+Katkıya açıktır. Önce `npm test` çalıştır, oyunun dosyalarını asla ekleme.
+
+## Lisans
+
+Kod: [GPL-3.0](LICENSE). Call of Duty, Activision'ın markasıdır. Bu projenin Activision ile bağlantısı yoktur.
+
+<p align="right"><a href="#frontline-editor">Başa dön</a></p>

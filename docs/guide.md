@@ -86,6 +86,15 @@ For “the paratroopers have taken the house, the tank is here, now Germans come
 
 Taking a place: the time runs while there are more of them inside than of us, and runs back when you push them out.
 
+### Tanks and trucks in a defence
+1. Place the vehicle on the map and draw its route.
+2. Click the defence, go to **Do tanks and trucks come?**, press **Pick on the map** and click the vehicle.
+3. For each vehicle type after **how many dead** it comes. 0: as soon as the attack starts.
+
+- A tank counts as 1 enemy, a truck as many as the men in it. They are part of the total: when 9 of 50 come by truck, 41 come on foot.
+- When the truck stops the men get out and join the attack.
+- The defence is not over while the tank lives. Remember to place a Panzerfaust or tank hunters.
+
 ### Stages: something happens when 60 are left
 Click the defence and go down to **Stages** on the right.
 - **Add a stage** and type the number: “60 enemies are left”. **Split into 2, 3, 4** sets them all at once.
@@ -173,8 +182,10 @@ The card **Give an objective** adds a line to the list and a star to the compass
 
 The ready scene **Destroy the tank mission** comes with all of this set up.
 
-- **Weapons on a wall:** set **How it lies** of a weapon to “Leaning on a wall”, put it at the foot of the wall and turn it with the blue ring. The red and green rings set the tilt by hand. A panzerfaust can be a single one or one of three boxes.
+- **Weapons on a wall:** set **How it lies** of a weapon to “Leaning on a wall”, put it at the foot of the wall and turn it with the blue ring. The red and green rings set the tilt by hand. A panzerfaust can be a single one or a box.
 - **My weapon takes its place:** the player takes it with F and the weapon in hand stays there with its ammunition. After firing the panzerfaust the player goes back and takes it again with F. You choose how many a box holds; 0 never runs out.
+- **Panzerfaust box:** *Soldiers › Gear › Panzerfaust box*. Choose on the right how many it holds in total (1 to 20, 0 never runs out). Exactly that many are seen: four in a box, more of them in boxes stacked on each other, and the box gets emptier with every one that is taken.
+- **A soldier fires a panzerfaust once:** select the soldier, right click the target (a tank, a soldier, a breakable part, any place) and choose **Hit this with a panzerfaust…**. When it is time he gets a panzerfaust, goes to the nearest place that sees the target, cannot die until he has fired, and does not miss. Then he has his own weapon again and goes back to his window, machine gun or way. In a scene the step is called **Fires a panzerfaust**; the scenario page also lets you choose the place he fires from.
 
 ## Breaking doors and jumping walls
 
@@ -220,6 +231,7 @@ Places a soldier or a group in a house, a building or an area.
 - **Who stands exactly where?** Every man has a **Choose** button. Press it and click a blue dot (window, door), a cover point of yours or any spot in the house. He goes there and stays. The floor buttons above take you to another floor. When you enlarge the house his place goes along.
 - **Changing places:** **When needed** (whoever sees the enemy stays; he moves when he sees nobody, the enemy comes from behind or his window is shut), **At intervals** (you set the seconds) or **Never**. They never leave the house; when one dies, a man without a place takes his.
 - Coming from outside they open the doors of the house themselves. Doors that are locked or need a bomb stay shut.
+- A man who finds no way to his place takes the nearest free one instead of standing about. A place that furniture shuts in on all sides is left out.
 - You are warned when there are not enough men. Most buildings of the game have no doors that open; windows, cover and rooms are used there. An area needs cover in it (walls, sandbags, cover points).
 
 ## Groups: one order for many soldiers
@@ -370,11 +382,18 @@ Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, st
 - Soldiers find their way across by themselves and a vehicle route can lead over it. The road stops at the deck by itself.
 - Width, rise, railing and the texture of the deck can be changed on the right. **Broken in the middle** lets nobody across.
 
+- A soldier with **How many more come after a death** is replaced each time he dies and the new one goes on with his task, such as manning the machine gun. To end that with an event add the step **Nobody new after his death**: the living man stays, but nobody follows him. **Remove** does the same and takes him away at once.
+
+## Nobody leaves a zone
+Place a **Zone** and choose under **May those inside leave?** who stays: allied soldiers, Germans or all soldiers. Once a man of that side is inside he does not go out again and fights in there. You can always leave. The action **Keep soldiers in a zone** starts or ends this in the scenario.
+
 ## Drawing a part that breaks
 1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
 2. Set it on the right: what breaks it (any explosion, only tanks and Panzerfaust, bullets too, only the scenario), how many bullets it takes, whether a vehicle breaks it by driving through, where the pieces fly, its width and height.
-3. Drag it to another place on the same wall or on another one. It moves with its building and goes away when the building is deleted.
+3. Shutters and doors inside the outline break with it. Drag it to another place on the same wall or on another one. It moves with its building and goes away when the building is deleted.
 
+- **Around a corner:** go on around the corner with the pen and the line continues on the next wall. A **Ready hole** wraps around too when you click near a corner. Both walls and the corner between them break together.
+- **Floors:** when the hole meets the floor of an upper storey, the floor behind the wall breaks too: torn boards and joists stay in the edge and the loose boards fall to the storey below. The floor under cupboards, tables and machine guns stays. Switch off **The floor behind breaks too** in the settings if you do not want it.
 - A real hole opens in the wall; when it is as tall as a man, soldiers walk through it.
 - In the scenario the event **Breakable part is hit / breaks** starts what you like, and the action **Break a part of a wall** breaks it.
 - The switch that keeps it whole leaves the wall standing but still tells the scenario about the hit.

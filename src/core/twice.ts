@@ -11,7 +11,7 @@ const ONCE = new Set(['spawn', 'garrison', 'kick', 'breakdoor', 'obj', 'say', 't
 /** these are no work of their own */
 const SKIP = new Set(['wait', 'until', 'signal', 'waitsig', 'runev', 'setvar', 'truce', 'loop', 'pick', 'code', 'onotify', 'oflag', 'otrigger', 'save', 'calm', 'trait'])
 /** what follows has to wait for these */
-const LONG = new Set(['wait', 'until', 'waitsig', 'talk', 'say', 'kick', 'shutman', 'takegun', 'followtill', 'hop', 'mg', 'board', 'nade', 'tankhunt', 'siege', 'vwaves', 'cam', 'black'])
+const LONG = new Set(['wait', 'until', 'waitsig', 'talk', 'say', 'kick', 'shutman', 'takegun', 'faust', 'followtill', 'hop', 'mg', 'board', 'nade', 'tankhunt', 'siege', 'vwaves', 'cam', 'black'])
 /** a man can only do one of these at a time */
 const MOVE = new Set(['takegun', 'followtill', 'go', 'attack', 'defend', 'retreat', 'follow', 'stay', 'garrison', 'mg', 'kick', 'shutman', 'hop', 'board', 'tankhunt'])
 /** settings that do not make it another thing */
