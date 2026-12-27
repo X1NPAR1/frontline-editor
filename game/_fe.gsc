@@ -1223,10 +1223,12 @@ guy_hurt (u)
 	self endon ("death");
 	while (1)
 	{
-		self waittill ("damage");
+		self waittill ("damage", n, by);
 		u.hits++;
 		level.fe_hit = self;
 		pulse ("hurt" + u.id);
+		if (isdefined (level.fe_butt) && gettime() - level.fe_butt < 700 && isdefined (by) && by == level.player && distance (by.origin, self.origin) < 110)
+			pulse ("bash" + u.id);
 	}
 }
 
@@ -11328,6 +11330,8 @@ key_state (k, down)
 	if (down && !isdefined (level.fe_keydown[k]))
 		pulse ("key" + k);
 	level.fe_keydown[k] = undefined;
+	if (down && k == "melee")
+		level.fe_butt = gettime();
 	if (down)
 		level.fe_keydown[k] = 1;
 }
@@ -11340,6 +11344,253 @@ e_pressed (ev, k)
 		level thread keys_watch();
 	}
 	return fresh (ev, "key" + k);
+}
+
+// what the player does with his body and hands, watched in every frame
+deeds_watch()
+{
+	// the first weapon is still coming into his hands
+	wait (1);
+	up = 0;
+	z = level.player.origin[2];
+	nades = nades_left();
+	clip = clip_left();
+	gun = level.player getcurrentweapon();
+	while (1)
+	{
+		wait (0.05);
+		air = !(level.player isonground());
+		// a jump leaves the ground upwards, a fall does not
+		if (air && !up && level.player.origin[2] - z > 2 && !isdefined (level.player.fe_ride))
+			pulse ("did jump");
+		up = air;
+		z = level.player.origin[2];
+		if (level.player attackbuttonpressed())
+			level.fe_trigger = gettime();
+		n = nades_left();
+		if (n < nades && isdefined (level.fe_trigger) && gettime() - level.fe_trigger < 6000)
+			pulse ("did grenade");
+		nades = n;
+		w = level.player getcurrentweapon();
+		c = clip_left();
+		if (w != gun && w != "none")
+			pulse ("did switch");
+		else if (w == gun && c > clip)
+			pulse ("did reload");
+		gun = w;
+		clip = c;
+	}
+}
+
+deeds()
+{
+	if (isdefined (level.fe_deeds))
+		return;
+	level.fe_deeds = 1;
+	level thread deeds_watch();
+}
+
+nades_left()
+{
+	if (level.player getweaponslotweapon ("grenade") == "none")
+		return 0;
+	return level.player getweaponslotclipammo ("grenade") + level.player getweaponslotammo ("grenade");
+}
+
+// how many rounds are in the gun he holds
+clip_left()
+{
+	w = level.player getcurrentweapon();
+	slots[0] = "primary";
+	slots[1] = "primaryb";
+	slots[2] = "pistol";
+	for (i = 0; i < 3; i++)
+		if (level.player getweaponslotweapon (slots[i]) == w)
+			return level.player getweaponslotclipammo (slots[i]);
+	return 0;
+}
+
+e_did (ev, what)
+{
+	deeds();
+	return fresh (ev, "did " + what);
+}
+
+// the player has not left a small place for so long; it counts again from there
+e_idle (ev, sec, r, z)
+{
+	k = ev + "idle";
+	p = level.player.origin;
+	s = level.fe_seen[k];
+	if (!isdefined (s))
+	{
+		s = spawnstruct();
+		s.org = p;
+		s.t = gettime();
+		level.fe_seen[k] = s;
+	}
+	if (distance (s.org, p) > r || z != "" && isdefined (level.fe_zone[z]) && !inside (p, level.fe_zone[z]))
+	{
+		s.org = p;
+		s.t = gettime();
+		return false;
+	}
+	if (gettime() - s.t < sec * 1000)
+		return false;
+	s.t = gettime();
+	return true;
+}
+
+// somebody was in there and now nobody is, for a moment longer than a man needs to step back in
+e_cleared (ev, u, z, sec)
+{
+	k = ev + "clear";
+	s = level.fe_seen[k];
+	if (!isdefined (s))
+	{
+		s = spawnstruct();
+		level.fe_seen[k] = s;
+	}
+	if (level count_in (u, z) > 0)
+	{
+		s.had = 1;
+		s.t = gettime();
+		return false;
+	}
+	if (!isdefined (s.had) || gettime() - s.t < sec * 1000)
+		return false;
+	s.had = undefined;
+	println ("FE CLEARED ", z);
+	return true;
+}
+
+// hit by the butt: hurt from close by right after the key for it
+e_bashed (ev, u)
+{
+	if (!isdefined (level.fe_keydown))
+	{
+		level.fe_keydown = [];
+		level thread keys_watch();
+	}
+	return fresh_of (ev, "bash", u);
+}
+
+// a hint that comes again until the player has done it
+a_teach (what, key, max, snd)
+{
+	deeds();
+	if (!isdefined (level.fe_keydown))
+	{
+		level.fe_keydown = [];
+		level thread keys_watch();
+	}
+	bind = what;
+	if (what == "jump")
+		bind = "stand";
+	else if (what == "grenade")
+		bind = "weaponslot grenade";
+	else if (what == "fire")
+		bind = "+attack";
+	else if (what == "use")
+		bind = "+activate";
+	else if (what == "melee")
+		bind = "+melee";
+	else if (what == "reload")
+		bind = "+reload";
+	else if (what == "switch")
+		bind = "weapnext";
+	else if (what == "walk")
+		bind = "+forward";
+	k = "did " + what;
+	if (what == "fire" || what == "use" || what == "melee")
+		k = "key" + what;
+	n = 0;
+	if (isdefined (level.fe_pulse[k]))
+		n = level.fe_pulse[k];
+	from = level.player.origin;
+	t = gettime();
+	next = 0;
+	done = 0;
+	while (!done && (max <= 0 || gettime() - t < max * 1000))
+	{
+		if (gettime() >= next)
+		{
+			a_keyhint (bind, key);
+			next = gettime() + 5000;
+		}
+		wait (0.05);
+		if (what == "crouch" || what == "prone" || what == "stand")
+			done = (level.player getstance() == what);
+		else if (what == "walk")
+			done = (distance (level.player.origin, from) > 90);
+		else
+			done = (isdefined (level.fe_pulse[k]) && level.fe_pulse[k] > n);
+	}
+	println ("FE TEACH ", what, " ", done);
+	if (done && snd)
+		level.player playsound ("fe_snd_good");
+}
+
+// a friend brings something: he comes to the player, looks at him and hands it over
+a_handover (u, w, max)
+{
+	list = self men_of (u);
+	for (i = 0; i < 50 && !list.size; i++)
+	{
+		wait (0.1);
+		list = self men_of (u);
+	}
+	if (!list.size)
+		return;
+	man = list[0];
+	man newtask();
+	man.fe_busy = 1;
+	calm = man.pacifist;
+	sight = man.maxsightdistsqrd;
+	seen = man.ignoreme;
+	pin = man.suppressionwait;
+	// a man in a fight stays in it: for this errand he sees nobody and nobody aims at him
+	man.pacifist = true;
+	man.ignoreme = true;
+	man.maxsightdistsqrd = 1;
+	man.suppressionwait = 0;
+	t = gettime();
+	to = undefined;
+	while (isalive (man) && distance (man.origin, level.player.origin) > 95 && gettime() - t < max * 1000)
+	{
+		// a new goal in every moment would keep him from starting at all
+		if (!isdefined (to) || distance (to, level.player.origin) > 60)
+		{
+			to = level.player.origin;
+			man.goalradius = 48;
+			man setgoalpos (to);
+		}
+		wait (0.25);
+	}
+	if (!isalive (man))
+		return;
+	near = distance (man.origin, level.player.origin) < 160;
+	if (near)
+	{
+		man setgoalpos (man.origin);
+		man orientmode ("face direction", level.player.origin - man.origin);
+		man gaze (level.player, 2);
+		wait (0.8);
+	}
+	// too far away and out of time: the player still gets it, a mission must not wait for a man who is stuck
+	a_give (w);
+	println ("FE HANDOVER ", w, " near ", near);
+	wait (0.8);
+	if (!isalive (man))
+		return;
+	man orientmode ("face default");
+	man.maxsightdistsqrd = sight;
+	man.suppressionwait = pin;
+	man.pacifist = calm;
+	man.ignoreme = seen;
+	man newtask();
+	if (isdefined (man.fe_unit))
+		man thread task (man.fe_unit);
 }
 
 has_gun (w)

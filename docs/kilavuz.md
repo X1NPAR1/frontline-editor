@@ -80,9 +80,24 @@ Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Ses çal** içindeki **Sonraki iş: Ses bitince yapılsın** dersen sıradaki iş sesin bitmesini bekler.
 
 ## Hazır sahneler
-**Sahne kur › Hazır sahne ekle** içinde kırktan çok hazır sahne vardır: tank dalgası, tank ekibi, pusu, esir kurtarma, telsiz, bomba, uçaklar. Birini seç, yerine tıkla, ne zaman başlayacağını söyle. Koyduğun sahne kendi başına çalışmaz; seçtiğin anı bekler. **Şu sahne bitince** dersen sahneler birbirini izler. Her parçasını sonradan değiştirebilirsin.
+**Sahne kur › Hazır sahne ekle** içinde elliden çok hazır sahne vardır: tank dalgası, tank ekibi, pusu, esir kurtarma, telsiz, bomba, uçaklar. Birini seç, yerine tıkla, ne zaman başlayacağını söyle. Koyduğun sahne kendi başına çalışmaz; seçtiğin anı bekler. **Şu sahne bitince** dersen sahneler birbirini izler. Her parçasını sonradan değiştirebilirsin.
 
 Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: havan ekibi, satranç oynayan nöbetçiler, yaralılar, sıhhiye. **Oyuncu yaklaşınca bozulsun** ayarıyla askerler irkilip savaşmaya başlar.
+
+### Orijinal görevlerden sahneler
+Listenin başındaki **Orijinal görevlerden** kümesi, oyunun kendi görevlerinde gördüğün anları kurulu getirir:
+
+| Sahne | Ne olur |
+|---|---|
+| Hareket dersi, atış poligonu, engel parkuru | Oyuncu işi yapınca sıradaki ders gelir (en çok 60 saniye beklenir); şişeler sayılır; parkurda süre dolarsa baştan denenir |
+| Oyalanana havan | Bir yerde 12 saniye duranın üstüne havan düşer |
+| Dost sana el bombası verir | Asker koşup gelir, bombasını verir |
+| Sıhhiyeyi yaralıya götür, Kurtarılan esiri koru | Yanındaki ölürse görev kaybedilir |
+| Siperden sipere ilerle, Kuşatma altında geri çekil | Ekip senle ilerler ya da geri mevziye koşar |
+| Sohbet eden nöbetçiler, Belge için masa masa ara | Gizli yaklaşma ve arama |
+| Patlamadan önce kaç, Asansör, Dönen radarı patlat | Süreli kaçış, F ile çalışan platform, bombalı görev |
+
+Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Bölge ya da kat temizlenince**, **Oyuncu zıplayınca / bomba atınca / doldurunca** ve **Oyuncu dipçikle vurunca** var. Eylemlerde **Oyuncuya öğret** ve **Dost getirip versin** var. Oyun, oyuncunun nişan aldığını betiğe bildirmediği için “nişan alınca” diye bir olay yoktur.
 
 ## Saldırı dalgaları
 **Sahne kur › Dalga dalga gelsinler**: tank, kamyon ya da asker dalgası. Birkaç geliş yeri gösterebilirsin.

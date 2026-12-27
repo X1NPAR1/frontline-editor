@@ -4,7 +4,7 @@ import { CatPick, EvList, fileNew } from './evlist.tsx'
 import { FogPick } from './update.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import { Flow } from './flow.tsx'
-import { ACTS, CONDS, EVENTS, EV_CATS } from '../core/blocks.ts'
+import { ACTS, CONDS, EVENTS, EV_CATS, ORIGCAT, ORIGEV } from '../core/blocks.ts'
 import { ENV, KINDS, PRESETS, defaults } from '../core/schema.ts'
 import type { Act, Ev, Talk, TalkLine } from '../core/schema.ts'
 import { NATIONS, SAVEON, addSave, nationOf, saves, setNation } from '../core/player.ts'
@@ -19,7 +19,7 @@ import { useExpert } from './store.ts'
 import { ReadyPicker, SceneSay } from './scenebar.tsx'
 import { dropEv, edit, get, set, setEv, setTalk, useS, useT } from './store.ts'
 
-function Picker({ title, set: S, cats, done, close }: { title: string; set: Record<string, any>; cats: [string, [string, string]][]; done: (k: string) => void; close: () => void }) { const t = useT(), ex = useExpert(), [every, se] = useState(false), [q, sq] = useState(''), w = q.toLocaleLowerCase('tr'), few = !ex && !every && !w, E = S === EVENTS ? EASYEVENTS : EASYCONDS; return <Modal title={title} onClose={close} wide><div className="bar"><Search v={q} on={sq} /></div><div className="acat">{cats.map(([c, l]) => { const A = Object.entries(S).filter(e => e[1].cat === c && (!few || E.includes(e[0])) && (!w || t(e[1].l).toLocaleLowerCase('tr').includes(w))); return A.length ? <section key={c} className={'c-' + c}><h3>{t(l)}</h3>{A.map(([k, b]) => <button key={k} onClick={() => done(k)}>{t(b.l)}</button>)}</section> : null })}</div>{few && <button className="more" onClick={() => se(true)}><Icon n="down" s={14} />{t([`Hepsini göster (${Object.keys(S).length})`, `Show all (${Object.keys(S).length})`])}</button>}</Modal> }
+function Picker({ title, set: S, cats, done, close }: { title: string; set: Record<string, any>; cats: [string, [string, string]][]; done: (k: string) => void; close: () => void }) { const t = useT(), ex = useExpert(), [every, se] = useState(false), [q, sq] = useState(''), w = q.toLocaleLowerCase('tr'), few = !ex && !every && !w, E = S === EVENTS ? EASYEVENTS : EASYCONDS; return <Modal title={title} onClose={close} wide><div className="bar"><Search v={q} on={sq} /></div><div className="acat">{cats.map(([c, l]) => { const A = Object.entries(S).filter(e => e[1].cat === c && (!few || E.includes(e[0])) && (!w || t(e[1].l).toLocaleLowerCase('tr').includes(w))); return A.length ? <section key={c} className={'c-' + c}><h3>{t(l)}</h3>{A.map(([k, b]) => <button key={k} onClick={() => done(k)}>{t(b.l)}</button>)}</section> : null })}{S === EVENTS && !few && !w && <section className="c-orig"><h3>{t(ORIGCAT)}</h3>{ORIGEV.map(k => <button key={k} onClick={() => done(k)}>{t(EVENTS[k].l)}</button>)}</section>}</div>{few && <button className="more" onClick={() => se(true)}><Icon n="down" s={14} />{t([`Hepsini göster (${Object.keys(S).length})`, `Show all (${Object.keys(S).length})`])}</button>}</Modal> }
 export function Story() { return useS(s => s.p.whole) ? <WholeStory own={<OwnStory />} /> : <OwnStory /> }
 function OwnStory() {
   const t = useT(), p = useS(s => s.p), ev = useS(s => s.ev), [mode, sm] = useState<'list' | 'flow'>('list'), [add, sa] = useState(false), [tpl, st] = useState(false), [cat, sc] = useState(''), e = p.events.find(q => q.id === ev) ?? p.events[0]

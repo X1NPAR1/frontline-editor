@@ -80,9 +80,24 @@ They appear in the Expert view, or after **Show all** in a list.
 - With **Go on when it is over** in **Play a sound** the next action waits for the end of the sound.
 
 ## Ready scenes
-**Make a scene › Add a ready scene** holds more than forty: tank waves, tank hunters, ambushes, freeing a prisoner, a radio, bombs, planes. Choose one, click its place and say when it starts. It does nothing by itself until that moment. Choose the end of another scene and they follow each other. Every part can be changed afterwards.
+**Make a scene › Add a ready scene** holds more than fifty: tank waves, tank hunters, ambushes, freeing a prisoner, a radio, bombs, planes. Choose one, click its place and say when it starts. It does nothing by itself until that moment. Choose the end of another scene and they follow each other. Every part can be changed afterwards.
 
 **Scenes** in the Soldiers tab places small performances: a mortar team, guards playing chess, wounded men, medics. Set **Broken off when the player is this near** and the men are startled and start to fight.
+
+### Scenes from the original missions
+The group **From the original missions** at the top of the list brings moments you know from the game, ready to use:
+
+| Scene | What happens |
+|---|---|
+| How to move, shooting range, obstacle course | The next lesson comes when the player has done this one (it waits 60 seconds at most); bottles are counted; too slow on the course means trying again |
+| Mortars for those who wait | Shells fall on whoever stays in one place for 12 seconds |
+| A friend brings you grenades | A soldier runs up and hands them over |
+| Bring the medic to a wounded man, Protect the freed prisoner | The mission is lost if he dies |
+| From trench to trench, Fall back under attack | The squad moves up with you or runs to the next line |
+| Guards having a chat, Search desk by desk | Sneaking and searching |
+| Get out before it blows, Lift, Turning radar | A timed escape, a platform started with F, a bomb job |
+
+You can build the same yourself. Events: **Player stays in one place**, **Zone or storey is cleared**, **Player jumps, throws or reloads**, **Player hits somebody with the butt**. Actions: **Teach the player** and **A friend brings it**. The game does not tell scripts when the player aims, so there is no event for that.
 
 ## Attack waves
 **Make a scene › Attack in waves**: waves of tanks, trucks or soldiers, from one or several places.

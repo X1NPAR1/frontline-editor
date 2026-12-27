@@ -489,6 +489,15 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - 507 birim testi geçti.
 - Denenmedi: balkondan düşerek ölme, 27 görevin her birinde ayar değiştirip oynama, Call of Duty 1.5.
 
+## 0.8.0
+- **Yeni olay ve eylemler (oyunda):** zıplama, bomba atma, doldurma, silah değiştirme, dipçik, yerinde kalma, bölge temizlenince, oyuncuya öğretme (dokuz iş) ve dostun silah getirmesi tek tek tetiklendi, kayıttan ölçüldü.
+- **Orijinal görevlerden 14 sahne (oyunda):** her biri otomatik oyuncuyla baştan sona oynatıldı, görüntülerine bakıldı, görevleri tamamlandı. Baraj kaçışında süreyi kaçırma, engel parkurunda süre dolup yeniden deneme de denendi.
+- Askerlerin silah getirmesi için haritanın yapay zekâ yolları hazır olmalı. Yol yoksa asker gelemez; süre dolunca silah yine verilir, bölüm kilitlenmez.
+- M1 Garand'ın şarjörü yarımken bu oyunda doldurulmaz. “Doldurunca” olayı Thompson'la ölçüldü.
+- “Oyuncu nişan alınca” eklenmedi: oyun motoru bunu betiğe bildirmiyor.
+- 511 birim testi geçti. Arayüz Türkçe ve İngilizce denendi.
+- Denenmedi: sahnelerin engebeli arazide ve ev içinde kurulması, gerçek oyuncuyla zorluk ayarı, sıhhiye ya da esir ölünce çıkan kayıp ekranının her ikisi (esirinki görüldü), Call of Duty 1.5.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

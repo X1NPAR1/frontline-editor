@@ -6,8 +6,8 @@ import { defaults } from './schema.ts'
 import type { Act, Ev, L, Obj, Project, Scene, Talk, Vec } from './schema.ts'
 const A = (t: string, a: Record<string, any> = {}): Act => ({ t, a: { ...defaults(ACTS[t].f), ...a } })
 export type Ready = typeof SCENES[0]
-export const READYCATS: [string, L][] = [['fight', ['Çatışma', 'Fighting']], ['tank', ['Tank ve araç', 'Tanks and vehicles']], ['job', ['Görevler', 'Objectives']], ['talk', ['Konuşma, başlangıç, son', 'Talks, opening, ending']], ['help', ['Yardım ve erzak', 'Help and supplies']], ['show', ['Bombardıman', 'Bombardment']]]
-const GUARDED = new Set(['used', 'near', 'enter', 'enterveh', 'blown']), TASKS = new Set(['route', 'attack', 'squad'])
+export const READYCATS: [string, L][] = [['orig', ['Orijinal görevlerden', 'From the original missions']], ['fight', ['Çatışma', 'Fighting']], ['tank', ['Tank ve araç', 'Tanks and vehicles']], ['job', ['Görevler', 'Objectives']], ['talk', ['Konuşma, başlangıç, son', 'Talks, opening, ending']], ['help', ['Yardım ve erzak', 'Help and supplies']], ['show', ['Bombardıman', 'Bombardment']]]
+const GUARDED = new Set(['used', 'near', 'enter', 'enterveh', 'blown', 'idle', 'shot', 'did', 'bashed', 'cleared']), TASKS = new Set(['route', 'attack', 'squad'])
 export interface Laid { objs: Obj[]; evs: Ev[]; talks: Talk[]; step: Act; when: Scene['when'] }
 /** lays the things of a ready scene; what would start by itself becomes the work of the step */
 export function layReady(p: Project, S: Ready, at: Vec, say: (tr: string, en: string) => string, own = false): Laid {
