@@ -9,7 +9,10 @@ export class Vfs {
   main: string
   files = new Map<string, Entry>()
   private fds = new Map<string, number>()
-  constructor(gameDir: string, opt: { stockOnly?: boolean } = {}) {
+  /** one package alone */
+  static of(pk3: string) { const v = Object.create(Vfs.prototype) as Vfs; v.main = path.dirname(pk3); v.files = new Map(); v.fds = new Map(); v.index(pk3); return v }
+  /** the packages of the game; `guest` is a map from outside, its files come first */
+  constructor(gameDir: string, opt: { stockOnly?: boolean; guest?: string } = {}) {
     this.main = path.join(gameDir, 'Main')
     const paks = fs.readdirSync(this.main).filter(f => /\.pk3$/i.test(f)).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1)
     // localized paks are searched after the normal ones
@@ -18,6 +21,7 @@ export class Vfs {
       if (opt.stockOnly && !/^(localized_[a-z]+_)?pak[0-9a-z]\.pk3$/i.test(p)) continue
       try { this.index(path.join(this.main, p)) } catch (e) { console.warn('pk3 skipped', p, String(e)) }
     }
+    if (opt.guest) this.index(opt.guest)
   }
   private index(p: string) {
     const fd = fs.openSync(p, 'r'); this.fds.set(p, fd)

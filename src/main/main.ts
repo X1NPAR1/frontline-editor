@@ -11,10 +11,12 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { Game } from '../core/assets.ts'
+import { Vfs } from '../core/vfs.ts'
 import { check } from '../core/check.ts'
 import { build, mapName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
+import { GuestError, gather, lookInto, packGuest } from '../core/guest.ts'
 import { importBase, importWhole, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
 import { LEAN, cureOf, withCure } from '../core/cure.ts'
@@ -42,7 +44,24 @@ const up = new Updater(P('update', 'x').slice(0, -2), s => { if (win) send('upda
 const saveS = () => saveSafe(P('settings.json'), JSON.stringify(S, null, 1))
 let game: Game | null = null, win: BrowserWindow, cur: AbortController | null = null, play: ChildProcess | null = null
 const defs = () => readJ<any[]>(path.join(res, 'catalog/buildings.json'), []).filter(b => !b.tags.includes('broken'))
-const G = () => { if (!game || game.dir !== S.game) { game?.fs.close(); game = new Game(S.game, defs()) } return game }
+/** package of the map from outside that is open now ('' = none) */
+let guest = ''
+const guestFile = (id: string) => /^[a-z0-9_]+$/.test(id) ? P('foreign', id + '.pk3') : ''
+const useGuest = (id = '') => { const f = id ? guestFile(id) : ''; if (f && !fs.existsSync(f)) return false; guest = f; return true }
+const G = () => { if (!game || game.dir !== S.game || game.guest !== guest) { game?.fs.close(); game = new Game(S.game, defs(), guest) } return game }
+/** reads the chosen file, packs what belongs to the map and opens it */
+async function takeGuest(o: { file: string; m: string; whole: boolean; script: boolean; men: boolean }) {
+  if (cur) return { why: 'busy' }; const was = guest, ac = cur = new AbortController()
+  try {
+    useGuest(''); const make = async (map: Uint8Array) => {
+      const tg = toolGame(); if (!fs.existsSync(path.join(tg, 'Tools/bin/q3map.exe'))) throw new GuestError('tools'); const n = 'fe_in_' + o.m, at = path.join(tg, 'Main', 'maps', n)
+      try { fs.mkdirSync(path.dirname(at), { recursive: true }); fs.writeFileSync(at + '.map', map); await compileMap({ map: n, env: {}, base: o.m } as Project, { ents: [] } as unknown as Built, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, 'fast', (s, l, f) => send('guest', { step: s, frac: f }), ac.signal); return new Uint8Array(fs.readFileSync(at + '.bsp')) } finally { for (const x of ['.map', '.bsp', '.prt', '.lin', '.poly', '.q3map.log']) fs.rmSync(at + x, { force: true }) }
+    }
+    const r = await gather(o, G().fs, make), z = packGuest(r.files), id = o.m + '_' + createHash('sha1').update(z).digest('hex').slice(0, 8), f = guestFile(id); if (!fs.existsSync(f)) fs.writeFileSync(f, z); useGuest(id)
+    const p = o.whole ? importWhole(G(), o.m) : importBase(G(), o.m, { men: o.men }); p.title = o.m; p.guest = { id, from: path.basename(o.file), ...(G().bsp(o.m).lump[31].len ? {} : { bare: true }) }
+    return { p, lost: r.lost.map(n => n.replace(/^textures\//, '')).slice(0, 200), script: r.files.some(q => q.name === `maps/${o.m}.gsc`) }
+  } catch (e: any) { guest = was; return e instanceof GuestError ? { why: e.why } : { why: 'build', log: String(e?.message ?? e).slice(0, 400) } } finally { cur = null }
+}
 const dirs = () => ({ game: S.game, tools: path.join(S.game, 'Tools', 'bin'), runtime: path.join(res, 'game/_fe.gsc'), wavs: P('sounds', 'x').slice(0, -2) })
 const send = (ch: string, d: any) => { if (!win.isDestroyed()) win.webContents.send(ch, d) }
 
@@ -69,6 +88,7 @@ async function again(p: Project): Promise<'ok' | 'none' | 'busy'> { p = { ...p, 
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
+    if (!useGuest(p.guest?.id)) return { ok: false, step: 'guest' }
     p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
     const part = p.base ? null : buildKeys(b.ents, o.quality + (p.env.shq ?? ''))
     const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
@@ -78,7 +98,7 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
     // walls, light and models are as they were: only the points inside the finished map are exchanged
     if (!same && part && old.part?.geo === part.geo && old.paths && fs.existsSync(bsp)) { if (thin) lean(thin); const fresh = old.part.nodes !== part.nodes, q = swapEnts(fs.readFileSync(bsp), b.ents, fresh); if (q) { fs.rmSync(kf, { force: true }); fs.writeFileSync(bsp, q); same = true; how = fresh ? 'paths' : 'points'; old.paths = !fresh; if (!fresh) fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, part, paths: true })) } }
     if (!same) { fs.rmSync(kf, { force: true }); const q = await withCure(async t => { thin = t.lean; if (t.lean) { step('write', .02); b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[t.lean] }) } return await (p.base ? (...a: Parameters<typeof compileMap>) => compileBase(a[0], a[1], G(), a[2], a[3], a[4], a[5]) : compileMap)(p, b, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, t.soft ? 'fast' : o.quality, (s, l, f) => step(s, f, l), ac.signal) }, e => !ac.signal.aborted && e instanceof BuildError ? e.step : null, () => step('mend', .02)); r = q.r; did = q.did; if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
-    if (p.whole && !b.stats.nodes) fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, paths: true })) // the path points of the original are already connected
+    if (p.whole && !b.stats.nodes && !p.guest?.bare) fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, paths: true })) // the path points of the original are already connected
     else if (!same || !old.paths) {
       step('paths', .82); for (let i = 0; (await running()).includes('CoDSP.exe'); i++) { step('waitgame', .82); await wait(3000); if (ac.signal.aborted) return { ok: false, step: 'cancel' } }
       let tx = '', ok = false, out = 0; for (let i = 0; i < 4; i++) { tx = (await startGame(p.map, modOf(p), ['+set', 'g_connectpaths', '2', '+set', 's_volume', '0'], /Saving paths done|script (compile|runtime) error|^ERROR:/im, 150, ac.signal))(); ok = /Saving paths done/.test(tx); if (ac.signal.aborted) return { ok: false, step: 'cancel' }; const n = i < 3 ? dropNodes(bsp, badNodes(tx, !p.base)) : 0; out += n; if (!n) break; step('paths', .86 + i * .04) }
@@ -124,8 +144,10 @@ const H: Record<string, (...a: any[]) => any> = {
     w.webContents.session.on('will-download', (_e, it) => { const f = P('downloads', 'cod-tools.zip'); fs.rmSync(f, { force: true }); it.setSavePath(f); it.on('updated', () => send('download', { got: it.getReceivedBytes(), all: it.getTotalBytes() })); it.once('done', (_x, st) => { got = true; let r: any = { ok: false, state: st }; if (st === 'completed') try { r = { ...installTools(f, g), md5: createHash('md5').update(fs.readFileSync(f)).digest('hex') === MODDB_MD5 } } catch (x) { r = { ok: false, state: String(x) } } done(r); if (!w.isDestroyed()) w.close() }) })
     w.on('closed', () => { if (!got) done({ ok: false, state: 'closed' }) }); w.loadURL(MODDB)
   }),
-  importWhole: (m: string) => importWhole(G(), m), scripts: () => G().fs.list('', '.gsc'), texts: () => gameTexts(G().fs).all, script: (n: string) => G().text(n),
-  importBase: (m: string, men: boolean) => importBase(G(), m, { men }), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
+  guestPick: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Call of Duty', extensions: ['bsp', 'map', 'pk3'] }] })).filePaths[0]; return f ? H.guestLook(f) : null }, guestLook: (f: string) => { try { return lookInto(f) } catch (e: any) { return { why: e?.why ?? 'read' } } },
+  guestOpen: takeGuest, guestUse: (id: string) => useGuest(id), guestStop: () => cur?.abort(), guestScripts: () => guest ? (v => { try { return v.list('maps/', '.gsc') } finally { v.close() } })(Vfs.of(guest)) : [],
+  importWhole: (m: string) => (useGuest(''), importWhole(G(), m)), scripts: () => G().fs.list('', '.gsc'), texts: () => gameTexts(G().fs).all, script: (n: string) => G().text(n),
+  importBase: (m: string, men: boolean) => (useGuest(''), 0) || importBase(G(), m, { men }), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
   levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },
   tex: (n: string) => { const s = G(), p = s.pixels(n); if (!p) return null; const [w, h] = s.size(n); return 'jpg' in p ? { jpg: p.jpg, w, h, alpha: p.alpha, two: p.two } : { ...shrink(p as any), w, h, alpha: p.alpha, two: p.two } },

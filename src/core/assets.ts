@@ -30,7 +30,8 @@ export const modelCat = (n: string) => MCAT.find(c => c[0].test(n))?.[1] ?? 'oth
 
 export class Game implements Assets {
   fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); private bodies = new Map<string, string>(); defs: BuildingDef[]; idx?: Index
-  constructor(dir: string, defs: BuildingDef[] = []) { this.dir = dir; this.fs = new Vfs(dir, { stockOnly: true }); this.defs = defs; this.readShaders(); this.readSounds() }
+  /** package of a map from outside (guest.ts) */ guest: string
+  constructor(dir: string, defs: BuildingDef[] = [], guest = '') { this.dir = dir; this.guest = guest; this.fs = new Vfs(dir, { stockOnly: true, guest }); this.defs = defs; this.readShaders(); this.readSounds() }
   private readShaders() {
     for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL, ...Object.fromEntries(Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])) })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
     for (const [n, m] of Object.entries(OWNCARD)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: true, blend: false, add: false, two: false, env: undefined } as any)

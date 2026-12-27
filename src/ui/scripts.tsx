@@ -2,14 +2,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.tsx'
 import { call, edit, get, set, toast, useS, useT } from './store.ts'
-const LH = 19, cache = new Map<string, string>()
+const LH = 19, texts = new Map<string, string>()
+/** scripts are kept per map from outside: two of them may use the same names */
+const id = (n: string) => (get().p.guest?.id ?? '') + '|' + n, cache = { has: (n: string) => texts.has(id(n)), get: (n: string) => texts.get(id(n)), set: (n: string, s: string) => { texts.set(id(n), s) } }
 /** text of a script: the changed one, or the one of the game */
 export async function scriptText(n: string): Promise<string> { const own = get().p.gsc?.[n]; if (own !== undefined) return own; if (!cache.has(n)) cache.set(n, ((await call('script', n)) ?? '').replace(/\r\n/g, '\n')); return cache.get(n)! }
 /** the script as the game has it */
 export async function original(n: string): Promise<string> { if (!cache.has(n)) cache.set(n, ((await call('script', n)) ?? '').replace(/\r\n/g, '\n')); return cache.get(n)! }
 /** files of the mission: its own ones first, then the shared ones they call */
 export async function missionFiles(base: string, all: string[]): Promise<{ own: string[]; used: string[] }> {
-  const own = all.filter(n => n === `maps/${base}.gsc` || n.startsWith(`maps/${base}_`)), used = new Set<string>()
+  const own = all.filter(n => n === `maps/${base}.gsc` || n.startsWith(`maps/${base}_`)); if (get().p.guest) for (const n of await call('guestScripts') as string[]) if (all.includes(n) && !own.includes(n)) own.push(n); const used = new Set<string>()
   for (const n of own) for (const m of (await scriptText(n)).matchAll(/\b((?:maps|animscripts|character|mptype|aitype|xmodelalias|codescripts|common_scripts)(?:\\+\w+)+)\s*::/gi)) { const f = m[1].toLowerCase().replace(/\\+/g, '/') + '.gsc'; if (all.includes(f) && !own.includes(f)) used.add(f) }
   return { own: own.sort((a, b) => a.length - b.length), used: [...used].sort() }
 }

@@ -11,7 +11,7 @@ import type { Game } from './assets.ts'
 import { GLOWS } from './schema.ts'
 import type { Project } from './schema.ts'
 import { cardShaders, ownShaders } from './world.ts'
-import { zip } from './vfs.ts'
+import { Vfs, zip } from './vfs.ts'
 import { Bsp } from './bsp.ts'
 import { writeBsp } from './base.ts'
 import { Brush, dot, mapText, planeOf } from './mapfile.ts'
@@ -34,7 +34,7 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number } = {}): Built {
-  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
+  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
   else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
@@ -53,6 +53,8 @@ function glowFiles(b: Built, A: Game, map: string) {
   if (sh.size) o.push({ name: `scripts/fe_glow_${map}.shader`, data: Buffer.from([...sh.values()].join('\r\n'), 'latin1') })
   return o
 }
+/** a map from outside travels with everything of its own. Without its scenario only what is seen and heard goes along */
+function guestFiles(p: Project, b: Built, A: Game) { const v = Vfs.of(A.guest), own = new Set([`maps/${p.base}.bsp`, 'maps/_fe.gsc', ...Object.keys(b.gscs ?? {}).map(n => n.toLowerCase())]), have = new Set(b.extra!.map(f => f.name.toLowerCase())); try { return v.list('').filter(n => !own.has(n) && !have.has(n) && (p.whole || !/^(maps|soundaliases|localizedstrings)\//.test(n))).map(name => ({ name, data: new Uint8Array(v.read(name)!) })) } finally { v.close() } }
 const scripts = (b: Built) => [...Object.entries(b.gscs ?? {}).map(([n, t]) => ({ name: n, data: Buffer.from(t.replace(/\r?\n/g, '\r\n'), 'latin1') })), { name: 'maps/fe_extra.gsc', data: Buffer.from(b.gsc, 'latin1') }]
 const tables = (p: Project, b: Built, d: Dirs) => {
   const w = tableName(p), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.whole ? w : p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
