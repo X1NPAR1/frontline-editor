@@ -51,6 +51,13 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - **Make an event the start of something:** open it, press **Tie it to something…** and choose the thing and its moment. **Untie** takes the tie away.
 - A tied event runs once. Turn on **Every time** to run it at every arrival or entry. An event whose condition does not hold is skipped, the rest goes on.
 
+### The other events and actions of the original missions
+They appear in the Expert view, or after **Show all** in a list.
+- **When:** a soldier or vehicle comes · so many are dead · the player kills somebody · everybody is in position · a tank or gun fires · a tank has turned its gun to the target · a vehicle drives off or stops · the player gets out of a vehicle · somebody takes or leaves an MG42 · the player crouches, lies down or stands up · presses a key · gets a weapon · runs low on ammo.
+- **On which condition:** the weapon, ammo and stance of the player, who is at an MG42, whether a vehicle is moving.
+- **What to do:** show a key (the player's own key is written in place of `[%s]`), take one weapon, remove an objective, allow leaning and picking up ammo, friends on the compass, jolt the player or a vehicle, a helmet flies off, throw an object, play a film. A film must always be the last thing: the game closes the level when it starts.
+- With **Go on when it is over** in **Play a sound** the next action waits for the end of the sound.
+
 ## Ready scenes
 **Make a scene › Add a ready scene** holds more than forty: tank waves, tank hunters, ambushes, freeing a prisoner, a radio, bombs, planes. Choose one, click its place and say when it starts. It does nothing by itself until that moment. Choose the end of another scene and they follow each other. Every part can be changed afterwards.
 
@@ -273,6 +280,9 @@ The Expert view also has **Nobody comes after them**, on by default.
 Choose **Follows me** in a scene and set the distance with the button below it: **Right beside me**, **Near me** or **Around me, far off**. A soldier whose task is **Player's squad** has the same setting in the panel on the right, **How close to me?**, and men who arrive later keep to it too. The Expert view takes a number. In a fight they look for cover and may go a little beyond it.
 
 With **Moves from cover to cover** on they behave as in the American missions of the game: they take the nearest cover beside you whether there are enemies or not, and change it as you move on. Without cover near by they walk beside you. It is on for new soldiers and off in maps made before 0.5.3; select the soldier to switch it on. In a scene the same button reads **Cover to cover / Walks beside me**.
+
+### Moving up from area to area
+In the scenario choose **Move up from area to area with the player**, say who, and give the areas in order. The men go to the first area at once and take cover there. When you enter it they move on to the next one. After the last area they stay or follow you, as you choose.
 
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.

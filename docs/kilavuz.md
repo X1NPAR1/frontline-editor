@@ -51,6 +51,13 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 
 Örnek: *Oyuncu bölgeye girince*, *en az 3 düşman yaşıyorsa*, *kamyonu getir, 10 sn bekle, askerleri indir*.
 
+### Orijinal görevlerdeki öbür olaylar ve işler
+Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
+- **Ne olunca:** asker ya da araç gelince · şu kadarı ölünce · oyuncu birini öldürünce · herkes siperine yerleşince · tank ya da top ateş edince · tankın topu hedefe dönünce · araç kalkınca ya da durunca · oyuncu araçtan inince · MG42 başına geçilince ya da boşalınca · oyuncu çömelince, yatınca, kalkınca · oyuncu tuşa basınca · oyuncu bir silahı alınca · mermisi azalınca.
+- **Hangi şartla:** oyuncuda şu silah var mı, mermisi ne kadar, duruşu ne, MG42 başında kim var, araç yolda mı.
+- **Ne yapılsın:** tuş göster (oyuncunun kendi tuşu yazılır, `[%s]` yerine gelir), bir silahı al, görevi listeden sil, yana eğilme ve yerden mermi alma izni, pusulada dostlar, oyuncuyu ya da aracı sars, miğferi uçsun, eşyayı fırlat, film oynat. Film her zaman son iş olmalı: oyun film başlayınca bölümü kapatır.
+- **Ses çal** içindeki **Ses bitince devam etsin** açıksa sıradaki iş sesin bitmesini bekler.
+
 ## Hazır sahneler
 **Sahne kur › Hazır sahne ekle** içinde kırktan çok hazır sahne vardır: tank dalgası, tank ekibi, pusu, esir kurtarma, telsiz, bomba, uçaklar. Birini seç, yerine tıkla, ne zaman başlayacağını söyle. Koyduğun sahne kendi başına çalışmaz; seçtiğin anı bekler. **Şu sahne bitince** dersen sahneler birbirini izler. Her parçasını sonradan değiştirebilirsin.
 
@@ -285,6 +292,9 @@ Uzman görünümde **Arkalarından yeni asker gelmesin** ayarı da vardır; baş
 Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
 
 **Siperden sipere ilerlesin** açıksa orijinal Amerikan görevlerindeki gibi davranırlar: Alman olsun olmasın yanındaki en yakın sipere geçer, sen ilerledikçe yer değiştirirler. Yakında siper yoksa yanında yürürler. Yeni koyduğun askerlerde açık gelir. 0.5.3'ten önce yaptığın haritalarda kapalıdır; askeri seçip sağdan açabilirsin. Sahnede aynı düğme **Siperden sipere / Yanımda yürüsün** diye çıkar.
+
+### Bölge bölge ilerlesinler
+Senaryoda **Sen ilerledikçe bölge bölge ilerlesinler** eylemini seç, kim olduğunu ve bölgeleri sırayla ver. Askerler hemen ilk bölgeye gidip siper alır. Sen o bölgeye girince sıradakine geçerler. Son bölgeden sonra orada kalırlar ya da seni takip ederler, onu da sen seçersin.
 
 ## Pencereler ve panjurlar
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.

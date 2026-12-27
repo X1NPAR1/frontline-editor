@@ -449,6 +449,15 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Betik hatası 0. Arayüz Türkçe ve İngilizce fareyle denendi.
 - Denenmedi: siperden sipere takip bir orijinal haritada ve ev içlerinde.
 
+## 0.5.4
+- **Betik değişkeni hatası:** çok askerli haritada "exceeded maximum number of script variables" çıkıyordu. Yürüme noktaları artık bütün askerler için tek listede; aynı harita hatasız sonuna kadar oynandı, en az 38.000 değişken boş kaldı.
+- **Bölge bölge ilerleme (oyunda):** 4 asker ilk bölgede 4 ayrı sipere geçti, oyuncu girince ikinci bölgedeki 4 ayrı sipere ilerledi, sonra oyuncuyu takip etti.
+- **13 yeni olay ve 5 yeni şart (oyunda):** hepsi birer kez tetiklendi.
+- **12 yeni eylem (oyunda):** hepsi çalıştı. Tuş yazısı ekranda, film oyun penceresinde görüldü. Sarsıntı, yana eğilme, yerden alma, pusula ve görev silme hatasız çalıştı ama etkisi gözle ölçülmedi.
+- **Duvara çok yakın siper:** nokta, asker sığana kadar geri çekilir. Kimsenin varamadığı siper iki denemeden sonra bir daha verilmez.
+- Betik hatası 0. Arayüz Türkçe ve İngilizce denendi.
+- Denenmedi: yeni olaylar bir orijinal haritada.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

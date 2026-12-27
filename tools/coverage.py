@@ -44,6 +44,18 @@ F = [  # pattern, TR, EN, editor feature
  (r'fence|crash', 'Kaza, kırılan çit', 'Crashes, fences that break', 'vehicle: driver dies, wall: breaks, `flip`'),
  (r'door', 'Kapı açma, kırma, patlatma', 'Doors opened, kicked, blown', '`door`, `breakdoor`'),
  (r'elevator', 'Asansör', 'Lifts', 'block + `move`'),
+ (r'getkeybinding', 'Tuş ipucu', 'Key hints', '`keyhint`'),
+ (r'attackbuttonpressed|usebuttonpressed', 'Oyuncunun bastığı tuş', 'Keys the player presses', 'event `pressed`'),
+ (r'takeweapon|takeallweapons', 'Silah alma', 'Weapons taken away', '`take`, `strip`'),
+ (r'hasweapon|getcurrentweapon', 'Oyuncunun silahı', 'Which weapon the player has', 'event `gotgun`, condition `hasgun`'),
+ (r'allowlean|allowstand|allowcrouch|allowprone', 'Duruş ve yana eğilme izni', 'Stances and leaning allowed', '`stance`, `lean`'),
+ (r'objective_delete', 'Görevi listeden silme', 'Objectives removed', '`objdel`'),
+ (r'joltbody', 'Aracın sarsılması', 'Vehicles shaken', '`vjolt`'),
+ (r'viewkick', 'Oyuncunun sarsılması', 'Player jolted', '`jolt`'),
+ (r"helmetsidemodel|helmetpop", 'Uçan miğfer', 'Helmets that fly off', '`helmet`'),
+ (r'movegravity', 'Fırlayan eşya', 'Objects thrown', '`toss`'),
+ (r'cinematic', 'Film', 'Films', '`video`'),
+ (r'turret_on_target', 'Topun hedefe dönmesi', 'Gun turned to the target', 'event `aimed`'),
 ]
 d = sys.argv[1]; bad = re.compile(r'^(_|MP_)|_(anim|fx|sound|camera|voice|traces|drones|export)\.gsc$')
 M = [os.path.basename(f)[:-4] for f in sorted(glob.glob(d + '/*.gsc')) if not bad.search(os.path.basename(f))]

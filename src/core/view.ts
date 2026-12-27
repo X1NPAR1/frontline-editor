@@ -14,7 +14,14 @@ export function sees(hit: Hit, c: Spot): number {
   for (let a = -40; a <= 40; a += 10) { const [x, y] = dir(c.yaw + a); let ok = true; for (let d = 6; d <= SEE && ok; d += 4) ok = !hit(e[0] + x * d, e[1] + y * d, e[2], 2, up - 2, up + 2); if (ok) n++ } return n
 }
 /** puts a cover right: a man too far behind the edge comes nearer, one who would face a wall or a shut window gets a plain place to pass */
-export function mend<T extends Spot>(hit: Hit, c: T, free: (o: V3) => boolean): T {
+/** too near to the sandbags or the wall in front of him the engine takes the point for one inside it and no path leads there: he steps back until a man fits */
+export function settle<T extends Spot>(hit: Hit, c: T): T {
+  if (!/cover_|conceal/.test(c.cls ?? '') || !hit(c.o[0], c.o[1], c.o[2], 15)) return c
+  const [x, y] = dir(c.yaw); for (let d = 2; d <= 32; d += 2) { const o: V3 = [c.o[0] - x * d, c.o[1] - y * d, c.o[2]]; if (!hit(o[0], o[1], o[2], 16)) return { ...c, o } }
+  return c
+}
+export function mend<T extends Spot>(hit: Hit, c0: T, free: (o: V3) => boolean): T {
+  const c = settle(hit, c0)
   if (!/cover_/.test(c.cls ?? '') || sees(hit, c) > 1) return c
   const s = side(c.cls), [x, y] = dir(c.yaw)
   if (s) for (let d = 4; d <= 28; d += 4) { const o: V3 = [c.o[0] - y * s * d, c.o[1] + x * s * d, c.o[2]], q = { ...c, o }; if (free(o) && sees(hit, q) > 1) return q }
