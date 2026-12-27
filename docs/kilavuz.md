@@ -580,18 +580,26 @@ Bölümlerin adı oyunun betiğindeki işlev adıdır, o yüzden İngilizcedir. 
 
 Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Orijinal betik haber verince*, *Orijinal askeri doğur*, *Orijinal bayrağı değiştir*, *Orijinal betiğe haber ver*.
 
-Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Oyunu normal açınca da oynansın istersen aşağıdaki **Değişikliğin oyunda nerede olsun?** bölümüne bak. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
 
 ### Haritanın kendi duvarını, evini, çitini değiştirmek
 Orijinal ya da dışarıdan açılmış haritada üstteki **Haritadan parça seç** düğmesine bas, sonra bir eve, duvara, çatıya ya da çite tıkla. Sağ tık menüsünde de vardır.
 
 - **Bütün bina** evin tamamını, **Tek parça** yalnız tıkladığın duvarı seçer. Sarı kutunun içindekiler seçilidir; az ya da çok geldiyse sağdan kutunun boyunu değiştir.
-- **Taşı, Döndür, Çoğalt, Sil** haritanın altındaki düğmelerdedir. Yerinden alınan parçanın eski yeri boş kalır. Yerinde duran bir parçayı çoğaltırsan asıl parça kalır, kopyası yeni yere gider.
+- **Taşı, Döndür, Çoğalt, Sil** haritanın altındaki düğmelerdedir. Yerinden alınan parçanın eski yerine çevredeki toprak döşenir; istemezsen **Boşalan yere zemin döşensin**i kapat. Yerinde duran bir parçayı çoğaltırsan asıl parça kalır, kopyası yeni yere gider.
 - Silinen parçanın yerinde kırmızı kutu durur. Onu seçip **Geri getir** dersen parça döner.
 - **Dokuları** altında parçanın resimleri vardır; istediğinin yerine başkasını seç.
 - Çim, toprak ve yol yerinde kalır. Onları da almak için **İçindeki zemin de gelsin**i aç.
 - Kapı, eşya ve asker ayrı nesnelerdir. **İçindeki … nesneyi de seç** onları da birlikte taşımanı sağlar.
 - Parça eski ışığıyla gelir: gölgesi yeni yerine göre değişmez. Oyun haritanın askerlerin yürüdüğü yollarını bir kez yeniden hesaplar, ilk **Oyna** bu yüzden biraz daha uzun sürer.
+
+### Değişikliğin oyunda nerede olsun?
+Orijinal görevi ilk kez kaydederken program sorar. Sonradan **Dosya › Oyunda nereye kaydedilsin?** ile değiştirirsin.
+
+- **Ayrı görev olsun:** oyunun görevi olduğu gibi kalır, seninkini editörden **Oyna** ile açarsın.
+- **Orijinalin yerine geçsin:** oyunu normal açıp o bölüme gelince senin hâlin oynanır. Her kaydettiğinde oyundaki bölüm de yenilenir.
+- Oyunun kendi dosyaları silinmez. Aynı pencerede **Özgününe dön** oyunun görevini geri getirir. Bu sırada oyun kapalı olmalı.
+- O bölümün eski oyun kayıtları açılmayabilir; bölümü baştan başlat.
 
 ### Dışarıdan harita açmak
 Başlangıç ekranında **Dışarıdan harita aç** eski ya da başkasının yaptığı haritayı açar: `.bsp`, `.map` ya da `.pk3`.

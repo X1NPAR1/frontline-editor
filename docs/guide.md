@@ -547,18 +547,26 @@ The **Scripts** page opens the `.gsc` files of the mission. Search, jump from th
 
 Your own scenario can join in with the original: *An original trigger fires*, *The original script notifies*, *Spawn an original soldier*, *Set an original flag*, *Notify the original script*.
 
-The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To play it when the game is started as usual, see **Where in the game do your changes go?** below. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
 
 ### Changing the walls, houses and fences of the map itself
 In an original map or one opened from outside press **Choose a piece of the map** at the top, then click a house, wall, roof or fence. The right click menu has it too.
 
 - **Whole building** chooses all of a house, **Single piece** only the wall you click. Everything in the yellow box is chosen; if that is too much or too little, change the size of the box on the right.
-- **Move, Rotate, Duplicate, Delete** are the buttons below the map. The place a piece was taken from stays empty. Duplicate a piece that is still in its place and the original stays while the copy goes elsewhere.
+- **Move, Rotate, Duplicate, Delete** are the buttons below the map. The ground around is laid over the place a piece was taken from; switch off **Lay ground over the empty place** if you do not want that. Duplicate a piece that is still in its place and the original stays while the copy goes elsewhere.
 - A red box marks the place of a deleted piece. Select it and press **Bring back** to return the piece.
 - **Its textures** lists the pictures of the piece; choose another one for any of them.
 - Grass, dirt and roads stay. Switch on **The ground inside belongs to it** to take them along.
 - Doors, objects and soldiers are things of their own. **Choose the … objects inside too** lets you move them together.
 - A piece keeps its old light: its shadows do not change with the new place. The game works out the paths of the soldiers once more, so the first **Play** takes a little longer.
+
+### Where in the game do your changes go?
+The program asks when you save an original mission for the first time. Change it later under **File › Where in the game?**
+
+- **A mission of its own:** the mission of the game stays as it is, you start yours with **Play** in the editor.
+- **Replace the original:** start the game as usual and this mission is the one you changed. Every time you save, the mission in the game is renewed.
+- The files of the game are not deleted. **Bring the original back** in the same window restores the mission of the game. The game must be closed for that.
+- Old saved games of that mission may not load; start the mission anew.
 
 ### Opening a map from outside
 **Open a map from outside** on the start screen opens an old map or one made by somebody else: `.bsp`, `.map` or `.pk3`.
