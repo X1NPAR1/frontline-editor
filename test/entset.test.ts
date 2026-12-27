@@ -1,0 +1,13 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ENTSET, fieldsOf, get, lacks, otherKeys, put, read, write } from '../src/core/entset.ts'
+const man = { classname: 'actor_axis_wehrmacht_soldier_kar98k', origin: '0 0 0', spawnflags: '1', script_sightrange: '250000', Script_Accuracy: '.05', script_moveoverride: '1', odd: 'x' }
+const F = (k: any, n: string, bit?: number) => fieldsOf(k).find(f => f.k === n && f.bit === bit)!
+test('reads without changing anything', () => { for (const f of fieldsOf(man)) { const v = read(f, man); if (v !== undefined && f.f !== 'yes' && f.f !== 'ai') { const q = write(f, man, v); assert.equal(read(f, q), v) } } assert.equal(read(F(man, 'script_sightrange'), man), 500); assert.equal(read(F(man, 'script_accuracy'), man), .05) })
+test('keeps the way a key is written', () => { const q = write(F(man, 'script_accuracy'), man, .4); assert.equal(q.Script_Accuracy, '0.4'); assert.ok(!('script_accuracy' in q)) })
+test('stores squares and flags', () => { assert.equal(write(F(man, 'script_sightrange'), man, 1000).script_sightrange, '1000000'); const q = write(F(man, 'spawnflags', 4), man, true); assert.equal(q.spawnflags, '5'); assert.equal(read(F(man, 'spawnflags', 8), man), true); assert.equal(write(F(man, 'spawnflags', 8), man, false).spawnflags, '9') })
+test('an emptied setting leaves', () => { assert.ok(!('script_moveoverride' in write(F(man, 'script_moveoverride'), man, false))); assert.equal(get(put(man, 'SCRIPT_ACCURACY', undefined), 'script_accuracy'), undefined) })
+test('nothing is hidden', () => { assert.ok(otherKeys(man).includes('odd')); assert.ok(otherKeys(man).includes('spawnflags')) })
+test('pairs', () => { assert.deepEqual(lacks({ classname: 'misc_mg42', script_burst_min: '1' }), ['script_burst_max']); assert.deepEqual(lacks({ classname: 'misc_mg42', script_burst_min: '2', script_burst_max: '1' }), ['script_burst_max']); assert.deepEqual(lacks({ classname: 'misc_mg42' }), []) })
+test('values stay inside their limits and cannot break the file', () => { assert.equal(write(F(man, 'script_accuracy'), man, 99).Script_Accuracy, '10'); assert.equal(put({}, 'a', 'x"\ny').a, 'xy') })
+test('both languages, no field twice', () => { for (const f of ENTSET) { assert.equal(f.l.every(Boolean), true); if (f.f === 'num') assert.equal(f.max! > f.min!, true) } for (const c of ['actor_ally_x', 'trigger_multiple', 'trigger_damage', 'trigger_hurt', 'misc_mg42', 'script_vehicle', 'info_vehicle_node', 'script_model']) { const l = fieldsOf({ classname: c, model: 'xmodel/flak' }).map(f => f.k + (f.bit ?? '')); assert.equal(new Set(l).size, l.length) } })
