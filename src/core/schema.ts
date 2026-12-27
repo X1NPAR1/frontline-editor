@@ -20,7 +20,7 @@ export interface Scene {
   steps: Act[]; /** events that follow it, tied in the flow chart */ runs?: string[]; /** things the scene has put on the map */ made: string[]; /** settings it has changed: value before and after */ was: { o: string; k: string; a: any; b: any }[]
 }
 export interface Project { /** language of the texts the program itself puts in the game */ lang?: 'tr' | 'en';
-  format: 1; base?: string; /** the original mission with its own scripts */ whole?: boolean; /** scripts the user changed, by path (maps/dawnville.gsc) */ gsc?: Record<string, string>; map: string; title: string; author: string; seed: number; /** the repository it was sent to */ repo?: string
+  format: 1; base?: string; /** the original mission with its own scripts */ whole?: boolean; /** scripts the user changed, by path (maps/dawnville.gsc) */ gsc?: Record<string, string>; /** texts of the original mission the user changed, by full name (SUBTITLE_FOLEY_1) */ strs?: Record<string, string>; map: string; title: string; author: string; seed: number; /** the repository it was sent to */ repo?: string
   terrain: Terrain; objs: Obj[]; events: Ev[]; talks: Talk[]; /** scenes put together on the map, see quick.ts */ scenes?: Scene[]; vars: { id: string; name: string; v: number }[]
   env: Record<string, any>; start: Record<string, any>; next: number
 }

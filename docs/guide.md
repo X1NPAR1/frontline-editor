@@ -506,6 +506,17 @@ Things a man can hide behind (sandbags, barrels, crates, vehicles, walls) get co
 - **The whole mission:** soldiers, triggers, vehicles, scenes and scripts come along. Click an entity to see all its keys, what it is linked to and the script lines that use it.
 - **Only the map:** buildings and light stay, and you fill it with your own mission.
 
+With **The whole mission** the pages are filled from the game's own script:
+- **Scenario › Scenario:** the parts of the mission in order, as plain sentences: "when the player enters the area", "wait 8 seconds", "add objective 4". Change a time, number, name or sound inside the line; it is written when you press Enter or leave the box.
+- Every step can be switched off and on again, and an event of your own can be put in between. **Back to the original** restores the part as it is in the game.
+- **Scenario › Chart:** the same parts as boxes, with lines for what starts what. Select a box to see all its links.
+- **Scenario › Signals:** the messages scripts send each other: who sends, who waits.
+- **Speech:** the lines, their sounds and subtitles. Subtitles are changed here.
+- **Mission:** objective texts, places of the stars, music.
+- Click a trigger or soldier on the map and **In the scenario** appears on the right; click an area in a card and the map goes there.
+
+Parts carry the name of their function in the script. Complicated calculations are shown as "special code" and open on the **Scripts** page. Some missions, such as the airfield, the truck ride and the train station, have almost no speech, so their Speech page stays empty.
+
 The **Scripts** page opens the `.gsc` files of the mission. Search, jump from the function list, edit; **Restore original** undoes your changes. It names the line of a bracket that was never closed.
 
 Your own scenario can join in with the original: *An original trigger fires*, *The original script notifies*, *Spawn an original soldier*, *Set an original flag*, *Notify the original script*.

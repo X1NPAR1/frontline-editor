@@ -394,6 +394,24 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 Denenmedi: fren sesinin kulağa nasıl geldiği.
 
+## 0.5.0
+Orijinal görevlerin senaryosu, şeması, sinyalleri, konuşmaları ve görev yazıları.
+
+| Ne | Sonuç |
+|---|---|
+| 27 görevin hepsinin okunması | geçti: okuma hatası 0 |
+| Dokunulmamış görev | geçti: 27 görevde üretilen betik oyununkiyle aynı, tek ek bizim yükleme satırımız |
+| Karttan değer değiştirme | geçti: 27 görevde yaklaşık 30.000 değer tek tek yazıldı, yalnız kendi yeri değişti |
+| Adım kapatma ve açma | geçti: açınca betik harfi harfine eski hâline döndü |
+| Okunur hâldeki adımlar | görevden göreve yüzde 94 ile 99 arası; kalanı özel kod olarak görünür |
+| Dawnville oyunda | geçti, görüntü alındı: değişen altyazı ve değişen görev yazısı ekranda, araya konan olay çalıştı, betik hatası 0 |
+| Fare ve klavyeyle arayüz | geçti: değer yazma, adım kapatma, özgüne dönme, olay ekleme, altyazı, görev yazısı, haritada gösterme, geri alma |
+| Birim testleri | 453 / 453 |
+
+Açık kalan: test aracı oyunun açılış menüsünü kapatmadığında, değiştirilmiş Dawnville 14 kadar açılışın 3'ünde siyah ekranda kaldı. Dokunulmamış görevde aynı durum 11 açılışta görülmedi. Menü gerçek oyundaki gibi kapatılınca 7 açılışın hiçbirinde olmadı. Nedeni bulunamadı.
+
+Denenmedi: değiştirilmiş bir orijinal görevin baştan sona elle oynanışı; Dawnville dışındaki görevlerde değişikliğin oyun içindeki görüntüsü.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

@@ -539,6 +539,17 @@ Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar.
 - **Görevin tamamı:** askerler, tetikler, araçlar, sahneler ve betikler birlikte gelir. Bir varlığa tıklayınca bütün ayarlarını, neye bağlı olduğunu ve betiklerde geçtiği satırları görürsün.
 - **Yalnız harita:** yapılar ve ışık kalır, içini kendi görevinle doldurursun.
 
+**Görevin tamamı** açıkken sayfalar oyunun kendi betiğinden dolar:
+- **Senaryo › Senaryo:** görevin bölümleri sırayla, okunur cümlelerle. "Oyuncu bölgeye girince", "8 saniye bekle", "Görev 4 eklensin" gibi. Süreyi, sayıyı, adı ya da sesi satırın içinden değiştirirsin; değişiklik Enter'a basınca ya da kutudan çıkınca yazılır.
+- Her adımı kapatabilir, yeniden açabilir, araya kendi olayını koyabilirsin. **Özgüne dön** bölümü oyundaki hâline getirir.
+- **Senaryo › Şema:** aynı bölümler kutu olarak, neyin neyi başlattığı çizgiyle. Bir kutuyu seçince bütün bağları görünür.
+- **Senaryo › Sinyaller:** betiklerin birbirine verdiği haberler, kim gönderiyor, kim bekliyor.
+- **Konuşma:** replikler, sesleri ve altyazıları. Altyazıyı buradan değiştirirsin.
+- **Görev:** görev yazıları, yıldızların yeri, müzikler.
+- Haritada bir tetiğe ya da askere tıklayınca sağda **Senaryodaki yeri** çıkar; karttaki bölgeye tıklayınca harita oraya gider.
+
+Bölümlerin adı oyunun betiğindeki işlev adıdır, o yüzden İngilizcedir. Karmaşık hesaplar "özel kod" diye görünür ve **Betikler** sayfasında açılır. Uçak alanı, kamyon yolculuğu, tren istasyonu gibi bazı görevlerde neredeyse hiç replik yoktur; Konuşma sayfası onlarda boş kalır.
+
 **Betikler** sayfası görevin `.gsc` dosyalarını açar. Arayabilir, işlev listesinden atlayabilir, değiştirebilirsin; **Özgüne dön** geri alır. Kapanmamış parantezi satırıyla söyler.
 
 Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Orijinal betik haber verince*, *Orijinal askeri doğur*, *Orijinal bayrağı değiştir*, *Orijinal betiğe haber ver*.

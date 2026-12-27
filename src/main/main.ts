@@ -1,3 +1,4 @@
+import { gameTexts } from '../core/strings.ts'
 import { RELEASES, Updater } from './update.ts'
 import { badNodes, dropNodes } from '../core/repair.ts'
 import { stockOf } from '../core/posts.ts'
@@ -123,7 +124,7 @@ const H: Record<string, (...a: any[]) => any> = {
     w.webContents.session.on('will-download', (_e, it) => { const f = P('downloads', 'cod-tools.zip'); fs.rmSync(f, { force: true }); it.setSavePath(f); it.on('updated', () => send('download', { got: it.getReceivedBytes(), all: it.getTotalBytes() })); it.once('done', (_x, st) => { got = true; let r: any = { ok: false, state: st }; if (st === 'completed') try { r = { ...installTools(f, g), md5: createHash('md5').update(fs.readFileSync(f)).digest('hex') === MODDB_MD5 } } catch (x) { r = { ok: false, state: String(x) } } done(r); if (!w.isDestroyed()) w.close() }) })
     w.on('closed', () => { if (!got) done({ ok: false, state: 'closed' }) }); w.loadURL(MODDB)
   }),
-  importWhole: (m: string) => importWhole(G(), m), scripts: () => G().fs.list('', '.gsc'), script: (n: string) => G().text(n),
+  importWhole: (m: string) => importWhole(G(), m), scripts: () => G().fs.list('', '.gsc'), texts: () => gameTexts(G().fs).all, script: (n: string) => G().text(n),
   importBase: (m: string, men: boolean) => importBase(G(), m, { men }), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
   levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },

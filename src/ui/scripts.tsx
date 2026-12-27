@@ -5,6 +5,8 @@ import { call, edit, get, set, toast, useS, useT } from './store.ts'
 const LH = 19, cache = new Map<string, string>()
 /** text of a script: the changed one, or the one of the game */
 export async function scriptText(n: string): Promise<string> { const own = get().p.gsc?.[n]; if (own !== undefined) return own; if (!cache.has(n)) cache.set(n, ((await call('script', n)) ?? '').replace(/\r\n/g, '\n')); return cache.get(n)! }
+/** the script as the game has it */
+export async function original(n: string): Promise<string> { if (!cache.has(n)) cache.set(n, ((await call('script', n)) ?? '').replace(/\r\n/g, '\n')); return cache.get(n)! }
 /** files of the mission: its own ones first, then the shared ones they call */
 export async function missionFiles(base: string, all: string[]): Promise<{ own: string[]; used: string[] }> {
   const own = all.filter(n => n === `maps/${base}.gsc` || n.startsWith(`maps/${base}_`)), used = new Set<string>()

@@ -2,6 +2,7 @@ import { MenSet } from './menset.tsx'
 import { HouseTab, MyHouses, openShop } from './house.tsx'
 import { setZoneSave, zoneSave } from '../core/player.ts'
 import { trip } from '../core/trip.ts'
+import { EntCards } from './whole.tsx'
 import { OwnEvents } from './ownset.tsx'
 import { rimPoints } from '../core/groundcut.ts'
 import { resizeGround, roadOutline, takeOutline } from '../core/shape.ts'
@@ -151,7 +152,7 @@ function EasySet({ o, ids }: { o: Obj; ids: string[] }) {
 function EntUses({ o }: { o: Obj }) {
   const t = useT(), base = useS(s => s.p.base)!, all = useS(s => s.gscAll), objs = useS(s => s.p.objs), k = o.d.keys0, [L, sl] = useState<{ f: string; line: number; text: string }[]>([]); useEffect(() => { let on = true; uses(base, all, [k.targetname, k.script_noteworthy]).then(r => { if (on) sl(r) }); return () => { on = false } }, [k.targetname, k.script_noteworthy, base, all])
   const to = k.target ? objs.filter(q => q.t === 'ent' && q.d.keys0.targetname === k.target) : [], from = k.targetname ? objs.filter(q => q.t === 'ent' && q.d.keys0.target === k.targetname) : [], row = (q: Obj) => <button key={q.id} className="useln" onClick={() => { set({ sel: [q.id] }); (window as any).feScene?.focus(q.id) }}><b>{q.d.keys0.classname}</b>{q.d.keys0.targetname}</button>
-  return <>{!!to.length && <section><h3>{t(['Bağlı olduğu', 'Points to'])}</h3>{to.slice(0, 20).map(row)}</section>}{!!from.length && <section><h3>{t(['Buna bağlı olanlar', 'Pointed at by'])}</h3>{from.slice(0, 20).map(row)}</section>}<section><h3>{t(['Betiklerde geçtiği yerler', 'Used in the scripts'])} {!!L.length && <em>{L.length}</em>}</h3>{L.slice(0, 40).map(x => <button key={x.f + x.line} className="useln" title={x.text} onClick={() => set({ view: 'gsc', gsc: { f: x.f, line: x.line } })}><b>{x.line}</b>{x.text}</button>)}{!L.length && <p className="dim">{t(['Görevin kendi betiklerinde adı geçmiyor.', "Not mentioned in the mission's own scripts."])}</p>}</section></>
+  return <>{!!to.length && <section><h3>{t(['Bağlı olduğu', 'Points to'])}</h3>{to.slice(0, 20).map(row)}</section>}{!!from.length && <section><h3>{t(['Buna bağlı olanlar', 'Pointed at by'])}</h3>{from.slice(0, 20).map(row)}</section>}<EntCards o={o} /><section><h3>{t(['Betiklerde geçtiği yerler', 'Used in the scripts'])} {!!L.length && <em>{L.length}</em>}</h3>{L.slice(0, 40).map(x => <button key={x.f + x.line} className="useln" title={x.text} onClick={() => set({ view: 'gsc', gsc: { f: x.f, line: x.line } })}><b>{x.line}</b>{x.text}</button>)}{!L.length && <p className="dim">{t(['Görevin kendi betiklerinde adı geçmiyor.', "Not mentioned in the mission's own scripts."])}</p>}</section></>
 }
 /** an invisible wall for a door or a window, set with one click */
 function FitWall() { const t = useT(), tool = useS(s => s.tool), on = tool.k === 'place' && tool.t === 'border'; return <button className={'kind' + (on ? ' on' : '')} onClick={() => pick(on ? { k: 'select' } : { k: 'place', t: 'border', d: {} })}><i style={{ color: KINDS.border.color }}><Icon n="door" s={22} /></i><span><b>{t(['Kapıya görünmez duvar', 'Invisible wall in a door'])}</b><small>{t(['Her kattaki kapı ve pencereler parlar, tıkla: tam oturur', 'Doors and windows of every storey shine, click one: it fits exactly'])}</small></span></button> }
