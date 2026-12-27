@@ -24,6 +24,8 @@ import { answer, coverGroups } from '../core/quick.ts'
 import { nameWindows } from '../core/windows.ts'
 import type { WinSpot } from '../core/windows.ts'
 import { JunkField, KillField } from './blastset.tsx'
+/** miles for the game, kilometres for people */
+const kmh = (v: any) => <span className="kmh">mph<br />{Math.round((+v || 0) * 1.609)} km/h</span>
 
 export const objName = (o: Obj) => o.name || (o.t === 'ent' ? o.d.keys0.targetname || o.d.keys0.classname : '') || `${T(KINDS[o.t].l)} ${o.id.replace(/\D/g, '')}`
 const winsOf = (o: Obj): WinSpot[] => o.t === 'house' ? buildHouse(o).wins : o.t === 'building' ? (window as any).feScene?.winsOf(o) ?? [] : []
@@ -127,8 +129,8 @@ export function FieldRow({ f, v, on, all, put }: { f: Field; v: any; on: (v: any
   const t = useT(), [open, so] = useState(false), p = useS(s => s.p); if (f.show && !f.show(all)) return null
   const L = <span className="lb" title={t(f.help) || undefined}>{t(f.l)}{f.help && <i className="q"><Icon n="help" s={13} /></i>}</span>, choose = (txt: ReactNode, icon: string) => <button className={'choose' + (!v && !f.opt ? ' need' : '')} onClick={() => so(true)}><span>{txt || t(['Seç…', 'Choose…'])}</span><Icon n={icon} s={16} /></button>, clear = f.opt && v ? <button className="ib s" onClick={() => on('')} title={t(['Temizle', 'Clear'])}><Icon n="x" s={14} /></button> : null
   switch (f.f) {
-    case 'num': return <label className="f">{L}<span className="in"><Num v={v ?? f.def} f={f} on={on} />{f.unit && <em>{f.unit === 'sn' ? t(['sn', 's']) : f.unit}</em>}</span></label>
-    case 'range': return <label className="f">{L}<span className="in rng"><input type="range" min={f.log ? 0 : f.min} max={f.log ? 200 : f.max} step={f.log ? 1 : f.step ?? 1} value={f.log ? logPos(v ?? f.def, f.max!) : v ?? f.def} aria-valuetext={String(v ?? f.def)} onChange={e => on(f.log ? logVal(+e.target.value, f.max!) : +e.target.value, f.k)} style={{ '--p': (f.log ? logPos(v ?? f.def, f.max!) / 2 : ((v ?? f.def) - f.min!) / (f.max! - f.min!) * 100) + '%' } as any} /><Num v={v ?? f.def} f={f} on={on} />{f.unit && <em>{f.unit === 'sn' ? t(['sn', 's']) : f.unit}</em>}</span></label>
+    case 'num': return <label className="f">{L}<span className="in"><Num v={v ?? f.def} f={f} on={on} />{f.unit && <em>{f.unit === 'sn' ? t(['sn', 's']) : f.unit === 'mph' ? kmh(v ?? f.def) : f.unit}</em>}</span></label>
+    case 'range': return <label className="f">{L}<span className="in rng"><input type="range" min={f.log ? 0 : f.min} max={f.log ? 200 : f.max} step={f.log ? 1 : f.step ?? 1} value={f.log ? logPos(v ?? f.def, f.max!) : v ?? f.def} aria-valuetext={String(v ?? f.def)} onChange={e => on(f.log ? logVal(+e.target.value, f.max!) : +e.target.value, f.k)} style={{ '--p': (f.log ? logPos(v ?? f.def, f.max!) / 2 : ((v ?? f.def) - f.min!) / (f.max! - f.min!) * 100) + '%' } as any} /><Num v={v ?? f.def} f={f} on={on} />{f.unit && <em>{f.unit === 'sn' ? t(['sn', 's']) : f.unit === 'mph' ? kmh(v ?? f.def) : f.unit}</em>}</span></label>
     case 'bool': return <label className="f sw">{L}<input type="checkbox" checked={!!(v ?? f.def)} onChange={e => on(e.target.checked)} /><i /></label>
     case 'steps': return <div className="f col">{L}<div className="seg full">{(f.opts as any[]).map(o => <button key={o[0]} className={(v ?? f.def) === o[0] ? 'on' : ''} onClick={() => on(o[0])}>{t(o[1])}</button>)}{!(f.opts as any[]).some(o => o[0] === (v ?? f.def)) && <button className="on">{t(['Özel', 'Custom'])}: {String(v)}</button>}</div>{f.log && <span className="in"><small>{t(['ya da sayı yaz', 'or type a number'])}</small><Num v={v ?? f.def} f={f} on={on} /></span>}</div>
     case 'sel': return <label className="f">{L}<select value={v ?? f.def} onChange={e => on(e.target.value)}>{f.opts!.map(o => <option key={o[0]} value={o[0]}>{t(o[1])}</option>)}</select></label>

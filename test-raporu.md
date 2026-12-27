@@ -378,6 +378,22 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Kapı kırma, duvardan atlama, savunma, araca binme (eski testler) | geçti, oyunda: dört harita, betik hatası yok |
 | Birim testleri | 443 / 443 |
 
+## 0.4.9
+Ölçüm oyunda, saniyede dört kez okunan hızla yapıldı.
+
+| Ne | Sonuç |
+|---|---|
+| Yavaşlayarak durma, 30 mil | geçti: 30, 29, 27, 26, 25, 24, 22 … 6, 5, 4, 2, 0. Araç yolun son noktasında durdu |
+| Birden durma | geçti: 30, 0 |
+| Dik viraj | geçti: 30’dan 11’e indi, virajdan sonra yeniden hızlandı |
+| Önüne çıkana yol verme | geçti: askerden 2 metre önce durdu, 8 saniye sonra ağır ağır geçti, sonra yola hızla devam etti |
+| Hasarlı araç | geçti: canı yarının altına inince 30 yerine 18 milde kaldı, duman çıktı |
+| Tank ve konvoy | geçti: ikisi de yavaşlayarak durdu |
+| Eski araç testleri | geçti: binme ve inme, konvoy, takip, beş kaza türü, Sovyet kamyonu |
+| Birim testleri | 447 / 447 |
+
+Denenmedi: fren sesinin kulağa nasıl geldiği.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

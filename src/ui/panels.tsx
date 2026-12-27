@@ -1,6 +1,7 @@
 import { MenSet } from './menset.tsx'
 import { HouseTab, MyHouses, openShop } from './house.tsx'
 import { setZoneSave, zoneSave } from '../core/player.ts'
+import { trip } from '../core/trip.ts'
 import { OwnEvents } from './ownset.tsx'
 import { rimPoints } from '../core/groundcut.ts'
 import { resizeGround, roadOutline, takeOutline } from '../core/shape.ts'
@@ -13,7 +14,7 @@ import { SCN } from '../core/scenes.ts'
 import { BASEMAPS } from '../core/base.ts'
 import type { HandCov } from '../core/covers.ts'
 import { COVKINDS, SIDES, canEdit, covName, facesOf, handOf, kindAt } from '../core/covers.ts'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { newObj } from '../core/defaults.ts'
 import { CARDS, PLANTCATS, PLANTS, SPECIES } from '../core/plants.ts'
@@ -127,11 +128,19 @@ export function Inspector() {
       {all && O.length === 1 && AREAS[o.t] ? <AreaSet key={o.id} o={o} /> : !ex && all ? <EasySet o={o} ids={ids} /> : all && o.t === 'building' ? <Fields fs={K.fields.filter(f => f.k !== 'b')} d={o.d} on={(c, k) => setD(ids, c, k)} /> : all && <Fields fs={O.length === 1 && o.d.chute ? K.fields.filter(f => !['cfrom', 'cto', 'cland'].includes(f.k)) : o.t === 'cover' ? K.fields.filter(f => f.k !== 'group') : K.fields} d={o.d} on={(c, k) => setD(ids, c, k)} />}
       {O.length === 1 && (o.t === 'spawnpt' || o.t === 'point') && <PointUses o={o} />}{O.length === 1 && K.poly && <LineSet o={o} />}{O.length === 1 && o.t === 'brk' && <HoleSet o={o} />}{O.length === 1 && o.t === 'ent' && <EntUses o={o} />}{O.length === 1 && o.t === 'house' && !o.d.noin && <section><button className="btn go" onClick={() => openShop(o.id)}><Icon n="pen" s={16} />{t(['Ev atölyesinde aç', 'Open in the house workshop'])}</button><p className="tip">{t(['İç duvarları, odaları ve eşyaları kendin düzenle.', 'Change the inner walls, rooms and furniture yourself.'])}</p></section>}{ex && O.length === 1 && o.t === 'house' && <Walls o={o} />}{(ex || O.length === 1 && canEdit(o)) && COVKINDS.includes(o.t) && <CoverSet O={O.filter(q => COVKINDS.includes(q.t))} />}{O.length === 1 && ['house', 'building', 'window'].includes(o.t) && <WinList o={o} />}{O.length === 1 && ['house', 'building', 'door'].includes(o.t) && !o.d.noin && <DoorList o={o} more={ex ? k => <DoorSet o={o} k={k} /> : undefined} />}{O.length === 1 && ['prop', 'house', 'building', 'wall', 'vehicle'].includes(o.t) && <UseSet o={o} />}{O.length === 1 && ['soldier', 'vehicle', 'prop', 'use', 'live'].includes(o.t) && <SpeakSet o={o} />}
       {O.length === 1 && (o.t === 'wp' || o.t === 'vwp') && <section><h3>{t(['Gidebileceği noktalar', 'Leads to'])}</h3>{L?.map((l, i) => <div key={l.to} className="lnk"><Icon n="branch" s={16} /><button className="a" onClick={() => set({ sel: [l.to] })}>{objName(obj(l.to)!)}</button>{o.d.pick === 'weight' && L.length > 1 && <><input type="range" min={0} max={100} value={l.w ?? 1} onChange={e => setD([o.id], { links: L.map((q, j) => j === i ? { ...q, w: +e.target.value } : q) }, 'w' + i)} /><em>{pct(Math.round((l.w ?? 1) / sum * 100))}</em></>}<button className="ib s" title={t(['Bağı kopar', 'Remove link'])} onClick={() => setD([o.id], { links: L.filter((_, j) => j !== i) })}><Icon n="x" s={14} /></button></div>)}<p className="tip">{t(['Başka bir noktaya sağ tıkla: bağla. Boş yere sağ tıkla: yeni nokta.', 'Right click another point to link. Right click the ground for a new one.'])}</p></section>}
+      {O.length === 1 && o.t === 'vehicle' && <TripLine o={o} />}
       {O.length === 1 && (o.t === 'soldier' || o.t === 'vehicle') && <p className="tip">{t(['Gideceği yere sağ tıkla, yolu çizilsin.', 'Right click where it should go to draw its route.'])}</p>}
       {O.length === 1 && o.t === 'soldier' && <GroupSet O={O} />}{O.length === 1 && o.t === 'cover' && <CoverGroup O={O} />}{O.length === 1 && o.t === 'house' && <HouseMen o={o} />}
       {O.length === 1 && !p.whole && o.t === 'zone' && <button className={'tog zsave' + (zoneSave(p, o.id) ? ' on' : '')} role="switch" aria-checked={!!zoneSave(p, o.id)} onClick={() => edit(q => setZoneSave(q, o.id, !zoneSave(q, o.id)))}><i />{t(['Oyuncu girince oyunu kaydet', 'Save the game when the player enters'])}</button>}
       {O.length === 1 && !p.whole && <OwnEvents o={o} />}{O.length === 1 && !p.whole && <InScenes o={o} />}
       {o.locked ? <section className="shut"><p><Icon n="lock" s={17} />{t(['Kilitli: yeri değişmez, tıklanmaz, silinmez.', 'Locked: it cannot be moved, clicked or deleted.'])}</p><button className="btn" onClick={() => lockAll(ids, false)}><Icon n="unlock" s={15} />{t(['Kilidini aç', 'Unlock'])}</button></section> : ex && <section><h3>{t(['Yer', 'Position'])}</h3>{O.length === 1 && <Fields fs={[...(!K.poly ? [{ k: 'yaw', l: ['Yön', 'Direction'], f: 'range', def: 0, min: 0, max: 359, unit: '°' } as any] : []), ...(!K.poly ? [{ k: 'z', l: p.base ? ['Yükseklik (Z)', 'Height (Z)'] : ['Zeminden yükseklik', 'Height above ground'], f: 'num', def: 0, min: -20000, max: 20000 } as any] : [])]} d={{ yaw: (Math.round(o.yaw) % 360 + 360) % 360, z: o.p[2] }} on={(c, k) => setObj(o.id, 'yaw' in c ? { yaw: c.yaw } : { p: [o.p[0], o.p[1], c.z] as Vec }, k)} />}<div className="btns"><button className="btn s" onClick={() => paste(O, 96, -96)}><Icon n="copy" s={15} />{t(['Çoğalt', 'Duplicate'])}</button><button className="btn s" onClick={() => (window as any).feScene?.dropAll(ids)}><Icon n="lower" s={15} />{t(['Zemine indir', 'Drop to ground'])}</button><button className="btn s bad" onClick={() => remove(ids)}><Icon n="trash" s={15} />{t(['Sil', 'Delete'])}</button></div></section>}</div></aside>
+}
+/** the way of a vehicle in one line: how far, how long, how many bends and stops */
+function TripLine({ o }: { o: Obj }) {
+  const t = useT(), objs = useS(s => s.p.objs), r = useMemo(() => trip(objs, o), [objs, o]); if (!r || !r.m) return null
+  const time = r.sec < 60 ? t([`${r.sec} sn`, `${r.sec} s`]) : t([`${Math.floor(r.sec / 60)} dk ${r.sec % 60} sn`, `${Math.floor(r.sec / 60)} min ${r.sec % 60} s`])
+  const more = [r.bends && t([`${r.bends} viraj`, `${r.bends} bend${r.bends > 1 ? 's' : ''}`]), r.stops && t([`${r.stops} bekleme`, `${r.stops} wait${r.stops > 1 ? 's' : ''}`]), r.loop && t(['dönüp durur', 'goes round and round'])].filter(Boolean)
+  return <div className="tripln"><Icon n="route" s={18} /><b>{r.m} m</b><span>{t([`yaklaşık ${time}`, `about ${time}`])}</span>{more.map(x => <span key={String(x)}>{x}</span>)}{!r.loop && <button className="btn sm" onClick={() => { set({ sel: [r.end] }); (window as any).feScene?.focus(r.end) }}>{t(['Durduğu yer', 'Where it stops'])}</button>}</div>
 }
 /** the few questions of the easy mode */
 function EasySet({ o, ids }: { o: Obj; ids: string[] }) {

@@ -124,6 +124,11 @@ veh (id)
 	v.crash = "";
 	v.pf = 0;
 	v.rshoot = 0;
+	v.hard = 0;
+	v.bendy = 1;
+	v.give = "";
+	v.limp = 0;
+	v.wheels = 0;
 	v.spn = [];
 	v.tag = [];
 	v.off = [];
@@ -150,6 +155,7 @@ way (id, org, r, pick, pace)
 	w.turn = 0;
 	w.nofight = 0;
 	w.halt = 0;
+	w.bend = 0;
 	w.speed = 0;
 	level.fe_wp[id] = w;
 	level.fe_org[id] = org;
@@ -5104,6 +5110,8 @@ veh_life (v)
 			continue;
 		if (!v.god)
 			left -= amount;
+		if (v.limp && left > 0 && left < v.hp * 0.5 && !isdefined (self.fe_limp))
+			self thread limp_on (v);
 	}
 	if (isdefined (v.gone))
 		return;
@@ -5191,10 +5199,224 @@ go_speed (mph)
 	self.fe_own = mph;
 	if (isdefined (self.fe_area))
 		mph = level.fe_zone[self.fe_area].smph;
+	if (isdefined (self.fe_limp))
+		mph = mph * 0.6;
 	self.fe_want = mph;
 	if (isdefined (self.fe_yield))
 		return;
-	self setspeed (mph, 8);
+	self pace (mph, 8);
+}
+
+// every ordinary speed goes through here: near a stop or a sharp bend the way that is left allows only so much
+pace (mph, acc)
+{
+	if (isdefined (self.fe_cap) && mph > self.fe_cap)
+	{
+		mph = self.fe_cap;
+		if (acc < 16)
+			acc = 16;
+	}
+	// from standing he pulls away gently
+	else if (mph > 0 && !isdefined (self.fe_sky) && self getspeedmph() < 6 && acc == 8)
+		acc = 5;
+	self setspeed (mph, acc);
+}
+
+// the driver looks ahead: before the end of the way, a stop or a sharp bend he takes the speed down mile by mile
+look_ahead (v)
+{
+	self endon ("death");
+	self endon ("fe_parkednow");
+	self endon ("fe_flip");
+	last = 1000;
+	loud = 0;
+	held = 0;
+	free = 0;
+	while (1)
+	{
+		wait (0.1);
+		if (isdefined (self.fe_flipped) || isdefined (self.fe_parked))
+			return;
+		if (!isdefined (self.fe_next) || self.fe_hold)
+		{
+			self.fe_cap = undefined;
+			last = 1000;
+			continue;
+		}
+		cap = 1000;
+		stop = 0;
+		id = self.fe_next;
+		at = self.origin;
+		far = 0;
+		for (k = 0; k < 12 && far < 3600; k++)
+		{
+			w = level.fe_wp[id];
+			far = far + distance (at, w.org);
+			at = w.org;
+			m = 1000;
+			end = !w.next.size || w.halt;
+			if (end)
+			{
+				// down to ten on the way, the last bit at a crawl
+				m = brake_speed (far - 130, 10);
+				if (far < 130)
+					m = 4 + 6 * far / 130;
+			}
+			else if (w.bend && v.bendy)
+				m = brake_speed (far - 60, w.bend);
+			if (m < cap)
+			{
+				cap = m;
+				stop = end;
+			}
+			if (end || w.next.size > 1)
+				break;
+			id = w.next[0];
+		}
+		// somebody stands in the way: brake, wait, and after a while creep on
+		least = 4;
+		if (free > 0)
+			free = free - 0.1;
+		if (v.give != "")
+		{
+			gap = self who_ahead (v);
+			if (gap >= 0 && free <= 0)
+			{
+				m = brake_speed (gap - 70, 0);
+				if (gap <= 90)
+					m = 0;
+				if (m < cap)
+				{
+					cap = m;
+					stop = 1;
+					least = 0;
+				}
+				if (self getspeedmph() < 1)
+				{
+					if (!held)
+						println ("FE GIVE ", v.id, " waits ", gap);
+					held = held + 0.1;
+				}
+				if (held > 8)
+				{
+					println ("FE GIVE ", v.id, " creeps on");
+					held = 0;
+					free = 5;
+				}
+			}
+			else if (gap >= 0 && cap > 4)
+				cap = 4;
+			else if (gap < 0)
+				held = 0;
+		}
+		if (cap >= self.fe_want)
+		{
+			if (isdefined (self.fe_cap))
+			{
+				self.fe_cap = undefined;
+				if (!isdefined (self.fe_yield))
+					self pace (self.fe_want, 8);
+			}
+			last = 1000;
+			loud = 0;
+			continue;
+		}
+		// whole miles, as on a speedometer
+		n = (int)(cap);
+		if (n < least)
+			n = least;
+		self.fe_cap = n;
+		if (n == last)
+			continue;
+		last = n;
+		now = self getspeedmph();
+		if (stop && !loud && now > 16)
+		{
+			loud = 1;
+			println ("FE BRAKE ", v.id, " from ", now, " left ", far);
+			if (v.wheels)
+				self playsound ("fe_snd_brake");
+		}
+		println ("FE MPH ", v.id, " ", n, " ", now, " left ", far);
+		if (!isdefined (self.fe_yield))
+			self setspeed (n, 16);
+	}
+}
+
+// how far ahead the next man on the way is, seen from the bumper; -1: nobody
+who_ahead (v)
+{
+	f = anglestoforward (self.angles);
+	r = anglestoright (self.angles);
+	mph = self getspeedmph();
+	// the way he needs to stop, and a little more
+	see = 140 + mph * mph * 1.7;
+	best = -1;
+	list = [];
+	if (v.give == "all")
+		list = getaiarray();
+	else
+		list = getaiarray (v.team);
+	if (v.give == "all" || v.team == "allies")
+		list[list.size] = level.player;
+	for (i = 0; i < list.size; i++)
+	{
+		g = list[i];
+		if (!isdefined (g) || !isalive (g))
+			continue;
+		d = g.origin - self.origin;
+		if (d[2] > 90 || d[2] < -90)
+			continue;
+		x = d[0] * f[0] + d[1] * f[1] - v.front;
+		if (x < 0 || x > see)
+			continue;
+		y = d[0] * r[0] + d[1] * r[1];
+		if (y > v.half + 22 || y < 0 - v.half - 22)
+			continue;
+		if (best < 0 || x < best)
+			best = x;
+	}
+	return best;
+}
+
+// badly hit: thin smoke from the bonnet, and he does not get up to speed any more
+limp_on (v)
+{
+	self endon ("death");
+	self.fe_limp = 1;
+	println ("FE LIMP ", v.id);
+	if (isdefined (self.fe_own) && !isdefined (self.fe_parked) && !self.fe_hold)
+		self go_speed (self.fe_own);
+	while (!isdefined (self.fe_flipped))
+	{
+		f = anglestoforward (self.angles);
+		playfx (level._effect["fe_limp"], self.origin + (f[0] * v.front * 0.7, f[1] * v.front * 0.7, 55));
+		wait (0.45);
+	}
+}
+
+// how fast he may still be so far from the place where he wants to have only that much left
+brake_speed (far, low)
+{
+	if (far <= 0)
+		return low;
+	return sqrt_of (low * low + far * 0.62);
+}
+
+sqrt_of (x)
+{
+	r = 20;
+	for (i = 0; i < 6; i++)
+		r = (r + x / r) * 0.5;
+	return r;
+}
+
+// told to stop on the open road: he brakes, he does not freeze
+brake (acc)
+{
+	if (isdefined (self.fe_v) && self.fe_v.hard)
+		acc = 40;
+	self setspeed (0, acc);
 }
 
 // keeps the distance to the vehicle ahead; when that one has parked or burns, the column is at its end
@@ -5212,12 +5434,12 @@ convoy_keep (v)
 		if (d < v.space && !isdefined (self.fe_yield))
 		{
 			self.fe_yield = 1;
-			self setspeed (0, 14);
+			self brake (12);
 		}
 		else if (d > v.space * 1.15 && isdefined (self.fe_yield))
 		{
 			self.fe_yield = undefined;
-			self go_speed (self.fe_want);
+			self go_speed (self.fe_own);
 		}
 		if (isdefined (self.fe_yield) && (l.lost || isdefined (l.ent.fe_parked)))
 			break;
@@ -6479,6 +6701,8 @@ drive (v, id)
 	}
 	if (v.rshoot)
 		self thread riders_shoot (v);
+	if (!v.air && !v.chase && !v.hard)
+		self thread look_ahead (v);
 	self thread crusher (v);
 	if (v.pf > 0)
 		self thread pf_man (v);
@@ -6501,7 +6725,7 @@ drive (v, id)
 		if (isdefined (w.acts))
 		{
 			if (w.halt)
-				self setspeed (0, 15);
+				self brake (15);
 			self [[w.acts]]();
 			if (w.halt && !self.fe_hold)
 				self go_speed (w.speed);
@@ -6515,6 +6739,7 @@ drive (v, id)
 		there = getvehiclenode ("fe_" + n, "targetname");
 		if (n != w.next[0])
 			self setswitchnode (here, there);
+		self.fe_next = n;
 		self go_speed (w.speed);
 		self setwaitnode (there);
 		self waittill ("reached_wait_node");
@@ -6529,7 +6754,7 @@ drive (v, id)
 	}
 	self notify ("fe_parkednow");
 	self.fe_parked = 1;
-	self setspeed (0, 15);
+	self brake (15);
 	self wait_stop();
 	self engine (0);
 	self disconnectpaths();
@@ -6539,7 +6764,7 @@ drive (v, id)
 
 wait_stop()
 {
-	for (i = 0; i < 40 && self getspeedmph() > 0.3; i++)
+	for (i = 0; i < 80 && self getspeedmph() > 0.3; i++)
 		wait (0.1);
 }
 
@@ -6562,7 +6787,7 @@ a_vstop (v)
 	for (i = 0; i < list.size; i++)
 	{
 		list[i].fe_hold = 1;
-		list[i] setspeed (0, 12);
+		list[i] brake (9);
 		list[i] engine (0);
 	}
 }
@@ -6586,7 +6811,7 @@ a_unload (v)
 	{
 		if (!isdefined (list[i].fe_loaded))
 			continue;
-		list[i] setspeed (0, 15);
+		list[i] brake (9);
 		list[i] get_out();
 	}
 }
@@ -7550,6 +7775,11 @@ veh_copy (v)
 	c.crash = v.crash;
 	c.pf = v.pf;
 	c.rshoot = v.rshoot;
+	c.hard = v.hard;
+	c.bendy = v.bendy;
+	c.give = v.give;
+	c.limp = v.limp;
+	c.wheels = v.wheels;
 	c.lead = v.lead;
 	c.space = v.space;
 	c.spn = v.spn;
@@ -7650,7 +7880,7 @@ wave_keep (v)
 			if (!isdefined (self.fe_yield))
 			{
 				self.fe_yield = 1;
-				self setspeed (0, 20);
+				self brake (20);
 			}
 			stuck++;
 			if (stuck == 12 && !ahead.fe_v.lost && v.fire == "wp")
@@ -7664,7 +7894,7 @@ wave_keep (v)
 		{
 			stuck = 0;
 			self.fe_yield = undefined;
-			self go_speed (self.fe_want);
+			self go_speed (self.fe_own);
 		}
 	}
 }
@@ -15467,7 +15697,7 @@ a_tankhunt (u, v, w, sec, call)
 	tank = t[0];
 	held = tank.fe_hold;
 	tank.fe_hold = 1;
-	tank setspeed (0, 15);
+	tank brake (12);
 	// the tank fights on, but its turret does not look at these men
 	for (i = 0; i < m.size; i++)
 		m[i].fe_hunter = 1;

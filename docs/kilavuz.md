@@ -164,6 +164,16 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **Patlayamaz** açıksa araç hasar almaz.
 - Oyuncu araca F ile ya da yaklaşınca biner; oturacağı yeri sen seçersin.
 
+### Durma, viraj ve yol verme
+
+- **Nasıl dursun:** araç yolun sonunu önceden görür. 30 mille geliyorsa 29, 28, 27… diye 10’a iner, sonra durur. Tekerlekli araçta fren sesi duyulur. *Birden* seçersen eskisi gibi bir anda durur.
+- Kalkarken de yavaş yavaş hızlanır. Konvoyda öndeki durunca arkadaki de fren yaparak durur.
+- **Virajlar:** yol keskin dönüyorsa araç dönüşten önce yavaşlar, çıkınca hızlanır. İstemezsen Uzman modda **Virajlara da tam hızla girsin** ayarını aç.
+- **Önüne biri çıkınca:** kendi tarafındakilere ya da herkese yol verir: fren yapar, bekler, yol açılınca gider. Yol 8 saniye açılmazsa ağır ağır ilerler, böylece görev kilitlenmez.
+- **Canı yarıya inince tütsün ve yavaşlasın:** vurulan araç duman çıkarır ve hızının altıda onuyla gider.
+- Aracı seçince ayarların üstünde yolculuğu tek satırda yazar: kaç metre, yaklaşık kaç saniye, kaç viraj, kaç bekleme. **Durduğu yer** düğmesi seni oraya götürür.
+- Hızların yanında km/sa karşılığı da yazar.
+
 ### Yolda hızlanma ve yavaşlama
 
 Bir araç noktasında **Buradaki hız** o noktadan sonrasının hızıdır. Belli bir yerde değişsin istersen **Bölge › Araç hız alanı** çiz: içinden geçen araç seçtiğin hızla gider, çıkınca eski hızına döner. İstersen yalnız seçtiğin araçlar etkilenir, istersen çıkınca da o hızda kalırlar.

@@ -153,6 +153,10 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **A bomb from the sky:** turn on *A bomb falls from the sky* in the action *Explosion*. When the place is a breakable part of a wall, that part always breaks.
 - **Events that wait for a signal:** the event that waits and the one that sends need the same signal name. You are warned when nothing sends it.
 - **Orders to a tank in a scene:** *Opens fire* (the button in the box chooses the weapon), *Aims at this*, *Fires one shell*, *Ceases fire*. With a tank selected you can also right click something on the map (a house, a soldier, an object) to aim its gun or fire one shell there.
+- **How it stops:** the driver sees the end of the way coming and takes the speed down bit by bit (30, 29, 28 … 10), then stops. *At once* stops like before. It also pulls away gently, and slows down before sharp bends unless **Take bends at full speed too** is on (Expert).
+- **When somebody is in the way:** the vehicle can stop for its own side or for everybody. It drives on when the way is free; after 8 seconds it creeps on, so the mission cannot get stuck.
+- **Smoke and slow down below half health:** a vehicle that was hit hard smokes and loses speed.
+- **The trip in one line:** with a vehicle selected you see how many metres and seconds its way takes, how many bends and waits, and a button that shows where it stops. Speeds are also given in km/h.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
 - **What they do after getting out:** they fight the enemy, unless you choose that they follow you or stay where they got out.
 - **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
