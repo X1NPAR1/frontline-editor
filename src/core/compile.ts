@@ -27,7 +27,7 @@ import { alarmTones, hornParts, toneKey, tones } from './tones.ts'
 import type { Tone } from './tones.ts'
 import { mineSigns, snowy } from './obstacles.ts'
 import { inParts } from './parts.ts'
-import { Ground, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
+import { Ground, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, underLeaf, units } from './house.ts'
 import { houseNet } from './ways.ts'
@@ -317,11 +317,12 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         if (LINES[o.d.line]?.group === 'card') { world.push(...lineCards(o, g, cardCol)); break }
         if (o.d.crush && !falls.has(o.id)) { // short pieces, so that only the part that was hit breaks
           if (LINES[o.d.line].group === 'row') { rowModels(o, g).forEach(m => model(m, { ...o, d: { ...o.d, crushed: 1 } })); break }
+          if (ROW[o.d.line]) rowModels(o, g).forEach(m => model(m, { ...o, d: { ...o.d, crushed: 1 } }))
           let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; const holes = live.filter(q => q.t === 'brk')
           for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 84)), q = (t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let j = 0; j < n; j++) { const c = q((j + .5) / n), bits = wallBrushes({ ...o, p: [0, 0, o.p[2]], yaw: 0, d: { ...o.d, closed: false, joined: false, pts: [q(j / n), q((j + 1) / n)] } }, g); /* a hole was drawn here: this piece stays in the wall so that the hole can be cut out of it */ if (holes.some(h => breachAll(bits, h, worldPos(g, h)).parts.some(q => q.hit))) { world.push(...bits); blocks.push(...bits); continue } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, script_noteworthy: 'fe_crush', spawnflags: 1 }, [...bits, org4([Math.round(c[0]), Math.round(c[1]), Math.round(g.at(c[0], c[1]) + (o.d.h ?? 48) / 2)])]); blocks.push(...bits) } }
           doorCode.push(`\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`); break
         }
-        const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
+        const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { if (ROW[o.d.line] && !falls.has(o.id)) rowModels(o, g).forEach(m => model(m)); const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
       case 'river': world.push(...riverPrims(o, g)); break
       case 'bridge': { world.push(...bridgeBrushes(o, g)); const d = deckOf(o, g); if (d) for (const v of deckNodes(d)) nodes.push({ cls: 'node_pathnode', o: v, yaw: 0, way: true }); break }
       case 'road': world.push(...roadPatches(o, g, live)); break

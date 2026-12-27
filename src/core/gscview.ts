@@ -6,9 +6,9 @@ import type { L } from './schema.ts'
 /** a thing of the map as the script names it */
 export interface Ref { /** key it is found by */ k: 'targetname' | 'script_noteworthy' | 'classname' | 'target' | string; v: string }
 export interface Edit { l: L; f: 'num' | 'text' | 'sound' | 'music'; a: number; b: number; v: string }
-export interface Step { icon: string; l: L; /** line, place in the text */ n: number; a: number; b: number; refs: Ref[]; edits: Edit[]; /** runs one of the mission's own functions */ go?: string; /** sends a signal */ sig?: string; flag?: string; /** a line that is spoken */ say?: Say; /** the function of the game it calls */ fn?: string; /** inner steps */ kids?: Step[]; other?: Step[]; /** nothing in plain words for it */ raw?: boolean; off?: boolean; /** can be switched off on its own */ cut: boolean; /** only for testing or drawing */ dull?: boolean }
+export interface Step { icon: string; l: L; /** line, place in the text */ n: number; a: number; b: number; refs: Ref[]; edits: Edit[]; /** runs one of the mission's own functions */ go?: string; /** sends a signal */ sig?: string; flag?: string; /** a line that is spoken */ say?: Say; /** the function of the game it calls */ fn?: string; /** inner steps */ kids?: Step[]; other?: Step[]; /** nothing in plain words for it */ raw?: boolean; off?: boolean; /** can be switched off on its own */ cut: boolean; /** only for testing or drawing */ dull?: boolean; /** the statement it was read from */ st?: St }
 export interface Say { who: string; key: string; sound: string }
-export interface When { icon: string; l: L; k: 'start' | 'call' | 'zone' | 'signal' | 'flag' | 'dead' | 'goal' | 'use' | 'hurt' | 'other'; name?: string; refs: Ref[] }
+export interface When { icon: string; l: L; k: 'start' | 'call' | 'zone' | 'signal' | 'flag' | 'dead' | 'goal' | 'use' | 'hurt' | 'other'; name?: string; refs: Ref[]; st?: St }
 export interface Card { id: string; f: string; fn: string; /** part of the function, 0 is its beginning */ part: number; n: number; when: When; steps: Step[]; /** happens again and again */ again: boolean; /** scene of the mission or a helper */ story: boolean }
 export interface Link { a: string; b: string; how: 'call' | 'signal' | 'flag' | 'then'; name: string }
 export interface Goal { n: string; ref: string; text: string; state: string; at: [number, number, number] | null; f: string; line: number; edits: Edit[] }
@@ -106,7 +106,8 @@ export function viewOf(files: Src[], look: Look = () => undefined): View {
     const x = varsOf(q.f, F), fk = key(q.f, F.name), called = callers.get(fk); let card!: Card
     const begin = (when: When, n: number, again = false) => { const old = card; card = { id: fk + (cards.some(z => z.id === fk) ? '@' + n : ''), f: q.f, fn: F.name, part: old ? old.part + 1 : 0, n, when, steps: [], again, story: false }; if (when.k === 'signal') S0(when.name!, false).to.add(card.id); if (when.k === 'flag') S0(when.name!, true).to.add(card.id); if (old) links.push({ a: old.id, b: card.id, how: 'then', name: '' }); cards.push(card) }
     const isMain = low(F.name) === 'main'; begin(isMain ? { icon: 'play', k: 'start', l: /_(anim|fx|export)\.gsc$/.test(q.f) ? S('Oyun yüklenirken', 'While the game loads') : S('Görev başlayınca', 'When the mission starts'), refs: [] } : { icon: 'branch', k: 'call', l: called?.size ? S('Çağrılınca', 'When it is called') : S('Kullanılmıyor', 'Not used'), refs: x.self }, F.n)
-    const step = (s: St): Step[] => {
+    const step = (s: St): Step[] => step0(s).map(z => z.a === s.a && z.b === s.b ? { ...z, st: s } : z)
+    const step0 = (s: St): Step[] => {
       const base = { n: s.n, a: s.a, b: s.b, cut: !s.solo, refs: [] as Ref[], edits: [] as Edit[] }, mk = (o: Partial<Step> & { icon: string; l: L }): Step[] => [{ ...base, ...o }]
       if (s.k === 'if' && s.off) { const K = s.y.flatMap(step); return K.length ? K.map(z => ({ ...z, off: true, a: s.a, b: s.b, cut: true })) : [] }
       if (s.k === 'wait') return mk(/^\d*\.?\d+$/.test(s.v.t) ? { icon: 'time', l: S(`${s.v.t} saniye bekle`, `Wait ${s.v.t} seconds`), edits: num(SEC, s.v), dull: +s.v.t < .11 } : { icon: 'time', l: /random/i.test(s.v.t) ? S('Rastgele bir süre bekle', 'Wait a random time') : S(`Bekle: ${s.v.t}`, `Wait: ${s.v.t}`) })
@@ -137,7 +138,7 @@ export function viewOf(files: Src[], look: Look = () => undefined): View {
     }
     const run = (L: St[], again: boolean) => { for (const s of L) {
       const c = callIn(s), w = c && s.k === 'call' ? waits(c, x) : null
-      if (w) { const empty = !card.steps.some(z => !z.dull); if (empty && card.when.k === 'call') { card.when = w; card.again = again; if (w.k === 'signal') S0(w.name!, false).to.add(card.id); if (w.k === 'flag') S0(w.name!, true).to.add(card.id) } else begin(w, s.n, again); continue }
+      if (w) { const empty = !card.steps.some(z => !z.dull); if (empty && card.when.k === 'call') { card.when = { ...w, st: s }; card.again = again; if (w.k === 'signal') S0(w.name!, false).to.add(card.id); if (w.k === 'flag') S0(w.name!, true).to.add(card.id) } else begin({ ...w, st: s }, s.n, again); continue }
       // a round that begins with waiting is a card that happens every time
       if (endless(s) && s.k === 'loop' && s.y.some(z => z.k === 'call' && waits(z.c, x))) { run(s.y, true); continue }
       card.steps.push(...step(s))

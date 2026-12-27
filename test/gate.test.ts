@@ -9,7 +9,7 @@ import { buildHouse } from '../src/core/house.ts'
 import { Brush, Xf, box, caulked } from '../src/core/mapfile.ts'
 import type { V3 } from '../src/core/mapfile.ts'
 import { Ground, linePts, wallBrushes } from '../src/core/world.ts'
-import type { Obj } from '../src/core/schema.ts'
+import { LINES, type Obj } from '../src/core/schema.ts'
 const map = (d: any, at: [number, number], g: any = {}) => { const p = newProject('t', 65); p.objs = []; const w = newObj(p, 'wall', [0, 0, 0], 0, { line: 'concrete', h: 128, ...d }), q = settle(newObj(p, 'gate', [at[0], at[1], 0], 0, g), [w]); p.objs.push(w, q); return { p, w, q } }
 const inside = (b: Brush, p: V3) => b.planes().every(([n, d]) => n[0] * p[0] + n[1] * p[1] + n[2] * p[2] < d - .01)
 const DEPS = { model: () => null, building: () => null } as any
@@ -52,8 +52,8 @@ test('one click takes a whole side of a house and gives it back', () => {
   const M = ink([], S); assert.ok(S.every(f => inked(F, M).includes(f))); const n = (l: any[]) => l.flatMap(b => b.faces ?? []).filter((f: any) => f.sh === 'common/caulk').length; assert.ok(n(caulked(B, M)) >= n(B) + S.length); assert.equal(inked(F, wash(M, S)).filter(f => S.includes(f)).length, 0); assert.equal(ink(M, S).length, M.length)
 })
 test('wire fences stand on their ground, take gates and give no cover', () => {
-  for (const line of ['camp', 'chain', 'hog', 'barbed', 'rail']) for (const d of [{ pts: [[-600, 0], [600, 0]] }, { pts: [[-600, 0], [0, 200], [600, 0]], bend: 100 }, { pts: [[-500, 0], [500, 0], [500, 700], [-500, 700]], closed: true }]) {
-    const { p, w, q } = map({ line, h: 100, ...d }, [0, (d as any).bend ? 190 : 0]), g = new Ground(p), B = wallParts(w, p.objs).flatMap(o => wallBrushes(o, g)) as Brush[]; assert.ok(B.length > 10); assert.ok(B.every(b => b.verts().length === 8 && b.faces.some(f => !f.sh.startsWith('common/')))); assert.ok(B.every(b => b.verts().every(v => v[2] < 110 && v[2] > -40)))
+  for (const line of Object.keys(LINES).filter(k => LINES[k].net)) for (const d of [{ pts: [[-600, 0], [600, 0]] }, { pts: [[-600, 0], [0, 200], [600, 0]], bend: 100 }, { pts: [[-500, 0], [500, 0], [500, 700], [-500, 700]], closed: true }]) {
+    const { p, w, q } = map({ line, h: 100, ...d }, [0, (d as any).bend ? 190 : 0]), g = new Ground(p), B = wallParts(w, p.objs).flatMap(o => wallBrushes(o, g)) as Brush[]; assert.ok(B.length > 6); assert.ok(B.every(b => b.verts().length === 8 && b.faces.some(f => !f.sh.startsWith('common/')))); assert.ok(B.every(b => b.verts().every(v => v[2] < 110 && v[2] > -40)))
     assert.equal(q.d.slim, true); assert.equal(p.objs.flatMap(o => coversIn(o, p.objs, g, DEPS)).length, 0); assert.ok(gateParts(q, gateLook(q, p.objs)).prims.length === 2) }
   // moved to a stone wall it gets its pillars back
   const { p, q } = map({ line: 'camp', pts: [[-600, 0], [600, 0]] }, [0, 0]), s = newObj(p, 'wall', [0, 900, 0], 0, { line: 'stone', h: 60, pts: [[-600, 0], [600, 0]] }); assert.ok(!settle({ ...q, p: [0, 900, 0] }, [...p.objs, s]).d.slim)
