@@ -84,10 +84,3 @@ export function HostBox({ e, change }: { e: Ev; change: () => void }) {
   return <section className="stepbox when"><h3>{t(['Bağlı olduğu yer', 'Tied to'])}</h3><div className="hostb"><b>{h.who}</b><span>{t(h.when)}{t([` · ${h.n}. sırada`, ` · number ${h.n}`])}</span></div><div className="btns"><button className="btn s" onClick={() => o ? set({ view: 'map', sel: [o.id] }) : show(e.host!.o)}><Icon n={o ? 'map' : 'story'} s={15} />{o ? t(['Haritada göster', 'Show on the map']) : t(['O olayı aç', 'Open that event'])}</button><button className="btn s" onClick={change}><Icon n="branch" s={15} />{t(['Başka şeye bağla', 'Tie to something else'])}</button><button className="btn s" onClick={() => edit(q => free(q, e.id))}><Icon n="unlock" s={15} />{t(['Ayır', 'Untie'])}</button></div>
     <FieldRow f={{ k: 'delay', l: ['Başlamadan önce bekle', 'Wait before it starts'], f: 'num', def: 0, min: 0, max: 3600, unit: 'sn' }} v={e.delay} all={{}} on={(v, k) => setEv(e.id, { delay: v }, k)} /></section>
 }
-/** the list on the left as a tree: under every thing and event stands what belongs to it */
-export function treeOf(p: Project): { e?: Ev; o?: Obj; d: number }[] {
-  const out: { e?: Ev; o?: Obj; d: number }[] = [], seen = new Set<string>(), put = (e: Ev, d: number) => { if (seen.has(e.id)) return; seen.add(e.id); out.push({ e, d }); for (const s of EVSLOTS) for (const c of ownedBy(p, e.id, s.k)) put(c, d + 1) }
-  for (const e of p.events) if (!e.host) put(e, 0)
-  for (const id of new Set(p.events.filter(e => e.host).map(e => e.host!.o))) { const o = p.objs.find(q => q.id === id); if (!o) continue; out.push({ o, d: 0 }); for (const s of slotsOf(o)) for (const e of ownedBy(p, id, s.k)) put(e, 1) }
-  for (const e of p.events) put(e, 0); return out
-}

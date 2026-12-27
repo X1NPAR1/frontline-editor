@@ -4,6 +4,7 @@ import { ACTS } from './blocks.ts'
 import { newObj } from './defaults.ts'
 import { BLASTKEYS } from './blast.ts'
 import { climbSnap } from './world.ts'
+import { objectives, objLabel } from './objn.ts'
 import { MOVES, PLANES, VEH, defaults, tagsOf } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
 export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'win' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'mark' | 'text' | 'sec' | 'objn' | 'air' | 'home' | 'grp' | 'gun' | 'cover' | 'hp' | 'border'
@@ -96,7 +97,7 @@ export function needOf(o: Obj, key = ''): Cond | null { const w = whenOf(o, key)
 /** what the player reads who comes too early */
 export function warnOf(c: Cond, p: Project): L {
   const o = p.objs.find(q => q.id === String(c.a.u ?? c.a.o ?? '').split(':')[0]), n = o?.name ?? ''
-  if (c.t === 'objis') { const t = objectives(p).find(q => q.n === c.a.n)?.text; return t ? S(`Önce görevi tamamla: ${t}`, `Finish this first: ${t}`) : S('Önce görevi tamamla.', 'Finish the objective first.') }
+  if (c.t === 'objis') { const t = objectives(p).find(q => q.n === +c.a.n)?.text; return t ? S(`Önce görevi tamamla: ${t}`, `Finish this first: ${t}`) : S('Önce görevi tamamla.', 'Finish the objective first.') }
   if (c.t === 'wiped') return o?.t === 'vehicle' ? VEH[o.d.veh]?.gun ? S('Önce tankı yok et.', 'Destroy the tank first.') : S('Önce aracı yok et.', 'Destroy the vehicle first.') : S('Önce düşmanları temizle.', 'Clear the enemies first.')
   if (c.t === 'wasblown') return S('Önce bombayı patlat.', 'Blow it up first.'); if (c.t === 'wasopen') return S('Önce kapıyı aç.', 'Open the door first.'); if (c.t === 'wasused') return n ? S(`Önce şunu yap: ${n}`, `Do this first: ${n}`) : S('Önce gerekli şeyi yap ya da al.', 'Do or take what is needed first.')
   return S('Daha zamanı değil.', 'Not yet.')
@@ -112,8 +113,7 @@ export function settle(p: Project): Project {
 }
 /** earlier versions wrote this text by themselves: the player only reads what the author typed */
 export function hush(p: Project): Project { const old = (s: Scene) => !!s.warn && !!s.need.length && s.need.some(c => (warnOf(c, p) as readonly string[]).includes(s.warn)); return p.scenes?.some(old) ? apply({ ...p, scenes: p.scenes.map(s => old(s) ? { ...s, warn: '' } : s) }) : p }
-/** every objective the project gives, also inside other actions */
-export function objectives(p: Project): { n: number; text: string }[] { const o = new Map<number, string>(), walk = (l: Act[]) => l?.forEach(a => { if (a.t === 'obj' && !a.off && !o.has(a.a.n)) o.set(a.a.n, a.a.text ?? ''); if (a.t === 'vwaves' && !a.off && a.a.o > 0 && !o.has(a.a.o)) o.set(a.a.o, a.a.text ?? ''); if (Array.isArray(a.a.acts)) walk(a.a.acts) }); p.events.forEach(e => walk(e.acts)); p.objs.forEach(q => { if (Array.isArray(q.d.acts)) walk(q.d.acts) }); p.scenes?.forEach(s => walk(s.steps)); return [...o].map(([n, text]) => ({ n, text })).sort((a, b) => a.n - b.n) }
+export { objectives, objLabel } from './objn.ts'
 export const freeObjective = (p: Project) => { const u = new Set(objectives(p).map(q => q.n)); let n = 1; while (u.has(n) && n < 15) n++; return n }
 
 const sig = (id: string) => 'sahne_' + id, STATE = new Set(['enter', 'near', 'dead', 'dooropen', 'left'])

@@ -1251,8 +1251,9 @@ task (u)
 		self thread siege_man (level.fe_siege[u.id]);
 }
 
-// The game stops with an error when a man who is throwing a grenade of his own picks up another one that
-// lands beside him. While his weapon is in the left hand, as in every throw, he does not go for grenades.
+// The game stops with an error when a man picks up a grenade to throw it back and something stops him half way:
+// a climb, a door he kicks, another order, a throw of his own. So our men never pick one up. Men of an original
+// mission keep their habit, except while the weapon is in the left hand, as in every throw.
 hands_watch()
 {
 	while (1)
@@ -1261,7 +1262,12 @@ hands_watch()
 		m = getaiarray ("axis", "allies");
 		for (i = 0; i < m.size; i++)
 		{
-			if (isdefined (m[i].anim_gunhand) && m[i].anim_gunhand == "left")
+			if (isdefined (m[i].fe))
+			{
+				if (m[i].grenadeawareness != 0)
+					m[i].grenadeawareness = 0;
+			}
+			else if (isdefined (m[i].anim_gunhand) && m[i].anim_gunhand == "left")
 			{
 				if (!isdefined (m[i].fe_aware))
 				{
@@ -9318,7 +9324,9 @@ doors()
 				}
 			}
 			else if (k == "locked" || (k == "break" && !near.fe_open))
-				near playsound ("fe_snd_locked");
+			{
+				// shut for the player: nothing moves, so nothing is heard
+			}
 			else if (k == "kick" && !near.fe_open)
 			{
 				level.player viewkick (12, near.origin);
@@ -13661,9 +13669,10 @@ gun_run()
 	t = getent ("fe_gunhit_" + g.id, "targetname");
 	if (isdefined (t))
 		t thread gun_struck (g);
-	b = getent ("fe_gunbomb_" + g.id, "targetname");
-	if (isdefined (b))
-		b thread gun_bomb (g);
+	if (isdefined (g.bombat))
+		level thread gun_bomb (g);
+	if (g.kind != "panzer")
+		e makevehicleunusable();
 	if (g.usable && !g.crew)
 		g gun_free (1);
 	if (!g.crew)
@@ -13684,10 +13693,14 @@ gun_run()
 // the player may take the gun
 gun_free (on)
 {
-	if (self.lost || self.kind == "panzer")
+	if (self.lost || self.kind == "panzer" || isdefined (self.armed))
 		return;
+	self.open = undefined;
 	if (on)
+	{
+		self.open = 1;
 		self.ent makevehicleusable();
+	}
 	else
 	{
 		if (isdefined (self.ent getvehicleowner()))
@@ -14192,42 +14205,80 @@ gun_blow (g)
 	pulse ("blown" + g.id);
 }
 
+// the pack hangs where the original missions have it; the prompt is the one of every other bomb place
 gun_bomb (g)
 {
 	m = spawn ("script_model", g.bombat);
 	m.angles = g.bombang;
 	m setmodel (g.bombs);
 	g.pack = m;
-	self sethintstring (&"SCRIPT_HINTSTR_PLANTEXPLOSIVES");
-	while (1)
+	u = spawnstruct();
+	u.id = g.id + "_bomb";
+	u.mode = "bomb";
+	u.hint = "";
+	u.at = g.bombat;
+	u.reach = 120;
+	side = vectornormalize ((g.bombat[0], g.bombat[1], 0) - (g.org[0], g.org[1], 0));
+	while (!g.lost)
 	{
-		self waittill ("trigger");
-		if (g.lost)
+		wait (0.05);
+		p = level.player.origin;
+		if (distance (p, g.bombat) > u.reach || !isalive (level.player))
+			continue;
+		flat = distance ((p[0], p[1], 0), (g.bombat[0], g.bombat[1], 0));
+		if (looks_at (g.bombat) < 0.6 && flat > 40)
+			continue;
+		if (g.kind != "panzer")
 		{
-			self delete();
+			if (isdefined (g.ent getvehicleowner()))
+				continue;
+			// a gun that is free to use: F beside the pack plants, F anywhere else takes the gun
+			if (isdefined (g.open))
+			{
+				v = vectornormalize ((p[0], p[1], 0) - (g.org[0], g.org[1], 0));
+				if (v[0] * side[0] + v[1] * side[1] < 0.5)
+					continue;
+				g thread gun_shut();
+			}
+		}
+		use_say (u, "bomb");
+		if (pressing())
+		{
+			use_hint (u, 0);
+			level thread gun_fuse (g, m);
 			return;
 		}
-		if (g.kind == "panzer" || !isdefined (g.ent getvehicleowner()))
-			break;
+		u thread hint_out();
 	}
-	level thread gun_fuse (g, m);
-	self delete();
+	use_hint (u, 0);
+}
+
+// nobody can take the gun while the player stands at the pack
+gun_shut()
+{
+	self notify ("fe_shut");
+	self endon ("fe_shut");
+	self.ent makevehicleunusable();
+	wait (0.3);
+	if (!self.lost && isdefined (self.open))
+		self.ent makevehicleusable();
 }
 
 gun_fuse (g, m)
 {
 	println ("FE GUN bomb ", g.id);
-	m playsound ("explo_plant_rand");
+	g.armed = 1;
+	g notify ("fe_shut");
+	if (g.kind != "panzer")
+		g.ent makevehicleunusable();
+	m playsound ("fe_snd_plant");
 	m setmodel (g.bombd);
+	m playloopsound ("fe_snd_tick");
 	badplace_cylinder ("fe_gun" + g.id, g.fuse + 1, g.org, 400, 400, "allies", "axis");
-	w = newhudelem();
-	w.x = 36;
-	w.y = 240;
-	w.alignx = "center";
-	w.aligny = "middle";
-	w setclock (g.fuse, 60, "hudStopwatch", 64, 64);
+	w = stopwatch (g.fuse);
 	wait (g.fuse);
 	w destroy();
+	m stoploopsound();
 	gun_blow (g);
 }
 
@@ -16218,35 +16269,91 @@ leash (z, mode, sec, how, text)
 }
 
 // ---- an objective that counts the enemies left (pavlov)
-a_objleft (n, key, u)
+a_objleft (n, key, l, u, say, star)
 {
-	level thread objleft (n, key, u);
+	level thread objleft (n, key, l, u, say, star);
 }
 
-objleft (n, key, u)
+// how many of one thing are still to go: a flak gun, a bomb place, a tank, the men of a squad
+left_of (id)
 {
+	if (isdefined (level.fe_gun[id]))
+		return !level.fe_gun[id].lost;
+	if (isdefined (level.fe_use[id]))
+	{
+		what = "used";
+		if (level.fe_use[id].mode == "bomb")
+			what = "blown";
+		return !isdefined (level.fe_pulse[what + id]);
+	}
+	c = level count_alive (id) + to_come (id);
+	if (total_born (id))
+		return c;
+	// not on the map yet
+	if (isdefined (level.fe_v[id]) && !c)
+		return 1;
+	if (isdefined (level.fe_u[id]))
+		return c + level.fe_u[id].sp.size;
+	return c;
+}
+
+objleft (n, key, l, u, say, star)
+{
+	level notify ("fe_obj" + n);
 	level notify ("fe_objleft" + n);
 	level endon ("fe_objleft" + n);
+	if (u != "")
+		l[l.size] = u;
 	old = -1;
+	last = (0, 0, 0);
+	seen = 0;
 	objective_add (n, "active", "", level.player.origin);
-	objective_current (n);
-	while (1)
+	if (star == "main")
+		objective_current (n);
+	else if (star == "also")
+		objective_state (n, "current");
+	level.fe_objis[n] = "open";
+	level.player playsound ("fe_snd_note");
+	while (level.fe_objis[n] == "open")
 	{
-		c = level count_alive (u);
+		c = 0;
+		near = 999999;
+		at = undefined;
+		for (i = 0; i < l.size; i++)
+		{
+			k = left_of (l[i]);
+			c += k;
+			if (!k)
+				continue;
+			// the star stands at the nearest one that is left
+			q = level place (l[i]);
+			d = distance (q, level.player.origin);
+			if (d < near)
+			{
+				near = d;
+				at = q;
+			}
+		}
+		if (c)
+			seen = 1;
+		if (isdefined (at) && distance (at, last) > 8)
+		{
+			last = at;
+			objective_position (n, at);
+		}
 		if (c != old)
 		{
 			objective_string (n, level.fe_full[key], c);
-			l = level ents (u);
-			if (l.size)
-				objective_position (n, l[0].origin);
+			println ("FE LEFT ", n, " ", c);
+			if (say && c && c < old)
+				iprintlnbold (level.fe_full[key], c);
 			old = c;
-			println ("FE LEFT ", c);
 		}
-		if (!c && !level to_come (u) && total_born (u) > 0)
+		if (!c && seen)
 			break;
-		wait (0.5);
+		wait (0.25);
 	}
-	objective_state (n, "done");
+	obj_close (n, "done");
 }
 
 a_reverb (room, mix) { level.player setreverb (room, mix, 3); }

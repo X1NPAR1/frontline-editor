@@ -266,3 +266,9 @@ button,.card,.tile,input,select,.sw>i,.tog i{transition:background-color .15s,bo
 .dock .selbar{padding:4px 6px}@media(max-width:1480px){.dock .selbar{gap:2px}.dock .selbar .btn,.dock .selbar button{padding-left:7px;padding-right:7px;gap:5px}}
 .mapv.walking>.gl3{bottom:0}
 .toast.low{bottom:148px}
+.evb{position:relative;border-radius:var(--r)}.evb.held,.evc.held{opacity:.4}.evb.over::before{content:'';position:absolute;left:0;right:0;top:-3px;height:2px;background:var(--ac)}
+.evc{margin:0 0 10px;padding:0 0 4px;border:1px solid var(--ln);border-radius:var(--r);background:var(--bg)}.evc.shut{padding:0}.evc.none{border-color:transparent;background:none}.evc.over{border-color:var(--ac)}.evc>.evb{margin:0 4px}
+.evc>header{display:flex;align-items:center;gap:2px;height:38px;padding:0 4px;cursor:grab}.evc.none>header{cursor:default}.evc .ct{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:100%;padding:0 6px;text-align:left}.evc .ct>.ic{color:var(--dim);flex:none}.evc .ct b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.evc .ct em{font-style:normal;font-size:14px;color:var(--dim)}.evc .ct.here b{color:var(--ac)}.evc.none .ct{color:var(--dim)}
+.evc>header .ib{opacity:0}.evc>header:hover .ib,.evc>header:focus-within .ib{opacity:1}.evc>header input{flex:1;min-width:0;margin:0 4px}.evdrop{margin:2px 8px 6px;padding:10px;border:1px dashed var(--ln2);border-radius:var(--r);color:var(--dim);font-size:14px;text-align:center}
+.evlist .catnew{position:sticky;bottom:0;margin:4px 0 0;background:var(--p1);z-index:2}.catpick{display:flex;align-items:center;gap:8px;margin:0 0 12px;color:var(--dim)}.catpick select{width:auto;min-width:180px}
+.f:has(>.objn){grid-column:1/-1}.f:has(>.objn){grid-column:1/-1}.objn{gap:8px}.objn select{flex:1;min-width:0}.objn em{flex:none;font-style:normal;color:var(--dim)}.objn .num{flex:0 0 48px;width:48px}

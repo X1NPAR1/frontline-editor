@@ -458,6 +458,16 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Betik hatası 0. Arayüz Türkçe ve İngilizce denendi.
 - Denenmedi: yeni olaylar bir orijinal haritada.
 
+## 0.5.5
+- **Uçaksavara bomba kurma (oyunda):** 88'lik (boş, ekipli ve oyuncunun da kullandığı), dörtlü uçaksavar ve uçaksavar tankı. Beşine de oyuncu F ile bomba kurdu, beşi de patladı. Paket topun gövdesinde düz ve sabit duruyor (görüntü alındı).
+- **Kalanı sayan görev (oyunda):** 5'ten 0'a saydı, son top patlayınca görev tamamlandı.
+- **"Grenade return" hatası:** eski sürümde oyunda yeniden üretildi (8 asker, üst üste atılan bombalar). Yeni sürümde askerlerin bombayı fark etme değeri 0: 40 turda geri atma betiği hiç başlamadı, hata çıkmadı. Hata seyrek olduğundan eski sürümle sayıca karşılaştırılamadı. Orijinal görevlerin kendi askerleri bombayı hâlâ geri atabilir.
+- **Kategoriler, göreve isim, ada ya da numaraya göre seçme:** fareyle, Türkçe ve İngilizce denendi.
+- **Kilitli kapı:** F'ye basınca ses çıkaran satır kaldırıldı. Yeni ev ve binaların kapısı kilitli başlar, eski projelerinki değişmez (birim testi).
+- **Bağlı görevler (oyunda):** son bölgedeki düşmanlar ölünce ikinci görev, uçaksavar patlayınca üçüncü görev bitti; bölüm ancak hepsi bitince sona erdi.
+- 482 birim testi geçti.
+- Denenmedi: gerçek bir oyuncunun kilitli kapıya basması, Call of Duty 1.5.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

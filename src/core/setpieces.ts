@@ -42,7 +42,7 @@ export const SCENES: { id: string; cat: string; quick?: boolean; l: [string, str
 export function layScene(q: Project, S: typeof SCENES[0], cx: number, cy: number, L: (tr: string, en: string) => string) {
   const O: Obj[] = [], E: Ev[] = [], K: Talk[] = []
   S.f({
-    o: (k, x, y, yaw = 0, d = {}, name = '') => { const o = newObj(q, k, [Math.round(cx + x), Math.round(cy + y), 0], yaw, d, name); O.push(o); return o },
+    o: (k, x, y, yaw = 0, d = {}, name = '') => { const o = newObj(q, k, [Math.round(cx + x), Math.round(cy + y), 0], yaw, k === 'house' ? { dkind: 'open', ...d } : d, name); O.push(o); return o },
     e: (name, on, a, acts, x = {}) => { const e = { ...newEvent(q, on, a, name), acts: acts.map(z => ({ t: z[0], a: { ...defaults(ACTS[z[0]].f), ...z[1] }, ...z[2] })), x: 60 + E.length * 360, y: 60 + q.events.length * 200, ...x }; E.push(e); return e },
     talk: (name, l) => { const k: Talk = { id: 'k' + q.next++, name, lines: l.map(z => ({ who: '', sound: '', text: '', anim: '', look: '', pause: .3, secs: 0, ...z })) }; K.push(k); return k }
   }, L)

@@ -51,6 +51,14 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - **Make an event the start of something:** open it, press **Tie it to something…** and choose the thing and its moment. **Untie** takes the tie away.
 - A tied event runs once. Turn on **Every time** to run it at every arrival or entry. An event whose condition does not hold is skipped, the rest goes on.
 
+### Sorting events into categories
+Press **Add a category** below the list and type its name. Then drag an event into it.
+- Dropped on another event it goes in front of it. Categories are ordered by dragging their headers.
+- Events tied to it go along. The own events of a soldier, a door or a vehicle move as one piece.
+- Click the header to fold a category and again to open it. The **+** adds a new event to it, the pencil renames it, the cross removes the category and keeps the events.
+- Drag an event to **No category** to take it out. The settings of an event have a **Category** box too.
+- Categories only tidy the list and change nothing in the game.
+
 ### The other events and actions of the original missions
 They appear in the Expert view, or after **Show all** in a list.
 - **When:** a soldier or vehicle comes · so many are dead · the player kills somebody · everybody is in position · a tank or gun fires · a tank has turned its gun to the target · a vehicle drives off or stops · the player gets out of a vehicle · somebody takes or leaves an MG42 · the player crouches, lies down or stands up · presses a key · gets a weapon · runs low on ammo.
@@ -181,6 +189,7 @@ A flak panzer, an 88 mm gun and a four-barrelled gun are below the vehicles.
 
 - **Crew:** put any German in each place or leave it empty. **Job of the crew** is firing at the sky, firing at a target you choose, or waiting. The flak panzer only fires at the sky.
 - **The player can use it:** the 88 and the four-barrelled gun are taken with F. A crew has to be dead or gone first. The card “88, free for the player” comes without a crew.
+- **Planting a bomb:** turn on **The player can plant a bomb with F** in the settings of the gun. In the game walk up to the pulsing pack on the gun, look at it and press F. A clock runs, then the gun blows up. The event “flak destroyed” follows.
 - **Health of the gun** and **What damages it** set how much it takes. Planting a bomb with F is a separate switch.
 - A crew that leaves its gun defends a point, attacks the player or follows a route.
 - **What destroys it:** tank and gun shells, panzerfausts, and grenades or explosions are separate switches. Rifle and machine gun bullets never hurt a gun. For a gun that only a bomb destroys, turn the three off and leave the bomb on.
@@ -194,6 +203,8 @@ The card **Give an objective** adds a line to the list and a star to the compass
 - **Done by itself when the target is destroyed:** the objective ends when the tank blows up. No extra event is needed.
 - **Optional objective:** “(Optional)” stands in front of it and the mission can end without it. Use **Objective failed** when the chance is gone. The text in front can be changed.
 - **Move the star** takes the star of an objective to a new place. There is an event “An objective is done or failed” and a condition “Is an objective done”.
+- **Objective that counts down (4 left, 3 left…):** choose several flak guns, tanks, bomb points or soldiers. The list shows how many are left, each loss is also shown on screen, the star goes to the nearest one left, and the objective is done when none is left.
+- **Name and number:** give the objective a name on its card (only you see it). **Complete an objective**, **Objective failed**, **Move the star** and the like offer it by name, or you type its number. It is shown as “Wooden house (#2)” everywhere. When its number changes, everything tied to it goes along.
 - **Pulse as a mission object** is a setting of every object, weapon and use point: a panzerfaust box, papers, a radio. Choose colour and speed, or switch it from the scenario with **Pulse on / off**.
 
 The ready scene **Destroy the tank mission** comes with all of this set up.
@@ -216,6 +227,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 ## Doors one by one
 - **Which door gets broken?** When a scene asks for a door, the doors of the building are listed by name: Front door, Back door, Inner door... Point at a name and that door lights up on the map. You can also click the door itself.
 - **No door inside?** Pick an empty doorway, marked with **+**. The program puts a door there and the soldier breaks it.
+- The doors of a new house or building are **locked** and the scenario opens them (**Open / close a door**, **Break the door**). For doors the player opens with F, change the door setting of the building. F on a locked door makes no sound. Doors of older maps stay as they were.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
 - **Double doors:** a wide opening gets two leaves; the left one opens to the left, the right one to the right, both face the middle.

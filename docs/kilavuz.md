@@ -51,6 +51,14 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 
 Örnek: *Oyuncu bölgeye girince*, *en az 3 düşman yaşıyorsa*, *kamyonu getir, 10 sn bekle, askerleri indir*.
 
+### Olayları kategorilere ayırmak
+Listenin altındaki **Kategori ekle** ile bir kategori aç ve adını yaz. Sonra olayı tutup kategorinin içine sürükle.
+- Bir olayın üstüne bırakırsan onun önüne girer. Kategoriler de başlığından sürüklenerek sıralanır.
+- Ona bağlı olaylar da birlikte taşınır. Bir askerin, kapının ya da aracın kendi olayları tek parça hâlinde gider.
+- Başlığa tıklayınca kategori kapanır, bir daha tıklayınca açılır. Başlıktaki **+** o kategoriye yeni olay ekler, kalem adını değiştirir. Çarpı kategoriyi kaldırır, olaylar silinmez.
+- Kategoriden çıkarmak için olayı **Kategorisiz** bölümüne sürükle. Olayın sağdaki ayarlarında da **Kategori** kutusu vardır.
+- Kategoriler yalnız listeyi düzenler, oyunda hiçbir şeyi değiştirmez.
+
 ### Orijinal görevlerdeki öbür olaylar ve işler
 Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Ne olunca:** asker ya da araç gelince · şu kadarı ölünce · oyuncu birini öldürünce · herkes siperine yerleşince · tank ya da top ateş edince · tankın topu hedefe dönünce · araç kalkınca ya da durunca · oyuncu araçtan inince · MG42 başına geçilince ya da boşalınca · oyuncu çömelince, yatınca, kalkınca · oyuncu tuşa basınca · oyuncu bir silahı alınca · mermisi azalınca.
@@ -192,6 +200,7 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 - **Mürettebat:** her yere istediğin Almanı koy ya da boş bırak. **Mürettebat ne yapsın** ayarı göğe ateş, seçtiğin hedefe ateş ya da bekleme olur. Flak tankı yalnız göğe ateş eder.
 - **Oyuncu kullanabilsin:** 88’liğin ve dörtlünün başına F ile geçilir. Mürettebatı varsa önce ölmesi ya da topu bırakması gerekir. “88’lik, oyuncu için boş” kartı hazır gelir.
 - **Topun canı** ve **Neyle zarar görsün** topun ne kadar dayanacağını belirler. F ile bomba kurulması ayrıca açılıp kapanır.
+- **Bomba kurmak:** topun ayarında **Oyuncu F ile bomba kurabilsin** açık olsun. Oyunda topun gövdesinde yanıp sönen pakete yaklaş, ona bak ve F’ye bas. Ekranda sayaç çıkar, süre dolunca top patlar. Oyuncunun kullanabildiği topta paketin olduğu yandan F bomba kurar, öbür yanlardan topa geçirir.
 - Topu bırakan mürettebat bir noktayı savunur, oyuncuya saldırır ya da bir yolu izler.
 - **Neyle patlasın:** tank ve top mermisi, panzerfaust, el bombası ve patlamalar ayrı ayrı açılır. Tüfek ve makineli mermisi hiçbir zaman zarar vermez. Yalnız bombayla patlasın istersen üçünü kapat, bombayı açık bırak.
 - Senaryoda **Topa emir ver** ateşi başlatır, keser, hedef gösterir, topu kilitler ya da patlatır. Olaylar: “flak yok olunca”, “Mürettebat topu bırakınca”, “Oyuncu topa geçince”.
@@ -205,6 +214,8 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 - **İsteğe bağlı görev:** listede başına “(İsteğe bağlı)” yazılır. Yapılmasa da bölüm biter. Kaçırılınca **Görev kaçırıldı** kartını kullan.
 - **Yıldızı taşı** aynı görevin yıldızını yeni yere götürür. “Görev tamamlanınca / kaçırılınca” olayı ve “Görev tamam mı” koşulu da vardır.
 - **Yanıp sönsün:** panzerfaust kutusu, silah, belge, telsiz gibi her eşyanın ayarında bulunur. Rengini ve hızını seç, istersen senaryodan **Yanıp sönmeyi aç / kapat** ile yönet.
+- **Kalanı sayan görev (4 kaldı, 3 kaldı…):** birkaç uçaksavar, tank, bomba noktası ya da asker seç. Görev listesinde kalan sayı yazar, her azalmada ekranda da görünür. Yıldız kalanların sana en yakın olanını gösterir. Hepsi bitince görev kendiliğinden tamamlanır.
+- **Görevin adı ve numarası:** **Görev ver** kartında göreve bir ad yaz (yalnız sen görürsün). **Görevi tamamla**, **Görev kaçırıldı**, **Yıldızı taşı** gibi işlerde görevi listeden adıyla seçersin ya da yanına numarasını yazarsın. Her yerde “Ahşap bina (#2)” gibi görünür. Görevin numarasını değiştirirsen ona bağlı işler de yeni numaraya geçer.
 
 Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir.
 
@@ -226,6 +237,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 ## Kapılar tek tek
 - **Hangi kapı kırılsın?** Sahnede **Kapıyı kırsın** deyince binadaki kapılar adıyla sıralanır: Ön kapı, Arka kapı, İç kapı... Adın üstüne gelince o kapı haritada parlar. Haritada kapının kendisine de tıklayabilirsin.
 - **İçeride kapı yoksa:** başında **+** olan boş geçişi seç. Program oraya bir kapı koyar ve asker onu kırar.
+- Yeni koyduğun evin ve binanın kapıları **kilitli** gelir; onları senaryo açar (**Kapıyı aç / kapat**, **Kapıyı kırsın**). Oyuncu F ile açsın istersen binanın kapı ayarını *F ile açılır* yap. Kilitli kapıda F ses çıkarmaz. Eski haritalardaki kapılar olduğu gibi kalır.
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
 - **Çift kapı:** geniş boşluğa iki kanat takılır; sol kanat sola, sağ kanat sağa açılır, ikisi de ortaya bakar.
