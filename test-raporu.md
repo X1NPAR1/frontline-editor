@@ -412,6 +412,19 @@ Açık kalan: test aracı oyunun açılış menüsünü kapatmadığında, deği
 
 Denenmedi: değiştirilmiş bir orijinal görevin baştan sona elle oynanışı; Dawnville dışındaki görevlerde değişikliğin oyun içindeki görüntüsü.
 
+## 0.5.1
+Yeni görünüş, harita kenarı ve kare adları.
+
+| Ne | Sonuç |
+|---|---|
+| Ekran görüntüleri tek tek bakıldı | Türkçe ve İngilizce, Kolay ve Uzman, 1280x720; ayrıca İngilizce Kolay 1920x1080 |
+| Taşan ya da kesilen yazı | düzeltildi: üst çubuk, sahne şeridi, araç çubuğu, seçim şeridi, görev seçme sayfası |
+| Yazı ile zemin karşıtlığı | harita sayfasında ölçüldü: 4,5'in altında yazı yok (kapalı düğmeler hariç) |
+| Görev açılınca kamera | düzeltildi: oyuncunun başlangıcına gider, önceki görevin yerinde kalmaz |
+| Birim testleri | 454 / 454 |
+
+Bu sürüm oyuna yazılan dosyaları değiştirmez, bu yüzden oyunda yeniden denenmedi.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

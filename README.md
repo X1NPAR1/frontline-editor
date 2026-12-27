@@ -74,6 +74,8 @@ The program offers five short tasks on the first start and ticks each line when 
 
 On the left is what you can place, on the right what is on the map. Click once to select, then drag: nothing moves by accident. Things stand on the ground, floor or crate beneath them, and a tank on a hill leans with the slope. **From above**, **Open roofs** and **Walk inside** change the view.
 
+The strip below the map works like the edge of a paper map: the square under the pointer (E4), the place in metres, the height, a scale and north. The same squares are drawn in the view from above.
+
 ### Inside a building
 
 Double click a house to go in. The roof disappears, you choose the storey, and only the things inside can be clicked. Doors and windows can be opened, locked, shuttered or closed one by one.
@@ -268,7 +270,7 @@ Changes are welcome. Please run `npm test` first, and never add files of the gam
 
 ## Licence
 
-Code: [GPL-3.0](LICENSE). Call of Duty is a trademark of Activision. This project is not affiliated with Activision.
+Code: [GPL-3.0](LICENSE). Typeface: Sofia Sans by Lettersoup, [SIL Open Font License 1.1](https://openfontlicense.org). Call of Duty is a trademark of Activision. This project is not affiliated with Activision.
 
 <p align="right"><a href="#frontline-editor">Back to the top</a></p>
 
@@ -331,6 +333,8 @@ Buradan yeni görev başlatır, dosya açar, örnek göreve bakar ya da **27 ori
 ![Harita sayfası](docs/img/tr/map.jpg)
 
 Solda haritaya koyabileceklerin, sağda haritadakiler durur. Önce tıklayıp seç, sonra sürükle: hiçbir şey kazayla kaymaz. Koyduğun şey altındaki zemine, kata ya da sandığa oturur; yokuştaki tank zemine göre yatar. **Üstten bak**, **Çatıyı aç** ve **İçinde yürü** görünümü değiştirir.
+
+Haritanın altındaki şerit kâğıt haritanın kenarı gibidir: farenin durduğu kare (E4), metre olarak yeri, yüksekliği, ölçek ve kuzey. Aynı kareler üstten bakışta da çizilir.
 
 ### Binanın içi
 
@@ -526,6 +530,6 @@ Katkıya açıktır. Önce `npm test` çalıştır, oyunun dosyalarını asla ek
 
 ## Lisans
 
-Kod: [GPL-3.0](LICENSE). Call of Duty, Activision'ın markasıdır. Bu projenin Activision ile bağlantısı yoktur.
+Kod: [GPL-3.0](LICENSE). Yazı tipi: Lettersoup'un Sofia Sans'ı, [SIL Open Font License 1.1](https://openfontlicense.org). Call of Duty, Activision'ın markasıdır. Bu projenin Activision ile bağlantısı yoktur.
 
 <p align="right"><a href="#frontline-editor">Başa dön</a></p>

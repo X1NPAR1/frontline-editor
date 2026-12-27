@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { drags, next, onEdge, order } from '../src/ui/pick.ts'
+import { drags, next, onEdge, order, squareOf } from '../src/ui/pick.ts'
 import type { Hit } from '../src/ui/pick.ts'
 const H = (id: string, t: string, d: number, c: Partial<Hit> = {}): Hit => ({ id, t, d, via: 'body', ...c }), top = (l: Hit[], o = {}) => order(l, o).pick[0]
 test('the soldier in the house wins over its wall', () => { assert.equal(top([H('h', 'house', 100), H('s', 'soldier', 400, { host: 'h' })]), 's') })
@@ -16,3 +16,7 @@ test('original maps: behind their walls only what is close', () => { assert.equa
 test('clicking again goes round', () => { assert.equal(next(['a', 'b', 'c'], 'a'), 'b'); assert.equal(next(['a', 'b', 'c'], 'c'), 'a'); assert.equal(next(['a'], 'x'), 'a') })
 test('only a selected small thing is dragged by its body', () => { const o = (t: string, c = {}): any => ({ id: 'a', t, d: {}, ...c }); assert.ok(drags(o('soldier'), ['a'])); assert.ok(!drags(o('soldier'), [])); for (const t of ['house', 'plants', 'road', 'zone', 'wall']) assert.ok(!drags(o(t), ['a']), t); assert.ok(drags(o('house'), ['a', 'b'])); assert.ok(!drags(o('soldier', { locked: true }), ['a'])) })
 test('outline of an area', () => { assert.ok(onEdge(100, 0, 200, 100, false, 8)); assert.ok(!onEdge(0, 0, 200, 100, false, 8)); assert.ok(!onEdge(150, 0, 200, 100, false, 8)); assert.ok(onEdge(0, 50, 200, 100, true, 8)); assert.ok(!onEdge(20, 10, 200, 100, true, 8)) })
+test('the squares of the map: letters to the east, numbers to the south', () => {
+  assert.equal(squareOf(-4096, 4096, 4096), 'A1'); assert.equal(squareOf(0, 0, 4096), 'E5'); assert.equal(squareOf(4096, -4096, 4096), 'H8'); assert.equal(squareOf(4097, 0, 4096), '')
+  assert.equal(squareOf(-32768 + 26 * 1024, 32768, 32768), 'AA1')
+})

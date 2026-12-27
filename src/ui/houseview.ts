@@ -31,7 +31,7 @@ export class HouseView {
   ink: InkMode | null = null; inkL: Mark[] = []; inkF: FaceRef[] = []; pink = new THREE.Group(); onInk: (l: Mark[]) => void = () => {}
   r: THREE.WebGLRenderer; s = new THREE.Scene(); c = new THREE.PerspectiveCamera(38, 1, 4, 20000); g = new THREE.Group(); az = -60; pol = 42; dist = 1200; tgt = new THREE.Vector3(); dirty = true; stop = false; n = 0; ro: ResizeObserver; el: HTMLElement; size = ''
   constructor(el: HTMLElement) {
-    this.el = el; this.r = new THREE.WebGLRenderer({ antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); this.r.setClearColor('#1b2025'); el.appendChild(this.r.domElement); this.c.up.set(0, 0, 1)
+    this.el = el; this.r = new THREE.WebGLRenderer({ antialias: true }); this.r.setPixelRatio(Math.min(devicePixelRatio, 1.5)); this.r.setClearColor('#1e2220'); el.appendChild(this.r.domElement); this.c.up.set(0, 0, 1)
     const d = new THREE.DirectionalLight(0xfff2dc, 1.9); d.position.set(-2, -3, 4); this.s.add(new THREE.HemisphereLight(0xe8eef4, 0x6d665a, 2.2), d, this.g, this.hi, this.hv, this.pink)
     this.ro = new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; this.r.setSize(w, h); this.c.aspect = w / h; this.c.updateProjectionMatrix(); this.dirty = true }); this.ro.observe(el)
     let drag: { x: number; y: number; b: number; m: number } | null = null, wait = 0; const D = this.r.domElement

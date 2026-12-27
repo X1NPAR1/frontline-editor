@@ -42,3 +42,6 @@ export function onEdge(x: number, y: number, w: number, l: number, round: boolea
   if (round) { const a = w / 2, b = l / 2, q = Math.hypot(x / a, y / b) || 1e-6; return Math.abs(Math.hypot(x, y) * (1 - 1 / q)) < tol }
   const dx = Math.abs(x) - w / 2, dy = Math.abs(y) - l / 2; return dx < tol && dy < tol && Math.max(dx, dy) > -Math.min(tol, w / 5, l / 5)
 }
+/** the map is a sheet of squares, 26 metres wide: letters from west to east, numbers from north to south */
+export const SQ = 1024, letters = (i: number) => (i > 25 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26)
+export const squareOf = (x: number, y: number, half: number) => Math.abs(x) > half || Math.abs(y) > half ? '' : letters(Math.min(Math.ceil(2 * half / SQ) - 1, Math.floor((x + half) / SQ))) + (Math.min(Math.ceil(2 * half / SQ) - 1, Math.floor((half - y) / SQ)) + 1)
