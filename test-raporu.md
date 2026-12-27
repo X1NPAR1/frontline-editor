@@ -468,6 +468,16 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - 482 birim testi geçti.
 - Denenmedi: gerçek bir oyuncunun kilitli kapıya basması, Call of Duty 1.5.
 
+## 0.6.0
+- **Haritadan parça seçme (oyunda, Sainte-Mère-Église):** bir ev silindi, biri döndürülüp taşındı, biri kopyalandı. Silinenin yerinden mermi geçti, taşınan ve kopyalanan evler katı çıktı. Boşalan yerin zemini kapandı.
+- **Orijinalin yerine koyma (oyunda):** aynı görev oyun normal açılınca değiştirilmiş hâliyle geldi. Geri alınca özgün görev açıldı.
+- **Orijinal senaryo adımları (oyunda):** araya ekleme, çoğaltma, değer değiştirme ve sıra değiştirme aynı görevde çalıştı.
+- **Dışarıdan harita (oyunda):** kendi betiği olan bir harita açıldı, içine kendi olayımız eklendi ve hatasız oynatıldı.
+- **On bir yeni çit (oyunda):** hepsi görüntüyle bakıldı, oyuncuya katı. Yol bariyeri ve tahta perde mermiyi keser, öbürlerinden mermi geçer.
+- Bomba, kategori ve görev testleri 0.5.5'tekiyle aynıdır, yeniden yapılmadı.
+- Parça aracı ve kaydetme penceresi Türkçe ve İngilizce fareyle denendi. 491 birim testi geçti.
+- Denenmedi: 27 görevin her birinde parça taşıma; değiştirilmiş görevin baştan sona oynanması. Taşınan evin gölgesi yeni yerine göre değişmez.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.
