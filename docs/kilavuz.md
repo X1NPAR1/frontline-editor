@@ -86,6 +86,9 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 
 Ele geçirme şöyle işler: içeride bizden daha kalabalık olurlarsa süre dolmaya başlar, onları püskürtürsen geri sayar.
 
+### Düşman duvardan atlasın
+Savunmaya tıkla, **Duvardan atlasınlar mı?** bölümünde **Haritadan seç** de ve duvarın üstünde bir yere tıkla. Her tıklama bir atlama yeri koyar. Gelen asker yoluna en uygun yerden atlar; oraya yürüyemeyen dolaşıp gelir. **Yüzde kaçı atlasın?** ile bir kısmını yürütebilirsin.
+
 ### Savunmaya tank ve kamyon katmak
 1. Haritaya aracı koy, yolunu çiz.
 2. Savunmaya tıkla, **Tank ve kamyon gelsin mi?** bölümünde **Haritadan seç** de ve araca tıkla.
@@ -142,8 +145,10 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 ## Araçlar: koltuk, konvoy, takip, kaza
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Foley, Price gibi karakterler **Özel karakterler** sekmesindedir. Haritadaki askeri ya da karakteri bindirmek için onu seç, araca sağ tıkla: **Bu araca binsin**. Boş koltuklara otururlar; kamyon, yarım paletli, Kübelwagen ve motosiklet olur. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
 - **İçindekilerin canı:** kartların altındaki **Hepsinin canı** ile zayıf, normal, güçlü, çok güçlü ya da kendi yazdığın sayı. Bir karta tıklarsan yalnız o askerin canını ayarlarsın. Aracın kendi canı ayrıdır. Top mürettebatında da aynıdır.
-- **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler ya da indikleri yerde kalırlar.
+- **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler, indikleri yerde kalırlar ya da seçtiğin siperlere geçerler.
 - **Sovyet kamyonu:** *Araç* sayfasında. Alman kamyonu gibi sekiz asker ve şoför taşır, içindekiler hazır olarak Sovyet askeridir. Oyunda bu kamyonun enkaz modeli yoktur; patlayınca kendi haliyle yanar.
+- **Kamyondaki tek askeri ayarla:** haritada askere sağ tıkla ve listeden özelliklerini aç. Canı, silahı, isabeti, el bombası, ölmezliği ve ekranda görünen adı yalnız onun olur.
+- **Kamyonla giriş:** yol boyunca kasada sabit durursun. Kamyon durunca serbest kalırsın ve arkadan kendin atlarsın. Eskisi gibi yanına inmek istersen **Oyuncuyu araca bindir** olayında bunu seç.
 - **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
 - **Tank makinelisi:** yalnız gövdenin önündeki makineli ateş eder ve önündeki hedeflere yetişir. Taret hedefe döner ama yalnız top atar.
 - **Ölünce yenisi gelsin:** askeri seç, *Ölünce kaç kez daha gelsin?* ve *Öldükten kaç saniye sonra?* ayarlarını yap. Yeni asker görünmeden doğar ve ölenin son işini sürdürür: makinelinin başına geçer, evi savunur, saldırır, yolu yürür ya da seni izler. Aynı iki ayar, içinde nişancısı olan MG42 yuvasında da vardır.
@@ -348,7 +353,8 @@ Esir olmayan askerler için de iki emir var: **Yerden silah alsın** ve **Bir al
 Haritadaki askerlere yaptırmak için askeri seç, tanka sağ tıkla, **Bu tanka çıkıp patlatsın** de.
 
 ## Seçmek, taşımak, kilitlemek
-- **Önce seç, sonra taşı.** İlk tıklama hiçbir şeyi kaydırmaz. Seçili asker, araç ve eşya gövdesinden sürüklenir. Bina, duvar, yol, bölge gibi büyük şeyler yalnız alttaki **Taşı** düğmesiyle ya da oklarla kayar.
+- **Önce seç, sonra taşı.** İlk tıklama hiçbir şeyi kaydırmaz. Seçili asker, araç ve eşya gövdesinden sürüklenir. Bina, duvar, yol, bölge gibi büyük şeyler alttaki **Taşı** düğmesiyle ya da oklarla kayar.
+- **Taşı** düğmesine basınca şey yerinde bekler. Basılı tutup sürükle: fare ne kadar giderse o kadar gider. Ya da gideceği yere bir kez tıkla. **Esc** eski yerine döndürür. Fare haritadan çıksa da şey ekrandan kaçmaz.
 - Aynı yere yeniden tıklamak alttakini seçer. Sağ tık menüsündeki **Buradakiler** listesi hepsini adıyla gösterir.
 - **İçine gir** (ya da çift tık) binanın çatısını açar; yalnız içerisi tıklanır. **Dışarı çık** ile dönersin.
 - **Kilitle** dediğin şey tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla ya da “Haritadakiler” listesindeki kilide bas.
@@ -457,7 +463,8 @@ Aynı ayarlar top olmadan da kullanılır: eylemlerde **Burayı harap et**.
 - Çit, duvar ya da dikenli telde **Araç çarpınca kırılsın** açılırsa yalnız aracın geçtiği yer kırılır.
 - **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. **Patlayınca kapı** ayarı: uçup yerde kalır, menteşesinde savrulup açılır ya da parçalanır. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
-- **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur; senaryo getirip kaldırabilir. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
+- **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
+  - **Ne zaman dursun?** Oyun başında **Açık** (duvar var) ya da **Kapalı** (duvar yok) seç. Altındaki düğmelerle duvarı neyin getireceğini ve neyin kaldıracağını kur: oyuncu bir yere gelince ya da senaryoda başka bir şey olunca.
   - **Kapıya görünmez duvar** (Bölge sekmesi, Sınır): her kattaki kapılar, kapı boşlukları ve pencereler parlar. Birine tıkla, duvar oraya tam oturur; altındaki kat açık kalır. Üst kattaki iç kapılar için önce binanın içine gir ve katı seç.
   - **Görünmez duvar çiz**: zeminde ya da üst kattaki döşemede tıklayarak çizilir.
   - Sağdaki **Yeri ve yüksekliği** adımında katı, zeminden yüksekliği ve duvarın boyunu değiştirirsin.
@@ -493,6 +500,11 @@ Bir eşya seç, **Kare ekle** de, renkli oklarla yeni yerine çek, halkayla dön
 Duvar, sandık ve kum torbalarının siperi kendiliğinden bulunur. Kendin eklemek için:
 - **Siper alanı:** **Çiz › Siper alanı** (ya da *Yol* sayfası). Basılı tutup köşeden köşeye çek: içi siperle dolar. Askerler alanın uzun kenarından, çizdiğin yöne doğru bakar; **Q** ve **E** döndürür.
 - **Siper noktası:** tek bir yer. *Yol* sayfasındadır.
+- **Siper grubu:** birkaç siper noktasını birlikte seç, sağda bir ad yaz ve **Gruba al** de. Artık o adı üç yerde seçebilirsin:
+  - Kamyonda, askerler inince geçecekleri siper olarak.
+  - Savunmada **Bizim askerler ne yapsın?** bölümünde: savunma başlayınca seçtiğin askerler o siperlere koşar.
+  - Senaryoda ve Sahne kur’da **Siperlere geçsinler** adımında.
+- **Asker ne zaman siper alsın?** Askerin ayarlarında üç seçenek var: kendiliğinden, yalnız senaryo söyleyince, yalnız seçtiğin bölgenin içindeyken. Senaryodaki **Siper alma ayarı** bunu oyun sırasında değiştirir.
 - **Nasıl siper:** kendi haline bırakırsan önündeki şeye göre seçilir: alçaksa çömelir, göğüs hizasıysa ayakta durur, duvar ucuysa köşeden bakar, bir şey yoksa çömelip gizlenir.
 - **Kim kullansın:** herkes, yalnız Almanlar ya da yalnız dostlar.
 - “Bu bölgeyi tutsunlar” ve **Savunma** bu siperleri de kullanır.

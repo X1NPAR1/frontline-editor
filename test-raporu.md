@@ -363,6 +363,21 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 | Eski görev | gerçek bir görevin üretilen haritası 0.4.5 ile birebir aynı |
 | Birim testleri | 432 / 432 |
 
+## 0.4.7
+| Ne | Sonuç |
+|---|---|
+| Kamyondan inenler siper grubuna geçer | geçti, oyunda: önce 5 askerden 4’ü geçti, durağa yürüme noktası eklenince 5 / 5 |
+| Savunma başlayınca dostlar siper grubuna geçer | geçti, oyunda: 4 / 4. Düşman duvarı aşıp yaklaşınca yapılan ikinci ölçümde 4 kişiden 1’i siperdeydi, öbürleri dövüşmek için çıkmıştı |
+| Savunmada düşman duvardan atlar | geçti, oyunda: 6 kişinin 6’sı; duvar öbür yandan çizilince de |
+| Siper alma: yalnız emirle, yalnız bölgede, kendiliğinden | geçti, oyunda |
+| Kamyondaki tek askerin silahı, canı, adı, ölmezliği | geçti, oyunda ve editörde sağ tıkla |
+| Oyuncu kasada serbest kalır, arkadan iner | geçti, oyunda |
+| Bölgeye girince kapıya gidiş | 0,25 saniye, çift kapı tek tekmeyle |
+| Görünmez duvar oyun başında açık ya da kapalı, sahneyle gelir ve kalkar | geçti, oyunda ve editörde |
+| Taşıma: sürükle, tıkla, Esc, fare haritadan çıkınca | geçti, editörde gerçek fareyle: ev fareyle aynı 100 piksel gitti, ekrandan çıkmadı |
+| Kapı kırma, duvardan atlama, savunma, araca binme (eski testler) | geçti, oyunda: dört harita, betik hatası yok |
+| Birim testleri | 443 / 443 |
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

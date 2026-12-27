@@ -7,7 +7,7 @@ import { FLOOR_H, buildHouse, doorsOf, underLeaf, units } from './house.ts'
 import type { Door } from './house.ts'
 import { Brush, Xf, stretchOf } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
-import type { L, Obj, Project } from './schema.ts'
+import { tagsOf, type L, type Obj, type Project } from './schema.ts'
 import type { WinSpot } from './windows.ts'
 import type { Ground } from './world.ts'
 import { worldPos } from './world.ts'
@@ -131,6 +131,10 @@ export function planNeeds(P: Place, a: Plan, /** men with a job of their own: at
 /** every order to take position in the project, also inside other actions */
 export function garrisons(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'garrison' && v.a) { R.push(v.a) } Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => [o.d.acts, o.d.bacts])); return R }
 /** men sent straight to cover points: written as an order to take position in which only these covers are places */
-export function coverOrders(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'cover' && v.a && v.a.l?.length) R.push(coverPlan(v.a)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => [o.d.acts, o.d.bacts])); return R }
-export const coverPlan = (a: Record<string, any>) => ({ o: a.l?.[0] ?? '', fix: true, plan: { men: { '@any': ((a.l ?? []) as string[]).slice(0, 8).map(c => ({ c })) } } })
+export function coverOrders(p: Project): Record<string, any>[] { const R: Record<string, any>[] = [], walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (v.t === 'cover' && v.a && v.a.l?.length) R.push(coverPlan(p, v.a.l)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => [o.d.acts, o.d.bacts]))
+  for (const o of p.objs) if (!o.hidden) { if (o.t === 'vehicle' && o.d.crewdo === 'cover' && o.d.crewcov?.length) R.push(coverPlan(p, o.d.crewcov)); if (o.t === 'siege' && o.d.dcov?.length) R.push(coverPlan(p, o.d.dcov)) } return R.filter(a => a.o) }
+/** cover points with a name of their own: '#left' in a list stands for all of them */
+export const coverIds = (p: Project, l: string[] = []): string[] => [...new Set(l.flatMap(i => i[0] === '#' ? p.objs.filter(o => o.t === 'cover' && !o.hidden && tagsOf(o.d).includes(i.slice(1))).map(o => o.id) : [i]))]
+export const COVMAX = 24
+export const coverPlan = (p: Project, l: string[]) => { const L = coverIds(p, l).slice(0, COVMAX); return { o: L[0] ?? '', fix: true, plan: { men: { '@any': L.map(c => ({ c })) } } } }
 export const planKey = (a: Record<string, any>) => JSON.stringify([a.o ?? '', a.plan?.doors ?? {}, a.plan?.fl ?? {}, a.plan?.men ?? {}])

@@ -217,3 +217,5 @@ kbd{font-size:14px}
 .warnp{display:flex;gap:8px;align-items:center;color:#f0c274}.minecard{position:relative;min-width:0}.minecard .card{width:100%}.minecard>div{display:flex;gap:4px;justify-content:flex-end;margin-top:2px}.hometab .btn{margin-top:6px}
 @media (max-width:1360px){.shop>aside{width:360px}.shop aside nav{width:80px}}
 .linebar:has(~.inbar){top:auto;bottom:112px}.inbar~.linebar{top:auto;bottom:112px}.looks2{max-height:372px;overflow:auto}
+
+.crewm{max-height:230px;overflow-y:auto}.crewm .hit{background:var(--p2);color:#f5b83d}.mancard{border:1px solid var(--ln);border-radius:8px;padding:10px 12px;margin:0 0 12px}.mancard h4{margin:0 0 4px}.refs .cgrp{display:flex;align-items:center;gap:5px;border:1px solid #7bd88f;color:#7bd88f;border-radius:5px;padding:4px 9px;font-size:14px}

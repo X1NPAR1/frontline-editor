@@ -86,6 +86,9 @@ For “the paratroopers have taken the house, the tank is here, now Germans come
 
 Taking a place: the time runs while there are more of them inside than of us, and runs back when you push them out.
 
+### Enemies jump over a wall
+Click the defence, open **Do they jump walls?**, press **Pick on the map** and click a place on a wall. Every click adds one. Each attacker takes the place that suits his way; who cannot walk there comes the other way round. **How many of them jump** lets the rest walk.
+
 ### Tanks and trucks in a defence
 1. Place the vehicle on the map and draw its route.
 2. Click the defence, go to **Do tanks and trucks come?**, press **Pick on the map** and click the vehicle.
@@ -154,6 +157,8 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **What they do after getting out:** they fight the enemy, unless you choose that they follow you or stay where they got out.
 - **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
 - **A tank that pushes a wreck:** turn on **When a vehicle pushes it** on an object and place it on the route. It swings aside or slides in front. The scene of Dawnville comes ready as “Tiger pushes a wreck”.
+- **One man of a truck:** right click him on the map and open his settings. Health, weapon, accuracy, grenades, cannot die and the name on the screen are his alone.
+- **Arriving by truck:** you stand fixed in the back during the ride. When the truck stops you are free and jump down yourself. The event that lets you off can still put you beside the truck.
 - **When the driver dies:** drive on, flip over, spin and burn, leave the road, blow up, or stop.
 - **Panzerfaust man:** when close enough, the man in the back takes aim. If nobody shoots him in time, the vehicle ahead blows up.
 - **Cannot explode** makes a vehicle take no damage.
@@ -321,7 +326,8 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 To use men already on the map, select one, right click the tank and choose **Climb this tank and blow it up**.
 
 ## Selecting, moving, locking
-- **Select first, then move.** The first click never moves anything. A selected soldier, vehicle or object is dragged by its body. Large things such as buildings, walls, roads and zones move only with **Move** below or with the arrows.
+- **Select first, then move.** The first click never moves anything. A selected soldier, vehicle or object is dragged by its body. Large things such as buildings, walls, roads and zones move with **Move** below or with the arrows.
+- After pressing **Move** the thing waits where it is. Hold the button and drag: it goes exactly as far as the mouse. Or click once where it should go. **Esc** puts it back. It stays on the screen even when the mouse leaves the map.
 - Click the same place again to select what lies beneath. **Things here** in the right click menu lists them all by name.
 - **Go inside** (or a double click) opens the roof; only the inside can be clicked. **Leave** takes you out.
 - A **locked** thing is not clicked or moved. Right click it, or use the lock in the “On the map” list, to unlock it.
@@ -430,7 +436,8 @@ The same settings work without a tank: the action **Wreck a place**.
 - **Breaks when a vehicle hits it** on a fence, wall or barbed wire: only the part the vehicle drives through breaks.
 - On a door set to **Blown open with a planted bomb** the player plants a charge with F. **The door after the blast** flies off and stays on the ground, swings open on its hinges or is blown to pieces. The blast takes that door only; fuse, planting time and harm to people nearby are set door by door. The scenario can plant one too, and “A bomb is planted on a door” starts an event.
 - Each door can be opened, locked or made breakable on its own. The action **Break, blast or lock doors** does it from the scenario.
-- An **invisible wall** stops the player, soldiers or everyone, and the scenario can add or remove it. When you pick one side, only the soldiers of that side are stopped at the line; the others walk through.
+- An **invisible wall** stops the player, soldiers or everyone. When you pick one side, only the soldiers of that side are stopped at the line; the others walk through.
+  - **When is it there?** Choose whether the wall stands when the game starts. The buttons below set what brings it and what takes it away: the player comes to a place, or something else in the scenario.
   - **Invisible wall in a door** (Zones tab, Limits): the doors, doorways and windows of every storey shine. Click one and the wall fills it exactly; the storey below stays open. For inner doors upstairs go inside the building first and choose the storey.
   - **Draw an invisible wall**: click along the ground or an upper floor.
   - The step **Place and height** on the right changes the storey, the height above the ground and the size.
@@ -466,6 +473,11 @@ Select a prop, press **Add a frame**, drag it to its new place with the coloured
 Walls, crates and sandbags get their cover automatically. To add your own:
 - **Cover area:** **Draw › Cover area** (or the *Routes* page). Hold and drag from corner to corner: it fills with cover. The soldiers look out over the long side, the way you drew; **Q** and **E** turn it.
 - **Cover point:** one single place, on the *Routes* page.
+- **Cover group:** select several cover points, type a name on the right and press **Add**. That name can then be chosen in three places:
+  - On a truck, as the cover its men take when they get out.
+  - On a defence, in the part about our own soldiers: they run to these covers when the defence starts.
+  - In the scenario and in Make a scene, in the step that sends men to cover points.
+- **When does a soldier take cover?** Three choices in his settings: by himself, only when the scenario says so, only inside a zone you choose. The event **When they take cover** changes it during the game.
 - **What kind of cover:** left alone, it goes by what stands in front: crouching behind something low, standing at chest height, leaning out at the end of a wall, crouching out of sight where there is nothing.
 - **Who uses it:** everyone, Germans only or allies only.
 - Taking position in a zone and **Defence** use these places too.

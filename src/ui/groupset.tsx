@@ -1,7 +1,7 @@
 /** Groups: soldiers with the same tag get one order together and stay hidden until they are called. */
 import { useState } from 'react'
 import { homeAt } from '../core/world.ts'
-import { setTag, squad, squads } from '../core/quick.ts'
+import { coverGroups, setTag, squad, squads } from '../core/quick.ts'
 import { tagsOf } from '../core/schema.ts'
 import type { Obj } from '../core/schema.ts'
 import { Icon } from './icons.tsx'
@@ -16,6 +16,16 @@ export function GroupSet({ O }: { O: Obj[] }) {
     <form className="ansf" onSubmit={e => { e.preventDefault(); put(v) }}><input value={v} maxLength={24} list="groups" onChange={e => sv(e.target.value)} placeholder={t(T.length ? ['Başka bir grup adı', 'Another group name'] : ['Gruba ad ver, örnek: ev', 'Name the group, for example: house'])} aria-label={t(['Grup adı', 'Name of the group'])} /><button className="btn" disabled={!v.trim()}>{t(['Gruba al', 'Add'])}</button></form>
     {!T.length && !!old.length && <div className="btns">{old.slice(0, 6).map(g => <button key={g.tag} className="btn s" onClick={() => put(g.tag)}><Icon n="plus" s={13} />{g.tag}</button>)}</div>}
     {(O.length > 1 || !!T.length) && <button className={'tog' + (hid ? ' on' : '')} role="switch" aria-checked={hid} onClick={() => setD(ids, { start: hid ? 'begin' : 'event' })}><i />{t(['Çağrılana kadar görünmesinler', 'Hidden until they are called'])}</button>}</section>
+}
+/** cover points with a name: soldiers are sent to all of them with one order */
+export function CoverGroup({ O }: { O: Obj[] }) {
+  const t = useT(), p = useS(s => s.p), [v, sv] = useState(''), ids = O.map(o => o.id), T = tagsOf(O[0].d).filter(g => O.every(o => tagsOf(o.d).includes(g))), G = coverGroups(p), old = G.filter(g => !T.includes(g.tag))
+  const put = (g: string) => { if (!g.trim()) return; edit(q => setTag(q, ids, g)); sv(''); toast(`${ids.length} siper “${g.trim()}” grubunda`, `${ids.length} cover points are in group “${g.trim()}”`) }
+  return <section className="grp"><h3>{t(['Siper grubu', 'Group of cover points'])}</h3>
+    {T.map(g => { const M = G.find(q => q.tag === g)?.ids ?? ids; return <div key={g} className="gtag"><b><Icon n="cover" s={16} />{g}</b><small>{t([`${M.length} siper`, `${M.length} places`])}</small><button className="ib s" title={t(['Bu gruptan çıkar', 'Take out of this group'])} onClick={() => edit(q => setTag(q, ids, g, false))}><Icon n="x" s={14} /></button>{M.length > O.length && <div className="btns"><button className="btn" onClick={() => set({ sel: M })}><Icon n="pick" s={15} />{t(['Hepsini seç', 'Select all'])}</button></div>}</div> })}
+    <form className="ansf" onSubmit={e => { e.preventDefault(); put(v) }}><input value={v} maxLength={24} onChange={e => sv(e.target.value)} placeholder={t(T.length ? ['Başka bir grup adı', 'Another group name'] : ['Gruba ad ver, örnek: sol taraf', 'Name the group, for example: left side'])} aria-label={t(['Siper grubunun adı', 'Name of the group of cover points'])} /><button className="btn" disabled={!v.trim()}>{t(['Gruba al', 'Add'])}</button></form>
+    {!T.length && !!old.length && <div className="btns">{old.slice(0, 6).map(g => <button key={g.tag} className="btn s" onClick={() => put(g.tag)}><Icon n="plus" s={13} />{g.tag}</button>)}</div>}
+    <p className="tip">{t(['Bu adı üç yerde seçersin: kamyonda “İnince ne yapsınlar?”, Savunmada “Bizim askerler ne yapsın?”, Senaryoda “Siperlere geçsinler”.', 'You choose this name in three places: “What do they do after getting out?” of a truck, “What do our men do?” of a defence, and “Go to cover points” in the scenario.'])}</p></section>
 }
 /** in the list of everything on the map */
 export function Groups() {
