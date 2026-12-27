@@ -23,6 +23,19 @@ Programı ilk açtığında **Başlayalım** de. Beş görev yaptırarak öğret
 ## Kolay ve Uzman
 Üstteki **Kolay / Uzman** düğmesi yalnız ne kadar ayar göreceğini değiştirir, görevini değiştirmez. Kolay’da her şey için birkaç soru vardır. Değiştirilmiş bir uzman ayarı varsa Kolay’da da haber verilir.
 
+## İki düğmeli sorular
+İki cevabı olan her ayar cevabını kendi sözüyle gösterir: **Paraşütle: İnsin | İnmesin**, **Önce oyuncuya: Ateş etsin | Ateş etmesin**, **Vurulunca: Ölmesin | Ölebilsin**. Koyu düğme seçili olandır. Senaryodaki cümleler de öyledir: “Oyuncu Araç 3 aracından insin”.
+
+## İnce ayar
+Asker, MG ve araç ayarlarının altında kapalı duran bir **İnce ayar** bölümü vardır. Boş bıraktığın her şeye oyun kendisi karar verir. Uzman görünümde çıkar; Kolay’da değiştirilmişse haber verilir.
+- **Asker:** cesareti, düşmanın onu ne kadar hedef alacağı, üstüne ateş edilince kaç saniye sineceği, arkadaşlarıyla arasındaki boşluk, yürüyerek gideceği uzaklık, hareket hızı, nasıl savaşacağı (ayakta, çömelerek, yatarak), vurulunca sendeleyip sendelemeyeceği, nasıl öleceği, pusulada görünüp görünmeyeceği, önce kime saldıracağı.
+- **Zorluğa göre:** can, isabet ve kişi sayısı Kolay, Orta, Zor ve Veteran için ayrı yazılır. Boş kutu üstteki normal değeri kullanır.
+- **MG:** atış kaç saniye sürsün, iki atış arası ne kadar olsun, isabeti, hedefi tutturma süresi, en uzak atışı, hasarı, yukarı aşağı açısı.
+- **Araç:** ne kadar çabuk hızlansın, makinelisinin isabeti.
+- Senaryodan sonradan da değişir: **Askerin ince ayarını değiştir**, **MG’nin ince ayarını değiştir**, **Aracın ince ayarını değiştir**.
+
+Olay ve şart listelerinde de artık arama kutusu var.
+
 ## Sahne kur
 Haritadaki **Sahne kur** düğmesi olayları sırayla sorar: **Ne zaman?**, **Ama önce** (isteğe bağlı şart), **Ne olsun?** Bir yer, kapı, tank ya da asker gerekince seçilebilecek şeyler parlar, tıklarsın.
 
@@ -43,11 +56,11 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 
 **Bir şeyin kendi olayları:** yol noktası, araç yolu noktası, bölge, asker, araç, kapı, uçaksavar, alarm ve etkileşimin ayarlarında **Olaylar** bölümü vardır. Olay yalnız o şeye aittir.
 - **Olay ekle** de ve ne yapılacağını seç. Olaylar 1, 2, 3 diye sırayla yapılır; biri bitmeden sıradaki başlamaz. Okla sırayı değiştir.
-- **Öncekiyle aynı anda olsun** açıksa ikisi birlikte başlar (2a, 2b). Sıradaki, ikisi de bitince başlar.
+- **Ne zaman başlasın: Öncekiyle aynı anda** dersen ikisi birlikte başlar (2a, 2b). Sıradaki, ikisi de bitince başlar.
 - Yol noktasındaki olayda **Kendisi**, oraya varan asker ya da araçtır.
 - **Olaya olay bağla:** Senaryo'da olayın altındaki **Buna bağlı olaylar** bölümünü kullan. *Başlayınca* dersen hemen onunla birlikte, *bitince* dersen sırayla olur.
 - **Var olan olayı bir şeyin başı yap:** olayı aç, **Bir şeye bağla…** de, neyin hangi anında başlayacağını seç. **Ayır** bağı koparır.
-- Bir bağlı olay bir kez çalışır. Her varışta ya da her girişte çalışsın istersen **Her seferinde** ayarını aç. Şartı tutmayan olay atlanır, sıra durmaz.
+- Bir bağlı olay bir kez çalışır. Her varışta ya da her girişte çalışsın istersen **Kaç kez: Her seferinde** seç. Şartı tutmayan olay atlanır, sıra durmaz.
 
 Örnek: *Oyuncu bölgeye girince*, *en az 3 düşman yaşıyorsa*, *kamyonu getir, 10 sn bekle, askerleri indir*.
 
@@ -64,7 +77,7 @@ Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Ne olunca:** asker ya da araç gelince · şu kadarı ölünce · oyuncu birini öldürünce · herkes siperine yerleşince · tank ya da top ateş edince · tankın topu hedefe dönünce · araç kalkınca ya da durunca · oyuncu araçtan inince · MG42 başına geçilince ya da boşalınca · oyuncu çömelince, yatınca, kalkınca · oyuncu tuşa basınca · oyuncu bir silahı alınca · mermisi azalınca.
 - **Hangi şartla:** oyuncuda şu silah var mı, mermisi ne kadar, duruşu ne, MG42 başında kim var, araç yolda mı.
 - **Ne yapılsın:** tuş göster (oyuncunun kendi tuşu yazılır, `[%s]` yerine gelir), bir silahı al, görevi listeden sil, yana eğilme ve yerden mermi alma izni, pusulada dostlar, oyuncuyu ya da aracı sars, miğferi uçsun, eşyayı fırlat, film oynat. Film her zaman son iş olmalı: oyun film başlayınca bölümü kapatır.
-- **Ses çal** içindeki **Ses bitince devam etsin** açıksa sıradaki iş sesin bitmesini bekler.
+- **Ses çal** içindeki **Sonraki iş: Ses bitince yapılsın** dersen sıradaki iş sesin bitmesini bekler.
 
 ## Hazır sahneler
 **Sahne kur › Hazır sahne ekle** içinde kırktan çok hazır sahne vardır: tank dalgası, tank ekibi, pusu, esir kurtarma, telsiz, bomba, uçaklar. Birini seç, yerine tıkla, ne zaman başlayacağını söyle. Koyduğun sahne kendi başına çalışmaz; seçtiğin anı bekler. **Şu sahne bitince** dersen sahneler birbirini izler. Her parçasını sonradan değiştirebilirsin.
@@ -73,7 +86,7 @@ Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: hava
 
 ## Saldırı dalgaları
 **Sahne kur › Dalga dalga gelsinler**: tank, kamyon ya da asker dalgası. Birkaç geliş yeri gösterebilirsin.
-- **Öncekiler patlamadan yenisi gelmesin** açıksa yeni dalga, öncekiler yok edilince gelir. Kapalıysa senin verdiğin saniyede bir gelir.
+- **Öncekiler patlamadan yenisi: Gelmesin** dersen yeni dalga, öncekiler yok edilince gelir. **Gelsin** dersen senin verdiğin saniyede bir gelir.
 - **Aynı anda en çok** sayısı haritanın dolmasını önler.
 - Gelen her araca minik haritada yıldız konabilir; araç patlayınca yıldızı kalkar.
 - Bütün dalgalar bitince sıradaki adıma geçilir.
@@ -138,7 +151,7 @@ Kısa yol: haritada bir bölge seç, sağda **Oyuncu girince oyunu kaydet**’i 
 ## Gizlilik ve alarm
 Bölge sekmesinden **Alarm bölgesi** koy. Çevresini ve kimlerin alarma geçeceğini seç.
 - **Alarma kadar sakin dursunlar:** nöbet tutar, yollarında yürür, sana ateş etmezler.
-- Alarmı ne başlatsın: bölgede ateş etmen, seni belli uzaklıktan birkaç saniye görmeleri, birinin yaralanması. Yaralanma kapalıyken dipçikle sessizce öldürebilirsin.
+- Alarmı ne başlatsın: bölgede ateş etmen, seni belli uzaklıktan birkaç saniye görmeleri, birinin yaralanması. **Biri yaralanırsa alarm: Verilmesin** dersen dipçikle sessizce öldürebilirsin.
 - **Alarm verilince:** sana saldırırlar, bölgeye toplanıp savunurlar ya da oldukları yerde çatışırlar.
 - **Hangi sesler çalsın:** siren, klakson, kamp anonsu, radyo ya da kendi sesin. Birden fazla ekleyebilirsin. Her sesin ayarı ayrıdır:
   - **Ses nereden gelsin:** haritadaki bir megafonlu direk, eşya, araç ya da işaret noktası.
@@ -200,9 +213,9 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 - **Mürettebat:** her yere istediğin Almanı koy ya da boş bırak. **Mürettebat ne yapsın** ayarı göğe ateş, seçtiğin hedefe ateş ya da bekleme olur. Flak tankı yalnız göğe ateş eder.
 - **Oyuncu kullanabilsin:** 88’liğin ve dörtlünün başına F ile geçilir. Mürettebatı varsa önce ölmesi ya da topu bırakması gerekir. “88’lik, oyuncu için boş” kartı hazır gelir.
 - **Topun canı** ve **Neyle zarar görsün** topun ne kadar dayanacağını belirler. F ile bomba kurulması ayrıca açılıp kapanır.
-- **Bomba kurmak:** topun ayarında **Oyuncu F ile bomba kurabilsin** açık olsun. Oyunda topun gövdesinde yanıp sönen pakete yaklaş, ona bak ve F’ye bas. Ekranda sayaç çıkar, süre dolunca top patlar. Oyuncunun kullanabildiği topta paketin olduğu yandan F bomba kurar, öbür yanlardan topa geçirir.
+- **Bomba kurmak:** topun ayarında **Oyuncu F ile bomba: Kurabilsin** seçili olsun. Oyunda topun gövdesinde yanıp sönen pakete yaklaş, ona bak ve F’ye bas. Ekranda sayaç çıkar, süre dolunca top patlar. Oyuncunun kullanabildiği topta paketin olduğu yandan F bomba kurar, öbür yanlardan topa geçirir.
 - Topu bırakan mürettebat bir noktayı savunur, oyuncuya saldırır ya da bir yolu izler.
-- **Neyle patlasın:** tank ve top mermisi, panzerfaust, el bombası ve patlamalar ayrı ayrı açılır. Tüfek ve makineli mermisi hiçbir zaman zarar vermez. Yalnız bombayla patlasın istersen üçünü kapat, bombayı açık bırak.
+- **Neyle patlasın:** tank ve top mermisi, panzerfaust, el bombası ve patlamalar ayrı ayrı seçilir. Tüfek ve makineli mermisi hiçbir zaman zarar vermez. Yalnız bombayla patlasın istersen üçünde de “patlatamasın, zarar vermesin” seç, bombada “kurabilsin” kalsın.
 - Senaryoda **Topa emir ver** ateşi başlatır, keser, hedef gösterir, topu kilitler ya da patlatır. Olaylar: “flak yok olunca”, “Mürettebat topu bırakınca”, “Oyuncu topa geçince”.
 
 ## Görevler, yıldızlar ve yanıp sönen eşyalar
@@ -303,7 +316,7 @@ Uzman görünümde **Arkalarından yeni asker gelmesin** ayarı da vardır; baş
 ## Beni takip etsinler
 Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen yanımda**, **Yakınımda** ya da **Çevremde, uzakta**. Askerin görevi **Oyuncunun ekibi** ise aynı ayar sağdaki panelde **Bana ne kadar yakın dursun?** diye çıkar; sonradan gelen askerler de buna uyar. Uzman görünümde uzaklığı sayıyla yazabilirsin. Çatışmada siper aradıkları için bu uzaklığı biraz aşabilirler.
 
-**Siperden sipere ilerlesin** açıksa orijinal Amerikan görevlerindeki gibi davranırlar: Alman olsun olmasın yanındaki en yakın sipere geçer, sen ilerledikçe yer değiştirirler. Yakında siper yoksa yanında yürürler. Yeni koyduğun askerlerde açık gelir. 0.5.3'ten önce yaptığın haritalarda kapalıdır; askeri seçip sağdan açabilirsin. Sahnede aynı düğme **Siperden sipere / Yanımda yürüsün** diye çıkar.
+**Siperden sipere: İlerlesin** dersen orijinal Amerikan görevlerindeki gibi davranırlar: Alman olsun olmasın yanındaki en yakın sipere geçer, sen ilerledikçe yer değiştirirler. Yakında siper yoksa yanında yürürler. Yeni koyduğun askerlerde böyle gelir. 0.5.3'ten önce yaptığın haritalarda **İlerlemesin** seçilidir; askeri seçip sağdan değiştirebilirsin. Sahnede aynı düğme **Siperden sipere / Yanımda yürüsün** diye çıkar.
 
 ### Bölge bölge ilerlesinler
 Senaryoda **Sen ilerledikçe bölge bölge ilerlesinler** eylemini seç, kim olduğunu ve bölgeleri sırayla ver. Askerler hemen ilk bölgeye gidip siper alır. Sen o bölgeye girince sıradakine geçerler. Son bölgeden sonra orada kalırlar ya da seni takip ederler, onu da sen seçersin.
@@ -499,7 +512,7 @@ Aynı ayarlar top olmadan da kullanılır: eylemlerde **Burayı harap et**.
 - **Bomba kurulup patlatılır** seçili kapıya oyuncu F ile bomba kurar. Patlama yalnız o kapıyı uçurur; süreyi, kurma süresini ve yakındakilerin yaralanmasını kapı kapı ayarlarsın. **Patlayınca kapı** ayarı: uçup yerde kalır, menteşesinde savrulup açılır ya da parçalanır. Senaryo da kapıya bomba kurdurabilir, “Kapıya bomba kurulunca” olayı başlatabilir.
 - Her kapı ayrı ayrı açılır, kilitli ya da kırılabilir olur. Senaryodaki **Kapıyı kır / patlat / kilitle** eylemi kapıyı olayla açar.
 - **Görünmez duvar** oyuncuyu, askerleri ya da herkesi durdurur. Tek taraf seçilirse yalnız o tarafın askerleri çizgide durur, diğerleri geçer.
-  - **Ne zaman dursun?** Oyun başında **Açık** (duvar var) ya da **Kapalı** (duvar yok) seç. Altındaki düğmelerle duvarı neyin getireceğini ve neyin kaldıracağını kur: oyuncu bir yere gelince ya da senaryoda başka bir şey olunca.
+  - **Ne zaman dursun?** Oyun başında **Duvar olsun** ya da **Olmasın** seç. Altındaki düğmelerle duvarı neyin getireceğini ve neyin kaldıracağını kur: oyuncu bir yere gelince ya da senaryoda başka bir şey olunca.
   - **Kapıya görünmez duvar** (Bölge sekmesi, Sınır): her kattaki kapılar, kapı boşlukları ve pencereler parlar. Birine tıkla, duvar oraya tam oturur; altındaki kat açık kalır. Üst kattaki iç kapılar için önce binanın içine gir ve katı seç.
   - **Görünmez duvar çiz**: zeminde ya da üst kattaki döşemede tıklayarak çizilir.
   - Sağdaki **Yeri ve yüksekliği** adımında katı, zeminden yüksekliği ve duvarın boyunu değiştirirsin.
@@ -581,6 +594,13 @@ Bölümlerin adı oyunun betiğindeki işlev adıdır, o yüzden İngilizcedir. 
 Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Orijinal betik haber verince*, *Orijinal askeri doğur*, *Orijinal bayrağı değiştir*, *Orijinal betiğe haber ver*.
 
 Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Oyunu normal açınca da oynansın istersen aşağıdaki **Değişikliğin oyunda nerede olsun?** bölümüne bak. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+
+### Orijinal askerin, tetiğin, MG’nin ayarları
+Orijinal görevde bir askere, tetiğe, MG’ye, araca ya da yol noktasına tıkla. Sağda oyunun İngilizce anahtarları yerine sorular çıkar: canı, isabeti, el bombası, görüş uzaklığı, kaç kez doğabileceği, hangi numarayla çağrıldığı.
+- **Aynı numara:** düğmesi, o askeri doğuran tetiği ya da o tetiğin doğurduğu askerleri seçer.
+- Birkaç asker seçiliyken yazdığın değer hepsine geçer. Değerleri farklıysa yanında **farklı** yazar.
+- Çarpı, değeri siler ve kararı oyuna bırakır. Soru olarak bilinmeyen anahtarlar altta **Öbür ayarlar** içinde durur.
+- Bazı kahramanların canını görevin kendi betiği bölüm başında yeniden yazar. Onlarda burada yazdığın can geçmez; **Betikler** sayfasından ya da kendi olayınla değiştir.
 
 ### Haritanın kendi duvarını, evini, çitini değiştirmek
 Orijinal ya da dışarıdan açılmış haritada üstteki **Haritadan parça seç** düğmesine bas, sonra bir eve, duvara, çatıya ya da çite tıkla. Sağ tık menüsünde de vardır.

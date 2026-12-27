@@ -1,4 +1,5 @@
 /** Windows of a building: all at once or one by one; painted panes and shutters. */
+import { Choice } from './fields.tsx'
 import { useEffect, useState } from 'react'
 import { LEAVES, PANES, SHUTS, nameWindows, putWin, winOf } from '../core/windows.ts'
 import type { WinSet, WinSpot } from '../core/windows.ts'
@@ -19,7 +20,7 @@ export function WinPick({ v, on, own, small }: { v: WinSet; on: (c: WinSet) => v
   return <div className={'wpick' + (small ? ' small' : '')}><div className="panes">{P.map(q => <button key={q.id} className={(v.pane ?? '') === q.id ? 'on' : ''} title={t(q.l)} aria-label={t(q.l)} onClick={() => on({ pane: q.id })}>{q.sh ? <Tex sh={q.sh} /> : <Icon n={own ? 'x' : 'house'} s={18} />}</button>)}</div>
     <label>{t(['Panjur', 'Shutters'])}</label><div className="seg full">{[...(own ? [] : [['', ['Aynen', 'As is']] as [string, [string, string]]]), ...SHUTS].map(q => <button key={q[0]} className={sh === q[0] ? 'on' : ''} onClick={() => on({ shut: q[0] })}>{t(q[1])}</button>)}</div>
     {(sh === 'open' || sh === 'closed') && <div className="panes leaves">{LEAVES.map(q => <button key={q.id} className={(v.leaf ?? 'old') === q.id ? 'on' : ''} title={t(q.l)} aria-label={t(q.l)} onClick={() => on({ leaf: q.id })}><Tex sh={q.sh} /></button>)}</div>}
-    {sh === 'closed' && <><button className={'tog' + (v.move === 'key' ? ' on' : '')} role="switch" aria-checked={v.move === 'key'} onClick={() => on({ move: v.move === 'key' ? '' : 'key' })}><i />{t(['F ile dışa açılsın', 'Opens outwards with F'])}</button>{!small && <p className="tip">{t(['Kapalıyken arkasında kimse siper almaz, açılınca alır. Sahne kur › “Panjur açılsın” ile de açtırabilirsin.', 'Nobody takes cover behind it while it is closed, only once it is open. A scene can open it too: Make a scene › “Shutters open”.'])}</p>}</>}</div>
+    {sh === 'closed' && <><Choice f={{ l: ['F ile dışa açılsın', 'Opens outwards with F'] }} v={v.move === 'key'} on={() => on({ move: v.move === 'key' ? '' : 'key' })} />{!small && <p className="tip">{t(['Kapalıyken arkasında kimse siper almaz, açılınca alır. Sahne kur › “Panjur açılsın” ile de açtırabilirsin.', 'Nobody takes cover behind it while it is closed, only once it is open. A scene can open it too: Make a scene › “Shutters open”.'])}</p>}</>}</div>
 }
 /** in the panel of a building */
 export function WinList({ o }: { o: Obj }) {

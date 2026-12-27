@@ -23,6 +23,19 @@ Press **?** in the top bar. The program opens a sample mission and frames the re
 ## Easy and Expert
 The **Easy / Expert** switch at the top only changes how many settings you see, never your mission. Easy asks a few questions about each thing and tells you if an expert setting has been changed.
 
+## Questions with two answers
+Every setting with two answers shows them in words of its own where a plain yes or no would not be clear: **When shot: Cannot die | Can die**, **Doors: open | close**. The dark button is the chosen one. Sentences in the scenario read the same way: “The player gets out of Vehicle 3”.
+
+## Fine settings
+Soldiers, machine guns and vehicles have a closed section **Fine settings** below their other settings. Whatever you leave empty is decided by the game. It appears in the Expert view; in Easy you are told when something in it was changed.
+- **Soldier:** courage, how much the enemy aims at him, how long he stays down under fire, space to the others, the distance he walks instead of runs, his speed, how he fights (standing, crouching, lying), whether he staggers when hit, how he dies, whether the compass shows him, whom he attacks first.
+- **By difficulty:** health, accuracy and the number of men can be given for Easy, Medium, Hard and Veteran. An empty box uses the normal value above.
+- **Machine gun:** length of a burst, pause between bursts, accuracy, time until it is on target, longest range, damage, how far it turns up and down.
+- **Vehicle:** how quickly it picks up speed, accuracy of its machine gun.
+- The scenario can change them later: **Change a fine setting of a soldier**, **of a machine gun**, **of a vehicle**.
+
+The lists of events and conditions have a search box now.
+
 ## Make a scene
 **Make a scene** on the map asks for one thing after another: **When?**, **But first** (an optional condition) and **What happens?** When a place, door, tank or soldier is needed, the things you can choose shine and you click one.
 
@@ -73,7 +86,7 @@ They appear in the Expert view, or after **Show all** in a list.
 
 ## Attack waves
 **Make a scene › Attack in waves**: waves of tanks, trucks or soldiers, from one or several places.
-- With **Next one only when the last is destroyed** on, a wave waits for the one before it. With it off, waves come at the interval you set.
+- With **Before the last is destroyed the next one: Waits**, a wave waits for the one before it. With **Comes**, waves come at the interval you set.
 - **At most at once** keeps the map from filling up.
 - Each vehicle can have a star on the compass, removed when it is destroyed.
 - The next step starts when all waves are over.
@@ -133,12 +146,12 @@ On the **Mission** page:
 - **Which army is the player in?** American, British or Soviet. It changes the arms, the pictures for defeat and victory and the usual weapons. Weapons you chose yourself stay. Choose the men beside the player on the map.
 - **Automatic saves › Add a save:** the game saves when the player enters a zone, when a signal arrives, when an objective is done or when enemies are dead. A badly hurt player is saved once he is better.
 
-Short way: select a zone on the map and switch on **Save the game when the player enters**. For other moments there is the action **Save the game** and the step of the same name in the scene strip.
+Short way: select a zone on the map and choose **When the player enters, the game: Is saved**. For other moments there is the action **Save the game** and the step of the same name in the scene strip.
 
 ## Stealth and alarms
 Place an **Alarm area** from the Zones tab. Choose how far it reaches and who is alarmed.
 - **They stay calm until then:** they guard and walk their routes and do not shoot at you.
-- What raises the alarm: a shot inside the area, being seen for some seconds from a set distance, one of them being hurt. While that last one is off, a blow with the rifle butt stays silent.
+- What raises the alarm: a shot inside the area, being seen for some seconds from a set distance, one of them being hurt. With **No alarm** for that last one, a blow with the rifle butt stays silent.
 - **On alarm** they attack you, gather in the area and defend it, or fight from where they are.
 - **Which sounds play:** a siren, a klaxon, a camp announcement, a radio or a sound of your own. You can add several. Each has its own settings:
   - **Where it comes from:** a loudspeaker pole, an object, a vehicle or a marker on the map.
@@ -548,6 +561,13 @@ The **Scripts** page opens the `.gsc` files of the mission. Search, jump from th
 Your own scenario can join in with the original: *An original trigger fires*, *The original script notifies*, *Spawn an original soldier*, *Set an original flag*, *Notify the original script*.
 
 The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To play it when the game is started as usual, see **Where in the game do your changes go?** below. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+
+### Settings of an original soldier, trigger or machine gun
+Click a soldier, trigger, machine gun, vehicle or way point of an original mission. Instead of the keys of the game you get questions: health, accuracy, grenades, sight range, how many times he can appear, the number he is called by.
+- **Same number:** selects the trigger that brings this soldier, or the soldiers a trigger brings.
+- With several soldiers selected a value goes to all of them. **differ** stands beside values that are not the same.
+- The cross removes a value and leaves the decision to the game. Keys without a question stay below in **Other settings**.
+- The script of a mission sets the health of some heroes again at the start. The health you enter here does not last for them; change it on the **Scripts** page or with an event of your own.
 
 ### Changing the walls, houses and fences of the map itself
 In an original map or one opened from outside press **Choose a piece of the map** at the top, then click a house, wall, roof or fence. The right click menu has it too.

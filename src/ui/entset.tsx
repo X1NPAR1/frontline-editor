@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { edit, get, set, useExpert, useS, useT } from './store.ts'
 import { Icon } from './icons.tsx'
-import { Field1, Num, Pairs, objName } from './fields.tsx'
+import { Choice, Field1, Num, Pairs, objName } from './fields.tsx'
 import type { Obj } from '../core/schema.ts'
 import { fieldsOf, get as val, keyIn, lacks, otherKeys, put, read, write } from '../core/entset.ts'
 import type { EntField, Keys } from '../core/entset.ts'
@@ -14,7 +14,7 @@ function Row({ f, O }: { f: EntField; O: Obj[] }) {
   const L = <span className="lb" title={h || undefined}>{t(f.l)}{h && <i className="q"><Icon n="help" s={13} /></i>}{mixed && <small className="mix">{t(['farklı', 'differ'])}</small>}</span>, x = v !== undefined && f.f !== 'yes' && f.f !== 'flag' && f.f !== 'ai' && f.f !== 'model' && <button className="ib s" title={t(['Oyunun kendi değeri', "The game's own value"])} onClick={() => on(undefined)}><Icon n="x" s={12} /></button>
   if (f.f === 'ai') return <Field1 f={{ k: 'ai', l: f.l, f: 'ai', def: '' }} v={k.classname.slice(6)} on={(c: any) => change(ids, q => put(q, 'classname', 'actor_' + c))} all={{}} />
   if (f.f === 'model') return <Field1 f={{ k: 'model', l: f.l, f: 'model', def: '' }} v={String(v ?? '').replace(/^xmodel\//, '')} on={(c: any) => c && on('xmodel/' + c)} all={{}} />
-  if (f.f === 'yes' || f.f === 'flag') return <label className="f sw">{L}<input type="checkbox" checked={!!v} onChange={e => on(e.target.checked)} /><i /></label>
+  if (f.f === 'yes' || f.f === 'flag') return <Choice f={{ l: f.l, help: f.h }} v={!!v} on={on} mixed={mixed && <small className="mix">{t(['farklı', 'differ'])}</small>} />
   if (f.f === 'sel') { const o = f.opts!; return <label className="f">{L}<select value={String(v ?? '')} onChange={e => on(e.target.value || undefined)}>{o.map(q => <option key={q[0]} value={q[0]}>{t(q[1])}</option>)}{v !== undefined && !o.some(q => q[0] === v) && <option value={String(v)}>{String(v)}</option>}</select></label> }
   if (f.f === 'num') return <label className="f">{L}<span className="in">{v === undefined ? <button className="own" onClick={() => on(first(f))} title={t(['Değiştirmek için tıkla', 'Click to change'])}>{f.none ? t(f.none) : t(['ayarlanmamış', 'not set'])}</button> : <Num v={v as number} f={{ k: f.k, l: f.l, f: 'num', def: 0, min: f.min, max: f.max }} on={on} />}{f.unit && <em>{t(f.unit)}</em>}{x}</span></label>
   if (f.f === 'link') { const to = v ? objs.filter(o => o.t === 'ent' && val(K(o), 'targetname') === v) : []; return <div className="f col">{L}<span className="in">{to.length === 1 ? <button className="choose" onClick={() => see(to[0].id)}><span>{objName(to[0])}</span></button> : to.length ? <button className="choose" onClick={() => set({ sel: to.map(o => o.id) })}><span>{t([`${to.length} nesne: ${v}`, `${to.length} objects: ${v}`])}</span></button> : <span className="dim">{v ? t([`Askerlerin yol noktası: ${v}`, `Path point of soldiers: ${v}`]) : t(['Hiçbir şeye', 'Nothing'])}</span>}<button className="ib" title={t(['Haritada göster ve tıkla', 'Click it on the map'])} onClick={() => { const sel = get().sel; set({ view: 'map', tool: { k: 'pick', to: ['ent'], done: (id: string) => { const o = get().p.objs.find(q => q.id === id); if (!o || o.t !== 'ent') return; const n = val(K(o), 'targetname') || 'fe_' + id; change([id, ...ids], (q, e) => e.id === id && !ids.includes(id) ? val(q, 'targetname') ? q : put(q, 'targetname', n) : put(q, 'target', n)); set({ sel }) } } }) }}><Icon n="pick" /></button>{x}</span></div> }

@@ -7,7 +7,7 @@ import { EVSLOTS, badStage, batches, counts, fallen, free, own, ownedBy, shift, 
 import type { Slot, Stage } from '../core/owned.ts'
 import { KINDS, defaults } from '../core/schema.ts'
 import type { Act, Ev, L, Obj, Project } from '../core/schema.ts'
-import { ActPicker, Acts, FieldRow, Modal, Num, Sentence, objName } from './fields.tsx'
+import { Choice, ActPicker, Acts, FieldRow, Modal, Num, Sentence, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { dropEv, edit, obj, set, setEv, T, useS, useT } from './store.ts'
 
@@ -27,7 +27,7 @@ function Card({ e, n, first, last }: { e: Ev; n: string; first: boolean; last: b
   return <div className={'ocard' + (open ? ' open' : '') + (e.par && !first ? ' par' : '') + (e.enabled ? '' : ' off')}>
     <div className="oh"><i className="n">{n}</i><button className="ot" aria-expanded={open} onClick={() => so(!open)}><b>{evName(e)}</b><small>{e.acts.length ? <>{e.delay > 0 && t([`${e.delay} sn sonra: `, `after ${e.delay} s: `])}{ACTS[e.acts[0].t] && <Sentence b={ACTS[e.acts[0].t]} a={e.acts[0].a} />}{e.acts.length > 1 && t([` +${e.acts.length - 1} iş`, ` +${e.acts.length - 1} more`])}</> : t(['Henüz bir iş yok', 'Nothing to do yet'])}{kids > 0 && t([` · ${kids} bağlı olay`, ` · ${kids} tied events`])}</small></button>
       <button className="ib s" disabled={first} title={t(['Daha önce olsun', 'Earlier'])} onClick={() => edit(q => shift(q, e.id, -1))}><Icon n="up" s={14} /></button><button className="ib s" disabled={last} title={t(['Daha sonra olsun', 'Later'])} onClick={() => edit(q => shift(q, e.id, 1))}><Icon n="down" s={14} /></button></div>
-    {!first && <button className={'tog' + (e.par ? ' on' : '')} role="switch" aria-checked={!!e.par} onClick={() => setEv(e.id, { par: !e.par })}><i />{t(['Öncekiyle aynı anda olsun', 'At the same time as the one before'])}</button>}
+    {!first && <Choice f={{ l: ['Öncekiyle aynı anda olsun', 'At the same time as the one before'] }} v={!!e.par} on={() => setEv(e.id, { par: !e.par })} />}
     {open && <div className="ob"><input className="nm" value={e.name} aria-label={t(['Olayın adı', 'Event name'])} placeholder={t(['Olayın adı', 'Event name'])} onChange={x => setEv(e.id, { name: x.target.value }, 'name')} /><FieldRow f={{ k: 'delay', l: ['Başlamadan önce bekle', 'Wait before it starts'], f: 'num', def: 0, min: 0, max: 3600, unit: 'sn' }} v={e.delay} all={{}} on={(v, k) => setEv(e.id, { delay: v }, k)} />
       <Acts team={!hasSelf(p, e)} list={e.acts} on={(l, k) => setEv(e.id, { acts: l }, k)} />
       <div className="abf"><button className="btn s" onClick={() => show(e.id)}><Icon n="story" s={15} />{t(['Senaryoda aç', 'Open in the scenario'])}</button><button className="btn s" onClick={() => edit(q => free(q, e.id))}><Icon n="unlock" s={15} />{t(['Ayır', 'Untie'])}</button><button className="btn s bad" onClick={() => dropEv(e.id)}><Icon n="trash" s={15} />{t(['Sil', 'Delete'])}</button></div></div>}

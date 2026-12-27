@@ -6,7 +6,7 @@ import { worldPos } from '../core/world.ts'
 import { tagsOf } from '../core/schema.ts'
 import type { L, Obj, Project, Vec } from '../core/schema.ts'
 import { stockData } from './assets3d.ts'
-import { back as again } from './fields.tsx'
+import { Choice, back as again } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { get, set, useS, useT } from './store.ts'
 const scene = () => (window as any).feScene
@@ -51,6 +51,6 @@ export function PostSet({ u, o: id, plan, gun, on }: { u: string; o: string; pla
 export function PostGun({ o: id, gun, relief, on }: { o: string; gun: string; relief: boolean; on: (c: { gun?: string; relief?: boolean }) => void }) {
   const t = useT(), p = useS(s => s.p), o = p.objs.find(q => q.id === id), G = p.objs.filter(q => q.t === 'mg' && (q.id === gun || !o || Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < 1600)).sort((a, b) => o ? Math.hypot(a.p[0] - o.p[0], a.p[1] - o.p[1]) - Math.hypot(b.p[0] - o.p[0], b.p[1] - o.p[1]) : 0).slice(0, 8)
   return <div className="wvr"><span>{t(['Makineli tüfek (MG)', 'Machine gun (MG)'])}</span><span className="nums"><button className={'btn s' + (gun ? '' : ' on')} aria-pressed={!gun} onClick={() => on({ gun: '' })}>{t(['Kullanmasınlar', 'Leave it'])}</button>{G.map((q, i) => <button key={q.id} className={'btn s' + (gun === q.id ? ' on' : '')} aria-pressed={gun === q.id} onMouseEnter={() => set({ sel: [q.id] })} onClick={() => on({ gun: q.id })}>{q.name || t([`${i + 1}. MG`, `MG ${i + 1}`])}</button>)}</span>{!G.length && <small>{t(['Yakında MG yok. Haritaya bir MG koyarsan burada çıkar.', 'No machine gun nearby. Put one on the map and it appears here.'])}</small>}
-    {!!gun && <button className={'tog' + (relief ? ' on' : '')} role="switch" aria-checked={relief} onClick={() => on({ relief: !relief })}><i />{t(['MG’deki ölünce yerine başkası geçsin', 'Another one takes over when the gunner dies'])}</button>}</div>
+    {!!gun && <Choice f={{ l: ['MG’deki ölünce yerine başkası geçsin', 'Another one takes over when the gunner dies'] }} v={relief} on={() => on({ relief: !relief })} />}</div>
 }
 export const DISTS: [number, L][] = [[110, ['Hemen yanımda', 'Right beside me']], [280, ['Yakınımda', 'Near me']], [650, ['Çevremde, uzakta', 'Around me, far off']]]

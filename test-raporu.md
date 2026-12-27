@@ -478,6 +478,17 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Parça aracı ve kaydetme penceresi Türkçe ve İngilizce fareyle denendi. 491 birim testi geçti.
 - Denenmedi: 27 görevin her birinde parça taşıma; değiştirilmiş görevin baştan sona oynanması. Taşınan evin gölgesi yeni yerine göre değişmez.
 
+## 0.7.0
+- **Tarama:** 27 orijinal görev `tools/survey.ts` ile tarandı. 31.620 adımın 31.303'ü okunur cümleyle görünüyor, kalan 317'si "özel kod". 41.160 nesnenin ayarları yeni panelden geçirildi: değiştirilmeyen hiçbir değer bozulmadı.
+- **Orijinal ayarı değiştirme (oyunda):** Burnville, Stalingrad, Pegasus gecesi ve Brecourt'ta bütün askerlerin canı, isabeti, bombası ve görüşü değiştirildi. Sahnedeki 74 askerin 62'sinde isabet, 74'ünde bomba, 64'ünde görüş, 46'sında can yeni değerdeydi. Kalanları görevin kendi betiği sonradan yeniden yazıyor.
+- **Asker ince ayarı (oyunda):** cesaret, hedef olma, sinme, boşluk, yürüme, hız (%60, 100, 140), duruş, sendeleme, pusula, gözde düşman ve sonradan değiştirip geri alma ölçüldü. Ölüm biçimlerine görüntüyle bakıldı.
+- **MG (oyunda):** 1 sn atış, 3 sn dinlenme uygulandı; sonradan 4 sn yapılınca atış uzadı. İsabet 0 iken 20 saniyede 132, 100 iken 10.774 hasar.
+- **Araç:** hızlanma 3 ve 30 değerleriyle ölçüldü (saniyede 1,5 mil ve anında tam hız). Makinelinin isabeti 0 iken 12 saniyede 48, 100 iken 16.417 hasar. Top atış arası 2 saniyeden 6 saniyeye çıkınca atış sayısı 6’dan 2’ye indi.
+- **Zorluk:** dört zorlukta oyun açıldı. Kolay 2, Orta 3, Zor 4, Veteran 4 asker; Kolay 50, Veteran 300 can. Boş kutular normal değeri kullandı.
+- **İki düğmeli sorular:** bütün ayarların iki cevabı birim testinde tek tek kontrol edilir. Türkçe ve İngilizce fareyle denendi, taşan yazı yok.
+- 507 birim testi geçti.
+- Denenmedi: balkondan düşerek ölme, 27 görevin her birinde ayar değiştirip oynama, Call of Duty 1.5.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

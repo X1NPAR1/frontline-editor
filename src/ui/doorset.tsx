@@ -6,7 +6,7 @@ import type { DoorInfo } from '../core/doors.ts'
 import type { Obj } from '../core/schema.ts'
 import { getBuilding } from './assets3d.ts'
 import { Icon } from './icons.tsx'
-import { objName } from './fields.tsx'
+import { Choice, objName } from './fields.tsx'
 import { edit, get, useS, useT } from './store.ts'
 
 const scene = () => (window as any).feScene, change = (id: string, key: string, kind: string) => edit(p => putDoor(p, id, key, kind))
@@ -14,7 +14,7 @@ const scene = () => (window as any).feScene, change = (id: string, key: string, 
 function useCount(o?: Obj) { const [n, sn] = useState(0); useEffect(() => { let on = true; if (o?.t === 'building') getBuilding(o.d.b).then(b => { if (on) sn(b?.doors ?? 0) }); return () => { on = false } }, [o?.d.b, o?.t]); return n }
 /** the two switches of a door */
 function Two({ id, d }: { id: string; d: DoorInfo }) {
-  const t = useT(), a = opens(d.kind), b = breaks(d.kind), T = (on: boolean, l: [string, string], go: () => void) => <button className={'tog' + (on ? ' on' : '')} role="switch" aria-checked={on} onClick={go}><i />{t(l)}</button>
+  const t = useT(), a = opens(d.kind), b = breaks(d.kind), T = (on: boolean, l: [string, string], go: () => void) => <Choice f={{ l: l }} v={on} on={go} />
   return <div className="two">{T(a, ['Açılsın', 'Opens'], () => change(id, d.key, kindFor(!a, b)))}{T(b, ['Kırılsın', 'Breaks'], () => change(id, d.key, kindFor(a, !b)))}{['kick', 'bomb', 'blocked'].includes(d.kind) && <small>{t(kindName(d.kind))}</small>}</div>
 }
 /** in the panel of a building: every door, and every doorway that has none */

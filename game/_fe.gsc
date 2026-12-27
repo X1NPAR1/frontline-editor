@@ -18,6 +18,7 @@ tables()
 	level.fe_big = [];
 	level.fe_burn = [];
 	level.fe_mg = [];
+	level.fe_mgb = [];
 	level.fe_gungone = [];
 	level.fe_ruin = [];
 	level.fe_tone = [];
@@ -101,6 +102,8 @@ unit (id)
 	u.wavesoff = 0;
 	u.vacant = [];
 	u.tags = [];
+	u.tk = [];
+	u.tv = [];
 	u.spots = [];
 	u.covz = [];
 	if (!isdefined (level.fe_scene))
@@ -186,6 +189,15 @@ start()
 	{
 		u = level.fe_u[level.fe_unitids[i]];
 		u.sp = getentarray (u.tn, "targetname");
+		// fewer men on an easier difficulty
+		if (isdefined (u.most) && u.most < u.sp.size)
+		{
+			l = [];
+			for (k = 0; k < u.most; k++)
+				l[k] = u.sp[k];
+			u.sp = l;
+			println ("FE MOST ", u.id, " ", u.sp.size);
+		}
 	}
 	for (i = 0; i < level.fe_vehids.size; i++)
 	{
@@ -965,6 +977,8 @@ dress (u)
 		self.suppressionwait = 0;
 	if (isdefined (u.keepgun))
 		self.dropweapon = 0;
+	for (i = 0; i < u.tk.size; i++)
+		self fine (u.tk[i], u.tv[i]);
 	// the game names every ally after the campaign of its own mission: here that would be American
 	if (isdefined (u.nat) && isdefined (self.name))
 		self nation_name (u.nat);
@@ -2120,6 +2134,8 @@ gait (p)
 		gaits();
 	// a goal nearer than this is walked to: the original missions use 16, more makes a runner stroll
 	self.walkdist = 16;
+	if (self fined ("walk"))
+		self.walkdist = self.fe_fine["walk"];
 	self.walk_noncombatanim = undefined;
 	self.walk_noncombatanim2 = undefined;
 	self.run_noncombatanim = undefined;
@@ -2225,7 +2241,7 @@ walk (id, pace, quiet)
 		else if (p == "prone")
 			self allowedstances ("prone");
 		else
-			self allowedstances ("stand", "crouch", "prone");
+			self free_stance ();
 		if (w.nofight || quiet)
 			self.pacifist = true;
 		self.goalradius = w.r;
@@ -2254,7 +2270,7 @@ walk (id, pace, quiet)
 	self.fe_to = undefined;
 	if (self.goalradius < 128)
 		self.goalradius = old;
-	self allowedstances ("stand", "crouch", "prone");
+	self free_stance ();
 }
 
 go_there (w, spot)
@@ -2388,9 +2404,11 @@ fled()
 		return;
 	self.fe_fled = undefined;
 	self.ignoreme = self.fe_washid;
-	self allowedstances ("stand", "crouch", "prone");
+	self free_stance ();
 	if (!isdefined (self.fe_unit.tough))
 		self.suppressionwait = 0.75;
+	if (self fined ("supp"))
+		self.suppressionwait = self.fe_fine["supp"];
 }
 
 fall_back (org, fire, end, n)
@@ -2502,7 +2520,7 @@ a_stance (u, m)
 	for (i = 0; i < list.size; i++)
 	{
 		if (m == "any")
-			list[i] allowedstances ("stand", "crouch", "prone");
+			list[i] free_stance ();
 		else
 			list[i] allowedstances (m);
 	}
@@ -3810,6 +3828,7 @@ man_gun (m)
 		g.fe_watched = 1;
 		g thread gun_quiet (m);
 	}
+	g gun_bursts (m);
 	self.fe_guntok = m;
 	self thread gun_drop();
 	self gun_mount (g, m);
@@ -3854,6 +3873,93 @@ gun_quiet (m)
 		}
 		manned = 0;
 	}
+}
+
+// how long the gun fires and rests; without a wish the game does it its own way.
+// The gunner reads these four when he takes the gun, and the most has to be more than the least
+gun_bursts (m)
+{
+	b = level.fe_mgb[m];
+	if (!isdefined (b))
+		return;
+	self.script_burst_min = b.a;
+	self.script_burst_max = b.b;
+	self.script_delay_min = b.c;
+	self.script_delay_max = b.d;
+	if (b.b < b.a + 0.05)
+		self.script_burst_max = b.a + 0.05;
+	if (b.d < b.c + 0.05)
+		self.script_delay_max = b.c + 0.05;
+}
+
+// a fine setting of a machine gun changed on the way
+a_mgtune (m, k, a, b)
+{
+	g = getent ("fe_" + m, "targetname");
+	if (!isdefined (g))
+		return;
+	if (k == "acc")
+		g setturretaccuracy (a * 0.01);
+	else if (k == "conv")
+		g.convergencetime = a;
+	else if (k == "range")
+		g.maxrange = a;
+	else if (k == "burst" || k == "rest")
+	{
+		q = spawnstruct();
+		q.a = 0.5;
+		q.b = 2;
+		q.c = 0.1;
+		q.d = 0.6;
+		if (isdefined (level.fe_mgb[m]))
+			q = level.fe_mgb[m];
+		if (k == "burst")
+		{
+			q.a = a;
+			q.b = b;
+		}
+		else
+		{
+			q.c = a;
+			q.d = b;
+		}
+		level.fe_mgb[m] = q;
+		g gun_bursts (m);
+		// he lets go and takes it again at once: only then he reads them
+		man = level.fe_gunner[m];
+		if (isdefined (man) && isalive (man) && isdefined (man getturret()) && man getturret() == g)
+		{
+			man stopuseturret();
+			wait (0.1);
+			if (isdefined (g) && isalive (man) && man gun_mine (m))
+				man thread gun_mount (g, m);
+		}
+	}
+	println ("FE MGTUNE ", m, " ", k, " ", a);
+}
+
+a_vtune (v, k, n)
+{
+	veh_ready (v);
+	list = self ents (v);
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].fe_v))
+			continue;
+		if (k == "rate")
+			list[i].fe_v.rate = n;
+		else if (k == "miss")
+			list[i].fe_v.miss = n;
+		else if (k == "pull")
+			list[i].fe_v.pull = n;
+		else if (k == "mgacc")
+		{
+			list[i].fe_v.mgacc = n * 0.01;
+			if (isdefined (list[i].mgturret))
+				list[i].mgturret setturretaccuracy (n * 0.01);
+		}
+	}
+	println ("FE VTUNE ", v, " ", k, " ", n);
 }
 
 // another task ends his duty at the gun
@@ -4923,6 +5029,159 @@ hp_set (n)
 	self.maxhealth = n;
 }
 
+// ---- fine settings: what the author wants of a man goes before what an order would set
+by_skill (a, b, c, d)
+{
+	n = getcvarint ("g_gameskill");
+	if (n <= 0)
+		return a;
+	if (n == 1)
+		return b;
+	if (n == 2)
+		return c;
+	return d;
+}
+
+fined (k) { return isdefined (self.fe_fine) && isdefined (self.fe_fine[k]); }
+
+free_stance ()
+{
+	if (self != level.player && self fined ("stand"))
+		self allowedstances (self.fe_fine["stand"]);
+	else
+		self allowedstances ("stand", "crouch", "prone");
+}
+
+fine_now (k)
+{
+	if (k == "brave")
+		return self.bravery;
+	if (k == "bias")
+		return self.threatbias;
+	if (k == "supp")
+		return self.suppressionwait;
+	if (k == "stat")
+		return self.accuracystationarymod;
+	if (k == "gap")
+		return self.interval;
+	if (k == "walk")
+		return self.walkdist;
+	if (k == "rate")
+		return self.animplaybackrate;
+	if (k == "comp")
+		return self.drawoncompass;
+	return undefined;
+}
+
+// v undefined: as it was before
+fine (k, v)
+{
+	if (!isdefined (self.fe_fine))
+	{
+		self.fe_fine = [];
+		self.fe_fwas = [];
+	}
+	if (!isdefined (self.fe_fwas[k]))
+		self.fe_fwas[k] = self fine_now (k);
+	self.fe_fine[k] = v;
+	if (!isdefined (v))
+		v = self.fe_fwas[k];
+	if (k == "stand")
+		self free_stance ();
+	else if (k == "die")
+	{
+		self.deathanim = undefined;
+		self.script_balcony = undefined;
+		if (isdefined (v) && v == "balcony")
+			self.script_balcony = 1;
+		else if (isdefined (v) && v == "spin")
+			self.deathanim = %stand_death_frontspin;
+		else if (isdefined (v) && v == "crumple")
+			self.deathanim = %death_run_forward_crumple;
+		else if (isdefined (v))
+			self.deathanim = %death_run_stumble;
+	}
+	else if (k == "pain")
+		self.playpainanim = v;
+	else if (k == "fav")
+	{
+		self notify ("fe_fav");
+		if (isdefined (v))
+			self thread fine_fav (v);
+	}
+	else if (!isdefined (v))
+		return;
+	else if (k == "brave")
+		self.bravery = v;
+	else if (k == "bias")
+		self.threatbias = v;
+	else if (k == "supp")
+		self.suppressionwait = v;
+	else if (k == "stat")
+		self.accuracystationarymod = v;
+	else if (k == "gap")
+		self.interval = v;
+	else if (k == "walk")
+		self.walkdist = v;
+	else if (k == "rate")
+		self.animplaybackrate = v;
+	else if (k == "comp")
+		self.drawoncompass = v;
+}
+
+// he keeps to this enemy while he can see him
+fine_fav (ref)
+{
+	self endon ("death");
+	self endon ("fe_fav");
+	while (1)
+	{
+		best = undefined;
+		list = level ents (ref);
+		for (i = 0; i < list.size; i++)
+			if (issentient (list[i]) && isalive (list[i]) && list[i] != self && (!isdefined (best) || distance (list[i].origin, self.origin) < distance (best.origin, self.origin)))
+				best = list[i];
+		if (isdefined (best) && (!isdefined (self.enemy) || self.enemy != best) && self cansee (best))
+			self.favoriteenemy = best;
+		wait (0.7 + randomfloat (0.4));
+	}
+}
+
+a_tune (u, k, v)
+{
+	self till_born (u);
+	// who has not come yet arrives with it
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if (q.id != u && !isdefined (q.tags[u]) && "@" + q.team != u)
+			continue;
+		tk = [];
+		tv = [];
+		for (j = 0; j < q.tk.size; j++)
+		{
+			if (q.tk[j] == k)
+				continue;
+			n = tk.size;
+			tk[n] = q.tk[j];
+			tv[n] = q.tv[j];
+		}
+		if (isdefined (v))
+		{
+			n = tk.size;
+			tk[n] = k;
+			tv[n] = v;
+		}
+		q.tk = tk;
+		q.tv = tv;
+	}
+	list = self men_of (u);
+	for (i = 0; i < list.size; i++)
+		if (issentient (list[i]) && list[i] != level.player)
+			list[i] fine (k, v);
+	println ("FE TUNE ", u, " ", k, " ", list.size);
+}
+
 a_acc (u, n)
 {
 	self till_born (u);
@@ -5688,6 +5947,8 @@ pace (mph, acc)
 	// from standing he pulls away gently
 	else if (mph > 0 && !isdefined (self.fe_sky) && self getspeedmph() < 6 && acc == 8)
 		acc = 5;
+	if (mph > 0 && isdefined (self.fe_v) && isdefined (self.fe_v.pull))
+		acc = self.fe_v.pull;
 	self setspeed (mph, acc);
 }
 
@@ -7323,7 +7584,7 @@ crew_out (t)
 	self.pacifist = false;
 	self.ignoreme = false;
 	self.allowdeath = 1;
-	self allowedstances ("stand", "crouch", "prone");
+	self free_stance ();
 	self.goalradius = 600;
 	if (isdefined (t.fe_crewjob))
 		self thread hunt (t.fe_crewjob);
@@ -7360,7 +7621,11 @@ mg_set (on)
 	self.fe_mgwant = on;
 	// in a Tiger and a T-34 the gun of front_gun fires in its place
 	if (on && !isdefined (self.fe_quiet) && !isdefined (self.fe_front))
+	{
 		self maps\_tankgun::mgon();
+		if (isdefined (self.fe_v) && isdefined (self.fe_v.mgacc))
+			self.mgturret setturretaccuracy (self.fe_v.mgacc);
+	}
 	else
 		self maps\_tankgun::mgoff();
 }
@@ -8290,6 +8555,8 @@ veh_copy (v)
 	c.rate = v.rate;
 	c.target = v.target;
 	c.sp = v.sp;
+	c.pull = v.pull;
+	c.mgacc = v.mgacc;
 	return c;
 }
 
@@ -12427,7 +12694,7 @@ bare_moves (on)
 		self.walk_noncombatanim = undefined;
 		self.walk_noncombatanim2 = undefined;
 		self.standanim = undefined;
-		self allowedstances ("stand", "crouch", "prone");
+		self free_stance ();
 		return;
 	}
 	run = level.fe_anim["unarmed_run_officer"];
@@ -14703,7 +14970,7 @@ a_dismiss (u)
 		list[i] newtask();
 		list[i].fe_ring = undefined;
 		list[i].dontavoidplayer = 0;
-		list[i] allowedstances ("stand", "crouch", "prone");
+		list[i] free_stance ();
 		list[i] orientmode ("face default");
 		list[i].goalradius = list[i].fe_unit.radius;
 		list[i] thread task (list[i].fe_unit);

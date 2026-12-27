@@ -14,7 +14,7 @@ import type { St } from '../core/gscread.ts'
 import { defaults } from '../core/schema.ts'
 import type { Obj } from '../core/schema.ts'
 import { PEOPLE } from '../core/speech.ts'
-import { FieldRow, List, Search, hear } from './fields.tsx'
+import { Choice, FieldRow, List, Search, hear } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { missionFiles, original, scriptText } from './scripts.tsx'
 import { call, edit, get, set, toast, useS, useT } from './store.ts'
@@ -54,7 +54,7 @@ function ValBox({ e, f }: { e: Val; f: string }) {
   const t = useT(), objs = useS(s => s.p.objs), sel = useS(s => s.sel), [v, sv] = useState(e.v); useEffect(() => sv(e.v), [e.v, e.a])
   const put = async (x: string) => { if (x === e.v) return; const n = setVal(srcOf(f), e, x); if (n === null) { sv(e.v); toast('Bu değer böyle yazılamaz', 'The value cannot be written like this', true); return } const was = srcOf(f).slice(e.a, e.b); await write(f, q => q.slice(e.a, e.b) === was ? setVal(q, e, x)! : q); if (await scriptText(f) !== n) sv(e.v) }
   const L = <span className="lb">{t(e.l)}</span>, keys = { onBlur: () => void put(v), onKeyDown: (k: any) => { if (k.key === 'Enter' && !k.shiftKey) { k.preventDefault(); k.target.blur() } } }
-  if (e.f === 'yes') return <label className="f chk">{L}<input type="checkbox" checked={v === '1'} onChange={x => { const q = x.target.checked ? '1' : '0'; sv(q); void put(q) }} /></label>
+  if (e.f === 'yes') return <Choice f={{ l: e.l, w: [['Olsun', 'Yes'], ['Olmasın', 'No']] }} v={v === '1'} on={x => { const q = x ? '1' : '0'; sv(q); void put(q) }} />
   if (e.f === 'sound') return <FieldRow f={{ k: 'v', l: e.l, f: 'sound', def: '' }} v={v} all={{}} on={x => { sv(String(x ?? '')); void put(String(x ?? '')) }} />
   if (e.f === 'spot') { const n = v.split(','), o = objs.find(q => q.id === sel[0]); return <div className="f">{L}<span className="in vspot" onBlur={x => { if (!x.currentTarget.contains(x.relatedTarget as globalThis.Node)) void put(v) }} onKeyDown={k => { if (k.key === 'Enter') void put(v) }}>{['X', 'Y', 'Z'].map((q, i) => <input key={q} className="num" aria-label={q} title={q} value={n[i] ?? ''} onChange={x => sv(n.map((z, j) => j === i ? x.target.value.replace(/[^\d.-]/g, '') : z).join(','))} />)}{o && <button className="btn s" title={t(['Haritada seçili duran şeyin yerini yaz', 'Takes the place of what is selected on the map'])} onClick={() => { const q = o.p.map(z => Math.round(z * 10) / 10).join(','); sv(q); void put(q) }}><Icon n="point" s={15} />{t(['Seçilinin yeri', 'Place of the selection'])}</button>}</span></div> }
   if (e.f === 'name') { const N = [...new Set(objs.flatMap(o => o.t === 'ent' && o.d.keys0[e.key!] ? [o.d.keys0[e.key!] as string] : []))].sort(), id = 'vn' + e.a; return <label className="f">{L}<span className="in"><input type="text" list={id} value={v} onChange={x => sv(x.target.value)} {...keys} /><datalist id={id}>{N.map(n => <option key={n} value={n} />)}</datalist></span></label> }

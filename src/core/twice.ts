@@ -1,4 +1,5 @@
 /** Finds what the scenario does twice, orders that get in each other's way, and what starts at the same moment. */
+import { word } from './yesno.ts'
 import { batches } from './owned.ts'
 import { ACTS, EVENTS } from './blocks.ts'
 import { STEPS, doneStep, squad } from './quick.ts'
@@ -20,7 +21,7 @@ export const actKey = (a: Act) => { const k = LOOSE[a.t] ?? Object.keys(a.a).fil
 const label = (p: Project, id: any, e: 0 | 1): string => { const s = String(id ?? ''); if (s.startsWith('#')) return e ? `Group “${s.slice(1)}”` : `“${s.slice(1)}” grubu`; const o = p.objs.find(q => q.id === s.split(':')[0]); return o ? o.name || `${KINDS[o.t].l[e]} ${o.id.replace(/\D/g, '')}` : s === '@player' ? ['Oyuncu', 'The player'][e] : p.talks.find(q => q.id === s)?.name ?? s }
 /** a block of the scenario in words */
 export function wordsOf(p: Project, a: Act): L {
-  const B = ACTS[a.t], one = (e: 0 | 1) => (B.say?.(a.a) ?? B.s)[e].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = a.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][e] ?? String(v ?? '') : f?.f === 'bool' ? (v ? ['evet', 'yes'] : ['hayır', 'no'])[e] : Array.isArray(v) ? v.map(q => label(p, q, e)).join(', ') : label(p, v, e) }); return [one(0), one(1)]
+  const B = ACTS[a.t], one = (e: 0 | 1) => (B.say?.(a.a) ?? B.s)[e].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = a.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][e] ?? String(v ?? '') : f?.f === 'bool' ? word(f, v ?? f.def, a.a)[e] : Array.isArray(v) ? v.map(q => label(p, q, e)).join(', ') : label(p, v, e) }); return [one(0), one(1)]
 }
 interface Item { a: Act; key: string; words: L; at: Spot; /** how many long jobs come before it */ m: number; bg: boolean; ev: Ev }
 const start = (e: Ev) => e.on.t === 'called' ? 'called ' + e.id : JSON.stringify([e.on.t, Object.entries(e.on.a).filter(q => q[1] !== '' && q[1] !== undefined).sort(), e.delay || 0])

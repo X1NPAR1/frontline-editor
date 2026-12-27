@@ -1,4 +1,5 @@
 /** Groups: soldiers with the same tag get one order together and stay hidden until they are called. */
+import { Choice } from './fields.tsx'
 import { useState } from 'react'
 import { homeAt } from '../core/world.ts'
 import { coverGroups, setTag, squad, squads } from '../core/quick.ts'
@@ -15,7 +16,7 @@ export function GroupSet({ O }: { O: Obj[] }) {
       <div className="btns"><button className="btn go" onClick={() => orderSquad(g)}><Icon n="story" s={15} />{t(['Gruba görev ver', 'Give the group an order'])}</button>{M.length > O.length && <button className="btn" onClick={() => set({ sel: M.map(o => o.id) })}><Icon n="pick" s={15} />{t(['Hepsini seç', 'Select all'])}</button>}</div></div> })}
     <form className="ansf" onSubmit={e => { e.preventDefault(); put(v) }}><input value={v} maxLength={24} list="groups" onChange={e => sv(e.target.value)} placeholder={t(T.length ? ['Başka bir grup adı', 'Another group name'] : ['Gruba ad ver, örnek: ev', 'Name the group, for example: house'])} aria-label={t(['Grup adı', 'Name of the group'])} /><button className="btn" disabled={!v.trim()}>{t(['Gruba al', 'Add'])}</button></form>
     {!T.length && !!old.length && <div className="btns">{old.slice(0, 6).map(g => <button key={g.tag} className="btn s" onClick={() => put(g.tag)}><Icon n="plus" s={13} />{g.tag}</button>)}</div>}
-    {(O.length > 1 || !!T.length) && <button className={'tog' + (hid ? ' on' : '')} role="switch" aria-checked={hid} onClick={() => setD(ids, { start: hid ? 'begin' : 'event' })}><i />{t(['Çağrılana kadar görünmesinler', 'Hidden until they are called'])}</button>}</section>
+    {(O.length > 1 || !!T.length) && <Choice f={{ l: ['Çağrılana kadar görünmesinler', 'Hidden until they are called'] }} v={hid} on={() => setD(ids, { start: hid ? 'begin' : 'event' })} />}</section>
 }
 /** cover points with a name: soldiers are sent to all of them with one order */
 export function CoverGroup({ O }: { O: Obj[] }) {

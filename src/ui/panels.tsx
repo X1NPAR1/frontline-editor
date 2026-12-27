@@ -35,7 +35,7 @@ import { BRIDGES } from '../core/schema.ts'
 import { LAMPS, lampNew } from '../core/lamps.ts'
 import { SHELLS, SPEEDS, BARLINES, MINEPEN, MINES, obstacleZ } from '../core/obstacles.ts'
 import { holeShape, outlineBox, stretch } from '../core/breach.ts'
-import { CardPic, FieldRow, AiGrid, aiKey, Fields, ModelGrid, Thumb, hear, objName } from './fields.tsx'
+import { Choice, CardPic, FieldRow, AiGrid, aiKey, Fields, ModelGrid, Thumb, hear, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { pct, call, edit, get, lockAll, veilAll, obj, paste, remove, set, setD, setObj, useS, useT, toast } from './store.ts'
 import { easyFields } from '../core/easy.ts'
@@ -136,7 +136,7 @@ export function Inspector() {
       {O.length === 1 && o.t === 'vehicle' && <TripLine o={o} />}
       {O.length === 1 && (o.t === 'soldier' || o.t === 'vehicle') && <p className="tip">{t(['Gideceği yere sağ tıkla, yolu çizilsin.', 'Right click where it should go to draw its route.'])}</p>}
       {O.length === 1 && o.t === 'soldier' && <GroupSet O={O} />}{O.length === 1 && o.t === 'cover' && <CoverGroup O={O} />}{O.length === 1 && o.t === 'house' && <HouseMen o={o} />}
-      {O.length === 1 && !p.whole && o.t === 'zone' && <button className={'tog zsave' + (zoneSave(p, o.id) ? ' on' : '')} role="switch" aria-checked={!!zoneSave(p, o.id)} onClick={() => edit(q => setZoneSave(q, o.id, !zoneSave(q, o.id)))}><i />{t(['Oyuncu girince oyunu kaydet', 'Save the game when the player enters'])}</button>}
+      {O.length === 1 && !p.whole && o.t === 'zone' && <Choice f={{ l: ['Oyuncu girince oyunu kaydet', 'Save the game when the player enters'] }} v={!!zoneSave(p, o.id)} on={() => edit(q => setZoneSave(q, o.id, !zoneSave(q, o.id)))} />}
       {O.length === 1 && !p.whole && <OwnEvents o={o} />}{O.length === 1 && !p.whole && <InScenes o={o} />}
       {o.locked ? <section className="shut"><p><Icon n="lock" s={17} />{t(['Kilitli: yeri değişmez, tıklanmaz, silinmez.', 'Locked: it cannot be moved, clicked or deleted.'])}</p><button className="btn" onClick={() => lockAll(ids, false)}><Icon n="unlock" s={15} />{t(['Kilidini aç', 'Unlock'])}</button></section> : ex && !(O.length === 1 && o.t === 'cut' && o.d.gone) && <section><h3>{t(['Yer', 'Position'])}</h3>{O.length === 1 && <Fields fs={[...(!K.poly ? [{ k: 'yaw', l: ['Yön', 'Direction'], f: 'range', def: 0, min: 0, max: 359, unit: '°' } as any] : []), ...(!K.poly ? [{ k: 'z', l: p.base ? ['Yükseklik (Z)', 'Height (Z)'] : ['Zeminden yükseklik', 'Height above ground'], f: 'num', def: 0, min: -20000, max: 20000 } as any] : [])]} d={{ yaw: (Math.round(o.yaw) % 360 + 360) % 360, z: o.p[2] }} on={(c, k) => setObj(o.id, 'yaw' in c ? { yaw: c.yaw } : { p: [o.p[0], o.p[1], c.z] as Vec }, k)} />}<div className="btns"><button className="btn s" onClick={() => paste(O, 96, -96)}><Icon n="copy" s={15} />{t(['Çoğalt', 'Duplicate'])}</button><button className="btn s" onClick={() => (window as any).feScene?.dropAll(ids)}><Icon n="lower" s={15} />{t(['Zemine indir', 'Drop to ground'])}</button><button className="btn s bad" onClick={() => remove(ids)}><Icon n="trash" s={15} />{t(['Sil', 'Delete'])}</button></div></section>}</div></aside>
 }
@@ -207,7 +207,7 @@ export function DoorSet({ o, k }: { o: Obj; k: string }) { const t = useT(), v =
 /** real buildings of the game, by campaign and level */
 const useShow = create<{ on: boolean }>(() => ({ on: false }))
 /** houses and buildings are placed as mere scenery while this is on */
-function ShowSwitch() { const t = useT(), on = useShow(s => s.on), tool = useS(s => s.tool); return <button className={'tog' + (on ? ' on' : '')} role="switch" aria-checked={on} onClick={() => { useShow.setState({ on: !on }); if (tool.k === 'place' && ['house', 'building'].includes(tool.t)) { const { noin: _n, ...d } = tool.d; set({ tool: { ...tool, d: on ? d : { ...d, noin: true } } }) } }}><i />{t(['Süs bina olarak koy (girilmez, içi caulk)', 'Place for show only (no entry, filled with caulk)'])}</button> }
+function ShowSwitch() { const t = useT(), on = useShow(s => s.on), tool = useS(s => s.tool); return <Choice f={{ l: ['Süs bina olarak koy (girilmez, içi caulk)', 'Place for show only (no entry, filled with caulk)'] }} v={on} on={() => { useShow.setState({ on: !on }); if (tool.k === 'place' && ['house', 'building'].includes(tool.t)) { const { noin: _n, ...d } = tool.d; set({ tool: { ...tool, d: on ? d : { ...d, noin: true } } }) } }} /> }
 const show = <D,>(d: D): D => useShow.getState().on ? { ...d, noin: true } : d
 function StockTab() {
   const t = useT(), tool = useS(s => s.tool), all = useS(s => s.ix)?.buildings ?? [], [side, ss] = useState<'us' | 'uk' | 'ru' | 'de'>('us'), [map, sm] = useState(''), [inn, si] = useState(false), maps = BASEMAPS.filter(b => b.side === side && all.some(q => q.map === b.m)), L = all.filter(b => (map ? b.map === map : maps.some(q => q.m === b.map)) && (!inn || b.enter))
