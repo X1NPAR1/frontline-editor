@@ -1,3 +1,4 @@
+import { lampAt, lampModel, lampOf } from './lamps.ts'
 import { bridgeBrushes, deckNodes, deckOf } from './bridge.ts'
 import { room as swing, solids } from './swing.ts'
 import type { Leaf } from './swing.ts'
@@ -273,7 +274,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     const i = A.model(m.model); if (!i) { G.missing.add('model: ' + m.model); return }
     const x = new Xf(m.ang[1], m.p), c = i.mins.map((v, k) => v * m.scale + (k < 2 ? 1 : 0)) as V3, d = i.maxs.map((v, k) => v * m.scale - (k < 2 ? 1 : 0)) as V3, tree = /tree|spruce|pine|fir(high)?|poster|decal|shadow_|grass|foliage|ivy|vine/.test(m.model), sol = m.solid && d[2] > 14 && d[0] - c[0] > 6 && d[1] - c[1] > 6
     const turnM = m.ang[0] || m.ang[2] ? turnBy(m.ang[1], m.ang[0], m.ang[2], 0, 0) : null, put = (b: Brush) => { if (!turnM) return b.moved(x); const q = new Brush(b.faces.map(f => ({ ...f, p: f.p.map(v => turnM.map((r, k) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2] + m.p[k])) as [V3, V3, V3] }))); q.detail = b.detail; return q }
-    const clip = tree ? box(-9, -9, 0, 9, 9, Math.min(160, d[2]), 'common/clip') : box(c[0], c[1], c[2], d[0], d[1], Math.max(d[2], c[2] + 4), 'common/clip_nosight')
+    const post = lampOf(m.model.replace(/off$/, 'on'))?.post, clip = post ? box(-post, -post, 0, post, post, d[2], 'common/clip') : tree ? box(-9, -9, 0, 9, 9, Math.min(160, d[2]), 'common/clip') : box(c[0], c[1], c[2], d[0], d[1], Math.max(d[2], c[2] + 4), 'common/clip_nosight')
     if (ent) {
       const k: Record<string, string | number> = { targetname: 'fe_' + ent.id }; if (ent.d.hide) k.script_noteworthy = 'fe_hide'; if (ent.d.crushed) k.script_noteworthy = 'fe_crush'; if (m.scale !== 1) k.modelscale = m.scale
       E('script_model', m.p, m.ang, { ...k, model: 'xmodel/' + m.model }); G.models.add(m.model); if (ent.d.shove) { const h = A.hull(m.model)!.map(v => v * m.scale); shoveIt(ent, m.p, m.ang[1], [h[0], h[1]], [h[2], h[3]]) }
@@ -308,7 +309,8 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     if (o.t === 'ent') { if (usedBy.has(o.id)) { const k = o.d.keys0; if (!k.targetname) k.targetname = 'fe_' + o.id; gen.push(`\tlevel.fe_name["${o.id}"] = "${plain(k.targetname)}";`, `\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`) } continue }
     switch (o.t) {
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
-      case 'prop': { const i = A.model(o.d.model), s = o.d.scale ?? 1, f = lean(g, o, i && [i.mins[0] * s, i.mins[1] * s, i.maxs[0] * s, i.maxs[1] * s], i ? -i.mins[2] * s : 0); model({ model: o.d.model, p: [at[0], at[1], at[2] + f.up], ang: [f.pitch, o.yaw, f.roll], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined); break }
+      case 'prop': { const M = lampModel(o.d), i = A.model(M), s = o.d.scale ?? 1, f = lean(g, o, i && [i.mins[0] * s, i.mins[1] * s, i.maxs[0] * s, i.maxs[1] * s], i ? -i.mins[2] * s : 0); model({ model: M, p: [at[0], at[1], at[2] + f.up], ang: [f.pitch, o.yaw, f.roll], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined)
+        const q = i && lampAt(o.d, o.yaw); if (q) { const c = hex(o.d.color ?? '#ffe2c4').join(' '), P = (v: V3): V3 => [at[0] + v[0], at[1] + v[1], at[2] + f.up + v[2]]; E('light', P(q.from), 0, { light: o.d.power ?? 200, _color: c, overbrightShift: 1 }); if (o.d.corona !== false) E('corona', P(q.bulb), 0, { scale: .3, zcutoff: -.15, zfadeout: -.25, color: c }) } break }
       case 'edge': if (o === rim) { world.push(...edgeBrushes(o, g), ...edgeCards(o, g, cardCol)); edgeModels(o, g).forEach(m => model(m)) } break
       case 'plants': break // below: they go by what else there is to see
       case 'wall': {
@@ -689,7 +691,7 @@ const flak = new Set<string>(); let chutes = false
   for (const o of live) if (o.t === 'item' && usedBy.has(o.id)) org(o, 10)
   const glow: Built['glow'] = [], asked = new Set<string>(); const ask = (v: any) => { if (Array.isArray(v)) v.forEach(ask); else if (v && typeof v === 'object') { if (v.t === 'glow' && v.a?.o) asked.add(v.a.o); Object.values(v).forEach(ask) } }; ask(p.events); for (const o of p.objs) { ask(o.d.acts); ask(o.d.kills) }
   for (const o of live) if (['prop', 'use', 'item'].includes(o.t) && (o.d.glow || asked.has(o.id))) {
-    const ob = o.t === 'use' && o.d.obj ? by.get(o.d.obj) : undefined, m = ob ? ob.d.model : o.t === 'prop' ? o.d.model : o.t === 'item' ? itemLook(o.d).box ? boxModel(o.d) : (WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]) : ['bomb', 'defuse'].includes(o.d.mode) ? (o.d.mode === 'bomb' ? 'explosivepack' : o.d.pack) : o.d.model; if (!m || !A.model(m)) continue
+    const ob = o.t === 'use' && o.d.obj ? by.get(o.d.obj) : undefined, m = ob ? ob.d.model : o.t === 'prop' ? lampModel(o.d) : o.t === 'item' ? itemLook(o.d).box ? boxModel(o.d) : (WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]) : ['bomb', 'defuse'].includes(o.d.mode) ? (o.d.mode === 'bomb' ? 'explosivepack' : o.d.pack) : o.d.model; if (!m || !A.model(m)) continue
     const color = o.d.glow || 'yellow', sec = o.d.glowsec ?? 1, name = `fe_glow_${color}_${Math.round(sec * 10)}_${m}`; if (!glow.some(q => q.name === name)) glow.push({ model: m, color, sec, name }); G.models.add(name); gen.push(`\tmaps\\_fe::glow_def ("${o.id}", "xmodel/${name}", ${o.d.glow && o.d.glowon !== 'event' ? 1 : 0});`)
   }
   { const s = live.find(o => o.t === 'player'), q = s ? worldPos(g, s) : [0, 0, 64] as V3, b: V3 = [Math.round(q[0]), Math.round(q[1]), Math.round(q[2]) + 40]; if (racks.length || uses.length || live.some(o => o.t === 'vehicle' && o.d.enter) || JSON.stringify(live.map(o => o.d)).includes('bomb')) { for (const k of ['SCRIPT_HINTSTR_PLANTEXPLOSIVES', 'DAWNVILLE_CAR', 'DAM_GET_IN_TRUCK', 'DAWNVILLE_PANZER', 'SCRIPT_HINTSTR_DOCUMENTS', 'SCRIPT_HINTSTR_PICKUPEXPLOSIVES', 'SCRIPT_HINTSTR_PICKUPPATROLLOGS']) pre.push(`\tprecachestring (&"${k}");`); E('trigger_use', null, 0, { targetname: 'fe_prompt' }, [box(b[0] - 40, b[1] - 40, b[2] - 40, b[0] + 40, b[1] + 40, b[2] + 40, 'common/trigger'), box(b[0] - 4, b[1] - 4, b[2] - 4, b[0] + 4, b[1] + 4, b[2] + 4, 'common/origin')]) } }

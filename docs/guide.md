@@ -523,6 +523,15 @@ Your own scenario can join in with the original: *An original trigger fires*, *T
 
 The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
 
+## Street lamps
+
+Under **Street lamps** in the **Light, sound** tab. The lamps of the game come with their light and glow: two street lamps, a garden lamp, a wooden pole, a lantern and four wall lamps.
+
+- Click the ground for a lamp with a post and a wall for a wall lamp. A wall lamp turns to its wall and goes along when the house moves.
+- Select a lamp and choose on the right: **On / Off / Gives no light**, how bright, which colour. A lamp that is off shows the dark model of the game; the garden lamp and the large wall lantern have none, their glass stays white.
+- The light is worked out when the map is built, so it cannot be switched during the game.
+- On an original map the light is not worked out again: there you only see the lamp and its glow.
+
 ## Fog
 The **Fog** buttons are in the **Light, sound** tab: None, Light, Hazy, Foggy, Thick fog. Soldiers cannot see through it either, so nobody shoots from beyond it. Use **Walk inside** to see it.
 

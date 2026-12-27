@@ -425,6 +425,22 @@ Yeni görünüş, harita kenarı ve kare adları.
 
 Bu sürüm oyuna yazılan dosyaları değiştirmez, bu yüzden oyunda yeniden denenmedi.
 
+## 0.5.2
+Sokak ve duvar lambaları.
+
+| Ne | Sonuç |
+|---|---|
+| Dokuz lambayı fareyle koyma | geçti: direkliler yere, duvar lambaları duvara oturdu; yere duvar lambası konmuyor |
+| Duvarda sürükleme, evle birlikte dönme, geri alma, söndürme | geçti |
+| Derleme | geçti: 9 lamba, 9 ışık, 9 parıltı |
+| Gece haritasında oyun içi | geçti, görüntü alındı: lambalar yanıyor, yeri ve duvarı aydınlatıyor, betik hatası 0 |
+| Eski projeler | önceden konmuş lamba eşyaları olduğu gibi kalır, kendiliğinden ışık vermez |
+| Haritadaki adlar | düzeltildi: 0.5.1'de son harf kesiliyordu |
+
+Sönük lambalar da oyunda görüldü: yer karanlık, camlar koyu. Bahçe lambasının ve büyük duvar fenerinin sönük modeli oyunda yoktur, camları beyaz kalır.
+
+Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

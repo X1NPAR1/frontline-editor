@@ -265,3 +265,4 @@ button,.card,.tile,input,select,.sw>i,.tog i{transition:background-color .15s,bo
 :where(input:not([type]),input[type=password],input[type=number]){background:var(--bg);border:1px solid var(--ln);border-radius:var(--r);color:var(--tx);padding:5px 8px;height:31px}
 .dock .selbar{padding:4px 6px}@media(max-width:1480px){.dock .selbar{gap:2px}.dock .selbar .btn,.dock .selbar button{padding-left:7px;padding-right:7px;gap:5px}}
 .mapv.walking>.gl3{bottom:0}
+.toast.low{bottom:148px}

@@ -155,7 +155,8 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Walls, fences and roads from a few points, with smooth bends and junctions that build themselves
 - Pavements, and every road texture of the game
 - Hills, painted ground, rivers and canals that dig their own bed, bridges
-- Trees, bushes and woods, weather, fog, light and lamps
+- Trees, bushes and woods, weather, fog, light
+- Nine street and wall lamps of the game that come with their light
 - Ruins, rubble, burnt floors, fire and smoke that the scenario can light and put out
 - Parts of a wall that break: draw the outline, around a corner too, and a tank or a blast opens a real hole; the upper floor behind it breaks into torn boards
 - Zones that soldiers do not leave once they are inside
@@ -415,7 +416,8 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Birkaç noktayla duvar, çit ve yol; yumuşak kıvrım, kendiliğinden kurulan kavşak
 - Kaldırım ve oyundaki bütün yol dokuları
 - Tepe, boyanan zemin, yatağını kendi kazan nehir ve kanal, köprü
-- Ağaç, çalı ve orman, hava, sis, ışık ve lamba
+- Ağaç, çalı ve orman, hava, sis, ışık
+- Oyunun dokuz sokak ve duvar lambası, ışığıyla birlikte
 - Yıkıntı, enkaz, yanık zemin; senaryonun yakıp söndürdüğü ateş ve duman
 - Kırılan duvar: çevresini çizersin, köşeyi de dönebilirsin; tank ya da patlama gerçek bir delik açar, arkasındaki üst kat zemini de tahta tahta kopar
 - İçine giren askerin dışarı çıkmadığı bölgeler

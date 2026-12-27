@@ -556,6 +556,15 @@ Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Oriji
 
 Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
 
+## Sokak lambaları
+
+**Işık, ses** sekmesinde **Sokak lambaları** başlığı. Oyunun kendi lambaları ışığı ve parıltısıyla birlikte gelir: iki sokak lambası, bahçe lambası, tahta direk, yer feneri ve dört duvar lambası.
+
+- Direkli lambayı yere, duvar lambasını duvara tıkla. Duvar lambası duvara döner; ev taşınırsa onunla gider.
+- Lambayı seçince sağda: **Yanıyor / Sönük / Işık vermez**, parlaklık, renk. Sönük lamba oyundaki sönük hâliyle görünür; bahçe lambasının ve büyük duvar fenerinin böyle bir hâli yoktur, camı beyaz kalır.
+- Işık derlemede haritaya işlenir, bu yüzden oyun sırasında açılıp kapanmaz.
+- Orijinal bir haritada ışık baştan hesaplanmaz: orada lambanın yalnız kendisi ve parıltısı görünür.
+
 ## Sis
 **Işık, ses** sekmesindeki **Sis** düğmeleri: Yok, Hafif, Puslu, Sisli, Yoğun sis. Askerler de sisin arkasını göremez, uzaktan ateş etmez. Sisi görmek için **İçinde yürü**'ye bas.
 
