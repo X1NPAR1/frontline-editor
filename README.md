@@ -94,7 +94,7 @@ Draw your own house: size, outer walls, inner walls, rooms, furniture, roof. The
 
 ![A squad and its settings](docs/img/en/soldier.jpg)
 
-Choose each man of a squad, his weapon and his health. Give him a route, let him follow you, guard, attack, hold a house or fall back. Soldiers who come later appear only where you are not looking.
+Choose each man of a squad, his weapon and his health. Give him a route, let him follow you from cover to cover, guard, attack, hold a house or fall back. Soldiers who come later appear only where you are not looking.
 
 On a signal a soldier can take a **panzerfaust**, move to a clear spot, hit exactly what you chose and go back to his own weapon and his old task. You can also place panzerfaust boxes for the player and choose how many they hold.
 

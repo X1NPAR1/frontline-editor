@@ -2,7 +2,7 @@ import { ENV, KINDS, PRESETS, defaults } from './schema.ts'
 import type { Ev, Obj, Project, Vec } from './schema.ts'
 import { BASES } from './world.ts'
 export function newProject(title = 'Yeni görev', n = 65): Project {
-  return { format: 1, map: 'gorev1', title, author: '', seed: 1, terrain: { n, cell: 128, h: new Array(n * n).fill(0), paint: [BASES[1][0]], w: [] }, objs: [], events: [], talks: [], vars: [], env: { ...defaults(ENV), ...PRESETS[0].v }, start: { weapons: ['m1garand', 'thompson', 'colt', 'fraggrenade'] }, next: 1 }
+  return { format: 1, covers: true, map: 'gorev1', title, author: '', seed: 1, terrain: { n, cell: 128, h: new Array(n * n).fill(0), paint: [BASES[1][0]], w: [] }, objs: [], events: [], talks: [], vars: [], env: { ...defaults(ENV), ...PRESETS[0].v }, start: { weapons: ['m1garand', 'thompson', 'colt', 'fraggrenade'] }, next: 1 }
 }
 const PRE: Record<string, string> = { soldier: 's', wp: 'w', vehicle: 'v', vwp: 'r', zone: 'z', player: 'p', mg: 'm', use: 'u', point: 'n' }
 export function newObj(p: Project, t: string, at: Vec, yaw = 0, d: Record<string, any> = {}, name?: string): Obj { const id = (PRE[t] ?? 'o') + p.next++; return { id, t, name: name ?? '', p: at, yaw, d: { ...defaults(KINDS[t].fields), ...d } } }

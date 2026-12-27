@@ -4,10 +4,11 @@ import { dropStep, putScene } from './quick.ts'
 import { twins } from './twice.ts'
 import { KINDS } from './schema.ts'
 import type { L, Obj, Project, Vec } from './schema.ts'
-import { edgeLine, edgeOf, inLine, linePts } from './world.ts'
-export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once'; l: L; at?: Vec }
+import { lift } from './skyway.ts'
+import { Ground, edgeLine, edgeOf, inLine, linePts } from './world.ts'
+export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift'; l: L; at?: Vec }
 export const FIX = {
-  now: ['Hemen gelsin', 'Appear at the start'], zone: ['Oyuncu bir yere gelince…', 'When the player gets somewhere…'], aside: ['Yana çek', 'Move it aside'], player: ['Koy', 'Place it'], inside: ['Haritanın içine al', 'Bring it back'], route: ['Yol çiz', 'Draw a route'],
+  now: ['Hemen gelsin', 'Appear at the start'], zone: ['Oyuncu bir yere gelince…', 'When the player gets somewhere…'], aside: ['Yana çek', 'Move it aside'], player: ['Koy', 'Place it'], inside: ['Haritanın içine al', 'Bring it back'], route: ['Yol çiz', 'Draw a route'], lift: ['Havaya kaldır', 'Lift into the air'],
   drop: ['Kaldır', 'Remove it'], links: ['Bağı temizle', 'Clean the link'], single: ['Fazlasını sil', 'Remove the others'], lines: ['Boş repliği sil', 'Remove the empty line'], win: ['Bitiş sahnesi kur', 'Make an ending'], enter: ['İçine girilsin', 'Let people in'], once: ['Tekrarını sil', 'Remove the second one'], guard: ['Kapı kırılana kadar ölmesin', 'Cannot die until it is open'],
 } satisfies Record<Fix['k'], L>
 export const fix = (k: Fix['k'], at?: Vec): Fix => ({ k, l: FIX[k] as L, ...(at ? { at } : {}) })
@@ -20,6 +21,7 @@ export function applyFix(p0: Project, f: Fix, i: { obj?: string; ev?: string; ta
     case 'enter': return on(o => ({ ...o, d: { ...o.d, noin: false } }))
     case 'aside': case 'inside': return f.at ? on(o => ({ ...o, p: f.at! })) : p
     case 'player': { const o = newObj(p, 'player', f.at ?? [0, 0, 0], 0); return { ...p, objs: [...p.objs, o] } }
+    case 'lift': return i.obj ? lift(p, new Ground(p), i.obj) : p
     case 'drop': return { ...p, events: p.events.filter(e => e.id !== i.ev) }
     case 'guard': {
       // a scene writes its events itself, so the step is changed there

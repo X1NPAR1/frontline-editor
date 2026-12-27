@@ -158,7 +158,7 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **Smoke and slow down below half health:** a vehicle that was hit hard smokes and loses speed.
 - **The trip in one line:** with a vehicle selected you see how many metres and seconds its way takes, how many bends and waits, and a button that shows where it stops. Speeds are also given in km/h.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
-- **What they do after getting out:** they fight the enemy, unless you choose that they follow you or stay where they got out.
+- **What they do after getting out:** they fight the enemy, unless you choose that they follow you, stay where they got out, or take cover. With **Take the nearest cover** nothing has to be chosen on the map: everybody runs to the nearest free cover as soon as he is out, and changes it when he is hit, when the enemy gets behind him or when he sees nobody for a while.
 - **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
 - **A tank that pushes a wreck:** turn on **When a vehicle pushes it** on an object and place it on the route. It swings aside or slides in front. The scene of Dawnville comes ready as “Tiger pushes a wreck”.
 - **One man of a truck:** right click him on the map and open his settings. Health, weapon, accuracy, grenades, cannot die and the name on the screen are his alone.
@@ -272,6 +272,8 @@ The Expert view also has **Nobody comes after them**, on by default.
 ## Following the player
 Choose **Follows me** in a scene and set the distance with the button below it: **Right beside me**, **Near me** or **Around me, far off**. A soldier whose task is **Player's squad** has the same setting in the panel on the right, **How close to me?**, and men who arrive later keep to it too. The Expert view takes a number. In a fight they look for cover and may go a little beyond it.
 
+With **Moves from cover to cover** on they behave as in the American missions of the game: they take the nearest cover beside you whether there are enemies or not, and change it as you move on. Without cover near by they walk beside you. It is on for new soldiers and off in maps made before 0.5.3; select the soldier to switch it on. In a scene the same button reads **Cover to cover / Walks beside me**.
+
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
@@ -291,6 +293,7 @@ With **Only for show** switched on, doors and windows close and the inside is le
 ## Planes
 **Make a scene › A plane comes**: click the place, choose the plane and what it does on the card. For all settings use the action **A plane comes and performs** in the scenario: where it comes from, how many, the formation, height and damage.
 - **Planes:** Stuka, C-47 transport, Condor.
+- **A route of your own:** select the plane and right click the places it should pass. Every new point keeps the height of the one before it; the blue arrow changes it. **Check** names points that lie on the ground and **Lift into the air** mends them.
 - **Attack:** dive bombing, a row of bombs in level flight, strafing with the machine guns, a low pass.
 - **Show:** circle, figure eight, waves, loop, roll, Immelmann, split S, turning back, zigzag, steep climb.
 - **Going down:** hit and leaving with smoke, spinning into the ground (parts fly off, the wreck burns), exploding in the air, a belly landing, fleeing from a fighter.
@@ -480,7 +483,7 @@ Walls, crates and sandbags get their cover automatically. To add your own:
 - **Cover group:** select several cover points, type a name on the right and press **Add**. That name can then be chosen in three places:
   - On a truck, as the cover its men take when they get out.
   - On a defence, in the part about our own soldiers: they run to these covers when the defence starts.
-  - In the scenario and in Make a scene, in the step that sends men to cover points.
+  - In the scenario and in Make a scene, in the step that sends men to cover points. To choose none, press **Whichever cover is nearest**.
 - **When does a soldier take cover?** Three choices in his settings: by himself, only when the scenario says so, only inside a zone you choose. The event **When they take cover** changes it during the game.
 - **What kind of cover:** left alone, it goes by what stands in front: crouching behind something low, standing at chest height, leaning out at the end of a wall, crouching out of sight where there is nothing.
 - **Who uses it:** everyone, Germans only or allies only.

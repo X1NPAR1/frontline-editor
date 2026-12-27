@@ -2,7 +2,7 @@ import { orphans } from '../core/owned.ts'
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { manyTones } from '../core/tones.ts'
-import { manyRelief } from '../core/schema.ts'
+import { manyRelief, oldFollow } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
 import { firstProject } from '../core/defaults.ts'
 import { withPlayer } from '../core/fixes.ts'
@@ -84,6 +84,6 @@ export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get(
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }
 export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
-export function load(p: Project, file = '') { last = ''; p = withPlayer(settle(hush(manyTones(manyRelief(p))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
+export function load(p: Project, file = '') { last = ''; p = withPlayer(settle(hush(manyTones(manyRelief(oldFollow(p)))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
 
 export const pct = (n: number) => t2('%' + n, n + '%')

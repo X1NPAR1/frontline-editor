@@ -441,6 +441,14 @@ Sönük lambalar da oyunda görüldü: yer karanlık, camlar koyu. Bahçe lambas
 
 Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 
+## 0.5.3
+- **Siperden sipere takip (oyunda):** 5 dost, 57 kum torbası, oyuncu 2500 birim yürütüldü. Her durakta çoğu ölçülen siperin tam üstündeydi, son durakta beşi de; iki kişi aynı sipere girmedi (en yakın iki kişi arası 71 birim). Uzakta kalan bir asker sonraki ölçüme kadar yetişti. Düşman yokken de siper aldılar.
+- **Kapalıyken:** aynı harita, siper emri 0, askerler eskisi gibi yanında yürüdü.
+- **Kamyondan inince en yakın siper (oyunda):** 6 Alman indi, altısı da ayrı ve en yakın boş sipere geçti. Vurulunca 6'sı, arkalarına geçilince 5'i yer değiştirdi; düşman görünmeyince düşmana yakın siperlere ilerlediler.
+- **Uçak yolu:** sağ tıkla konan 4 nokta düz yerde de tepede de aynı gerçek yükseklikte (900). Kamyon yolu yerde kaldı. Yere inen eski yol **Havaya kaldır** ile düzeltilip oyunda uçuruldu.
+- Betik hatası 0. Arayüz Türkçe ve İngilizce fareyle denendi.
+- Denenmedi: siperden sipere takip bir orijinal haritada ve ev içlerinde.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

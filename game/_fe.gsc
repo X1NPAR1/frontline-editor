@@ -742,6 +742,24 @@ all_nodes()
 	return level.fe_allnodes;
 }
 
+// the places of the map where a man hides
+all_covers()
+{
+	if (isdefined (level.fe_allcovers))
+		return level.fe_allcovers;
+	all = all_nodes();
+	list = [];
+	for (i = 0; i < all.size; i++)
+	{
+		n = all[i];
+		if (!isdefined (n.type) || n.type != "Cover Left" && n.type != "Cover Right" && n.type != "Cover Stand" && n.type != "Cover Crouch" && n.type != "Cover Crouch Window" && n.type != "Cover Prone" && n.type != "Conceal Stand" && n.type != "Conceal Crouch" && n.type != "Conceal Prone")
+			continue;
+		list[list.size] = n;
+	}
+	level.fe_allcovers = list;
+	return list;
+}
+
 // near: one of a few tries, so the search stays cheap
 hidden_node (home, away)
 {
@@ -1020,7 +1038,13 @@ take_over (q)
 	else if (q.kind == "defend")
 		self a_defend ("@self", q.a, q.b);
 	else if (q.kind == "follow")
-		self a_follow ("@self", q.a, q.b, q.c);
+		self a_follow ("@self", q.a, q.b, q.c, q.d);
+	else if (q.kind == "near")
+	{
+		self newtask();
+		self.fe_did = q;
+		self thread near_cover();
+	}
 	else if (q.kind == "at")
 	{
 		self newtask();
@@ -1243,6 +1267,8 @@ newtask()
 	self.fe_way = undefined;
 	self.fe_to = undefined;
 	self.fe_busy = undefined;
+	self.fe_covmine = undefined;
+	self.fe_covrun = undefined;
 	self gait ("run");
 	if (isdefined (self.fe_unit) && !self.fe_unit.calm && !isdefined (self.fe_hold) && !isdefined (self.fe_captive))
 	{
@@ -1478,7 +1504,7 @@ turn_back (n)
 	self setgoalnode (n);
 }
 // stays about this far from the player, each man on a side of his own, and takes cover there
-follow_player (dist)
+follow_player (dist, cov, how, n)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
@@ -1491,10 +1517,23 @@ follow_player (dist)
 	}
 	if (!isdefined (level.fe_follow))
 		level.fe_follow = 0;
-	side = 140 + (level.fe_follow % 5) * 55;
+	num = level.fe_follow;
+	side = 140 + (num % 5) * 55;
 	level.fe_follow++;
 	if (side > 360)
 		side = side - 360;
+	if (!isdefined (how))
+		how = "";
+	if (!isdefined (cov))
+		cov = isdefined (self.fe_unit) && isdefined (self.fe_unit.fcov);
+	if (cov)
+		self follow_covers (dist, how, num, side);
+	// told to go to cover only when the scenario says so: behind or ahead of him as before
+	if (how != "")
+	{
+		self thread follow_ref ("@player", how, dist, n);
+		return;
+	}
 	last = (0, 0, -9999);
 	fight = false;
 	while (1)
@@ -1533,6 +1572,283 @@ follow_player (dist)
 		}
 		wait (1 + randomfloat (1));
 	}
+}
+
+// As in the missions of the game: from cover to cover beside the player, whether there are enemies or not. One man is a little
+// ahead, the others beside and behind him; nobody takes the place of another one
+follow_covers (dist, how, num, side)
+{
+	turn = 25;
+	if (num % 5 == 1)
+		turn = 290;
+	else if (num % 5 == 2)
+		turn = 110;
+	else if (num % 5 == 3)
+		turn = 230;
+	else if (num % 5 == 4)
+		turn = 175;
+	if (how == "back")
+		turn = 180 + (num % 3 - 1) * 40;
+	else if (how == "front")
+		turn = (num % 3 - 1) * 40;
+	step = dist * 0.45;
+	if (step < 80)
+		step = 80;
+	if (step > 240)
+		step = 240;
+	last = level.player.origin;
+	yaw = level.player.angles[1];
+	due = 0;
+	tried = 0;
+	n = undefined;
+	bad = [];
+	println ("FE FOLLOW covers ", self.fe, " ", dist);
+	wait (randomfloat (0.6));
+	while (!isdefined (self.fe_covm) || self.fe_covm == "")
+	{
+		if (isdefined (self.fe_aside))
+		{
+			wait (0.5);
+			continue;
+		}
+		p = level.player.origin;
+		far = distance (last, p);
+		foe = self foe_near (2500);
+		sees = isdefined (foe) && self cansee (foe);
+		if (sees && due && due < gettime() + 5000)
+			due = gettime() + 5000;
+		if (!due || far > step || gettime() > due)
+		{
+			if (far > 50)
+			{
+				a = vectortoangles (p - last);
+				yaw = a[1];
+			}
+			f = anglestoforward ((0, yaw + turn, 0));
+			q = cover_pick (p + (f[0] * dist * 0.55, f[1] * dist * 0.55, 0), yaw, p, dist * 1.25 + 90, n, bad);
+			last = p;
+			due = gettime() + 12000 + randomint (12000);
+			if (isdefined (q))
+			{
+				n = q;
+				self cover_take (n);
+				println ("FE FOLCOV ", self.fe, " ", n.type, " ", n.origin, " player ", p);
+			}
+			else if (!isdefined (n) || distance (n.origin, p) > dist * 1.25 + 90)
+			{
+				// nothing to hide behind here: a place on his own side
+				n = undefined;
+				self.fe_covmine = undefined;
+				self.fe_covrun = undefined;
+				self notify ("fe_turnback");
+				self.goalradius = dist * 0.45;
+				if (self.goalradius < 48)
+					self.goalradius = 48;
+				self setgoalpos (beside (level.player, side, dist * 0.7));
+			}
+			tried = 0;
+			was = self.origin;
+		}
+		else if (isdefined (n))
+		{
+			if (self cover_stuck (n, was, sees))
+				tried++;
+			else
+				tried = 0;
+			was = self.origin;
+			if (tried > 5)
+			{
+				println ("FE FOLCOV no way ", self.fe, " ", n.origin);
+				bad[bad.size % 8] = n;
+				due = 0;
+			}
+		}
+		wait (0.4 + randomfloat (0.4));
+	}
+	self.fe_covmine = undefined;
+	self.fe_covrun = undefined;
+}
+
+// From the place where he stands into the nearest cover. He leaves it when the enemy is behind it, when he is hit there,
+// or after a while without anybody in sight, then a little nearer to the enemy
+near_cover()
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	home = self.origin;
+	yaw = self.angles[1];
+	n = undefined;
+	bad = [];
+	tried = 0;
+	behind = 0;
+	quiet = gettime();
+	due = 0;
+	why = "first";
+	self.fe_covrun = 1;
+	wait (randomfloat (0.3));
+	while (1)
+	{
+		if (isdefined (self.fe_aside))
+		{
+			wait (0.5);
+			continue;
+		}
+		foe = self foe_near (3500);
+		sees = isdefined (foe) && self cansee (foe);
+		if (sees)
+			quiet = gettime();
+		if (isdefined (foe))
+		{
+			a = vectortoangles (foe.origin - self.origin);
+			yaw = a[1];
+		}
+		if (isdefined (n) && why == "")
+		{
+			if (self cover_stuck (n, was, sees))
+				tried++;
+			else
+				tried = 0;
+			was = self.origin;
+			if (distance (self.origin, n.origin) < 60)
+			{
+				if (!isdefined (hp))
+				{
+					hp = self.health;
+					came = gettime();
+				}
+				if (sees && ahead (n.origin, n.angles[1], foe.origin) < 0 - 0.1)
+					behind++;
+				else
+					behind = 0;
+				if (behind > 2)
+					why = "behind";
+				else if (self.health < hp && gettime() > came + 2500)
+					why = "hit";
+				else if (isdefined (foe) && gettime() > due && gettime() > quiet + 7000)
+					why = "nearer";
+			}
+			if (tried > 5)
+			{
+				println ("FE COVNEAR no way ", self.fe, " ", n.origin);
+				bad[bad.size % 8] = n;
+				why = "stuck";
+			}
+		}
+		else if (!isdefined (n) && gettime() > due)
+			why = "first";
+		if (why != "")
+		{
+			to = self.origin;
+			if (why == "nearer")
+			{
+				f = anglestoforward ((0, yaw, 0));
+				to = to + (f[0] * 260, f[1] * 260, 0);
+			}
+			q = cover_pick (to, yaw, home, 1100, n, bad);
+			due = gettime() + 14000 + randomint (12000);
+			if (isdefined (q))
+			{
+				n = q;
+				hp = undefined;
+				self cover_take (n);
+				println ("FE COVNEAR ", self.fe, " ", why, " ", n.type, " ", n.origin);
+			}
+			else if (!isdefined (n) || why == "stuck")
+			{
+				// no cover near: he fights where he is and looks again later
+				if (why == "first")
+					println ("FE COVNEAR none ", self.fe);
+				n = undefined;
+				self.fe_covmine = undefined;
+				self.fe_covrun = undefined;
+				self.goalradius = 300;
+				self setgoalpos (self.origin);
+			}
+			quiet = gettime();
+			behind = 0;
+			tried = 0;
+			was = self.origin;
+			why = "";
+		}
+		wait (0.4 + randomfloat (0.3));
+	}
+}
+
+cover_take (n)
+{
+	self notify ("fe_turnback");
+	self.fe_covmine = n;
+	self.fe_covrun = 1;
+	self.goalradius = 24;
+	self setgoalnode (n);
+}
+
+// he is not there and does not get on, and it is not because he shoots at somebody
+cover_stuck (n, was, sees)
+{
+	if (distance (self.origin, n.origin) < 60)
+	{
+		self.fe_covrun = undefined;
+		return false;
+	}
+	return !sees && distance (self.origin, was) < 6;
+}
+
+// the best free cover near "to", not further than "far" from "mid"; one that looks the way "yaw" comes first
+cover_pick (to, yaw, mid, far, old, bad)
+{
+	all = all_covers();
+	list = [];
+	mark = [];
+	f = anglestoforward ((0, yaw, 0));
+	for (i = 0; i < all.size; i++)
+	{
+		o = all[i].origin;
+		if (distance (o, mid) > far || o[2] - mid[2] > 100 || mid[2] - o[2] > 100)
+			continue;
+		if (isdefined (old) && all[i] == old || distance (o, level.player.origin) < 64)
+			continue;
+		d = distance (o, to) + distance (o, self.origin) * 0.15;
+		g = anglestoforward ((0, all[i].angles[1], 0));
+		k = f[0] * g[0] + f[1] * g[1];
+		if (k < 0.2)
+			d = d + 120;
+		if (k < 0 - 0.4)
+			d = d + 240;
+		mark[list.size] = d;
+		list[list.size] = all[i];
+	}
+	ai = getaiarray ("axis", "allies");
+	second = undefined;
+	seen = 0;
+	for (t = 0; t < list.size && t < 24 && seen < 6; t++)
+	{
+		b = 0;
+		for (i = 1; i < list.size; i++)
+			if (mark[i] < mark[b])
+				b = i;
+		if (mark[b] > 90000)
+			break;
+		mark[b] = 100000;
+		n = list[b];
+		free = true;
+		for (i = 0; i < bad.size && free; i++)
+			if (bad[i] == n)
+				free = false;
+		for (i = 0; i < ai.size && free; i++)
+			if (isalive (ai[i]) && ai[i] != self && (distance (ai[i].origin, n.origin) < 60 || isdefined (ai[i].fe_covmine) && distance (ai[i].fe_covmine.origin, n.origin) < 72 || isdefined (ai[i].fe_covnode) && distance (ai[i].fe_covnode.origin, n.origin) < 72 || isdefined (ai[i].fe_post) && distance (ai[i].fe_post.org, n.origin) < 60))
+				free = false;
+		if (!free)
+			continue;
+		// one on this side of the wall comes before one behind it
+		seen++;
+		c = bullettrace (mid + (0, 0, 60), n.origin + (0, 0, 60), false, undefined);
+		if (c["fraction"] > 0.95)
+			return n;
+		if (!isdefined (second))
+			second = n;
+	}
+	return second;
 }
 
 // goes with somebody else, or with the player on one side of him. When that one is gone he returns to his task
@@ -2071,7 +2387,7 @@ fall_back (org, fire, end, n)
 	self.goalradius = 256;
 }
 
-a_follow (u, t, how, dist)
+a_follow (u, t, how, dist, cov)
 {
 	self till_born (u);
 	list = self men_of (u);
@@ -2079,9 +2395,9 @@ a_follow (u, t, how, dist)
 	{
 		list[i] newtask();
 		if (t != "@self")
-			list[i] did ("follow", t, how, dist);
-		if (t == "@player" && how == "")
-			list[i] thread follow_player (dist);
+			list[i] did ("follow", t, how, dist, cov);
+		if (t == "@player" && (how == "" || isdefined (cov) && cov))
+			list[i] thread follow_player (dist, cov, how, i);
 		else
 			list[i] thread follow_ref (t, how, dist, i);
 	}
@@ -2628,6 +2944,22 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn)
 }
 
 // men go to cover points and fight from there, everybody at the nearest free one
+// everybody takes the nearest free cover, whatever there is, and looks for another one when the fight asks for it
+a_covnear (u, call)
+{
+	if (call)
+		self bring_men (u);
+	list = self free_men (u);
+	if (!list.size)
+		println ("FE COVNEAR nobody");
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] newtask();
+		list[i] did ("near");
+		list[i] thread near_cover();
+	}
+}
+
 a_cover (u, id, o, call)
 {
 	self a_garrison (u, id, o, "", 0, 1, call, "", "kick", "", 0);
@@ -4153,15 +4485,13 @@ cover_rules (m, z)
 
 cover_in (z)
 {
-	all = all_nodes();
+	all = all_covers();
 	ai = getaiarray ("axis", "allies");
 	best = undefined;
 	far = 100000;
 	for (i = 0; i < all.size; i++)
 	{
 		n = all[i];
-		if (!isdefined (n.type) || n.type != "Cover Left" && n.type != "Cover Right" && n.type != "Cover Stand" && n.type != "Cover Crouch" && n.type != "Cover Crouch Window" && n.type != "Cover Prone" && n.type != "Conceal Stand" && n.type != "Conceal Crouch" && n.type != "Conceal Prone")
-			continue;
 		if (!inside (n.origin, z))
 			continue;
 		d = distance (n.origin, self.origin);
@@ -4169,7 +4499,7 @@ cover_in (z)
 			continue;
 		free = true;
 		for (k = 0; k < ai.size && free; k++)
-			if (isalive (ai[k]) && ai[k] != self && (distance (ai[k].origin, n.origin) < 48 || isdefined (ai[k].fe_covnode) && ai[k].fe_covnode == n || isdefined (ai[k].fe_post) && distance (ai[k].fe_post.org, n.origin) < 48))
+			if (isalive (ai[k]) && ai[k] != self && (distance (ai[k].origin, n.origin) < 48 || isdefined (ai[k].fe_covnode) && ai[k].fe_covnode == n || isdefined (ai[k].fe_covmine) && ai[k].fe_covmine == n || isdefined (ai[k].fe_post) && distance (ai[k].fe_post.org, n.origin) < 48))
 				free = false;
 		if (!free)
 			continue;
@@ -4341,7 +4671,7 @@ working (u)
 	}
 	list = level ents (u);
 	for (i = 0; i < list.size; i++)
-		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy) || list[i] post_way() || isdefined (list[i].fe_wasfreed) && isdefined (list[i].fe_captive)))
+		if (issentient (list[i]) && list[i] != level.player && (isdefined (list[i].fe_to) || isdefined (list[i].fe_busy) || isdefined (list[i].fe_covrun) || list[i] post_way() || isdefined (list[i].fe_wasfreed) && isdefined (list[i].fe_captive)))
 			return true;
 	return false;
 }
@@ -6862,6 +7192,11 @@ crew_out (t)
 		self thread walk (t.fe_v.crewwp, "", 0);
 	else if (t.fe_v.crewdo == "follow")
 		self thread follow_player();
+	else if (t.fe_v.crewdo == "near")
+	{
+		self did ("near");
+		self thread near_cover();
+	}
 	else if (t.fe_v.crewdo == "stay" || t.fe_v.crewdo == "cover")
 		self setgoalpos (self.origin);
 	else
@@ -9358,7 +9693,7 @@ may_move()
 	if (!isdefined (self.fe_did))
 		return self.fe_unit.task != "route" && self.fe_unit.task != "patrol" && self.fe_unit.task != "hold" || !self.fe_unit.calm;
 	k = self.fe_did.kind;
-	return k == "post" || k == "follow" || k == "attack" || k == "defend";
+	return k == "post" || k == "follow" || k == "near" || k == "attack" || k == "defend";
 }
 
 comes_second (other)
@@ -11887,9 +12222,9 @@ a_takegun (u, o, how, p)
 	guy what_then (how, p);
 }
 
-a_followtill (u, dist, end, z, sig, sec, how, p)
+a_followtill (u, dist, end, z, sig, sec, how, p, cov)
 {
-	self a_follow (u, "@player", "", dist);
+	self a_follow (u, "@player", "", dist, cov);
 	k = "sig" + sig;
 	n = 0;
 	if (isdefined (level.fe_pulse[k]))
