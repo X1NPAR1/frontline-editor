@@ -4,11 +4,12 @@ import type { Bsp } from './bsp.ts'
 import { cornersOf, dot, type V3 } from './mapfile.ts'
 import type { Obj } from './schema.ts'
 import { turnBy } from './turn.ts'
+import { layParts } from './fill.ts'
 export type Box = [number, number, number, number, number, number]
 /** the middle of the foot of the piece at home, and its size */
 export interface CutD { c: V3; sw: number; sl: number; sh: number; /** the ground inside goes too */ earth?: boolean; gone?: boolean; /** old picture -> new picture */ swap?: Record<string, string> }
 export const cutBox = (d: Record<string, any>): Box => [d.c[0] - d.sw / 2 - 1, d.c[1] - d.sl / 2 - 1, d.c[2] - 1, d.c[0] + d.sw / 2 + 1, d.c[1] + d.sl / 2 + 1, d.c[2] + d.sh + 1]
-export const EARTH = /(^|\/)(ground|road|terrain)\/|@(grass|dirt|mud)|cobbl|^sky\/|water/i
+export const EARTH = /(^|\/)(ground|road|terrain)\/|@(grass|dirt(?!y)|mud(?!dy))|cobbl|^sky\/|water/i
 /** says nothing about the world: the sky, the joints between rooms, triggers */
 const NEVER = /^sky\/|^common\/(hint|skip|portal|areaportal|trigger|aitrig|origin|lightgrid|water)|water/i
 const inB = (b: Box, x: number, y: number, z: number) => x >= b[0] && y >= b[1] && z >= b[2] && x <= b[3] && y <= b[4] && z <= b[5]
@@ -19,12 +20,12 @@ const key = (d: Record<string, any>) => [...cutBox(d), d.earth ? 1 : 0].join()
 export const sameCut = (a: Obj, b: Obj) => key(a.d) === key(b.d)
 /** nothing about it differs from the original map */
 export const athome = (o: Obj) => !o.d.gone && !o.d.pitch && !o.d.roll && !(o.yaw % 360) && o.p.every((v, i) => Math.abs(v - o.d.c[i]) < .05) && !Object.values(o.d.swap ?? {}).some(Boolean)
-export interface Cuts { /** boxes whose content leaves the map */ out: { box: Box; earth: boolean }[]; /** pieces that stand somewhere, each one a solid part */ put: Obj[] }
+export interface Cuts { /** boxes whose content leaves the map */ out: { box: Box; earth: boolean; /** false: the open place stays open */ fill?: boolean }[]; /** pieces that stand somewhere, each one a solid part */ put: Obj[] }
 /** what a project does to its original map. A piece that is still in its place shows that the others with its box are copies.
  *  `held`: pieces that must be parts of their own because an event moves or hides them */
 export function cutsOf(objs: Obj[], held: (o: Obj) => boolean = () => false): Cuts {
   const L = objs.filter(o => o.t === 'cut' && !o.hidden && Array.isArray(o.d.c)), still = (o: Obj) => athome(o) && !held(o), home = new Set(L.filter(still).map(o => key(o.d))), seen = new Set<string>(), out: Cuts['out'] = []
-  for (const o of L) { const k = key(o.d); if (home.has(k) || seen.has(k)) continue; seen.add(k); out.push({ box: cutBox(o.d), earth: !!o.d.earth }) }
+  for (const o of L) { const k = key(o.d); if (home.has(k) || seen.has(k)) continue; seen.add(k); out.push({ box: cutBox(o.d), earth: !!o.d.earth, ...(o.d.fill === false ? { fill: false } : {}) }) }
   return { out, put: L.filter(o => !o.d.gone && !still(o)) }
 }
 /** does this triangle leave the map? */
@@ -65,13 +66,14 @@ export function lookOf(b: Bsp, box: Box, earth?: boolean): { sh: string; n: numb
 const bytes = (n: number) => { const a = new Uint8Array(n); return { a, v: new DataView(a.buffer) } }
 const DETAIL = 0x8000000
 /** changes the lumps of the stock file; returns how many parts were added, in the order of `C.put` */
+/** also the ground laid over open places: those parts come after them and stand where they were made */
 export function cutLumps(b: Bsp, L: Uint8Array[], C: Cuts): number {
   if (!C.out.length && !C.put.length) return 0
   const view = (i: number) => new DataView(L[i].buffer, L[i].byteOffset, L[i].byteLength), cat = (i: number, l: Uint8Array[]) => { if (l.length) L[i] = new Uint8Array(Buffer.concat([L[i], ...l])) }, v = b.v
   // everything is read from the untouched file, so the order of the pieces does not matter
   const names = new Map<string, number>(), more: Uint8Array[] = []; const n0 = b.shaders.length
   const add = (name: string, like: number, dead = false) => { const k = (dead ? '!' : '') + name; let i = names.get(k); if (i !== undefined) return i; const e = bytes(72); if (!dead) e.a.set(L[0].subarray(like * 72 + 64, like * 72 + 72), 64); const s = 'textures/' + name; for (let c = 0; c < Math.min(63, s.length); c++) e.a[c] = s.charCodeAt(c); i = n0 + more.length; more.push(e.a); names.set(k, i); return i }
-  const parts = C.put.map(o => part(b, o, (sh, like) => { const to = o.d.swap?.[sh]; if (!to) return like; const have = b.shaders.indexOf(to); return have >= 0 ? have : add(to, like) }, { pl: 0 }))
+  const parts = C.put.map(o => part(b, o, (sh, like) => { const to = o.d.swap?.[sh]; if (!to) return like; const have = b.shaders.indexOf(to); return have >= 0 ? have : add(to, like) }, { pl: 0 })); parts.push(...layParts(b, C.out))
   // --- what leaves
   let wall = false; const ix = view(8), br = view(4), pc = view(24)
   for (const q of C.out) {
@@ -92,7 +94,7 @@ export function cutLumps(b: Bsp, L: Uint8Array[], C: Cuts): number {
   }
   P.forEach((l, i) => cat(i, l)); cat(0, more); return parts.length
 }
-interface Part { lo: V3; hi: V3; soups: { sh: number; lm: number; vert: Uint8Array; idx: number[] }[]; brushes: { sh: number; sides: { n?: V3; d: number; sh: number }[] }[]; patches: { head: Uint8Array; vert: Uint8Array; idx: Uint8Array | null }[] }
+export interface Part { lo: V3; hi: V3; soups: { sh: number; lm: number; vert: Uint8Array; idx: number[] }[]; brushes: { sh: number; sides: { n?: V3; d: number; sh: number }[] }[]; patches: { head: Uint8Array; vert: Uint8Array; idx: Uint8Array | null }[] }
 /** a copy of what is in the box, around the middle of its foot */
 function part(b: Bsp, o: Obj, pic: (sh: string, like: number) => number, _: { pl: number }): Part {
   const box = cutBox(o.d), c = o.d.c as V3, v = b.v, src = new Uint8Array(v.buffer, v.byteOffset, v.byteLength), lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9], grow = (p: ArrayLike<number>) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]) } }

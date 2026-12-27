@@ -170,7 +170,9 @@ export class Scene {
   /** takes the pieces out of the drawn world that are gone or stand elsewhere */
   cutK = ''; cuts() {
     if (!this.base || this.baseOk !== this.base) return; const C = cutsOf(get().p.objs).out, k = JSON.stringify(C); if (k === this.cutK) return; this.cutK = k
+    const was = this.terr.children.find(o => o.userData.lay); if (was) { this.terr.remove(was); freeGroup(was as THREE.Group) }
     const f = new Floor(); this.terr.traverse(o => { const m = o.userData.m as Mesh | undefined; if (!m) return; const l = stay(m, C), g = (o as THREE.Mesh).geometry; if (g.index!.array !== l) { g.setIndex(new THREE.BufferAttribute(l, 1)); g.boundingSphere = g.boundingBox = null } if (!NOFLOOR.test(m.sh)) f.add(m.pos, l) }); this.floor = f; this.g = new Ground(get().p, foot, f); this.roofs()
+    if (C.length) { const b = this.base; call('cutLay', b, C).then((l: Mesh[]) => { if (this.cutK !== k || this.base !== b || !l.length) return; const g = lightGroup(l, this.pages); g.userData.lay = 1; this.terr.add(g); for (const q of l) f.add(q.pos, q.idx); this.g = new Ground(get().p, foot, f); this.dirty = true }) }
   }
   /** a click with the piece tool: what of the original map lies there */
   async takePiece(all: boolean, from?: Vec, old?: string) {

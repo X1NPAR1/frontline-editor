@@ -1,6 +1,7 @@
 /** Original maps of the game as editable starting points. Geometry and light stay as they are, everything that lives in the map becomes an object of the project. */
 import { brushesIn, cutLumps, inside, leaves, takes, type Box, type Cuts } from './cut.ts'
 import { Bsp } from './bsp.ts'
+import { layOf } from './fill.ts'
 import type { V3 } from './mapfile.ts'
 import { VEH, defaults, KINDS } from './schema.ts'
 import type { Obj, Project, Vec } from './schema.ts'
@@ -113,7 +114,9 @@ export function lightPages(b: Bsp): Uint8Array[] {
 const NOTSOLID = /clipplayer|common\/(hint|skip|trigger|origin|water|portal|areaportal|lightgrid|clipmissile|clipfoliage)|^sky\/|^sfx\/|fol?iage|water/
 /** planes of every solid of the map, for placing path points */
 export function solidsOf(b: Bsp, C: Cuts['out'] = []): [V3, number][][] { const M = b.models[0], out: [V3, number][][] = [], gone = new Set(C.flatMap(q => brushesIn(b, q.box, q.earth))); for (let i = M.fb; i < M.fb + M.nb; i++) { if (gone.has(i)) continue; const f = b.faces(i); if (!f.some(q => NOTSOLID.test(q.sh))) out.push(f.map(q => [q.n, q.d])) } return out }
-export function floorOf(b: Bsp, C: Cuts['out'] = []): Floor { const f = new Floor(); for (const m of meshes(b, 0, 0)) if (!NOFLOOR.test(m.sh)) f.add(m.pos, stay(m, C)); return f }
+/** the ground laid where pieces left, ready to be drawn */
+export const layMeshes = (b: Bsp, C: Cuts['out']): Mesh[] => layOf(b, C).flatMap(l => { if (!l) return []; const n = l.pos.length / 3, two = Array.from({ length: n }, () => l.uv1).flat(), col = Array.from({ length: n }, () => l.col).flat(); return [{ sh: b.shaders[l.sh], lm: l.lm, pos: new Float32Array(l.pos), uv: new Float32Array(l.uv), uv1: new Float32Array(two), col: new Uint8Array(col), idx: Uint32Array.from(l.tiles.flat()) }] })
+export function floorOf(b: Bsp, C: Cuts['out'] = []): Floor { const f = new Floor(); for (const m of meshes(b, 0, 0)) if (!NOFLOOR.test(m.sh)) f.add(m.pos, stay(m, C)); if (C.length) for (const l of layOf(b, C)) if (l) f.add(new Float32Array(l.pos), Uint32Array.from(l.tiles.flat())); return f }
 /** the triangles of a drawn group that are not taken out */
 export const stay = (m: Mesh, C: Cuts['out']): Uint32Array => { if (!C.length) return m.idx; const l: number[] = []; for (let i = 0; i < m.idx.length; i += 3) if (!leaves(C, m.sh, m.pos, m.idx[i] * 3, m.idx[i + 1] * 3, m.idx[i + 2] * 3)) l.push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); return l.length === m.idx.length ? m.idx : Uint32Array.from(l) }
 
@@ -122,7 +125,7 @@ const entText = (l: Ent[]) => l.map(e => '{\n' + Object.entries(e).map(([k, v]) 
 /** `ents` is the final list; models of the helper map are appended and `*n` of its entities shifted. Model 0 of the helper becomes one solid part. */
 export function writeBsp(b: Bsp, ents: Ent[], add: Bsp | null, cuts?: Cuts): Uint8Array {
   const src = new Uint8Array(b.v.buffer, b.v.byteOffset, b.v.byteLength), L: Uint8Array[] = b.lump.map(l => src.slice(l.off, l.off + l.len)), list = ents.slice()
-  if (cuts) cutLumps(b, L, cuts)
+  if (cuts) { const n = cutLumps(b, L, cuts), m0 = b.models.length; for (let i = cuts.put.length; i < n; i++) list.splice(1, 0, { classname: 'script_brushmodel', model: '*' + (m0 + i), origin: '0 0 0', spawnflags: '1', targetname: 'fe_solid' }) }
   if (add) {
     const av = add.v, ab = new Uint8Array(av.buffer, av.byteOffset, av.byteLength), cat = (i: number, x: Uint8Array) => { const n = new Uint8Array(L[i].length + x.length); n.set(L[i]); n.set(x, L[i].length); L[i] = n }, raw = (i: number) => ab.slice(add.lump[i].off, add.lump[i].off + add.lump[i].len), lmOf = (s: number) => av.getInt16(add.lump[6].off + s * 16 + 2, true)
     const n0 = L[0].length / 72, lm0 = L[1].length / 786432, pl0 = L[2].length / 16, vx0 = L[7].length / 44, ix0 = L[8].length / 2, md0 = L[27].length / 48; let sp = L[6].length / 16, br = L[4].length / 4

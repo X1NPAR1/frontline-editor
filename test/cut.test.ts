@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Bsp } from '../src/core/bsp.ts'
 import { floorOf, solidsOf, writeBsp } from '../src/core/base.ts'
 import { athome, brushesIn, cutBox, cutsOf, facesIn, findPiece, lookOf, patchesIn, solidsAt } from '../src/core/cut.ts'
+import { layOf } from '../src/core/fill.ts'
 import type { Obj } from '../src/core/schema.ts'
 
 type B6 = [number, number, number, number, number, number]
@@ -54,4 +55,11 @@ test('a moved house leaves the map file whole: its place is empty, all of it sta
 test('copies share nothing with each other and the ground stays unless it is asked for', () => {
   const b = village(), a = obj([0, 0, 0, 256, 256, 176]), c = { ...a, id: 'c2', p: [0, 900, 0] as any }, d = { ...a, id: 'c3', p: [0, -900, 0] as any }, w = new Bsp(writeBsp(b, b.ents, null, cutsOf([a, c, d]))); assert.equal(w.models.length, 3); assert.equal(drawn(w, 0), drawn(b, 0)); assert.equal(drawn(w, 1), 60); assert.equal(drawn(w, 2), 60)
   const all = obj([-2000, -2000, -16, 2000, 2000, 400]); assert.ok(!lookOf(b, cutBox(all.d)).some(q => q.sh === GRASS)); assert.ok(lookOf(b, cutBox(all.d), true).some(q => q.sh === GRASS)); assert.equal(brushesIn(b, cutBox(all.d), true).length, brushesIn(b, cutBox(all.d)).length + 1)
+})
+test('ground is laid where a house stood over a hole, and nowhere else', () => {
+  const G = (b: B6) => ({ b, sh: GRASS }), W = world([G([-800, -800, -16, 0, 800, 0]), G([256, -800, -16, 1000, 800, 0]), G([0, -800, -16, 256, 0, 0]), G([0, 256, -16, 256, 800, 0]), { b: [0, 0, -8, 256, 256, 160], sh: BRICK }, { b: [500, 0, 0, 700, 200, 160], sh: BRICK }]), hole = obj([0, 0, -8, 256, 256, 160], {}, { gone: true }), whole = obj([500, 0, 0, 700, 200, 160], {}, { gone: true })
+  assert.equal(floorOf(W, []).at(128, 128), 160); const C = cutsOf([hole]).out, z = floorOf(W, C).at(128, 128)!; assert.ok(z > -2 && z < 1, String(z)); assert.equal(layOf(W, cutsOf([whole]).out)[0], null)
+  const none = cutsOf([{ ...hole, d: { ...hole.d, fill: false } }]).out; assert.equal(layOf(W, none)[0], null)
+  const out = new Bsp(writeBsp(W, W.ents, null, cutsOf([hole]))), M = out.models.at(-1)!; assert.equal(out.models.length, 2); assert.ok(M.ns > 0); assert.ok(out.ents.some(e => e.model === '*1' && e.classname === 'script_brushmodel'))
+  for (let s = M.fs; s < M.fs + M.ns; s++) for (const t of out.tris(s)) { assert.ok(t.p.every(q => q[0] >= -40 && q[0] <= 300 && q[2] < 1)); assert.ok(Math.abs(t.n[2]) > .99) }
 })

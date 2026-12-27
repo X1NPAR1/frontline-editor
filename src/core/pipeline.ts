@@ -73,6 +73,16 @@ export function plainFiles(p: Project, A: Game, d: Dirs): { files: { name: strin
   return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(b.map, 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
 }
 export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
+/** the package that puts a changed original mission in place of the stock one. The files of the game stay as they are: a package with a
+ *  later name is read first. Its own scripts get names of their own, so several changed missions do not disturb each other */
+export const placeFile = (game: string, base: string) => path.join(game, 'Main', `zzz_fe_orj_${base}.pk3`)
+export function ownNames(text: string, base: string) { return text.replace(/\bmaps([\\/])(_fe|fe_extra)\b/g, (_, s, n) => `maps${s}${n}_${base}`) }
+export function placeOrig(p: Project, b: Built, d: Dirs) {
+  const base = p.base!, m = mapsDir(p, d.game), out = placeFile(d.game, base), f = [...tables(p, b, d), ...scripts(b), { name: 'maps/_fe.gsc', data: fs.readFileSync(path.join(m, '_fe.gsc')) }].map(q => /\.gsc$/.test(q.name) ? { name: ownNames(q.name.slice(0, -4), base) + '.gsc', data: Buffer.from(ownNames(Buffer.from(q.data).toString('latin1'), base), 'latin1') } : q)
+  f.push({ name: `maps/${base}.bsp`, data: fs.readFileSync(path.join(m, base + '.bsp')) }); const t = out + '.new'; try { fs.writeFileSync(t, zip(f)); fs.renameSync(t, out) } catch (e) { fs.rmSync(t, { force: true }); throw e } return out
+}
+/** missions that stand in place of the original ones */
+export const placed = (game: string) => { try { return fs.readdirSync(path.join(game, 'Main')).map(n => n.match(/^zzz_fe_orj_(\w+)\.pk3$/i)?.[1]).filter((n): n is string => !!n) } catch { return [] } }
 /** q3map stops at a face that collapses while rounding. Hide the smallest drawn face at that place and try again. */
 export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | null {
   let best: { q: Brush; f: number; a: number } | null = null

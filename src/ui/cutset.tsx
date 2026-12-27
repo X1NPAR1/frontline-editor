@@ -1,7 +1,7 @@
 /** Changing the original map itself: the tool that chooses a piece of it, and the settings of such a piece. */
 import { useEffect, useState } from 'react'
 import { athome, cutBox, sameCut } from '../core/cut.ts'
-import type { Obj } from '../core/schema.ts'
+import { KINDS, type Obj } from '../core/schema.ts'
 import { Icon } from './icons.tsx'
 import { Fields } from './fields.tsx'
 import { Tex } from './panels.tsx'
@@ -17,7 +17,7 @@ export function PieceBar() { const t = useT(), tool = useS(s => s.tool); if (too
 export function CutSet({ o }: { o: Obj }) {
   const t = useT(), objs = useS(s => s.p.objs), base = useS(s => s.p.base), [look, sl] = useState<{ sh: string; n: number }[] | null>(null), [every, se] = useState(false), d = o.d, box = cutBox(d), k = box.join() + !!d.earth
   useEffect(() => { let on = true; sl(null); if (base) call('cutLook', base, d).then(l => { if (on) sl(l) }); return () => { on = false } }, [k, base])
-  if (d.gone) return <section><p className="note">{t(['Bu parça haritadan silindi. Oyunda yeri boş kalır.', 'This piece is deleted from the map. Its place is empty in the game.'])}</p><button className="btn go" onClick={() => { remove([o.id]); toast('Parça yerine geri geldi.', 'The piece is back in its place.') }}><Icon n="undo" s={16} />{t(['Geri getir', 'Bring back'])}</button></section>
+  if (d.gone) return <section><p className="note">{t(['Bu parça haritadan silindi. Oyunda yeri boş kalır.', 'This piece is deleted from the map. Its place is empty in the game.'])}</p><Fields fs={KINDS.cut.fields.filter(f => f.k === 'fill')} d={d} on={(c, k) => setD([o.id], c, k)} /><button className="btn go" onClick={() => { remove([o.id]); toast('Parça yerine geri geldi.', 'The piece is back in its place.') }}><Icon n="undo" s={16} />{t(['Geri getir', 'Bring back'])}</button></section>
   const home = athome(o), twin = objs.some(q => q !== o && q.t === 'cut' && sameCut(q, o)), inside = objs.filter(q => q !== o && q.t !== 'cut' && q.t !== 'player' && q.p[0] > box[0] && q.p[1] > box[1] && q.p[2] > box[2] - 24 && q.p[0] < box[3] && q.p[1] < box[4] && q.p[2] < box[5]), list = every ? look ?? [] : (look ?? []).slice(0, 5)
   return <>
     <section><div className="seg full">{SIZE.map(q => <button key={q[1][1]} title={t(q[2])} disabled={!home || !d.hit} className={!!d.all === q[0] ? 'on' : ''} onClick={() => (window as any).feScene?.takePiece(q[0], d.hit, o.id)}>{t(q[1])}</button>)}</div>

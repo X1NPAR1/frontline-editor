@@ -17,12 +17,12 @@ import { build, mapName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
 import { GuestError, gather, lookInto, packGuest } from '../core/guest.ts'
-import { importBase, importWhole, lightPages, meshes } from '../core/base.ts'
+import { importBase, importWhole, layMeshes, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
 import { LEAN, cureOf, withCure } from '../core/cure.ts'
 import { buildKeys, swapEnts } from '../core/swap.ts'
 import { cutBox, findPiece, lookOf } from '../core/cut.ts'
-import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, writeSources } from '../core/pipeline.ts'
+import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
 import { readKept } from '../core/planedit.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
@@ -106,8 +106,9 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
       if (!ok) return { ok: false, step: 'paths', errors: scriptErrors(tx), log: tx.slice(-1500) }
       r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, part, paths: true }))
     }
+    let put = ''; if (p.whole && !p.guest && p.place === 'orig') { step('place', .98); try { placeOrig(p, b, dirs()); put = 'ok' } catch { put = 'locked' } }
     step('done', 1); if (o.play) await open(p)
-    return { ok: true, how, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
+    return { ok: true, put, how, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
   } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e), ...(e instanceof BuildError ? { cure: cureOf(e.step, e.message) } : {}) } } finally { cur = null }
 }
 const auto = () => S.autoUpdate !== false && (up.st.can && (packed || !!up.test))
@@ -148,7 +149,7 @@ const H: Record<string, (...a: any[]) => any> = {
   guestPick: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Call of Duty', extensions: ['bsp', 'map', 'pk3'] }] })).filePaths[0]; return f ? H.guestLook(f) : null }, guestLook: (f: string) => { try { return lookInto(f) } catch (e: any) { return { why: e?.why ?? 'read' } } },
   guestOpen: takeGuest, guestUse: (id: string) => useGuest(id), guestStop: () => cur?.abort(), guestScripts: () => guest ? (v => { try { return v.list('maps/', '.gsc') } finally { v.close() } })(Vfs.of(guest)) : [],
   importWhole: (m: string) => (useGuest(''), importWhole(G(), m)), scripts: () => G().fs.list('', '.gsc'), texts: () => gameTexts(G().fs).all, script: (n: string) => G().text(n),
-  importBase: (m: string, men: boolean) => (useGuest(''), 0) || importBase(G(), m, { men }), cutFind: (m: string, at: [number, number, number], all: boolean) => findPiece(G().bsp(m), at, all), cutMesh: (m: string, d: any) => meshes(G().bsp(m), 0, 2048, { box: cutBox(d), earth: d.earth, at: d.c }), cutLook: (m: string, d: any) => lookOf(G().bsp(m), cutBox(d), d.earth), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
+  importBase: (m: string, men: boolean) => (useGuest(''), 0) || importBase(G(), m, { men }), cutFind: (m: string, at: [number, number, number], all: boolean) => findPiece(G().bsp(m), at, all), cutMesh: (m: string, d: any) => meshes(G().bsp(m), 0, 2048, { box: cutBox(d), earth: d.earth, at: d.c }), cutLay: (m: string, C: any) => layMeshes(G().bsp(m), C), cutLook: (m: string, d: any) => lookOf(G().bsp(m), cutBox(d), d.earth), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
   levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },
   tex: (n: string) => { const s = G(), p = s.pixels(n); if (!p) return null; const [w, h] = s.size(n); return 'jpg' in p ? { jpg: p.jpg, w, h, alpha: p.alpha, two: p.two } : { ...shrink(p as any), w, h, alpha: p.alpha, two: p.two } },
@@ -170,6 +171,8 @@ const H: Record<string, (...a: any[]) => any> = {
   samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), p: readJ<any>(path.join(res, 'samples', f), {}).title })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
   check: (p: Project) => { try { return check(p, G(), build(p, G())) } catch (e) { return [{ lv: 'error', m: [String(e), String(e)] }] } },
   build: doBuild, again, cancel: () => { cur?.abort(); return true }, running,
+  /** which original missions are replaced; taking one out brings the stock mission back */
+  placed: () => placed(S.game), unplace: async (m: string) => { if (!/^\w+$/.test(m)) return false; if ((await running()).includes('CoDSP.exe')) return false; try { fs.rmSync(placeFile(S.game, m), { force: true }); return true } catch { return false } },
   export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `${p.whole ? 'fe_' + p.map + '/' : ''}zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
   openExternal: (u: string) => { if (/^https:\/\//.test(u)) shell.openExternal(u) }, showFile: (f: string) => shell.showItemInFolder(f), title: (t: string) => win.setTitle(t), full: () => win.setFullScreen(!win.isFullScreen()),
 }
