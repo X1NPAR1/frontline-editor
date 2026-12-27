@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ACTS, CONDS, EVENTS } from '../src/core/blocks.ts'
+import { EASY, easyFields } from '../src/core/easy.ts'
 import { ENTSET } from '../src/core/entset.ts'
 import * as schema from '../src/core/schema.ts'
 import { ROW, against, word, words, wordsOf } from '../src/core/yesno.ts'
@@ -21,4 +22,7 @@ test('the other side of a Turkish wish', () => {
 test('a sentence says what happens', () => {
   for (const [k, b] of Object.entries(ACTS)) for (const f of b.f) if (f.f === 'bool' && f.k === 'on') for (const on of [true, false]) { const s = b.say?.({ on }) ?? b.s; for (const x of s) assert.ok(!/: \{on\}/.test(x) || /main gun|machine gun/.test(x), `${k}: ${x}`) }
   assert.deepEqual(word(ACTS.ride.f.find(f => f.k === 'on')!, false), ['aracından insin', 'gets out of'])
+})
+test('the easy mode asks with the same words', () => {
+  for (const t in EASY) for (const f of easyFields(t, {}).fs) if (f.f === 'bool') assert.ok(!/^(Evet|Hayır)$/.test(wordsOf(f, {}).yes[0]), `${t}.${f.k}`)
 })

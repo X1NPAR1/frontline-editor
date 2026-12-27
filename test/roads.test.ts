@@ -30,3 +30,16 @@ test('rows never cross inside a sharp corner', () => {
   const c = g.walks.find(r => r.side === 1)!.rows.map(r => r.a); assert.ok(c.some(q => Math.hypot(q[0] - (100 - 119), q[1] - (-800 + 119)) < 1), 'the kerb runs into the corner')
   assert.equal(g.at(40, -700), g.bare(40, -700), 'the roadway stays free')
 })
+test('two roads that end at each other share their last edge, straight or bent, whatever the angle and width', () => {
+  for (const [turn, bend, wb, dx, line] of [[0, 0, 200, 30, 'dirtroad'], [25, 100, 200, 20, 'dirtroad'], [50, 0, 260, 0, 'dirtroad'], [-70, 100, 200, 40, 'dirtroad'], [35, 100, 240, 10, 'kerbroad']] as const) {
+    const p = newProject('t', 65), r = turn * Math.PI / 180, a = newObj(p, 'road', [-1000, 0, 0], 0, { line, w: line === 'kerbroad' ? 240 : 200, bend: 0, pts: [[0, 0], [1000, 0]] }), b = newObj(p, 'road', [dx, 12, 0], 0, { line, w: wb, bend, pts: [[0, 0], [500 * Math.cos(r), 500 * Math.sin(r)], [1000 * Math.cos(r) + 60, 1000 * Math.sin(r)]] }); p.objs.push(a, b); const g = new Ground(p)
+    const A = roadPatches(a, g, p.objs).filter(q => !/sidewalk|curb/.test(q.sh)), B = roadPatches(b, g, p.objs), pts = B.flatMap(q => q.rows.flat()), rows = A.flatMap(q => q.rows), far = rows.reduce((m, q) => Math.max(...q.map(v => v[0])) > Math.max(...m.map(v => v[0])) ? q : m)
+    for (const e of [far[0], far[far.length - 1]]) assert.ok(Math.min(...pts.map(v => Math.hypot(v[0] - e[0], v[1] - e[1]))) < 1, `${turn} ${line}`)
+  }
+})
+test('the picture runs on over a joint, also when the second road was drawn towards the first', () => {
+  for (const back of [false, true]) {
+    const p = newProject('t', 65), pts = [[0, 0], [500, 60], [1000, 300]], a = newObj(p, 'road', [-1000, 0, 0], 0, { line: 'dirtroad', w: 200, bend: 0, pts: [[0, 0], [1000, 0]] }), b = newObj(p, 'road', [0, 0, 0], 0, { line: 'dirtroad', w: 200, bend: 100, pts: back ? [...pts].reverse() : pts }); p.objs.push(a, b); const g = new Ground(p)
+    const V = (o: any) => roadPatches(o, g, p.objs).flatMap(q => q.rows.flat()); let n = 0; for (const v of V(a)) for (const w of V(b)) if (Math.hypot(v[0] - w[0], v[1] - w[1]) < .5) { n++; assert.ok(Math.abs(v[3] - w[3]) < .02 && Math.abs(v[4] - w[4]) < .02, `${back} ${v} ${w}`) } assert.ok(n >= 4, String(n))
+  }
+})

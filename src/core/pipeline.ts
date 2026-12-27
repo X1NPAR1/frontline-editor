@@ -1,6 +1,7 @@
 /** Runs the official tools on a built project and proves each step. */
 import { textFiles } from './strings.ts'
 import { litShort } from './entlump.ts'
+import { isWinter, winterBsp, winterNames } from './season.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -61,7 +62,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
   for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
-  if ([p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
+  if (p.season === 'winter' || [p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
   if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card'))) o.push({ name: 'scripts/fe_cards.shader', data: Buffer.from(cardShaders(), 'latin1') })
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]
@@ -99,7 +100,7 @@ export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | n
 export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const f = path.join(mapsDir(p, d.game), p.map + '.bsp'), side = p.whole ? { ...p, map: 'fe_w_' + p.map } : p, main = path.join(d.game, 'Main', 'maps', side.map); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
   if (built.helper) { if (p.whole) { fs.mkdirSync(path.dirname(main), { recursive: true }); fs.writeFileSync(main + '.map', built.map, 'latin1') } r = await compileMap(side, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(main + '.bsp')); if (p.whole) for (const x of ['.map', '.bsp', '.prt', '.lin', '.q3map.log']) fs.rmSync(main + x, { force: true }) }
-  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); fs.writeFileSync(f, writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add, built.cuts)); return r
+  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); const out = writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add, built.cuts); const sh = A.bsp(p.base!).shaders; fs.writeFileSync(f, isWinter(p) ? winterBsp(out, winterNames(sh, A).names, sh) : out); return r
 }
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const base = path.join(d.game, 'Main', 'maps', p.map), bin = d.tools, tail = (s: string) => s.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)

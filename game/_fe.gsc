@@ -4258,7 +4258,7 @@ ruin_go (p, key, from)
 		return;
 	r = level.fe_ruin[key];
 	m = r.m;
-	if (m == "")
+	if (m == "" && !isdefined (level.fe_brk[p]))
 	{
 		g = getent ("fe_" + p, "targetname");
 		if (isdefined (g) && g.classname == "misc_mg42")
@@ -11530,6 +11530,201 @@ a_teach (what, key, max, snd)
 	if (done && snd)
 		level.player playsound ("fe_snd_good");
 }
+
+// ---- from one vehicle to another: each man flies in an arc over to the open back of the other one and fights on there
+a_leapon (u, v, d, max, gap)
+{
+	veh_ready (v);
+	t = level.fe_v[v].ent;
+	men = [];
+	if (isdefined (level.fe_v[u]))
+	{
+		veh_ready (u);
+		c = level.fe_v[u].ent;
+		if (isdefined (c) && isdefined (c.fe_crew))
+			for (i = 0; i < c.fe_crew.size; i++)
+				if (isdefined (c.fe_crew[i]) && isdefined (c.fe_crew[i].fe_seat) && c.fe_crew[i].fe_seat != 0 && c.fe_crew[i].fe_seat != 100)
+					men[men.size] = c.fe_crew[i];
+	}
+	else
+		men = self men_of (u);
+	n = 0;
+	for (i = 0; i < men.size; i++)
+	{
+		g = men[i];
+		if (!isdefined (g) || !isalive (g) || g == level.player)
+			continue;
+		end = gettime() + max * 1000;
+		while (isalive (g) && isdefined (t) && t.health > 0 && distance (g.origin, t.origin) > d && gettime() < end)
+			wait (0.05);
+		if (!isalive (g) || !isdefined (t) || t.health <= 0 || distance (g.origin, t.origin) > d)
+			continue;
+		tag = t leap_tag();
+		g.fe_leaping = 1;
+		g thread leap (t, tag);
+		end = gettime() + 4000;
+		while (isdefined (g) && isalive (g) && isdefined (g.fe_leaping) && gettime() < end)
+			wait (0.05);
+		if (isalive (g))
+			n++;
+		if (i < men.size - 1)
+			wait (0.4 + gap);
+	}
+	println ("FE LEAP ", v, " men ", n);
+	if (n)
+		pulse ("leapt" + v);
+}
+
+// the place in the back that is farthest from the player and still free
+leap_tag()
+{
+	best = "tag_guy01";
+	far = -1;
+	list = getaiarray();
+	for (k = 1; k < 8; k++)
+	{
+		tag = "tag_guy0" + k;
+		p = self gettagorigin (tag);
+		d = distance (p, level.player.origin);
+		for (i = 0; i < list.size; i++)
+			if (isalive (list[i]) && distance (list[i].origin, p) < 30)
+				d = -1;
+		if (d > far)
+		{
+			far = d;
+			best = tag;
+		}
+	}
+	return best;
+}
+
+leap (t, tag)
+{
+	self endon ("death");
+	from = undefined;
+	cars = getentarray ("script_vehicle", "classname");
+	for (i = 0; i < cars.size; i++)
+	{
+		q = cars[i];
+		if (q != t && isdefined (q.fe_crew))
+			for (k = 0; k < q.fe_crew.size; k++)
+				if (isdefined (q.fe_crew[k]) && q.fe_crew[k] == self)
+					from = q;
+	}
+	a = self.origin;
+	off = (0, 0, 0);
+	if (isdefined (from))
+		off = a - from.origin;
+	self.fe_out = 1;
+	self notify ("stop_loop");
+	self notify ("fe_standup");
+	self stopanimscripted();
+	self unlink();
+	m = spawn ("script_origin", a);
+	to = t gettagorigin (tag);
+	m.angles = (0, vectortoangles (to - a)[1], 0);
+	self linkto (m);
+	self.allowdeath = 1;
+	self animscripted ("fe_leap", self.origin, m.angles, level.fe_anim["jump_across_72"]);
+	self.allowdeath = 1;
+	for (i = 1; i <= 18; i++)
+	{
+		if (isdefined (from) && from.health > 0)
+			a = from.origin + off;
+		to = t gettagorigin (tag);
+		k = i / 18.0;
+		z = 4 * 46 * k * (1 - k);
+		m moveto ((a[0] + (to[0] - a[0]) * k, a[1] + (to[1] - a[1]) * k, a[2] + (to[2] - a[2]) * k + z), 0.05);
+		wait (0.05);
+	}
+	self stopanimscripted();
+	self unlink();
+	m delete();
+	self.fe_seat = undefined;
+	self.pacifist = false;
+	self.ignoreme = false;
+	self.goalradius = 32;
+	self allowedstances ("stand", "crouch");
+	self linkto (t, tag, (0, 0, 0), (0, 0, 0));
+	self setgoalpos (self.origin);
+	self.favoriteenemy = level.player;
+	self.accuracy = 0.2;
+	self thread leap_hold (t, tag);
+	self.fe_leaping = undefined;
+}
+
+leap_hold (t, tag)
+{
+	self endon ("death");
+	wait (0.3);
+	println ("FE LEAPT ", self.fe, " ", tag, " ", distance (self.origin, t gettagorigin (tag)));
+	while (isdefined (t) && t.health > 0)
+	{
+		wait (0.5);
+		self setgoalpos (self.origin);
+	}
+	self unlink();
+}
+
+e_leapt (ev, v) { return fresh_of (ev, "leapt", v); }
+
+// ---- how far it still is: a line on the screen that counts down in metres and goes away with the thing it tells about
+a_range (p, on, key, near)
+{
+	level notify ("fe_range");
+	if (isdefined (level.fe_rangehud))
+		level.fe_rangehud destroy();
+	level.fe_rangehud = undefined;
+	if (on)
+		level thread range (key, p, near);
+}
+
+range (key, p, near)
+{
+	level endon ("fe_range");
+	h = newhudelem();
+	h.sort = 12;
+	h.x = 320;
+	h.y = 92;
+	h.alignx = "center";
+	h.aligny = "middle";
+	h.fontscale = 1.2;
+	if (key != "")
+		h.label = level.fe_full[key];
+	level.fe_rangehud = h;
+	last = -1;
+	while (1)
+	{
+		if ((isdefined (level.fe_v[p]) || isdefined (level.fe_u[p]) || isdefined (level.fe_gun[p])) && !(level left_of (p)))
+			break;
+		n = (int)(distance (level place (p), level.player.origin) * 0.0254);
+		if (n != last)
+		{
+			h setvalue (n);
+			if (last < 0)
+				println ("FE RANGE ", p, " ", n);
+			last = n;
+		}
+		if (n <= near)
+			break;
+		wait (0.2);
+	}
+	println ("FE RANGE end ", last);
+	h destroy();
+	level.fe_rangehud = undefined;
+}
+
+// a blow to the player that never needs somebody to shoot him
+a_hurtme (n, kill)
+{
+	p = level.player;
+	if (!kill && p.health - n < 1)
+		n = p.health - 1;
+	println ("FE HURTME ", n, " of ", p.health);
+	if (n > 0)
+		p dodamage (n, p.origin + (0, 0, 40));
+}
+
 
 // a friend brings something: he comes to the player, looks at him and hands it over
 a_handover (u, w, max)

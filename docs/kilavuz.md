@@ -96,8 +96,19 @@ Listenin başındaki **Orijinal görevlerden** kümesi, oyunun kendi görevlerin
 | Siperden sipere ilerle, Kuşatma altında geri çekil | Ekip senle ilerler ya da geri mevziye koşar |
 | Sohbet eden nöbetçiler, Belge için masa masa ara | Gizli yaklaşma ve arama |
 | Patlamadan önce kaç, Asansör, Dönen radarı patlat | Süreli kaçış, F ile çalışan platform, bombalı görev |
+| Kamyondan kamyona atlayan Almanlar, Kasada eğil, Arkanda patlayan köprü | Kamyonun kasasında yolculuk |
+| Topla tank durdur, Tanksavar tüfeğiyle savunma, Pusuya yatan tanklar, Tanktan kaç | Tanklara karşı dört ayrı iş |
+| Dost tankın arkasında ilerle, Sığınakları sırayla patlat, Bayrağı dik | Berlin ve Hürtgen anları |
+| Uçağa yetiş, Kule nöbetçileri, Vurulan uçaktan atlayanlar | Havaalanı ve paraşüt anları |
+| Mavnayla nehir geçişi, Bayrakçı ve hücum, Kaçanları vuran komiser, Silahsız hücum | Stalingrad ve Kızıl Meydan |
+| Keskin nişancı düellosu, Evi kat kat temizle | Pavlov |
 
 Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Bölge ya da kat temizlenince**, **Oyuncu zıplayınca / bomba atınca / doldurunca** ve **Oyuncu dipçikle vurunca** var. Eylemlerde **Oyuncuya öğret** ve **Dost getirip versin** var. Oyun, oyuncunun nişan aldığını betiğe bildirmediği için “nişan alınca” diye bir olay yoktur.
+
+- **Araçtan araca atlasın:** yetişen araçtaki askerler sırayla öbür aracın kasasına atlar. **Asker araca atlayınca** olayı bunun ardından gelir.
+- **Hedefe uzaklığı yaz:** hedefe kaç metre kaldığını gösterir, varınca kendiliğinden kalkar.
+- **Oyuncunun canını azalt:** uyarıya uymayan oyuncu için. **1 can kalsın** dersen ölmez.
+- MG yuvasının **Hangi silah** ayarında **Tanksavar tüfeği** seçilebilir. Oyuncu F ile başına geçer.
 
 ## Saldırı dalgaları
 **Sahne kur › Dalga dalga gelsinler**: tank, kamyon ya da asker dalgası. Birkaç geliş yeri gösterebilirsin.
@@ -336,6 +347,32 @@ Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen
 ### Bölge bölge ilerlesinler
 Senaryoda **Sen ilerledikçe bölge bölge ilerlesinler** eylemini seç, kim olduğunu ve bölgeleri sırayla ver. Askerler hemen ilk bölgeye gidip siper alır. Sen o bölgeye girince sıradakine geçerler. Son bölgeden sonra orada kalırlar ya da seni takip ederler, onu da sen seçersin.
 
+## Kış ve zemin
+
+**Zemin** sekmesinin en üstünde **Mevsim** var. **Kış**ı seçince bütün harita Sovyet görevlerindeki gibi olur:
+
+- Zemin, yollar, kaldırımlar ve çatılar karlanır; ağaçlar yapraksız ya da karlı olur, çimen kaybolur.
+- Kum torbaları, variller ve çitler karlı hâllerine geçer. Gökyüzü, ışık ve sis de değişir.
+- **Askerlerin giysisi**: *Kışlık olsun* ya da *Seçtiğim gibi kalsın*. Kışlığı olmayan asker türü kendi giysisiyle kalır.
+
+Koyduğun hiçbir şey silinmez. **İlkbahar, yaz**ı seçince hepsi eski hâline döner. Orijinal haritalar da kışa çevrilebilir; onların ışığı değişmez, çünkü haritanın içine işlenmiştir.
+
+**Bütün zemini değiştir** kartlarından birine tıklayınca haritanın her yeri o zemin olur. Fırçayla boyadığın yerler için *Kalsın* ya da *Silinsin* dersin. Orijinal haritada zemin yalnız kışa çevrilebilir.
+
+## Ülkesine göre binalar
+
+Kendi evlerinin üç ayarı vardır:
+
+- **Pencereler**: *Binaya uygun* seçiliyken Sovyet apartmanına büyük kırık camlı, fabrikaya çelik çerçeveli, İngiliz evine beyaz panjurlu, Normandiya evine yeşil ya da kahverengi panjurlu pencere gelir. Listeden başka bir ülkenin penceresini de seçebilirsin.
+- **Cephe ve odalar**: *Orijinallerdeki gibi süslü olsun* dersen dışarıya silme, sütun, su borusu ve kapı saçağı; içeriye duvar kâğıdı, lambri ve perde gelir.
+- **Camlar**: hepsi açık, bazıları camlı ya da hepsi camlı. Camlı pencereden ateş edilmez. İçinde MG olan evde pencereler açık kalır.
+
+Eski haritandaki evler olduğu gibi kalır. **Ev yap** içinde *Dış duvar* sayfasındaki **Hepsini ülkesine göre giydir** düğmesi hepsini bir kerede yeniler.
+
+## Asker türleri
+
+Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovyet. Almanlar: Wehrmacht, Waffen, Paraşütçü, Denizci, Tankçı. Kışlık giysiler her kümenin sonundadır.
+
 ## Pencereler ve panjurlar
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
@@ -437,7 +474,7 @@ Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 - **Kıvrım:** yumuşaklığın derecesi.
 - **Noktalar:** sarıyı sürükle: taşı. Aradaki mavi noktayı sürükle: yeni nokta. Çift tık: yumuşak ya da keskin köşe. Sağ tık: sil.
 
-**Birleşmeler kendiliğinden olur.** Ucu başka bir yola yaklaştırırsan yeşil halka çıkar ve yapışır; kavşağın ağzı genişler. Bir çizginin ucundan aynı türle devam edersen iki parça değil, tek çizgi olur. Başladığın noktaya dönersen duvar kapanır.
+**Birleşmeler kendiliğinden olur.** Ucu başka bir yola yaklaştırırsan yeşil halka çıkar ve yapışır; kavşağın ağzı genişler. Uçları birbirine değen iki yol tek yol gibi görünür: kenarları birleşir, resim kesilmeden sürer; hangisini hangi yöne çizdiğin fark etmez. Bir çizginin ucundan aynı türle devam edersen iki parça değil, tek çizgi olur. Başladığın noktaya dönersen duvar kapanır.
 
 **Yolun dokusu:** çizerken üstteki çubuktan, sonra da sağdaki **Yolun dokusu** bölümünden seç. İlk kutu yol türünün kendi dokusudur.
 

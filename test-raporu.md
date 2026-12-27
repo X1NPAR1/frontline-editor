@@ -2,7 +2,7 @@
 
 Yalnız gerçekten denenenler "geçti" sayılır. / Only what was really tried counts as passed.
 
-Son çalıştırma: 24 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
+Son çalıştırma: 28 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
 
 | Denenen | Sonuç |
 |---|---|
@@ -497,6 +497,16 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - “Oyuncu nişan alınca” eklenmedi: oyun motoru bunu betiğe bildirmiyor.
 - 511 birim testi geçti. Arayüz Türkçe ve İngilizce denendi.
 - Denenmedi: sahnelerin engebeli arazide ve ev içinde kurulması, gerçek oyuncuyla zorluk ayarı, sıhhiye ya da esir ölünce çıkan kayıp ekranının her ikisi (esirinki görüldü), Call of Duty 1.5.
+
+## 0.9.0
+- **Orijinal görevlerden 19 sahne (oyunda):** her biri otomatik oyuncuyla oynatıldı, kayıttan ölçüldü, görüntülerine bakıldı. Uçağa yetişme sahnesinde kaçırınca kaybetme de denendi. Silahsız hücumda otomatik oyuncu tüfeği bir denemede aldı, son denemede alamadı.
+- **Kış (oyunda):** Sovyet, İngiliz, Amerikan ve Alman evlerinden oluşan bir köyde ve Dawnville'de zemin, yol, çatı, ağaç ve asker görüntülerine bakıldı. Hazır binalardan üçü de karlı çıktı.
+- **Binalar (oyunda):** ülkelere göre pencereler, cepheler ve odalar yaz ve kış köyünde görüntülendi.
+- **Yol birleşmeleri:** beş açı ve genişlikte, zıt yönde çizilmiş yollarda kenar ve resim birim testinde ölçüldü; editörde ve oyunda görüntüsüne bakıldı.
+- Mevsim, zemin, asker kümeleri ve ev ayarları Türkçe ve İngilizce, Kolay ve Uzman, fareyle denendi; taşan yazı yok.
+- Bütün birim testleri geçti: 525.
+- Denenmedi: yeni sahnelerin engebeli arazide ve ev içinde kurulması, 192 hazır binanın her birinin kışlık hâli, Dawnville dışındaki orijinal haritaların kışı, çok keskin (100 dereceden dar) ya da üç yolun birleştiği köşelerde ek yeri, Call of Duty 1.5.
+- Orijinal haritanın hesaplanmış ışığı ve gölgesi kışa dönünce değişmez.
 
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.

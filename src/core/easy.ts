@@ -57,6 +57,6 @@ const same = (a: any, b: any) => a === b || JSON.stringify(a ?? null) === JSON.s
 /** what the easy mode shows for this thing, and whether a setting it hides has been changed */
 export function easyFields(t: string, d: Record<string, any>, skip: string[] = []): { fs: Field[]; hidden: Field[] } {
   const all = KINDS[t].fields, full = { ...defaults(all), ...d }, E = EASY[t] ?? [], fs: Field[] = []
-  for (const e of E) { const f = all.find(x => x.k === e.k); if (!f || skip.includes(e.k) || f.show && !f.show(full)) continue; if (fs.length >= EASYMAX) break; fs.push({ ...f, adv: false, help: undefined, ...(e.l ? { l: e.l } : {}), ...(e.steps ? { f: 'steps', opts: e.steps as any } : {}) }) }
+  for (const e of E) { const f = all.find(x => x.k === e.k); if (!f || skip.includes(e.k) || f.show && !f.show(full)) continue; if (fs.length >= EASYMAX) break; fs.push({ ...f, adv: false, help: undefined, ...(e.l && f.f !== 'bool' ? { l: e.l } : {}), ...(e.steps ? { f: 'steps', opts: e.steps as any } : {}) }) }
   return { fs, hidden: all.filter(f => !fs.some(x => x.k === f.k) && !skip.includes(f.k) && !SIZES.has(f.k) && !(f.show && !f.show(full)) && !same(full[f.k], f.def)) }
 }

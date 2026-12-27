@@ -4,6 +4,7 @@ import { defaults } from './schema.ts'
 import type { Ev, Obj, Project, Talk, TalkLine } from './schema.ts'
 import { MORE } from './setpieces2.ts'
 import { ORIG } from './setpieces3.ts'
+import { ORIG2 } from './setpieces4.ts'
 
 // ---- ready scenes: ordinary objects and events, so everything can be changed afterwards
 export type Mk = { o: (t: string, x: number, y: number, yaw?: number, d?: any, name?: string) => any; e: (name: string, on: string, a: any, acts: [string, any, any?][], x?: any) => Ev; talk: (n: string, l: Partial<TalkLine>[]) => Talk }
@@ -38,12 +39,12 @@ const FIRST: { id: string; l: [string, string]; s: [string, string]; f: (m: Mk, 
   { id: 'talk', l: ['Kapanış konuşması', 'Closing speech'], s: ['Reis askerlere konuşur, ekran kararır, bölüm biter.', 'The sergeant speaks, the screen fades and the mission ends.'], f: (m, L) => { const s = m.o('soldier', 0, 0, 180, { ai: 'ally_airborne_officer_thompson_82nd', uname: 'Sgt. Miller', god: true }, L('Reis', 'Sergeant')), z = m.o('zone', -200, 0, 0, { w: 360, l: 360 }, L('Toplanma yeri', 'Rally point')), t = m.talk(L('Kapanış', 'Closing'), [{ who: s.id, text: L('İyi iş çıkardınız çocuklar. Kasaba artık bizim.', 'Good work, boys. The town is ours.'), secs: 4, look: '@player' }, { who: s.id, text: L('Yaralılara bakın, silahlarınızı doldurun.', 'See to the wounded and reload.'), secs: 4 }]); m.e(L('Toplanma', 'Rally'), 'enter', { u: '@player', z: z.id, n: 1 }, [['talk', { t: t.id }], ['black', { on: true, sec: 2 }], ['win', { map: '' }]]) } },
 ]
 const CAT: Record<string, string> = { truck: 'tank', convoy: 'tank', chase: 'tank', chase2: 'tank', crash: 'tank', escape: 'tank', tankjob: 'tank', wreck: 'tank', tankwall: 'tank', tiger: 'tank', breach: 'fight', raid: 'fight', hold: 'fight', bomb: 'job', flak: 'job', house: 'job', radio: 'help', ride: 'talk', talk: 'talk' }
-export const SCENES: { id: string; cat: string; quick?: boolean; l: [string, string]; s: [string, string]; f: (m: Mk, L: (a: string, b: string) => string) => void }[] = [...FIRST.map(s => ({ ...s, cat: CAT[s.id] })), ...MORE, ...ORIG]
+export const SCENES: { id: string; cat: string; quick?: boolean; l: [string, string]; s: [string, string]; f: (m: Mk, L: (a: string, b: string) => string) => void }[] = [...FIRST.map(s => ({ ...s, cat: CAT[s.id] })), ...MORE, ...ORIG, ...ORIG2]
 /** puts a scene at a place; the new parts are returned, the caller adds them */
 export function layScene(q: Project, S: typeof SCENES[0], cx: number, cy: number, L: (tr: string, en: string) => string) {
   const O: Obj[] = [], E: Ev[] = [], K: Talk[] = []
   S.f({
-    o: (k, x, y, yaw = 0, d = {}, name = '') => { const o = newObj(q, k, [Math.round(cx + x), Math.round(cy + y), 0], yaw, k === 'house' ? { dkind: 'open', ...d } : d, name); O.push(o); return o },
+    o: (k, x, y, yaw = 0, d = {}, name = '') => { const o = newObj(q, k, [Math.round(cx + x), Math.round(cy + y), 0], yaw, k === 'house' ? { dkind: 'open', rich: 'y', wst: 'auto', ...d, ...(d.wglass ? { wglass: 'none' } : {}) } : d, name); O.push(o); return o },
     e: (name, on, a, acts, x = {}) => { const e = { ...newEvent(q, on, a, name), acts: acts.map(z => ({ t: z[0], a: { ...defaults(ACTS[z[0]].f), ...z[1] }, ...z[2] })), x: 60 + E.length * 360, y: 60 + q.events.length * 200, ...x }; E.push(e); return e },
     talk: (name, l) => { const k: Talk = { id: 'k' + q.next++, name, lines: l.map(z => ({ who: '', sound: '', text: '', anim: '', look: '', pause: .3, secs: 0, ...z })) }; K.push(k); return k }
   }, L)

@@ -96,8 +96,19 @@ The group **From the original missions** at the top of the list brings moments y
 | From trench to trench, Fall back under attack | The squad moves up with you or runs to the next line |
 | Guards having a chat, Search desk by desk | Sneaking and searching |
 | Get out before it blows, Lift, Turning radar | A timed escape, a platform started with F, a bomb job |
+| Germans jump from truck to truck, Keep your head down, The bridge blows up behind you | A ride in the back of a truck |
+| Stop tanks with the gun, Defence with an anti-tank rifle, Tanks in ambush, Run from the tank | Four jobs against tanks |
+| Advance behind a friendly tank, Blow up the bunkers, Plant the flag | Moments from Berlin and Hurtgen |
+| Catch the plane, Men on the towers, Jumping from a plane on fire | Airfield and parachute moments |
+| Crossing the river by barge, Flag bearer and charge, The commissar shoots deserters, Charge without a rifle | Stalingrad and Red Square |
+| Sniper duel, Clear a house floor by floor | Pavlov |
 
 You can build the same yourself. Events: **Player stays in one place**, **Zone or storey is cleared**, **Player jumps, throws or reloads**, **Player hits somebody with the butt**. Actions: **Teach the player** and **A friend brings it**. The game does not tell scripts when the player aims, so there is no event for that.
+
+- **Jump from vehicle to vehicle:** the men in the vehicle that catches up jump over to the other one, one after another. The event **A soldier has jumped on a vehicle** follows.
+- **Show the distance to a target** writes how many metres are left and goes away on arrival.
+- **Hurt the player** is for those who ignore a warning.
+- **Which gun** of an MG42 nest can be an **Anti-tank rifle**. The player takes it with F.
 
 ## Attack waves
 **Make a scene › Attack in waves**: waves of tanks, trucks or soldiers, from one or several places.
@@ -324,6 +335,32 @@ With **Moves from cover to cover** on they behave as in the American missions of
 ### Moving up from area to area
 In the scenario choose **Move up from area to area with the player**, say who, and give the areas in order. The men go to the first area at once and take cover there. When you enter it they move on to the next one. After the last area they stay or follow you, as you choose.
 
+## Winter and ground
+
+**Season** is at the top of the **Ground** tab. **Winter** turns the whole map into the look of the Soviet missions:
+
+- Snow on the ground, roads, pavements and roofs; bare or snowy trees; no grass.
+- Sandbags, barrels and fences wear snow. Sky, light and fog change too.
+- **Clothes of the soldiers**: *Winter clothes* or *As I chose them*. A soldier type without a winter uniform keeps its own.
+
+Nothing you placed is removed. **Spring, summer** brings everything back. Original maps can turn to winter as well; their light stays, for it is baked into the map.
+
+Click a card under **Change the whole ground** and the whole map gets that ground. What you painted *Stays* or *Is removed*. On an original map the ground can only turn to winter.
+
+## Buildings of every country
+
+Your own houses have three settings:
+
+- **Windows**: *As the building needs* gives Soviet flats large broken panes, factories steel frames, British houses white shutters and Norman houses green or brown ones. Any other kind can be chosen from the list.
+- **Front and rooms**: *Dressed as in the original missions* adds bands, pillars, drain pipes and a porch outside, wallpaper, panelling and curtains inside.
+- **Window glass**: all open, some closed or all closed. Nobody shoots through a closed one. In a house with a machine gun they stay open.
+
+Houses on older maps stay as they are. **Dress them all for their country** on the *Outside* page of **Make a house** renews them in one go.
+
+## Kinds of soldiers
+
+The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Wehrmacht, Waffen, paratroopers, navy, tank crew. Winter uniforms come last in each group.
+
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
@@ -404,7 +441,7 @@ While it is selected the panel on the right has **Length and shape**:
 - **Bend:** how soft the line is.
 - **Points:** drag a yellow one to move it, drag a blue one between them to add a point, double click for a smooth or sharp corner, right click to remove.
 
-**Joints are made by themselves.** Bring an end near another road: a green ring appears, the end snaps on and the mouth of the junction grows wider. Going on from the end of a line of the same kind makes one line, not two. Return to the first point to close a wall.
+**Joints are made by themselves.** Bring an end near another road: a green ring appears, the end snaps on and the mouth of the junction grows wider. Two roads that end at each other become one: their edges meet and the picture runs on, whichever way each was drawn. Going on from the end of a line of the same kind makes one line, not two. Return to the first point to close a wall.
 
 **Look of the road:** choose it in the bar while drawing, or later under **Look of the road** on the right. The first box is the look of that kind of road.
 

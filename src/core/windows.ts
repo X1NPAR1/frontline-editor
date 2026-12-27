@@ -1,5 +1,6 @@
 /** Windows: finds them on the ready buildings, and makes painted windows and shutters for every kind of building. */
 import { Brush, Patch, Xf, box, planeOf } from './mapfile.ts'
+import { winKind } from './facade.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
 import { toBatches } from './tris.ts'
@@ -8,7 +9,7 @@ const NW = 'normandy/windows/', FW = 'industrial/glass_nosight@fwindow'
 /** painted windows: one picture on a solid pane, nobody sees or shoots through */
 export const PANES: { id: string; sh: string; l: L }[] = [
   { id: 'curtain', sh: NW + 'glass_nosight@window1c', l: ['Beyaz, perdeli', 'White, curtains'] }, { id: 'wood', sh: NW + 'glass_nosight@window2b', l: ['Ahşap, perdeli', 'Wooden, curtains'] }, { id: 'dark', sh: 'austria/windows/glass_nosight@window1a_int', l: ['İçi karanlık', 'Dark inside'] }, { id: 'square', sh: 'austria/windows/glass_nosight@barracks_ext', l: ['Kışla camı', 'Barracks window'] },
-  { id: 'factory', sh: FW + '5', l: ['Fabrika camı', 'Factory window'] }, { id: 'broken', sh: FW + '5_broken', l: ['Kırık fabrika camı', 'Broken factory window'] }, { id: 'boards', sh: NW + 'wood@woodshutter1', l: ['Tahta kapatılmış', 'Boarded up'] }]
+  { id: 'factory', sh: FW + '5', l: ['Fabrika camı', 'Factory window'] }, { id: 'broken', sh: FW + '5_broken', l: ['Kırık fabrika camı', 'Broken factory window'] }, { id: 'steel', sh: FW + '2', l: ['Çelik çerçeve, çok gözlü', 'Steel frame, many panes'] }, { id: 'steelbroken', sh: FW + '130', l: ['Çelik çerçeve, kırık', 'Steel frame, broken'] }, { id: 'steelsmall', sh: FW + '1', l: ['Çelik çerçeve, ince gözlü', 'Steel frame, narrow panes'] }, { id: 'oldbroken', sh: 'belgium/windows/glass@brokenwindow', l: ['Yeşil ahşap, kırık', 'Green wood, broken'] }, { id: 'frost', sh: 'belgium/windows/glass@snowywindow1', l: ['Buzlu ahşap', 'Frosted, wooden'] }, { id: 'multi', sh: 'global_use/glass@windowmultipaned', l: ['Kirli, küçük gözlü', 'Dirty, small panes'] }, { id: 'boards', sh: NW + 'wood@woodshutter1', l: ['Tahta kapatılmış', 'Boarded up'] }]
 /** shutters; `pair`: the picture holds both leaves */
 export const LEAVES: { id: string; sh: string; pair?: boolean; l: L }[] = [
   { id: 'old', sh: NW + 'wood@shutter_old1', l: ['Koyu', 'Dark'] }, { id: 'green', sh: NW + 'wood@shutter_g', l: ['Yeşil', 'Green'] }, { id: 'brown', sh: NW + 'wood@shutter4a', pair: true, l: ['Kahverengi', 'Brown'] }, { id: 'blue', sh: NW + 'wood@shutter4b', pair: true, l: ['Mavi gri', 'Blue grey'] }, { id: 'white', sh: NW + 'wood@shutter_closed', pair: true, l: ['Beyaz', 'White'] }, { id: 'plank', sh: NW + 'wood@woodshutter3b', l: ['Tahta', 'Planks'] },
@@ -18,8 +19,10 @@ export interface WinSet { pane?: string; shut?: string; leaf?: string; /** close
 export const SHUTS: [string, L][] = [['open', ['Açık', 'Open']], ['none', ['Yok', 'None']], ['closed', ['Kapalı', 'Closed']]]
 /** the setting of one window: its own, else that of the whole building */
 export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf, ...(b.move ?? a.move ? { move: b.move ?? a.move } : {}) } }
+/** some windows, or all of them, are closed with the glass of the country; a house with machine guns inside keeps every opening */
+export const glazed = (o: Obj, key: string): boolean => { const g = o.d.wglass; if (!g || g === 'none' || o.d.guns?.length) return false; if (g === 'all') return true; let h = 7; for (const c of key + o.d.seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return !/^a?0-0-/.test(key) && h % 5 < 2 }
 /** the same for a building nobody goes into: there every opening is shut */
-export const winEff = (o: Obj, q: { key: string; hole: number; thru?: boolean }): WinSet => { const s = winOf(o, q.key); return o.d.noin && (!s.pane || s.pane === 'none') && (q.hole || q.thru) ? { ...s, pane: o.d.style === 'concrete' ? 'dark' : 'curtain' } : s }
+export const winEff = (o: Obj, q: { key: string; hole: number; thru?: boolean }): WinSet => { const s = winOf(o, q.key), k = o.t === 'house' && !s.pane && !s.shut ? winKind(o) : null; if (k && q.hole && (o.d.noin || glazed(o, q.key))) return { ...s, pane: k.pane }; return o.d.noin && (!s.pane || s.pane === 'none') && (q.hole || q.thru) ? { ...s, pane: o.d.style === 'concrete' ? 'dark' : 'curtain' } : s }
 /** a doorway of such a building gets a door that is only a picture */
 export const plugDoor = (q: WinSpot): Brush => { const X = new Xf(q.yaw - 90, q.p), b = box(-q.w / 2, -4, 0, q.w / 2, -2, q.h, 'normandy/doors/wood@' + (q.w > 76 ? 'barndoor1' : 'wooddoor1')); b.fit = [q.w, q.h]; return b.moved(X) }
 /** the project with a window changed; key '*': all of them, which also forgets what single ones had for that question */

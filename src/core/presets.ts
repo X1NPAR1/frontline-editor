@@ -5,7 +5,7 @@ import { bays } from './house.ts'
 /** as many windows and doors as fit on a wall */
 const bayCount = (w: number) => bays(w)
 export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de'; l: L; d: Record<string, any> }
-const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...x } })
+const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...(style === 'concrete' ? {} : { rich: 'y', wglass: 'some', wst: side === 'de' && ['white', 'brick', 'redbrick'].includes(style) ? 'de_house' : 'auto' }), ...x } })
 const front = (n: number, k: number, o: Record<string, number> = {}) => { const b: Record<string, number> = {}; for (let i = 0; i < n; i++) b[`0-0-${i}`] = k; return { bays: { ...b, ...o } } }
 // American campaign: Normandy and the Ardennes
 add('de', 'de_farm', 'Alman çiftlik evi', 'German farmhouse', 'white', 544, 352, 2, 'hip', 'home', { rooms: 2, annex: { side: 1, w: 224, l: 240, fl: 1, roof: 'gable' } })
