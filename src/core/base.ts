@@ -1,4 +1,5 @@
 /** Original maps of the game as editable starting points. Geometry and light stay as they are, everything that lives in the map becomes an object of the project. */
+import { brushesIn, cutLumps, inside, leaves, takes, type Box, type Cuts } from './cut.ts'
 import { Bsp } from './bsp.ts'
 import type { V3 } from './mapfile.ts'
 import { VEH, defaults, KINDS } from './schema.ts'
@@ -93,14 +94,15 @@ export interface Mesh { sh: string; lm: number; pos: Float32Array; uv: Float32Ar
 const HIDE = /^(common\/|sky\/|textures\/sky)/
 export const NOFLOOR = /^(sky\/|common\/(?!clip$|clip_|clipfull|caulk))|water|fol?iage|treeline|decal|@?ivy/i
 /** drawn triangles of one part, grouped by picture, light page and place */
-export function meshes(b: Bsp, model: number, cell = 2048): Mesh[] {
+export function meshes(b: Bsp, model: number, cell = 2048, only?: { box: Box; earth?: boolean; at: V3 }): Mesh[] {
   const M = b.models[model], v = b.v, vo = b.lump[7].off, io = b.lump[8].off, so = b.lump[6].off, G = new Map<string, { sh: string; lm: number; pos: number[]; uv: number[]; uv1: number[]; col: number[]; idx: number[]; map: Map<number, number> }>()
   for (let s = M.fs; s < M.fs + M.ns; s++) {
     const q = b.soups[s], sh = b.shaders[q.sh]; if (!sh || HIDE.test(sh)) continue; const lm = v.getInt16(so + s * 16 + 2, true)
     for (let k = 0; k + 2 < q.ni; k += 3) {
       const I = [0, 1, 2].map(j => q.fv + v.getUint16(io + (q.fi + k + j) * 2, true)), x = v.getFloat32(vo + I[0] * 44, true), y = v.getFloat32(vo + I[0] * 44 + 4, true), key = `${q.sh}|${lm}|${cell ? Math.floor(x / cell) + ',' + Math.floor(y / cell) : ''}`
       let g = G.get(key); if (!g) G.set(key, g = { sh, lm, pos: [], uv: [], uv1: [], col: [], idx: [], map: new Map() })
-      for (const i of I) { let n = g.map.get(i); if (n === undefined) { n = g.pos.length / 3; g.map.set(i, n); const o = vo + i * 44, f = (z: number) => v.getFloat32(o + z, true); g.pos.push(f(0), f(4), f(8)); g.uv.push(f(12), f(16)); g.uv1.push(f(20), f(24)); g.col.push(v.getUint8(o + 40), v.getUint8(o + 41), v.getUint8(o + 42), v.getUint8(o + 43)) } g.idx.push(n) }
+      if (only && !(takes(sh, only.earth) && I.every(i => { const o = vo + i * 44; return inside(only.box, [v.getFloat32(o, true), v.getFloat32(o + 4, true), v.getFloat32(o + 8, true)], 0) }))) continue
+      for (const i of I) { let n = g.map.get(i); if (n === undefined) { n = g.pos.length / 3; g.map.set(i, n); const o = vo + i * 44, f = (z: number) => v.getFloat32(o + z, true); g.pos.push(f(0) - (only?.at[0] ?? 0), f(4) - (only?.at[1] ?? 0), f(8) - (only?.at[2] ?? 0)); g.uv.push(f(12), f(16)); g.uv1.push(f(20), f(24)); g.col.push(v.getUint8(o + 40), v.getUint8(o + 41), v.getUint8(o + 42), v.getUint8(o + 43)) } g.idx.push(n) }
     }
   }
   return [...G.values()].map(g => ({ sh: g.sh, lm: g.lm, pos: new Float32Array(g.pos), uv: new Float32Array(g.uv), uv1: new Float32Array(g.uv1), col: new Uint8Array(g.col), idx: new Uint32Array(g.idx) }))
@@ -110,14 +112,17 @@ export function lightPages(b: Bsp): Uint8Array[] {
 }
 const NOTSOLID = /clipplayer|common\/(hint|skip|trigger|origin|water|portal|areaportal|lightgrid|clipmissile|clipfoliage)|^sky\/|^sfx\/|fol?iage|water/
 /** planes of every solid of the map, for placing path points */
-export function solidsOf(b: Bsp): [V3, number][][] { const M = b.models[0], out: [V3, number][][] = []; for (let i = M.fb; i < M.fb + M.nb; i++) { const f = b.faces(i); if (!f.some(q => NOTSOLID.test(q.sh))) out.push(f.map(q => [q.n, q.d])) } return out }
-export function floorOf(b: Bsp): Floor { const f = new Floor(); for (const m of meshes(b, 0, 0)) if (!NOFLOOR.test(m.sh)) f.add(m.pos, m.idx); return f }
+export function solidsOf(b: Bsp, C: Cuts['out'] = []): [V3, number][][] { const M = b.models[0], out: [V3, number][][] = [], gone = new Set(C.flatMap(q => brushesIn(b, q.box, q.earth))); for (let i = M.fb; i < M.fb + M.nb; i++) { if (gone.has(i)) continue; const f = b.faces(i); if (!f.some(q => NOTSOLID.test(q.sh))) out.push(f.map(q => [q.n, q.d])) } return out }
+export function floorOf(b: Bsp, C: Cuts['out'] = []): Floor { const f = new Floor(); for (const m of meshes(b, 0, 0)) if (!NOFLOOR.test(m.sh)) f.add(m.pos, stay(m, C)); return f }
+/** the triangles of a drawn group that are not taken out */
+export const stay = (m: Mesh, C: Cuts['out']): Uint32Array => { if (!C.length) return m.idx; const l: number[] = []; for (let i = 0; i < m.idx.length; i += 3) if (!leaves(C, m.sh, m.pos, m.idx[i] * 3, m.idx[i + 1] * 3, m.idx[i + 2] * 3)) l.push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); return l.length === m.idx.length ? m.idx : Uint32Array.from(l) }
 
 /* ---- writing: the stock file with another entity list and extra solid parts */
 const entText = (l: Ent[]) => l.map(e => '{\n' + Object.entries(e).map(([k, v]) => `"${k}" "${v}"`).join('\n') + '\n}\n').join('') + '\0'
 /** `ents` is the final list; models of the helper map are appended and `*n` of its entities shifted. Model 0 of the helper becomes one solid part. */
-export function writeBsp(b: Bsp, ents: Ent[], add: Bsp | null): Uint8Array {
+export function writeBsp(b: Bsp, ents: Ent[], add: Bsp | null, cuts?: Cuts): Uint8Array {
   const src = new Uint8Array(b.v.buffer, b.v.byteOffset, b.v.byteLength), L: Uint8Array[] = b.lump.map(l => src.slice(l.off, l.off + l.len)), list = ents.slice()
+  if (cuts) cutLumps(b, L, cuts)
   if (add) {
     const av = add.v, ab = new Uint8Array(av.buffer, av.byteOffset, av.byteLength), cat = (i: number, x: Uint8Array) => { const n = new Uint8Array(L[i].length + x.length); n.set(L[i]); n.set(x, L[i].length); L[i] = n }, raw = (i: number) => ab.slice(add.lump[i].off, add.lump[i].off + add.lump[i].len), lmOf = (s: number) => av.getInt16(add.lump[6].off + s * 16 + 2, true)
     const n0 = L[0].length / 72, lm0 = L[1].length / 786432, pl0 = L[2].length / 16, vx0 = L[7].length / 44, ix0 = L[8].length / 2, md0 = L[27].length / 48; let sp = L[6].length / 16, br = L[4].length / 4

@@ -27,6 +27,8 @@ import { alarmTones, hornParts, toneKey, tones } from './tones.ts'
 import type { Tone } from './tones.ts'
 import { mineSigns, snowy } from './obstacles.ts'
 import { inParts } from './parts.ts'
+import { eulers, turnBy } from './turn.ts'
+import { cutsOf, pointsIn, solidsAt, type Cuts } from './cut.ts'
 import { Ground, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { buildHouse, kit, underLeaf, units } from './house.ts'
@@ -60,17 +62,11 @@ export interface Assets { windows?(id: string): WinSpot[]; /** the body near the
   character?(ai: string): string | null
   /** entities of an original map that stay as they are, and its floors */
   text?(n: string): string | null
-  base?(map: string): { bsp: Bsp; keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][] } | null
+  base?(map: string, out?: Cuts['out']): { bsp: Bsp; keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][] } | null
 }
 /** name of our own sound and text tables; an original mission keeps its own next to them */
 export const tableName = (p: Project) => (p.whole ? 'fe' : '') + p.map.replace(/[^a-z0-9]/g, '')
-/** turn of a placed object with its own rest pose inside: rows of the matrix */
-export function turnBy(yaw: number, pitch: number, roll: number, p2: number, r2: number): number[][] {
-  const r = Math.PI / 180, z = (a: number) => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]], y = (a: number) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]], x = (a: number) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], mul = (a: number[][], b: number[][]) => a.map(q => [0, 1, 2].map(j => q[0] * b[0][j] + q[1] * b[1][j] + q[2] * b[2][j]))
-  return [y(pitch * r), x(roll * r), y(p2 * r), x(r2 * r)].reduce(mul, z(yaw * r))
-}
-/** the same turn as pitch, yaw, roll of the game */
-export const eulers = (m: number[][]): V3 => { const d = 180 / Math.PI, c = Math.hypot(m[0][0], m[1][0]); return [Math.atan2(-m[2][0], c) * d, c > 1e-6 ? Math.atan2(m[1][0], m[0][0]) * d : Math.atan2(-m[0][1], m[1][1]) * d, c > 1e-6 ? Math.atan2(m[2][1], m[2][2]) * d : 0].map(v => Math.round(v * 100) / 100 + 0) as V3 }
+export { eulers, turnBy } from './turn.ts'
 /** the shining copy of a model: same shape, one of our own pulsing skins */
 export function glowModel(b: Uint8Array, skin: string): Uint8Array {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength); let o = 26, lods = 0; const str = () => { const a = o; while (b[o]) o++; return o++ - a }
@@ -93,7 +89,7 @@ export function coverGroups(list: { o: V3; side: string }[], all: { o: V3; side:
   }
   return out
 }
-export interface Built { /** places the limit of path points left without any */ far?: V3[]; glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; /** breakable parts with no wall behind them */ empty: string[]; /** second names of textures with a shader */ again: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
+export interface Built { /** places the limit of path points left without any */ far?: V3[]; glow: { model: string; color: string; sec: number; name: string }[];  map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; /** pieces of the original map that leave their place */ cuts?: Cuts; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; /** breakable parts with no wall behind them */ empty: string[]; /** second names of textures with a shader */ again: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
   ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'], ['mk1britishfrag', ['El bombası (İngiliz)', 'British grenade'], 'weapon_mk1britishfrag', 'weapon_british_handgrenade'], ['rgd-33russianfrag', ['El bombası (Sovyet)', 'Soviet grenade'], 'weapon_rgd-33russianfrag', 'weapon_russian_handgrenade'],
@@ -214,7 +210,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   p = holdBack(p); const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = seqd.p
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
   const cardCol = cardLight(p.env.sun, hex(p.env.suncolor), p.env.amb, hex(p.env.ambcolor))
-  const B = p.base ? A.base?.(p.base) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = openWalls(p.objs.filter(o => !o.hidden)), by = new Map(p.objs.map(o => [o.id, o]))
+  const B = p.base ? A.base?.(p.base, cutsOf(p.objs).out) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = openWalls(p.objs.filter(o => !o.hidden)), by = new Map(p.objs.map(o => [o.id, o]))
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
   const soil = terrainPatches(p, g), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
@@ -245,6 +241,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   // woods together stay below what the tools and the game can hold
   const sown = thinOut(live.filter(o => o.t === 'plants').map(o => [o.id, plantModels(o, g, live, foot)] as [string, ReturnType<typeof plantModels>]), Math.round(PLANTMAX * (opt.lean ?? 1)))
   const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'soldier' && o.d.captive) for (const q of p.objs) if (q.t === 'item' && (!o.d.cgun || o.d.cgun === q.id)) usedBy.add(q.id); if (o.t === 'use') scan(o.d.obj); if (o.t === 'siege') scan(o.d.hops); if (o.d.glow || o.d.shove) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
+  const CUT = cutsOf(live, o => usedBy.has(o.id) || !!o.d.hide)
   /** buildings and walls that come down during the mission are made of loose pieces */
   const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }
   // shots and blasts: what they take away becomes something the game can hide, what they leave waits unseen
@@ -308,6 +305,10 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     const at = worldPos(g, o); g.from(o.p[2])
     if (o.t === 'ent') { if (usedBy.has(o.id)) { const k = o.d.keys0; if (!k.targetname) k.targetname = 'fe_' + o.id; gen.push(`\tlevel.fe_name["${o.id}"] = "${plain(k.targetname)}";`, `\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`) } continue }
     switch (o.t) {
+      case 'cut': { const n = CUT.put.indexOf(o); if (n < 0 || !B) break; const u = usedBy.has(o.id) || o.d.hide
+        E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + (B.bsp.models.length + n), spawnflags: 1, ...(u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) })
+        const T = turnBy(o.yaw, 0, 0, 0, 0); for (const e of pointsIn(B.bsp, o.d)) { const q = e.origin.split(' ').map(Number).map((v, i) => v - o.d.c[i]) as V3; if (Math.abs(q[2]) > 8 && !e.targetname) nodes.push({ cls: e.classname, o: [...T.map((r, i) => r[0] * q[0] + r[1] * q[1] + r[2] * q[2] + at[i] - (i === 2 ? 24 : 0))] as V3, yaw: Math.round((+(e.angles?.split(' ')[1] ?? e.angle ?? 0) + o.yaw) % 360), ...(e.spawnflags ? { fl: e.spawnflags } : {}) }) }
+        break }
       case 'part': { const u = usedBy.has(o.id) || o.d.hide; E('script_brushmodel', at, [o.d.pitch ?? 0, o.yaw, o.d.roll ?? 0], { model: '*' + o.d.n, spawnflags: 1, ...(o.d.door ? { targetname: 'fe_door_' + o.id, target: `fe_d_${o.id}:0`, script_noteworthy: 'fe_door' } : u ? { targetname: 'fe_' + o.id, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) } : {}) }); break }
       case 'prop': { const M = lampModel(o.d), i = A.model(M), s = o.d.scale ?? 1, f = lean(g, o, i && [i.mins[0] * s, i.mins[1] * s, i.maxs[0] * s, i.maxs[1] * s], i ? -i.mins[2] * s : 0); model({ model: M, p: [at[0], at[1], at[2] + f.up], ang: [f.pitch, o.yaw, f.roll], scale: o.d.scale ?? 1, solid: o.d.solid }, o.d.live || usedBy.has(o.id) ? o : undefined)
         const q = i && lampAt(o.d, o.yaw); if (q) { const c = hex(o.d.color ?? '#ffe2c4').join(' '), P = (v: V3): V3 => [at[0] + v[0], at[1] + v[1], at[2] + f.up + v[2]]; E('light', P(q.from), 0, { light: o.d.power ?? 200, _color: c, overbrightShift: 1 }); if (o.d.corona !== false) E('corona', P(q.bulb), 0, { scale: .3, zcutoff: -.15, zfadeout: -.25, color: c }) } break }
@@ -537,7 +538,7 @@ const flak = new Set<string>(); let chutes = false
     }
     else if (o.t === 'fx') { org(o); G.fx.add(o.d.fx); gen.push('\tf = spawnstruct();', `\tf.org = level.fe_org["${o.id}"];`, `\tf.fx = "${o.d.fx}";`, `\tf.every = ${Math.max(.1, o.d.every)};`, `\tf.on = ${o.d.off ? 0 : 1};`, `\tlevel.fe_fx["${o.id}"] = f;`); fxs.push(o.id) }
     else if (o.t === 'noise') { if (!o.d.sound) continue; org(o, 40); gen.push('\tn = spawnstruct();', `\tn.org = level.fe_org["${o.id}"];`, `\tn.snd = ${G.place(o.d.sound, o.d.range ?? 2000, o.d.vol ?? 100, o.d.mode !== 'random')};`, `\tn.on = ${o.d.off ? 0 : 1};`, `\tn.gap = ${o.d.mode === 'random' ? o.d.gap ?? 10 : 0};`, `\tn.range = ${o.d.range ?? 2000};`, `\tlevel.fe_noise["${o.id}"] = n;`); noises.push(o.id) }
-    else if (o.t === 'part') { if (usedBy.has(o.id)) org(o) }
+    else if (o.t === 'part' || o.t === 'cut') { if (usedBy.has(o.id)) org(o) }
     else if (o.t === 'prop') { if (o.d.live || usedBy.has(o.id)) { org(o); if (o.d.dead) { G.models.add(o.d.dead); gen.push(`\tlevel.fe_dead["${o.id}"] = "xmodel/${o.d.dead}";`) } } }
     else if (o.t === 'live' && typeof o.d.scn !== 'string') { // a figure of an original scene: it has its own list of animations
       const q = o.d.scn, r = q.r, tr = A.animTree?.(r.loop[0]) ?? ''; if (!tr) { G.missing.add('animasyon: ' + r.loop[0]); continue }
@@ -575,7 +576,7 @@ const flak = new Set<string>(); let chutes = false
   if (start && start === pl && pl.d.chute) { const a = worldPos(g, pl); plane(pl); gen.push('\tlevel.fe_chute = 1;', `\tlevel thread maps\\_fe::chute_player ("${pl.id}", (${N(a[0])}, ${N(a[1])}, ${N(a[2])}));`) }
   if (chutes) { G.models.add('parachute_animrig'); G.models.add('c47'); pre.push('\tprecachevehicle ("c47");') }
   // ---- path nodes
-  const hit = solidTest(blocks, B && (nodes.length || covers.length) ? B.solids() : []), taken = new Map<string, V3[]>()
+  const moved = B ? CUT.put.flatMap(o => solidsAt(B.bsp, o)) : [], hit = solidTest(blocks, B && (nodes.length || covers.length) ? [...B.solids(), ...moved] : []), taken = new Map<string, V3[]>()
   // the feet of a machine gun stand on what is below them: a window sill, sandbags, the ground
   for (const e of ents) if (e.k.classname === 'misc_mg42' && e.k.targetname) { const q = e.k.origin.split(' ').map(Number), a = (Number((e.k.angles ?? '0 0 0').split(' ')[1]) || 0) * Math.PI / 180, top = [-10.5, 0, 10.5].map(d => { const x = q[0] - Math.sin(a) * d, y = q[1] + Math.cos(a) * d; for (let z = q[2] + 8; z > q[2] - 26; z -= .5) if (hit(x, y, z, .2, -.5, 0)) return z; g.from(q[2] + 8); const z = g.at(x, y); return z < q[2] + 8 && z > q[2] - 26 ? z : -1e9 }), z = Math.max(...top); if (z > -1e8 && Math.abs(z - q[2]) > .4) e.k.origin = S([q[0], q[1], Math.round(z * 2) / 2]) }
   const key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
@@ -583,7 +584,7 @@ const flak = new Set<string>(); let chutes = false
   const add = (n: typeof nodes[0]) => { if (g.decks.length && !n.name && !n.way && g.deck(n.o[0], n.o[1], 26) !== null && g.deck(n.o[0], n.o[1], -24) === null) return /* in the railing or the side of a bridge */; if (!p.base) if (Math.abs(n.o[0]) > half - 40 || Math.abs(n.o[1]) > half - 40 || holes && g.gone(n.o[0], n.o[1]) && !housed!(n.o[0], n.o[1])) return; const k = key(n.o[0], n.o[1]); (taken.get(k) ?? taken.set(k, []).get(k)!).push(n.o); out.push(n) }
   let keep = B ? p.whole ? wholeEnts(B.bsp, live) : B.keep : []
   if (B) { // stock path points stay, except inside new solids; the engine allows 2048
-    const own = blocks.length ? solidTest(blocks) : null, at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (blocks.length && own!(o[0], o[1], o[2] - 24, 14)) return false; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
+    const own = blocks.length || moved.length ? solidTest(blocks, moved) : null, homes = CUT.out.filter(q => !q.earth).map(q => q.box), at = (k: Record<string, string>) => k.origin.split(' ').map(Number) as V3; keep = keep.filter(k => { if (!/^node_/.test(k.classname) || !k.origin) return true; const o = at(k); if (own && own(o[0], o[1], o[2] - 24, 14)) return false; if (homes.some(b => o[0] > b[0] && o[1] > b[1] && o[2] > b[2] && o[0] < b[3] && o[1] < b[4] && o[2] < b[5]) && (g.from(o[2]), Math.abs(g.at(o[0], o[1]) - o[2]) > 60)) return false /* it stood on what is gone */; const q = key(o[0], o[1]); (taken.get(q) ?? taken.set(q, []).get(q)!).push([o[0], o[1], o[2] - 24]); return true })
   }
   for (const n of nodes) if (n.name) add(n)
   // every cover is tried on the finished walls: he has to see out from it, or he comes nearer to the edge, or it is only a point on the way
@@ -747,7 +748,7 @@ const flak = new Set<string>(); let chutes = false
   splitGround(world.filter(q => q instanceof Patch) as Patch[], (sh, k) => { const n = `fe/${sh.split('/').pop()!.replace(/\W/g, '_')}_g${k}`, body = again[sh] ?? A.body?.(sh), file = body ? null : A.twin?.(sh); if (body) again[n] = body; else if (file) twins[n] = file; else return null; return n })
   const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
   const gscs: Record<string, string> = {}; if (whole) { for (const [n, t] of Object.entries(p.gsc ?? {})) gscs[n] = t; const m = orig.match(/^[ \t]*main[ \t]*\([ \t]*\)\s*(?:\/\/[^\n]*\n\s*)?\{/m); if (!m) G.missing.add(`maps/${p.base}.gsc: main()`); else gscs[own] = orig.slice(0, m.index! + m[0].length) + '\r\n\tmaps\\fe_extra::pre ();\r\n' + orig.slice(m.index! + m[0].length) }
-  return { far, glow, empty, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, again, map: mapText(helper ?? ents), ...(B ? { keep, helper } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+  return { far, glow, empty, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, again, map: mapText(helper ?? ents), ...(B ? { keep, helper, ...(CUT.out.length || CUT.put.length ? { cuts: CUT } : {}) } : {}), gsc: gsc.replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
 }
 /** put one whole picture on the two big faces, the way it is read from outside (the tools would turn it round on two of the four sides) */
 function stretch(b: Brush, fit: [number, number], px: [number, number]) {

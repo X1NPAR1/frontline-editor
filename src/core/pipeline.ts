@@ -89,7 +89,7 @@ export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | n
 export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const f = path.join(mapsDir(p, d.game), p.map + '.bsp'), side = p.whole ? { ...p, map: 'fe_w_' + p.map } : p, main = path.join(d.game, 'Main', 'maps', side.map); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
   if (built.helper) { if (p.whole) { fs.mkdirSync(path.dirname(main), { recursive: true }); fs.writeFileSync(main + '.map', built.map, 'latin1') } r = await compileMap(side, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(main + '.bsp')); if (p.whole) for (const x of ['.map', '.bsp', '.prt', '.lin', '.q3map.log']) fs.rmSync(main + x, { force: true }) }
-  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); fs.writeFileSync(f, writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add)); return r
+  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); fs.writeFileSync(f, writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add, built.cuts)); return r
 }
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const base = path.join(d.game, 'Main', 'maps', p.map), bin = d.tools, tail = (s: string) => s.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)

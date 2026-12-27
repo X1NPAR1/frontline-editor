@@ -430,7 +430,7 @@ Place a **Zone** and choose under **May those inside leave?** who stays: allied 
 - **When a vehicle hits it:** draw the way of the vehicle through the gateway. With *Falls flat* both leaves go down as with the tank in Dawnville and it drives on over them. With *Is thrown open* they fly to both sides as with the truck in the prison camp.
 - **A soldier opens it:** select him, right-click the gate, **Break this door in**. **Bomb:** set the gate to the bomb kind or use the action **Break, blast or lock doors**.
 - The gateway goes along when the wall is moved. Drag it to another wall and the old place closes while the new one opens.
-- **Wire fences:** under **Wire fences and railings** on the same page are the prison camp fence, chain-link fence, low wire mesh, barbed wire on posts and iron railings from the Russian missions. Draw them like a concrete wall. You see through them and they give no cover. Gates fit into them too and use their posts.
+- **Wire fences:** under **Wire fences and railings** on the same page are the fences of the original maps with their pictures: prison camp fence, chain-link fence, the picket fence, chicken wire and barbed wire of Normandy, the railings of Pegasus Bridge, the spear-tipped railings of the chateau, the road guardrail of the truck ride, the railings of the ship, and the barbed wire and iron railings of the Russian missions. The snowy board fence and the barbed wire on leaning stakes are further down under **Walls and fences**. Draw them like a concrete wall. You see through them and they give no cover. Gates fit into them too and use their posts.
 - Height (8 to 640), texture, top texture and texture size of the wall itself are on the right when the wall is selected.
 
 ## Drawing a part that breaks
@@ -533,7 +533,8 @@ Things a man can hide behind (sandbags, barrels, crates, vehicles, walls) get co
 
 With **The whole mission** the pages are filled from the game's own script:
 - **Scenario › Scenario:** the parts of the mission in order, as plain sentences: "when the player enters the area", "wait 8 seconds", "add objective 4". Change a time, number, name or sound inside the line; it is written when you press Enter or leave the box.
-- Every step can be switched off and on again, and an event of your own can be put in between. **Back to the original** restores the part as it is in the game.
+- Click a line and **all values** of the step open: time, number, text, sound, who, which area. You can **delete** a step, **duplicate** it, move it **earlier or later** with the arrows, switch it off and on, and put **an event of your own** before or after it.
+- **Change** at the top of a card changes what starts the part. **Switch this part off** stops all of it. **Back to the original** restores the part as it is in the game.
 - **Scenario › Chart:** the same parts as boxes, with lines for what starts what. Select a box to see all its links.
 - **Scenario › Signals:** the messages scripts send each other: who sends, who waits.
 - **Speech:** the lines, their sounds and subtitles. Subtitles are changed here.
@@ -547,6 +548,24 @@ The **Scripts** page opens the `.gsc` files of the mission. Search, jump from th
 Your own scenario can join in with the original: *An original trigger fires*, *The original script notifies*, *Spawn an original soldier*, *Set an original flag*, *Notify the original script*.
 
 The files of the game are not changed. The edited mission lives in the folder `fe_<map>` and runs only when you press **Play** in the editor. To start it yourself: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+
+### Changing the walls, houses and fences of the map itself
+In an original map or one opened from outside press **Choose a piece of the map** at the top, then click a house, wall, roof or fence. The right click menu has it too.
+
+- **Whole building** chooses all of a house, **Single piece** only the wall you click. Everything in the yellow box is chosen; if that is too much or too little, change the size of the box on the right.
+- **Move, Rotate, Duplicate, Delete** are the buttons below the map. The place a piece was taken from stays empty. Duplicate a piece that is still in its place and the original stays while the copy goes elsewhere.
+- A red box marks the place of a deleted piece. Select it and press **Bring back** to return the piece.
+- **Its textures** lists the pictures of the piece; choose another one for any of them.
+- Grass, dirt and roads stay. Switch on **The ground inside belongs to it** to take them along.
+- Doors, objects and soldiers are things of their own. **Choose the … objects inside too** lets you move them together.
+- A piece keeps its old light: its shadows do not change with the new place. The game works out the paths of the soldiers once more, so the first **Play** takes a little longer.
+
+### Opening a map from outside
+**Open a map from outside** on the start screen opens an old map or one made by somebody else: `.bsp`, `.map` or `.pk3`.
+
+- When there is a `.gsc` script with the map, its mission is laid out card by card on the **Scenario** page and edited like an original one.
+- **Only the map** leaves the script and the soldiers out, and you fill it yourself.
+- A `.map` file is built first, which can take a few minutes. The files you choose are not changed.
 
 ## Street lamps
 

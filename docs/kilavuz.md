@@ -463,7 +463,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Araç çarpınca:** aracın yolunu geçidin içinden çiz. *Yere devrilsin* seçiliyse Dawnville’deki tank gibi iki kanat yere yatar, araç üstünden geçer. *Savrulup açılsın* seçiliyse esir kampındaki kamyon gibi kanatlar iki yana savrulur.
 - **Asker açsın:** askeri seç, kapıya sağ tıkla, **Bu kapıyı kırsın** de. **Bomba:** kapıyı *bomba* türü yap ya da senaryodaki **Kapıyı kır / patlat / kilitle** eylemini kullan.
 - Duvarı taşırsan geçit onunla gider. Geçidi başka duvara sürüklersen eski yer kapanır, yeni yer açılır.
-- **Tel duvar:** aynı sayfadaki **Tel örgü ve parmaklık** altında esir kampı teli, baklava tel örgü, alçak tel örgü, Rus haritalarındaki direkli dikenli tel ve demir parmaklık vardır. Beton duvar gibi tıklayarak çizilir. Arkası görünür, siper olmaz. Üstüne kapı da konur: kapı o telin direklerini kullanır.
+- **Tel duvar:** aynı sayfadaki **Tel örgü ve parmaklık** altında orijinal haritalardaki çitler resimleriyle durur: esir kampı teli, baklava tel örgü, Normandiya’nın sivri uçlu tahta çiti, kümes teli ve dikenli teli, Pegasus köprüsünün korkulukları, şatonun mızrak uçlu parmaklığı, kamyon yolculuğundaki yol bariyeri, geminin korkulukları, Rus haritalarının dikenli teli ve parmaklığı. Karlı tahta perde ile eğik kazıklı dikenli tel altta, **Duvar ve çit** içindedir. Beton duvar gibi tıklayarak çizilir. Arkası görünür, siper olmaz. Üstüne kapı da konur: kapı o telin direklerini kullanır.
 - Duvarın kendi yüksekliği (8–640), dokusu, üst taşının dokusu ve doku boyu duvar seçiliyken sağda ayarlanır.
 
 ## Kırılacak yer çizmek
@@ -566,7 +566,8 @@ Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar.
 
 **Görevin tamamı** açıkken sayfalar oyunun kendi betiğinden dolar:
 - **Senaryo › Senaryo:** görevin bölümleri sırayla, okunur cümlelerle. "Oyuncu bölgeye girince", "8 saniye bekle", "Görev 4 eklensin" gibi. Süreyi, sayıyı, adı ya da sesi satırın içinden değiştirirsin; değişiklik Enter'a basınca ya da kutudan çıkınca yazılır.
-- Her adımı kapatabilir, yeniden açabilir, araya kendi olayını koyabilirsin. **Özgüne dön** bölümü oyundaki hâline getirir.
+- Satıra tıklayınca adımın **bütün değerleri** açılır: süre, sayı, yazı, ses, kim, hangi bölge. Adımı **silebilir**, **çoğaltabilir**, okla **öne ya da sonraya** alabilir, kapatıp açabilir, öncesine ya da sonrasına **kendi olayını** koyabilirsin.
+- Kartın üstündeki **Değiştir** bölümü başlatan şeyi değiştirir. **Bu bölümü kapat** bölümün tamamını durdurur. **Özgüne dön** oyundaki hâline getirir.
 - **Senaryo › Şema:** aynı bölümler kutu olarak, neyin neyi başlattığı çizgiyle. Bir kutuyu seçince bütün bağları görünür.
 - **Senaryo › Sinyaller:** betiklerin birbirine verdiği haberler, kim gönderiyor, kim bekliyor.
 - **Konuşma:** replikler, sesleri ve altyazıları. Altyazıyı buradan değiştirirsin.
@@ -580,6 +581,24 @@ Bölümlerin adı oyunun betiğindeki işlev adıdır, o yüzden İngilizcedir. 
 Kendi senaryon orijinaline karışabilir: *Orijinal tetik çalışınca*, *Orijinal betik haber verince*, *Orijinal askeri doğur*, *Orijinal bayrağı değiştir*, *Orijinal betiğe haber ver*.
 
 Oyunun kendi dosyaları değişmez. Değişen görev `fe_<harita>` klasöründe durur ve yalnız editörden **Oyna** dediğinde açılır. Kendin açmak için: `CoDSP.exe +set fs_game fe_dawnville +devmap dawnville`.
+
+### Haritanın kendi duvarını, evini, çitini değiştirmek
+Orijinal ya da dışarıdan açılmış haritada üstteki **Haritadan parça seç** düğmesine bas, sonra bir eve, duvara, çatıya ya da çite tıkla. Sağ tık menüsünde de vardır.
+
+- **Bütün bina** evin tamamını, **Tek parça** yalnız tıkladığın duvarı seçer. Sarı kutunun içindekiler seçilidir; az ya da çok geldiyse sağdan kutunun boyunu değiştir.
+- **Taşı, Döndür, Çoğalt, Sil** haritanın altındaki düğmelerdedir. Yerinden alınan parçanın eski yeri boş kalır. Yerinde duran bir parçayı çoğaltırsan asıl parça kalır, kopyası yeni yere gider.
+- Silinen parçanın yerinde kırmızı kutu durur. Onu seçip **Geri getir** dersen parça döner.
+- **Dokuları** altında parçanın resimleri vardır; istediğinin yerine başkasını seç.
+- Çim, toprak ve yol yerinde kalır. Onları da almak için **İçindeki zemin de gelsin**i aç.
+- Kapı, eşya ve asker ayrı nesnelerdir. **İçindeki … nesneyi de seç** onları da birlikte taşımanı sağlar.
+- Parça eski ışığıyla gelir: gölgesi yeni yerine göre değişmez. Oyun haritanın askerlerin yürüdüğü yollarını bir kez yeniden hesaplar, ilk **Oyna** bu yüzden biraz daha uzun sürer.
+
+### Dışarıdan harita açmak
+Başlangıç ekranında **Dışarıdan harita aç** eski ya da başkasının yaptığı haritayı açar: `.bsp`, `.map` ya da `.pk3`.
+
+- Haritanın yanında `.gsc` betiği varsa görev **Senaryo** sayfasına kart kart yerleşir; orijinal görev gibi düzenlenir.
+- **Yalnız harita** seçersen betiği ve askerleri bırakır, içini kendin doldurursun.
+- `.map` dosyası önce derlenir, bu birkaç dakika sürebilir. Seçtiğin dosyalar değişmez.
 
 ## Sokak lambaları
 
