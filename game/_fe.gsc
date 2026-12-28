@@ -1582,6 +1582,7 @@ follow_player (dist, cov, how, n)
 		how = "";
 	if (!isdefined (cov))
 		cov = isdefined (self.fe_unit) && isdefined (self.fe_unit.fcov);
+	self thread catch_up (dist);
 	if (cov)
 		self follow_covers (dist, how, num, side);
 	// told to go to cover only when the scenario says so: behind or ahead of him as before
@@ -1630,6 +1631,116 @@ follow_player (dist, cov, how, n)
 	}
 }
 
+// He is left behind and gets no nearer, because no way leads on from there or somebody holds him up: when the player sees
+// neither him nor the place, he goes on from a path point behind the player
+catch_up (dist)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	far = dist * 1.6 + 500;
+	if (far < 1100)
+		far = 1100;
+	best = distance (self.origin, level.player.origin);
+	since = gettime();
+	while (1)
+	{
+		wait (1.5 + randomfloat (1));
+		d = distance (self.origin, level.player.origin);
+		if (d < far || d < best - 60 || isdefined (self.fe_aside) || isdefined (self.fe_busy) || isdefined (self.fe_captive))
+		{
+			best = d;
+			since = gettime();
+			continue;
+		}
+		// the player walks on: only a man who himself does not move is stuck
+		if (!isdefined (was) || distance (was, self.origin) > 90)
+		{
+			was = self.origin;
+			best = d;
+			since = gettime();
+			continue;
+		}
+		if (gettime() < since + 9000 || player_sees (self.origin + (0, 0, 50), 6000))
+			continue;
+		n = spot_behind (dist);
+		if (!isdefined (n))
+			continue;
+		println ("FE CATCHUP ", self.fe, " ", self.origin, " -> ", n.origin, " player ", level.player.origin);
+		at = self.origin;
+		self teleport (n.origin + (0, 0, 4));
+		wait (0.05);
+		// the game may refuse that: then he is carried there, high over everything
+		if (distance (self.origin, at) < 40)
+		{
+			m = spawn ("script_origin", self.origin);
+			self linkto (m);
+			m moveto (n.origin + (0, 0, 4), 0.05);
+			wait (0.15);
+			self unlink();
+			m delete();
+			println ("FE CATCHUP carried ", self.fe, " ", self.origin);
+		}
+		self setgoalpos (self.origin);
+		self notify ("fe_turnback");
+		self.fe_recov = 1;
+		best = 0;
+		was = undefined;
+		since = gettime();
+	}
+}
+
+// a free path point near the player that he cannot see. It stands on his own network: the one the men with him use
+spot_behind (dist)
+{
+	all = all_nodes();
+	ai = getaiarray ("axis", "allies");
+	p = level.player.origin;
+	f = anglestoforward ((0, level.player.angles[1], 0));
+	best = undefined;
+	mark = 100000;
+	for (i = 0; i < all.size; i++)
+	{
+		if (i % 400 == 399)
+			wait (0.05);
+		o = all[i].origin;
+		d = distance (o, p);
+		if (d < 260 || d > 1000 || o[2] - p[2] > 60 || p[2] - o[2] > 60)
+			continue;
+		if (all[i].type != "Path")
+			continue;
+		v = vectornormalize (o - p);
+		if (v[0] * f[0] + v[1] * f[1] > 0.2)
+			continue;
+		if (d > mark)
+			continue;
+		if (player_sees (o + (0, 0, 50), 2000))
+			continue;
+		free = true;
+		for (k = 0; k < ai.size && free; k++)
+			if (isalive (ai[k]) && (distance (ai[k].origin, o) < 70 || ai[k].team == "axis" && distance (ai[k].origin, o) < 500))
+				free = false;
+		if (!free)
+			continue;
+		// a way goes from there to the player: nothing but a step between them is in the way, or a friend already stands close by
+		t = bullettrace (o + (0, 0, 30), p + (0, 0, 30), false, level.player);
+		if (t["fraction"] < 0.97)
+		{
+			near = false;
+			for (k = 0; k < ai.size && !near; k++)
+				if (isalive (ai[k]) && ai[k].team == "allies" && ai[k] != self && distance (ai[k].origin, p) < 700)
+				{
+					t = bullettrace (o + (0, 0, 30), ai[k].origin + (0, 0, 30), false, ai[k]);
+					near = t["fraction"] > 0.97;
+				}
+			if (!near)
+				continue;
+		}
+		best = all[i];
+		mark = d;
+	}
+	return best;
+}
+
 // As in the missions of the game: from cover to cover beside the player, whether there are enemies or not. One man is a little
 // ahead, the others beside and behind him; nobody takes the place of another one
 follow_covers (dist, how, num, side)
@@ -1669,6 +1780,31 @@ follow_covers (dist, how, num, side)
 		}
 		p = level.player.origin;
 		far = distance (last, p);
+		if (isdefined (self.fe_recov))
+		{
+			self.fe_recov = undefined;
+			due = 0;
+		}
+		// far behind he first runs up to the player and looks for cover when he is there
+		if (distance (self.origin, p) > dist * 1.6 + 400)
+		{
+			if (!isdefined (run) || distance (run, p) > 200)
+			{
+				if (!isdefined (run))
+					println ("FE FOLRUN ", self.fe, " ", distance (self.origin, p));
+				run = p;
+				n = undefined;
+				self.fe_covmine = undefined;
+				self.fe_covrun = undefined;
+				self notify ("fe_turnback");
+				self.goalradius = dist * 0.8;
+				self setgoalpos (p);
+			}
+			due = 0;
+			wait (0.4 + randomfloat (0.4));
+			continue;
+		}
+		run = undefined;
 		foe = self foe_near (2500);
 		sees = isdefined (foe) && self cansee (foe);
 		if (sees && due && due < gettime() + 5000)
@@ -1707,7 +1843,8 @@ follow_covers (dist, how, num, side)
 		}
 		else if (isdefined (n))
 		{
-			if (self cover_stuck (n, was, sees))
+			// far behind he does not stay for an enemy he sees from there
+			if (self cover_stuck (n, was, sees && distance (self.origin, p) < dist * 1.6 + 250))
 				tried++;
 			else
 				tried = 0;

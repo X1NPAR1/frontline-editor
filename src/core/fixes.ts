@@ -4,10 +4,13 @@ import { dropStep, putScene } from './quick.ts'
 import { twins } from './twice.ts'
 import { riding, KINDS } from './schema.ts'
 import type { L, Obj, Project, Vec } from './schema.ts'
+import { mendSlip } from './storycheck.ts'
+import type { SlipKind } from './storycheck.ts'
 import { lift } from './skyway.ts'
 import { Ground, edgeLine, edgeOf, inLine, linePts } from './world.ts'
-export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift' | 'seen' | 'odone' | 'keep' | 'start'; l: L; at?: Vec }
+export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift' | 'seen' | 'odone' | 'keep' | 'start' | SlipKind; l: L; at?: Vec }
 export const FIX = {
+  follow: ['Sonra yine takip etsinler', 'Let them follow again'], squad: ['Gruba al', 'Put him in the group'], yet: ['Hepsi gelene kadar bekle', 'Wait until all have come'], ring: ['Önce halka olsunlar', 'Gather around first'], crowd: ['Grubu böl', 'Split the group'],
   now: ['Hemen gelsin', 'Appear at the start'], zone: ['Oyuncu bir yere gelince…', 'When the player gets somewhere…'], aside: ['Yana çek', 'Move it aside'], player: ['Koy', 'Place it'], inside: ['Haritanın içine al', 'Bring it back'], route: ['Yol çiz', 'Draw a route'], lift: ['Havaya kaldır', 'Lift into the air'],
   drop: ['Kaldır', 'Remove it'], links: ['Bağı temizle', 'Clean the link'], single: ['Fazlasını sil', 'Remove the others'], lines: ['Boş repliği sil', 'Remove the empty line'], win: ['Bitiş sahnesi kur', 'Make an ending'], enter: ['İçine girilsin', 'Let people in'], once: ['Tekrarını sil', 'Remove the second one'], seen: ['Baştan gözüksün', 'Show it from the start'], odone: ['Bu görevi bitirsin', 'Let it complete this objective'], start: ['Durduğu yerden başlasın', 'Start where it stands'], keep: ['Şart tutana kadar beklesin', 'Wait until the condition is met'], guard: ['Kapı kırılana kadar ölmesin', 'Cannot die until it is open'],
 } satisfies Record<Fix['k'], L>
@@ -25,6 +28,7 @@ export function startHere(p0: Project, id: string): Project {
 export function applyFix(p0: Project, f: Fix, i: { obj?: string; ev?: string; talk?: string; twin?: string }): Project {
   const p = { ...p0 }, on = (g: (o: Obj) => Obj): Project => ({ ...p, objs: p.objs.map(o => o.id === i.obj ? g(o) : o) })
   switch (f.k) {
+    case 'follow': case 'squad': case 'yet': case 'ring': return mendSlip(p, f.k, i.ev ?? '', i.obj)
     case 'now': return on(o => ({ ...o, d: { ...o.d, start: 'begin' } }))
     case 'enter': return on(o => ({ ...o, d: { ...o.d, noin: false } }))
     case 'aside': case 'inside': return f.at ? on(o => ({ ...o, p: f.at! })) : p

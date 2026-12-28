@@ -287,3 +287,12 @@ button,.card,.tile,input,select,.sw>i,.tog i{transition:background-color .15s,bo
 
 .ends.one .endpic{aspect-ratio:16/9}.ends.one{grid-template-columns:minmax(0,420px)}.endpic.wide{background:#000}.endpic.wide img{height:50%;margin:auto;position:absolute;inset:0;object-fit:fill}.endpic .bar{position:absolute;left:30%;right:30%;bottom:3%;height:2.4%;background:#000b}.endpic .bar i{display:block;width:40%;height:100%;background:#fff}
 .ends.one .endpic em{bottom:auto;top:8px}
+/* the scenario as a window over the map */
+.spane{position:absolute;z-index:20;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--ln2);border-radius:var(--r);box-shadow:var(--lift);outline:0}.spane.low{border-width:1px 0 0;border-radius:0;box-shadow:0 -6px 18px #0005}.spane.away{opacity:.16;pointer-events:none}
+.spane>header{display:flex;align-items:center;gap:8px;flex:none;height:36px;padding:0 6px 0 12px;background:var(--p2);border-bottom:1px solid var(--ln);cursor:move;touch-action:none}.spane>header b{font:600 16px/1 var(--cond)}.spane>header em{font-style:normal;font-size:14px;color:var(--dim)}
+.pbody{flex:1;min-height:0;position:relative;overflow:hidden}.ptop{position:absolute;left:0;right:0;top:-5px;height:9px;cursor:ns-resize;z-index:2;touch-action:none}.ptop:hover{background:linear-gradient(transparent 4px,var(--ac) 4px,var(--ac) 6px,transparent 6px)}
+.pcorner{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--ln3) 50%,var(--ln3) 58%,transparent 58%,transparent 70%,var(--ln3) 70%,var(--ln3) 78%,transparent 78%)}
+.inpane .evs{width:270px}.inpane .evs>header{height:44px;padding:6px 12px}.inpane .evs>footer{padding:8px}.inpane .eved{padding:10px 16px 30px}.inpane .eved .top{flex-wrap:wrap;gap:8px 12px}.inpane .eved .top .nm{flex:1 1 220px}.inpane .grid2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.inpane.slim .evs{width:100%;border:0}.inpane.slim>main{display:none}.inpane.slim.one .evs{display:none}.inpane.slim.one>main{display:flex}.inpane.wide .toall{display:none}.panebar{display:flex;gap:8px;flex:none;padding:8px 16px 0}
+.evfind{padding:0 10px 8px}.evmine{display:flex;align-items:center;gap:7px;margin:0 10px 8px;padding:7px 10px;border-radius:var(--r);background:var(--p2);text-align:left}.evmine:hover{background:var(--p3)}.evmine.on{background:var(--sel);color:var(--ac2)}
+nav.views .paneb{margin-left:10px;border-left:1px solid var(--ln);font-size:16px}

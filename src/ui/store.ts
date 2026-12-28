@@ -35,12 +35,15 @@ export interface State {
   veil: Set<string>
   /** the building being worked in and its storey */
   inside: string; floor: number
+  /** the scenario as a window over the map */ pane: boolean
   /** a place to open in the script view, all script names, names the original scripts use */
   gsc: { f: string; line: number } | null; /** original mission: chosen part and page of its scenario */ wcard: string; wtab: 'list' | 'flow' | 'signals' | 'own'; gscAll: string[]; names: { notify: string[]; flag: string[] }
 }
-export const useS = create<State>(() => ({ wcard: '', wtab: 'list', shop: '', crewman: null, up: null, spots: null, dots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
+export const useS = create<State>(() => ({ pane: false, wcard: '', wtab: 'list', shop: '', crewman: null, up: null, spots: null, dots: null, scn: null, p: firstProject(), file: '', dirty: false, sel: [], tab: 'build', view: 'map', tool: { k: 'select' }, undo: [], redo: [], ix: null, settings: null, ev: '', talk: '', issues: null, brush: { r: 400, s: 40 }, snap: false, show: { nodes: false, labels: true, border: true, roof: 0, covers: false }, hidden: new Set(), modal: '', key: -1, tour: -1, play: null, toast: null, clip: [], veil: new Set(), inside: '', floor: 0, gsc: null, gscAll: [], names: { notify: [], flag: [] } }))
 /** breakable parts go with the wall they were drawn on */
 useS.subscribe((s, q) => { if (s.p === q.p) return; const o = carryHoles(q.p.objs, s.p.objs); if (o !== s.p.objs) useS.setState({ p: { ...s.p, objs: o } }) })
+// whoever opens an event while the scenario is a window over the map stays on the map
+useS.subscribe((s, q) => { if (s.pane && s.view === 'story' && (q.view !== 'story' || !q.pane)) useS.setState({ view: 'map' }) })
 export const get = useS.getState, set = useS.setState
 export const T = (l: L | undefined) => l ? l[get().settings?.lang === 'en' ? 1 : 0] : ''
 export const useT = () => { const e = useS(s => s.settings?.lang === 'en'); return (l: L | undefined) => l ? l[e ? 1 : 0] : '' }

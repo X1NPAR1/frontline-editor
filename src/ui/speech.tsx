@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PEOPLE, missionName } from '../core/speech.ts'
 import type { Speech } from '../core/speech.ts'
-import { HEROES, defaults } from '../core/schema.ts'
+import { HERONAMES, HEROES, defaults } from '../core/schema.ts'
 import type { Obj, TalkLine } from '../core/schema.ts'
 import { newEvent, newObj } from '../core/defaults.ts'
 import { AnimStage, Choice, List, Modal, Search, hear, hush, objName } from './fields.tsx'
@@ -34,7 +34,7 @@ export function SpeechLib({ close, one, talk, speaker }: { close: () => void; /*
     edit(x => ({ ...x, next: c.next, talks: [...x.talks, { id: kid, name: nm, lines: [L] }], events: e ? [...x.events, e] : x.events })); sid(kid); set({ talk: kid })
     if (e) toast('Yaklaşınca konuşacak. Ne zaman konuşacağını Senaryo sayfasından değiştirebilirsin.', 'Speaks when you come near. Change when on the Scenario page.')
   }
-  const place = () => { if (!hero) return; const c = (window as any).feScene?.tgt ?? { x: 0, y: 0 }; edit(x => { const y = { ...x }, o = newObj(y, 'soldier', [Math.round(c.x), Math.round(c.y), 0], 270, { ai: hero.ai, hero: hero.id, uname: '' }, t(hero.l)); return { ...y, objs: [...x.objs, o], talks: x.talks.map(k => k.id === id ? { ...k, lines: k.lines.map(l => !l.who && S.find(s => s.snd === l.sound)?.who === cur!.who ? { ...l, who: o.id } : l) } : k) } }); toast(`${hero.l[0]} haritanın baktığın yerine kondu.`, `${hero.l[1]} was placed where you look at the map.`) }
+  const place = () => { if (!hero) return; const c = (window as any).feScene?.tgt ?? { x: 0, y: 0 }; edit(x => { const y = { ...x }, o = newObj(y, 'soldier', [Math.round(c.x), Math.round(c.y), 0], 270, { ai: hero.ai, hero: hero.id, uname: HERONAMES[hero.id] ?? '' }, t(hero.l)); return { ...y, objs: [...x.objs, o], talks: x.talks.map(k => k.id === id ? { ...k, lines: k.lines.map(l => !l.who && S.find(s => s.snd === l.sound)?.who === cur!.who ? { ...l, who: o.id } : l) } : k) } }); toast(`${hero.l[0]} haritanın baktığın yerine kondu.`, `${hero.l[1]} was placed where you look at the map.`) }
   return <Modal title={speaker ? t([`Konuştur: ${objName(speaker)}`, `Make it speak: ${objName(speaker)}`]) : t(['Oyundaki bütün konuşmalar', 'All speech of the game'])} onClose={close} wide foot={<><span className="dim grow">{n > 0 && t([`${n} replik eklendi`, `${n} lines added`])}</span><button className="btn go" onClick={close}>{t(['Bitti', 'Done'])}</button></>}>
     <div className="bar"><Search v={q} on={sq} /><select value={map} aria-label={t(['Görev', 'Mission'])} onChange={e => sm(e.target.value)}><option value="">{t(['Bütün görevler', 'All missions'])}</option>{maps.map(m => <option key={m} value={m}>{t(missionName(m))}</option>)}</select><Choice f={{ l: ['Yalnız hareketli olanlar', 'With movement only'] }} v={mv} on={smv} /><span className="dim">{l.length}</span></div>
     <div className="spl"><div className="who scroll"><button className={who ? '' : 'on'} onClick={() => sw('')}><b>{t(['Herkes', 'Everyone'])}</b><em>{hit.length}</em></button>{people.map(x => <button key={x.w} className={who === x.w ? 'on' : ''} onClick={() => sw(x.w)}><b>{name(x.w)}</b><em>{x.n}</em></button>)}</div>

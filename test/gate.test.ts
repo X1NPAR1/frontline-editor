@@ -44,7 +44,7 @@ test('men stand behind the pillars and nobody in the way', () => {
 })
 test('a hole in a slanted and in a flat roof', () => {
   for (const [yaw, pitch] of [[90, -51.34], [30, -30], [0, -90]]) { const at: V3 = [40, 30, 260], X = new Xf(yaw, at, pitch), slab = box(-8, -200, -200, 0, 200, 200, 'a/roof').moved(X), below = box(-300, -200, -200, -140, 200, 200, 'a/floor').moved(X), p = newProject('t', 65), o = newObj(p, 'brk', at, yaw, { pitch, depth: 24, pts: holeShape('rough', 112, 96) })
-    const n = X.vec([1, 0, 0]); assert.ok(n[2] > .4); const r = breach([slab, below], o, at, () => 0, [{ p: [40, 30, 250], r: 40 }] as any); assert.ok(r.pieces.length > 4); assert.ok(r.prims.includes(below)); assert.ok(r.hit); const mid = X.pt([-4, 0, 0]); assert.ok(!(r.prims as Brush[]).some(b => inside(b, mid)), 'open'); assert.ok(r.pieces.some(q => q.prims.some(b => inside(b, X.pt([-4, 3, 3]))))) }
+    const n = X.vec([1, 0, 0]); assert.ok(n[2] > .4); const r = breach([slab, below], o, at, () => 0, [{ p: [40, 30, 250], r: 40 }] as any); assert.ok(r.pieces.length > 4); assert.ok(r.prims.includes(below)); assert.ok(r.hit); const mid = X.pt([-4, 0, 0]); assert.ok(!(r.prims as Brush[]).some(b => inside(b, mid)), 'open'); assert.ok(r.pieces.some(q => q.prims.some(b => inside(b as Brush, X.pt([-4, 3, 3]))))) }
 })
 test('one click takes a whole side of a house and gives it back', () => {
   const p = newProject('t', 65), h = newObj(p, 'house', [0, 0, 0], 0, { w: 384, l: 320, fl: 2 }), B = buildHouse(h).prims, F = facesIn(B), out = F.filter(f => f.n[1] < -.99).sort((a, b) => a.d - b.d).at(-1)!; void out

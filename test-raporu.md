@@ -574,6 +574,14 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Oyunun içinde ayrıca denenmedi, derlenmiş harita dosyasından ölçüldü ve çizildi.
 - Birim testleri geçti: 582.
 
+## 0.16.0
+- **Baştan sona oyun denemesi:** 180 nesneli bir kullanıcı haritası otomatik oyuncuyla oynatıldı. 6 görev sırayla verildi ve bitti, okuldaki askerler dışarı çıkıp hedefe saldırdı, uçaksavar bombayla patladı, ekipten 7 kişinin 7’si halkaya geldi, son konuşma oldu, bölüm bitti. Otomatik oyuncu ölümsüzdü ve düşmanı kendisi vurmadı: süre dolunca kalanlar betikle öldürüldü. Zorluk ve his bu yüzden ölçülmedi.
+- **Yol ağı:** aynı haritada okulun ve arka avlunun yolları kopuktu, artık bağlı. Katı içinde kalan nokta 50’den 16’ya indi. Kalanlar motorun ölçüsünde duruyor, askerler onlara uğramadan geçiyor.
+- **Geride kalan asker:** motor ışınlamayı reddettiğinde taşıyarak getirme oyunda görüldü. Son denemede buna hiç gerek kalmadı.
+- **Kırılan duvar:** bütün hazır binalarda 989 delik açıldı, önünde kaplama kalan 0. Kullanıcı haritasındaki delik oyunda iki yandan görüldü.
+- **Senaryo paneli ve tek tık düzeltmeler:** Türkçe ve İngilizce, 1600 ve 1280 genişlikte fareyle denendi. Halka düğmesinin kurduğu sahne oyunda ayrıca oynanmadı, aynı eylem yukarıdaki denemede çalıştı.
+- Birim testleri geçti: 593.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

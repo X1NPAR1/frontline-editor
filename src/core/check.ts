@@ -25,6 +25,7 @@ import { shutNow, uses } from './shutters.ts'
 import { winOf } from './windows.ts'
 import { areaPosts, garrisons, ownList, placeOf, planNeeds, stockOf } from './posts.ts'
 import { heldBack } from './waits.ts'
+import { slips } from './storycheck.ts'
 import { Xf, stretchBox } from './mapfile.ts'
 export interface Issue { lv: 'error' | 'warn' | 'info'; m: L; obj?: string; ev?: string; talk?: string; gsc?: { f: string; line: number }; fix?: Fix[]; /** a scene to open */ scene?: string; /** what is done twice, see twice.ts */ twin?: string; /** places to show on the map */ spots?: Vec[] }
 export function check(p: Project, A: Assets, b?: Built): Issue[] {
@@ -106,6 +107,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
       if (men.some(q => String(q.d.ai).split('_')[0] === side)) continue
       if (side === 'axis' || men.some(q => String(q.d.ai).startsWith('axis'))) { const n = [nm(o), nme(o)]; add('warn', `${n[0]} kapıyı kırmadan vurulursa kapı kapalı kalır, çünkü yerine geçecek başka asker yok.`, `If ${n[1]} is shot before the door is open it stays shut: there is no other man of that side.`, { ...x, obj: o.id, fix: [fix('guard')] }) }
     } }
+  for (const s of slips(p)) add(s.k === 'ring' || s.k === 'crowd' ? 'info' : 'warn', ...s.m, { ev: s.ev, ...(s.obj ? { obj: s.obj } : {}), ...(s.can ? { fix: [fix(s.k)] } : {}) })
   for (const w of twins(p)) { const s = w.at[1].scene ? p.scenes?.find(q => q.id === w.at[1].scene) : undefined; o.push({ lv: 'warn', m: twinText(w), ...(s ? { scene: s.id } : { ev: w.at[1].ev }), twin: w.key, ...(w.k === 'same' && s?.steps[w.at[1].i]?.t !== 'ready' ? { fix: [fix('once')] } : {}) }) }
   for (const t of p.talks) for (const l of t.lines) { if (!l.sound && !l.text) add('warn', `${t.name}: boş bir replik var.`, `${t.name}: a line is empty.`, { talk: t.id, fix: [fix('lines')] }); if (l.who && !refOk(l.who)) add('error', `${t.name}: konuşan silinmiş.`, `${t.name}: the speaker was deleted.`, { talk: t.id }) }
   if (!p.whole && !p.events.some(e => JSON.stringify(e.acts).includes('"t":"win"'))) add('info', 'Bölümü bitiren bir olay yok. Oyun sen kapatana kadar sürer.', 'No event ends the mission. It runs until you quit.', { fix: [fix('win')] })

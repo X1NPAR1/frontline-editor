@@ -49,6 +49,22 @@ Haritadaki **Sahne kur** düğmesi olayları sırayla sorar: **Ne zaman?**, **Am
 ## Senaryo
 Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. Aynı kuralları **Liste** ya da **Şema** olarak görebilirsin.
 
+**Panel:** senaryoyu haritanın üstünde açar. Üstteki **Panel** düğmesine ya da F2’ye bas.
+- Alta yapışık gelir. Başlığından tutup çekersen serbest pencere olur, köşesinden büyür. Başlığa çift tık yine alta yerleştirir.
+- **Haritada göster**, olaydaki askerleri ve yerleri haritada seçer.
+- Haritada bir şey seçince **Seçtiğinin olayları** yalnız onunla ilgili olayları listeler. Üstteki kutu olaylarda arar.
+- Haritadan yer seçerken panel kendiliğinden saydamlaşır.
+
+**Düzeltme önerileri:** düşündüğün gibi çalışmayabilecek bir olayın yanında üçgen çıkar. Olayı aç, nedeni ve tek tıklık düzeltmesi üstte yazar. Aynı liste **Denetle**’de de var.
+
+| Uyarı | Düğme ne yapar |
+|---|---|
+| Ekip sipere gidiyor, sonra kimse geri çağırmıyor | Çatışma bitince yine seni takip ederler |
+| Ekipten biri grupta değil, emri almıyor | Onu gruba alır |
+| “Hepsi ölünce” sonradan gelecekleri beklemiyor | Hepsi gelene kadar bekler |
+| Son konuşma ekip dağınıkken başlıyor | Önce konuşanın çevresinde halka olurlar, sen gelince konuşur |
+| Bir anda 29’dan çok asker | Yalnız haber verir; grubu iki olaya böl |
+
 **Şema:** her kutu bir olay, her çizgi “sonra bu çalışsın” demektir.
 - **Bağla:** kutunun sağındaki noktayı tut, başka kutunun solundaki noktaya bırak. Boşluğa bırakırsan yeni kutu açılır.
 - **Kopar:** çizginin üstündeki çarpıya bas, ya da çizgiyi seçip Delete’e bas, ya da ucunu tutup boşluğa bırak. Kutular silinmez.

@@ -9,7 +9,7 @@ import { SCN } from '../core/scenes.ts'
 import { Modal } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { get, set, useS, useT } from './store.ts'
-const plain = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+export const plain = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 interface Row { l: string; g: L; icon: string; s: string; go: () => void }
 export function Find() {
   const t = useT(), p = useS(s => s.p), ix = useS(s => s.ix), [q, sq] = useState(''), [at, sat] = useState(0), box = useRef<HTMLDivElement>(null)

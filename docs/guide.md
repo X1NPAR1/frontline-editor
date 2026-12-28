@@ -49,6 +49,22 @@ The lists of events and conditions have a search box now.
 ## Scenario
 Every rule has three parts: **when**, **only if**, **then**. See the same rules as a **List** or as a **Chart**.
 
+**Panel:** opens the scenario over the map. Press **Panel** at the top or F2.
+- It starts docked at the bottom. Drag its title to make it a free window, drag the corner to resize it. A double click on the title docks it again.
+- **Show on the map** selects the men and places the event is about.
+- When something is selected on the map, **Events of what you selected** lists only the events about it. The box above searches the events.
+- The panel turns transparent while you choose a place on the map.
+
+**Suggested fixes:** a triangle marks an event that may not work as you think. Open it: the reason and a one-click fix are at the top. **Check** lists the same.
+
+| Warning | What the button does |
+|---|---|
+| The squad takes cover and nobody calls it back | They follow you again when the fight is over |
+| A man of the squad is not in the group and misses the order | Puts him in the group |
+| “All dead” does not wait for those who come later | Waits until all have come |
+| The last speech starts while the squad is spread out | They gather around the speaker first and wait for you |
+| More than 29 soldiers at once | Only tells you; split the group over two events |
+
 **Chart:** each box is an event, each line means “then run this”.
 - **Tie:** hold the dot at the right of a box and drop it on the dot at the left of another. Dropped on empty ground it makes a new box.
 - **Take apart:** press the cross on the line, or select the line and press Delete, or pull its end onto empty ground. The boxes stay.

@@ -48,6 +48,8 @@ import { fillInside, hideInside } from './seal.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
 import { bends } from './trip.ts'
+import { joins, type Ledge } from './join.ts'
+import { roomy, stem } from './roomy.ts'
 import { eyeOf, mend } from './view.ts'
 import { CLIMBS, blockPrims, expand, ladderPrims, waterPrims } from './extra.ts'
 
@@ -457,6 +459,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   // ---- parts of walls that break: cut out of what stands there and made of loose pieces
   /** furniture and guns keep the floor under them */
   const standing = () => [...ents.filter(e => /^(misc_model|script_model|misc_mg42|misc_turret)$/.test(e.k.classname) && e.k.origin).map(e => { const i = A.model((e.k.model ?? '').replace('xmodel/', '')), k = +(e.k.modelscale || 1); return { p: e.k.origin.split(' ').map(Number) as V3, r: i ? Math.min(48, Math.max(-i.mins[0], -i.mins[1], i.maxs[0], i.maxs[1]) * k) : 16 } }), ...live.filter(o => ['mg', 'item', 'use', 'flak'].includes(o.t)).map(o => ({ p: worldPos(g, o), r: o.t === 'mg' ? 52 : 16 }))]
+  const burst: Brush[] = [], lanes: { X: Xf; y0: number; y1: number; D: number }[] = []
   const aimed = JSON.stringify([p.events.map(e => e.acts), live.map(o => [o.d.acts, o.d.bacts, o.d.target])])
   for (const o1 of live) if (o1.t === 'brk' && o1.d.pts?.length > 2) {
     const foot1 = worldPos(g, o1), o0: Obj = !o1.d.stay && !o1.d.pitch && foot1[2] + outlineBox(o1.d.pts)[1] - g.at(foot1[0], foot1[1]) < 26 ? { ...o1, d: { ...o1.d, pts: walkable(o1.d.pts) } } : o1
@@ -465,11 +468,12 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     const o = r.o, at = r.at, [y0, z0, y1, z1] = outlineBox(o.d.pts), tilt = +(o.d.pitch ?? 0), X = new Xf(o.yaw, at, tilt), mid = X.pt([0, (y0 + y1) / 2, (z0 + z1) / 2]), n = X.vec([1, 0, 0])
     // drawn on nothing but a door or shutters: those alone break
     if (!r.hit && !tilt) { const inIt = (m: V3, lo: number, hi: number) => { const a = o.yaw * Math.PI / 180, dx = m[0] - at[0], dy = m[1] - at[1], y = dy * Math.cos(a) - dx * Math.sin(a), x = dx * Math.cos(a) + dy * Math.sin(a), z = m[2] - at[2]; return Math.abs(x) < 48 && y > y0 - 6 && y < y1 + 6 && z + hi > z0 + 8 && z + lo < z1 - 8 }; if (leaves.some(l => inIt(l.mid, 10, 80)) || shutL.some(w => inIt(w.mid, -20, 20))) r.hit = box(-(o.d.depth ?? 32) - 3, y0, z0, 11, y1, z1, 'common/trigger').moved(X) }
-    if (!r.hit) continue; hits.push(r.hit); for (const q of r.pieces) E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, ...(q.floor ? { script_noteworthy: 'fe_floor' } : { spawnflags: 1 }) }, [...q.prims, org4(q.c)])
+    if (!r.hit) continue; hits.push(r.hit); if (o.d.stay !== true) burst.push(r.hit); for (const q of r.pieces) E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, ...(q.floor ? { script_noteworthy: 'fe_floor' } : { spawnflags: 1 }) }, [...q.prims, org4(q.c)])
     if (r.fallen.length) { const v = r.fallen.flatMap(b => b.verts()); E('script_brushmodel', null, 0, { targetname: `fe_${o.id}_f`, script_noteworthy: 'fe_hide' }, [...r.fallen, org4([0, 1, 2].map(i => Math.round((Math.min(...v.map(q => q[i])) + Math.max(...v.map(q => q[i]))) / 2)) as V3)]) }
     // rubble at its foot, and a way through for soldiers when a man fits
     const foot = X.pt([0, (y0 + y1) / 2, z0]), gz = g.at(foot[0], foot[1]), low = !tilt && foot[2] - gz < 60, D = o.d.depth ?? 32
     if (low && o.d.stay !== true && !B) { const R = rng(o.id.length * 31 + Math.round(y1 - y0)), heap: Brush[] = [], c = X.pt([-D / 2, (y0 + y1) / 2, 0]).map(Math.round) as V3; c[2] = Math.round(gz); for (let i = 0, k = Math.round((y1 - y0) / 11) + 4; i < k; i++) { const rr = 5 + R() * 11, x = -D - 26 + R() * (D + 60), y = y0 + R() * (y1 - y0), s = 4 + Math.floor(R() * 3), a0 = R() * 6, q = X.pt([x, y, 0]); heap.push(prism(Array.from({ length: s }, (_, j) => { const a = a0 + j / s * Math.PI * 2, w = rr * (.75 + .25 * Math.cos(j * 2.3 + a0)); return [q[0] + Math.cos(a) * w, q[1] + Math.sin(a) * w] as [number, number] }), g.at(q[0], q[1]) - 4, g.at(q[0], q[1]) + 7 + R() * 9, r.sh || 'normandy/walls/brick@redbrick1')) } E('script_brushmodel', null, 0, { targetname: `fe_${o.id}_r`, script_noteworthy: 'fe_hide' }, [...heap, org4(c)]) }
+    if (!tilt && !B && foot[2] - gz < 26 && z1 - z0 > 66 && y1 - y0 > 40) lanes.push({ X, y0, y1, D })
     if (!tilt && foot[2] - gz < 26 && z1 - z0 > 66 && y1 - y0 > 40) for (const x of [46, -D - 40]) { const q = X.pt([x, (y0 + y1) / 2, 0]); nodes.push({ cls: 'node_pathnode', o: [q[0], q[1], B ? foot[2] : g.at(q[0], q[1]) + (o.d.host && by.get(o.d.host)?.t === 'house' && x < 0 ? 6 : 0)], yaw: 0 }) }
     const v = told.length ? 'c' : 's'; told.push(`\t${v} = spawnstruct();`, `\t${v}.org = (${mid.map(N).join(', ')});`, `\t${v}.n0 = (${n.map(v => String(Math.round(v * 1e4) / 1e4)).join(', ')});`, `\t${v}.w = ${N((y1 - y0) / 2)};`, `\t${v}.h = ${N((z1 - z0) / 2)};`, `\t${v}.flat = ${n[2] > .2 ? 1 : 0};`, ...(v === 'c' ? ['\ts.more[s.more.size] = c;'] : ['\ts.more = [];']))
     }
@@ -615,6 +619,8 @@ const flak = new Set<string>(); let chutes = false
   if (chutes) { G.models.add('parachute_animrig'); G.models.add('c47'); pre.push('\tprecachevehicle ("c47");') }
   // ---- path nodes
   const moved = B ? CUT.put.flatMap(o => solidsAt(B.bsp, o)) : [], hit = solidTest(blocks, B && (nodes.length || covers.length) ? [...B.solids(), ...moved] : []), taken = new Map<string, V3[]>()
+  // a man put into a house stands on its floor, not in it
+  for (const e of ents) if (e.k.classname.startsWith('actor_') && e.k.origin) { const q = e.k.origin.split(' ').map(Number), at = [0, 4, 8, 12, 18, 24].flatMap(r => (r ? [0, 1, 2, 3, 4, 5, 6, 7] : [0]).map(i => [q[0] + Math.cos(i * Math.PI / 4) * r, q[1] + Math.sin(i * Math.PI / 4) * r])); find: for (const [x, y] of at) for (let z = q[2]; z <= q[2] + 26; z += 2) if (!hit(x, y, z, 16, 0)) { if (z > q[2] || x !== q[0] || y !== q[1]) e.k.origin = S([Math.round(x), Math.round(y), z]); break find } }
   // the feet of a machine gun stand on what is below them: a window sill, sandbags, the ground
   for (const e of ents) if (e.k.classname === 'misc_mg42' && e.k.targetname) { const q = e.k.origin.split(' ').map(Number), a = (Number((e.k.angles ?? '0 0 0').split(' ')[1]) || 0) * Math.PI / 180, top = [-10.5, 0, 10.5].map(d => { const x = q[0] - Math.sin(a) * d, y = q[1] + Math.cos(a) * d; for (let z = q[2] + 8; z > q[2] - 26; z -= .5) if (hit(x, y, z, .2, -.5, 0)) return z; g.from(q[2] + 8); const z = g.at(x, y); return z < q[2] + 8 && z > q[2] - 26 ? z : -1e9 }), z = Math.max(...top); if (z > -1e8 && Math.abs(z - q[2]) > .4) e.k.origin = S([q[0], q[1], Math.round(z * 2) / 2]) }
   const key = (x: number, y: number) => Math.floor(x / 128) + ',' + Math.floor(y / 128), out: typeof nodes = []
@@ -672,6 +678,29 @@ const flak = new Set<string>(); let chutes = false
   const far: V3[] = []; cand.sort((a, b) => a[0] - b[0]); for (const [, o, r] of cand) { if (out.length >= 1900) { if (far.length < 400 && !close(o, r) && !hit(o[0], o[1], o[2], 18) && !far.some(q => Math.hypot(q[0] - o[0], q[1] - o[1]) < 380)) far.push(o); continue } if (!close(o, r) && !steep(o[0], o[1]) && !hit(o[0], o[1], o[2], 18)) add({ cls: 'node_pathnode', o, yaw: 0 }) }
   if (B) { // make room for the new points: plain stock points next to them go first
     let over = keep.filter(k => /^node_/.test(k.classname)).length + out.length - 2040; if (over > 0) { const free = keep.map((k, i) => [k, i] as const).filter(([k]) => k.classname === 'node_pathnode' && !k.targetname && !k.target).map(([k, i]) => { const o = k.origin.split(' ').map(Number); return [Math.min(1e9, ...out.map(n => Math.hypot(n.o[0] - o[0], n.o[1] - o[1], n.o[2] - o[2]))), i] }).sort((a, b) => a[0] - b[0]).slice(0, over).map(q => q[1]), gone = new Set(free); keep = keep.filter((_, i) => !gone.has(i)) }
+  }
+  // a point in a bush, or in something that lies on the ground such as a door for a ramp, has no way to its neighbours
+  // a wall that breaks counts as broken: what is left of it is in `world`
+  const span = (b: Brush) => { const v = b.verts(); return [0, 1, 2].map(i => [Math.min(...v.map(q => q[i])), Math.max(...v.map(q => q[i]))]) }, gaps = burst.map(span), byGap = (b: Brush) => { const c = span(b); return gaps.some(q => q.every((v, i) => v[0] < c[i][1] && v[1] > c[i][0])) }
+  const through = gaps.length && !B ? solidTest([...blocks.filter(b => !byGap(b)), ...world.filter((q): q is Brush => q instanceof Brush && byGap(q))]) : hit
+  const clear = roomy(ents.filter(e => e.k.classname === 'misc_model' && e.k.origin).flatMap(e => { const r = stem(e.k.model.replace('xmodel/', '')) * +(e.k.modelscale || 1); return r ? [{ p: e.k.origin.split(' ').map(Number) as V3, r }] : [] }), world.filter((q): q is Patch => q instanceof Patch && !land.includes(q)), through)
+  for (let i = out.length - 1; i >= 0; i--) { const q = clear(out[i]); if (q) out[i] = q; else out.splice(i, 1) }
+  // a part of the map no way leads to: where a man can walk he gets points to follow
+  if (!B) {
+    const feet = () => out.filter(n => g.deep(n.o[0], n.o[1]) <= 44).map(n => { g.from(n.o[2] + 18); return [n.o[0], n.o[1], clear.down(n.o[0], n.o[1], n.o[2], g.at(n.o[0], n.o[1]))] as V3 }), stand = (up: number) => (x: number, y: number, z: number) => { g.from(z + up); const gz = g.at(x, y), low = Math.max(z - up, gz), h = clear.stand(x, y, low, z + up); /* in the air: the floor lies deeper than one step */ return h !== null && h < low + 1 && low > gz + 1 && !through(x, y, low - 3, 15, 0, 70) ? null : h }, point = (o: V3) => { if (out.length < 2040) out.push({ cls: 'node_pathnode', o, yaw: 0 }) }
+    // through a hole he walks where its foot is lowest and nothing stands behind it, not just through its middle
+    for (const h of lanes) { const up = stand(18), n = h.y1 - h.y0, tries = Array.from({ length: Math.floor(n / 6) }, (_, i) => (h.y0 + h.y1) / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6)
+      const lane = (y: number, side: number) => { const o: V3[] = []; let z = NaN; for (let x = 48; x >= -h.D - 48; x -= 8) { let top = 0; for (const d of [0, side, -side]) { const q = h.X.pt([x, y + d, 0]), k = up(q[0], q[1], Number.isNaN(z) ? g.at(q[0], q[1]) : z); if (k === null || !Number.isNaN(z) && Math.abs(k - z) > 16) return null; if (!d) { top = k; o.push([q[0], q[1], k]) } } z = top } return o }
+      let L: V3[] | null = null; for (const side of [8, 4, 0]) { for (const y of tries) if (L = lane(y, side)) break; if (L) break }
+      if (L) for (const i of [0, Math.round((L.length - 1) * .5), L.length - 1]) { const o = L[i]; for (let k = out.length - 1; k >= 0; k--) if (!out[k].name && out[k].cls === 'node_pathnode' && Math.hypot(out[k].o[0] - o[0], out[k].o[1] - o[1]) < 34) out.splice(k, 1); point(o) } }
+    for (const o of joins(feet(), stand(18), 2040 - out.length)) point(o)
+    // parted only by a step too high to climb, such as the sill of a house that stands low: a ramp nobody sees
+    const L: Ledge[] = [], more = joins(feet(), stand(44), 2040 - out.length, 3, 44, L), slopes: ((x: number, y: number) => number | null)[] = []
+    for (const e of L) { const len = e.h * 1.7, [u, v] = e.dir, w = 26, z = e.top[2], q = ([[-4, -w], [len, -w], [len, w], [-4, w]] as const).map(([a, b]) => [e.top[0] + u * a - v * b, e.top[1] + v * a + u * b] as [number, number])
+      world.push(prism(q, z - e.h - 6, [z, z - e.h, z - e.h, z], 'common/clip')); slopes.push((x, y) => { const a = (x - e.top[0]) * u + (y - e.top[1]) * v, b = Math.abs((y - e.top[1]) * u - (x - e.top[0]) * v); return a < -18 || a > len + 16 || b > w + 14 ? null : z - e.h * Math.max(0, Math.min(1, (a - 16) / len)) + 4 })
+      more.push([e.top[0] - u * 30, e.top[1] - v * 30, z], [e.top[0] + u * (len + 24), e.top[1] + v * (len + 24), z - e.h]) }
+    for (const n of out) for (const f of slopes) { const h = f(n.o[0], n.o[1]); if (h !== null && h > n.o[2] && h - n.o[2] < 60) n.o = [n.o[0], n.o[1], h] }
+    for (const o of more) { let z = o[2]; for (const f of slopes) z = Math.max(z, f(o[0], o[1]) ?? z); point([o[0], o[1], z]) }
   }
   for (const n of uncrowd(out, keep.filter(k => /^node_/.test(k.classname) && k.origin).map(k => { const o = k.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] as V3 }))) { E(n.cls, [n.o[0], n.o[1], n.o[2] + 24], n.yaw, { ...(n.name ? { targetname: n.name } : {}), ...(n.fl ? { spawnflags: n.fl } : {}) })
     // while the shutters are closed no way leads to the place behind them, so nobody takes cover there

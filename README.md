@@ -158,6 +158,9 @@ Any other interaction, flak gun or tank becomes an objective too: select it and 
 
 Every rule reads **when → only if → then**. See all of them as a list or as a chart whose boxes you tie together with the mouse.
 
+**Panel** (F2) opens the scenario over the map: choose an event and see its soldiers and places. An event that may not work shows a warning with a one-click fix.
+
+![The scenario panel over the map](docs/img/en/panel.jpg)
 ![The scenario as a list](docs/img/en/story.jpg)
 ![The scenario as a chart](docs/img/en/chart.jpg)
 
@@ -466,6 +469,9 @@ Görevle ilgili her şey o eşyanın kendisinde sorulur. Senaryoda olay kurman g
 
 Her kural **ne olunca → hangi şartla → ne yapılsın** diye okunur. Hepsini liste olarak ya da kutularını fareyle bağladığın bir şema olarak görürsün.
 
+**Panel** (F2) senaryoyu haritanın üstünde açar: olayı seç, askerleri ve yerleri haritada gör. Çalışmayabilecek bir olayın yanında uyarı ve tek tıklık düzeltmesi çıkar.
+
+![Haritanın üstünde senaryo paneli](docs/img/tr/panel.jpg)
 ![Liste olarak senaryo](docs/img/tr/story.jpg)
 ![Şema olarak senaryo](docs/img/tr/chart.jpg)
 
