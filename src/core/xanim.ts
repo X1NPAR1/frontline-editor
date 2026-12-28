@@ -30,3 +30,8 @@ export function parseXAnim(b: Uint8Array): XAnim {
   if (r.left) throw new Error('bytes left ' + r.left)
   return { frames, fps, loop: !!(fl & 1), tracks, delta: d, notes }
 }
+/** the way of the whole figure from its first place, every twentieth of a second */
+export function wayOf(x: XAnim): [number, number][] {
+  const { pf, pos } = x.delta, P = (f: number): [number, number] => { let i = 0; while (i < pf.length - 1 && pf[i + 1] <= f) i++; const a = pos[i], b = pos[Math.min(i + 1, pos.length - 1)], w = (pf[i + 1] ?? pf[i]) - pf[i], t = w > 0 ? Math.min(1, Math.max(0, (f - pf[i]) / w)) : 0; return [a[0] + (b[0] - a[0]) * t - pos[0][0], a[1] + (b[1] - a[1]) * t - pos[0][1]] }
+  return pos.length ? Array.from({ length: Math.floor(x.frames / x.fps * 20 + .01) + 1 }, (_, i) => P(Math.min(x.frames, i * x.fps / 20))) : []
+}

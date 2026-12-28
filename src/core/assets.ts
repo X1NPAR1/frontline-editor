@@ -15,6 +15,7 @@ import { findWindows } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { toBatches } from './tris.ts'
 import { WEAPONS } from './compile.ts'
+import { parseXAnim, wayOf } from './xanim.ts'
 import type { Assets, ModelInfo } from './compile.ts'
 import { floorOf, keepRaw, solidsOf } from './base.ts'
 import type { Floor } from './base.ts'
@@ -50,6 +51,8 @@ export class Game implements Assets {
     for (const f of this.fs.list('soundaliases/', '.csv')) { let H: number[] | null = null; for (const r of this.fs.text(f)!.split(/\r?\n/)) { const c = split(r), n = c[0].toLowerCase(); if (n === 'name') { const h = c.map(q => q.toLowerCase()); H = C.map(q => h.indexOf(q)); continue } if (!H || !/^[a-z0-9_][\w.\- ]*$/.test(n)) continue; const v = H.map(k => k < 0 ? '' : (c[k] ?? '').replaceAll(',', ' ')); v[0] = n; if (!v[2]) continue; (this.al.get(n) ?? this.al.set(n, []).get(n)!).push(v.join(',')) } }
   }
   alias(n: string) { return this.al.get(n.toLowerCase()) ?? null }
+  /** how a man moves while an animation plays, every twentieth of a second */
+  animWay(n: string): [number, number][] { const b = this.fs.read('xanim/' + n); return b ? wayOf(parseXAnim(b)) : [] }
   hasAnim(n: string) { return this.fs.has('xanim/' + n) && !!this.animTree(n) }
   private trees?: Map<string, string>
   /** a soldier can only play what his own list names; figures may use the lists of the original missions */

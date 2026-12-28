@@ -91,7 +91,7 @@ export function partAt(o: Obj, p: V3, n: V3, items = false): Part | 'roof' | nul
 }
 /** the name shown for a part */
 export function partName(o: Obj, p: Part, room: (use?: string) => L, thing: (m: string) => L | undefined): L {
-  const f = floorOf(p), fl: L = f ? [`${f}. kat`, `floor ${f}`] : ['zemin kat', 'ground floor'], w = (a: L): L => [`${a[0]} · ${fl[0]}`, `${a[1]} · ${fl[1]}`]
+  const f = floorOf(p), fl: L = f ? [`${f}. kat`, `floor ${f}`] : o.d.cellar ? ['bodrum', 'cellar'] : ['zemin kat', 'ground floor'], w = (a: L): L => [`${a[0]} · ${fl[0]}`, `${a[1]} · ${fl[1]}`]
   if (p.t === 'bay') { const m = bayKey(p.k)!, b = BAYS.find(q => q.id === bayOf(o, m.s, m.f, m.b, m.pre))?.l ?? ['Duvar', 'Wall'], e: L = m.pre ? ['Ek bina, ', 'Extension, '] : ['', '']; return w([`${e[0]}${m.pre ? SIDES[m.s][0].toLocaleLowerCase('tr') : SIDES[m.s][0]} yüz: ${b[0]}`, `${e[1]}${m.pre ? SIDES[m.s][1].toLowerCase() : SIDES[m.s][1]} side: ${b[1]}`]) }
   const F = layOf(o).floors[p.f]
   if (p.t === 'wall') return w(['İç duvar', 'Inner wall']); if (p.t === 'room') { const r = F?.at(p.x, p.y)?.set; return w(room(r?.use && r.use !== 'empty' ? r.use : r?.was)) }

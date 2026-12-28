@@ -110,6 +110,20 @@ Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Böl
 - **Oyuncunun canını azalt:** uyarıya uymayan oyuncu için. **1 can kalsın** dersen ölmez.
 - MG yuvasının **Hangi silah** ayarında **Tanksavar tüfeği** seçilebilir. Oyuncu F ile başına geçer.
 
+## Yaralı askeri taşıtmak
+
+**Sahne kur** içinde bir gruba **Yaralı askeri taşısın** de. Sonra yaralıya tıkla ya da **Amerikan**, **İngiliz**, **Sovyet** düğmesiyle yeni bir yaralı koy, en son nereye getirileceğini göster. Asker koşar, yaralıyı yakalar, duvarların çevresinden dolaşıp oraya sürükler.
+
+| Ayar | Ne olur |
+|---|---|
+| **Rastgele biri / En yakındaki taşısın** | Gruptan kimin gideceği. Tek bir askeri seçersen o gider |
+| **Taşıyan ölmesin** | Ateş altında da bırakmaz. **Ölebilsin** dersen ölünce gruptan bir başkası devralır |
+| **Yaralı ölmesin / ölebilsin** | Yolda ölebilir mi |
+| **Yaralı yolda ölürse taşıyan** | Savaşa döner, yanında kalır ya da o da ölür |
+| **Düşmanlar taşıyana** | Ona ateş etsinler mi |
+
+Hazır sahnelerde Amerikan, İngiliz ve Sovyet yaralısı için birer örnek vardır.
+
 ## Saldırı dalgaları
 **Sahne kur › Dalga dalga gelsinler**: tank, kamyon ya da asker dalgası. Birkaç geliş yeri gösterebilirsin.
 - **Öncekiler patlamadan yenisi: Gelmesin** dersen yeni dalga, öncekiler yok edilince gelir. **Gelsin** dersen senin verdiğin saniyede bir gelir.
@@ -338,6 +352,23 @@ Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katl
 Duvarlar pencerenin ortasına gelmesin diye kendiliğinden yana kayar. Girilmeyen oda, kapının önünü kapatan eşya, merdivensiz üst kat planda ünlemle gösterilir; kapısız odanın yanındaki **Kapı koy** düğmesi kapıyı kendi koyar. Çizdiğin ev de öbür evler gibidir: askerler yürür, kapıları açar, içinde mevzi alır.
 
 Sınırlar: duvarlar yalnız düz ve dik çizilir, çapraz olmaz. Ek binanın içi çizilmez, kendiliğinden döşenir. Pencere ve dış kapılar duvarın eşit parçalarında durur.
+
+## Bodrum ve sığınak
+
+Her binanın altına bodrum koyabilirsin. Binaya tıkla, **Bodrum** sorusundan nasıl inileceğini seç:
+
+| Seçim | Nasıl inilir |
+|---|---|
+| **Merdivenle** | Evin içinden iki yanı duvarlı bir merdiven iner. Dipte demir kapı vardır, kapıyı açınca odaya girersin |
+| **Kapaktan** | Yerde demir bir kapak vardır. Açınca dik merdivenle inersin. Kapak alttan da üstten de açılıp kapanır |
+
+**Bodrumun içini yap** ev atölyesini bodrum için açar: iç duvar çek, odaları böl, her odanın ne olduğunu seç, demir kapı koy, eşya ekle. İşin bitince **Üstteki binaya dön**.
+
+Bodrumdaki kapılar da **Kapılar** listesindedir; kilitli başlatabilir, sonradan bir olayla açabilirsin. Askerler merdivenli bodruma kendileri inip çıkar. Dik merdiveni yalnız oyuncu kullanır; o bodruma askeri haritada bodrumun içine koy.
+
+**Yapı › Binalar › Sığınak** içinde hazır olanlar durur: gözcü sığınağı, kapaklı sığınak, yeraltı sığınağı, komuta sığınağı ve bodrumunda sığınak olan ev.
+
+Orijinal bir görevin haritasında ve oyunda çöken bir evde bodrum olmaz; **Denetle** bunu söyler.
 
 ## Evde mevzi aldırmak
 Bir askeri ya da grubu bir eve, binaya ya da bölgeye yerleştirir.

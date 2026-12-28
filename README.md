@@ -84,6 +84,8 @@ Double click a house to go in. The roof disappears, you choose the storey, and o
 
 In the picture an **invisible wall** is being put into a doorway upstairs: click a door or window and it fills the opening exactly. It can stop the player, the soldiers or both, and an event can remove it.
 
+A building can have a **cellar** too: down the stairs to an iron door, or through a hatch in the floor and down a ladder. You draw its rooms in the same workshop. Ready bunkers are under **Buildings › Bunkers**.
+
 ### Make a house
 
 Draw your own house: size, outer walls, inner walls, rooms, furniture, roof. The plan, the wall picture and the 3D view show the same house, and what you click shines in all three. Say what a room is and it furnishes itself. A finished house can be placed on any map or given to a friend as a file.
@@ -205,6 +207,7 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Groups that take one order together, and falling back
 - Breaking doors in, with others in cover beside the door; jumping walls
 - Prisoners, wounded men, medics, mortar teams, paratroopers
+- Carrying a wounded American, British or Soviet soldier to a safe place, even under fire
 - Stealth: guards who stay calm, alarm areas, sirens, a start without weapons
 </details>
 
@@ -389,6 +392,8 @@ Eve çift tıkla, içine gir. Çatı kalkar, katı seçersin, yalnız içerideki
 
 Resimde üst kattaki bir kapıya **görünmez duvar** konuyor: kapıya ya da pencereye tıklarsın, duvar oraya tam oturur. Oyuncuyu, askerleri ya da ikisini birden durdurur; istersen bir olay onu kaldırır.
 
+Binanın **bodrumu** da olabilir: merdivenle demir bir kapıya ya da yerdeki kapaktan dik merdivenle inilir. Odalarını aynı atölyede çizersin. Hazır sığınaklar **Yapı › Binalar › Sığınak** içindedir.
+
 ### Ev yap
 
 Kendi evini çiz: boyu, dış duvarı, iç duvarı, odaları, eşyası, çatısı. Plan, duvar resmi ve 3B görünüm aynı evi gösterir; tıkladığın yer üçünde de parlar. Odanın ne olduğunu söyle, kendi kendine döşensin. Biten evi her haritaya koyabilir, dosya olarak arkadaşına verebilirsin.
@@ -510,6 +515,7 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Tek emirle iş gören gruplar, geri çekilme
 - Yanında siper alanlarla kapı kırma, duvardan atlama
 - Esir, yaralı, sıhhiye, havan ekibi, paraşütçü
+- Amerikan, İngiliz ya da Sovyet yaralıyı ateş altında bile güvenli yere taşıtma
 - Gizlilik: sakin duran nöbetçiler, alarm bölgesi, siren, silahsız başlangıç
 </details>
 

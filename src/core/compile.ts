@@ -58,6 +58,8 @@ export interface Assets { windows?(id: string): WinSpot[]; /** the body near the
   building(id: string): { prims: Prim[]; ents: Ent[]; nodes: { cls: string; o: V3; yaw: number; fl?: string }[]; box: number[] } | null
   hasAi?(id: string): boolean; size(shader: string): [number, number]
   hasAnim(name: string): boolean
+  /** see wayOf in xanim.ts */
+  animWay?(name: string): [number, number][]
   /** list of animations a name belongs to */
   animTree?(name: string): string | null
   /** picture file of a plain texture that may go under a second name */
@@ -674,7 +676,7 @@ const flak = new Set<string>(); let chutes = false
     const w = n.name && lidless.has(n.name) ? undefined : shutL.find(w => behind(w, n)); if (w) { const c = [n.o[0], n.o[1], n.o[2] + 28].map(Math.round) as V3; E('script_brushmodel', null, 0, { targetname: 'fe_lid_' + w.id, spawnflags: 1 }, [box(c[0] - 10, c[1] - 10, c[2] - 22, c[0] + 10, c[1] + 10, c[2] + 22, 'common/clip'), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')]) } }
   // ---- a man who drags a wounded friend goes round the walls
   { const D = dragsOf(p), seen = new Set<string>(), pts: V3[] = D.length ? [...out.map(n => n.o), ...keep.filter(k => /^node_/.test(k.classname) && k.origin).map(k => { const o = k.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] as V3 })] : [], see = !D.length ? hit : solidTest(blocks, B ? [...B.solids(), ...moved] : [])
-    if (D.length) gen.push('\tlevel.fe_dragway = [];')
+    if (D.length) { gen.push('\tlevel.fe_dragway = [];'); const W = ['wounded_dragger_cycle', 'wounded_dragged_cycle'].map(n => A.animWay?.(n) ?? []), n = Math.min(34, ...W.map(w => w.length)) || 34, R = (v?: number) => String(Math.round((v ?? 0) * 100) / 100); W.forEach((w, i) => { for (let k = 0; k < n; k++) gen.push(`\tlevel.fe_dragx[${i}][${k}] = ${R(w[k]?.[0])};`, `\tlevel.fe_dragy[${i}][${k}] = ${R(w[k]?.[1])};`) }) }
     for (const a of D) { const w = by.get(a.a.w), q = by.get(a.a.p), k = `${a.a.w}|${a.a.p}`; if (!w || !q || seen.has(k)) continue; seen.add(k); const way = dragWay(see, pts, worldPos(g, w), worldPos(g, q)); if (way?.length) gen.push('\tl = [];', ...way.map((v, i) => `\tl[${i}] = (${v.map(N).join(', ')});`), `\tlevel.fe_dragway["${k}"] = l;`) } }
   // ---- light and sky
   const e = p.env, sun = hex(e.suncolor), amb = hex(e.ambcolor)

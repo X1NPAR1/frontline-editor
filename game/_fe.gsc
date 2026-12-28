@@ -15680,8 +15680,8 @@ a_dismiss (u)
 }
 
 // a man drags a wounded friend to safety (burnville, stalingrad)
-// pick: which man of a group; keep: he does not die and does not let go; safe: the wounded man does not die; aim: the enemy fires at him
-a_drag (u, w, p, pick, keep, safe, aim)
+// pick: which man of a group; keep: he does not die and does not let go; safe: the wounded man does not die; after: what he does when the wounded man dies; aim: the enemy fires at him
+a_drag (u, w, p, pick, keep, safe, after, aim)
 {
 	hurt = self drag_who (w);
 	// at the start of the mission the two may not stand on the map yet
@@ -15711,6 +15711,7 @@ a_drag (u, w, p, pick, keep, safe, aim)
 	ang = drag_yaw (hurt.origin, way[0]);
 	// he stays where he lies: the motion begins there
 	org = hurt.origin - getstartorigin ((0, 0, 0), ang, %wounded_dragged_start);
+	drag_cut (hurt);
 	hurt thread drag_lie (org, ang);
 	// falls the man who drags him, the next one of the group takes over
 	done = 0;
@@ -15725,11 +15726,24 @@ a_drag (u, w, p, pick, keep, safe, aim)
 		if (!isdefined (man))
 			break;
 		done = drag_run (man, hurt, way, end, keep, safe, aim);
+		// the wounded man died in his hands
+		if (!done && !drag_alive (hurt) && isalive (man))
+		{
+			if (after == "die")
+				man dodamage (man.health + 100, man.origin);
+			else if (after == "stay")
+			{
+				man newtask();
+				man.goalradius = 48;
+				man setgoalpos (man.origin);
+			}
+		}
 		if (!done && drag_alive (hurt))
 		{
 			way = drag_way (w + "|" + p, hurt, end);
 			ang = drag_yaw (hurt.origin, way[0]);
 			org = hurt.origin - getstartorigin ((0, 0, 0), ang, %wounded_dragged_start);
+			drag_cut (hurt);
 			hurt thread drag_lie (org, ang);
 			wait (1);
 		}
@@ -15797,41 +15811,171 @@ drag_run (man, hurt, way, end, keep, safe, aim)
 		drag_drop (man, hurt);
 		return 0;
 	}
-	hurt notify ("fe_draglie");
+	hurt notify ("fe_dragstep");
 	man.deathanim = %wounded_dragger_death;
 	if (issentient (hurt))
 		hurt.deathanim = %wounded_dragged_death;
-	drag_play (man, hurt, org, ang, %wounded_dragger_start, %wounded_dragged_start, keep, safe, 1);
+	man.fe_mortal = !keep;
+	hurt.fe_mortal = !safe;
 	// the middle of the two, seen from the point the motion hangs on
 	m0 = maps\_utility::vectorscale (getstartorigin ((0, 0, 0), (0, 0, 0), %wounded_dragger_cycle) + getstartorigin ((0, 0, 0), (0, 0, 0), %wounded_dragged_cycle), 0.5);
 	mid = org + drag_turn (m0, ang[1]);
-	// the motion itself pulls, slips back and stands still. So the two hang on a point that goes on evenly, and only the steps are played
+	// the motion itself pulls, slips back and stands still. So each of the two hangs on a point of his own that takes this back,
+	// and they go on evenly while only the steps are played
 	c = spawn ("script_origin", mid);
-	c.angles = ang;
-	man linkto (c);
-	hurt linkto (c);
-	c thread drag_pull (way);
-	while (!isdefined (c.fe_there) && isalive (man) && drag_alive (hurt))
-		drag_play (man, hurt, c.origin - drag_turn (m0, c.angles[1]), (0, c.angles[1], 0), %wounded_dragger_cycle, %wounded_dragged_cycle, keep, safe, 1.65, c);
-	mid = c.origin;
-	ang = (0, c.angles[1], 0);
-	if (isalive (man))
-		man unlink();
-	if (drag_alive (hurt))
-		hurt unlink();
+	c.fe_mid = mid;
+	c.fe_yaw = ang[1];
+	c.fe_at = 0;
+	c.fe_there = undefined;
+	c.fe_m0 = m0;
+	a = [];
+	a[0] = man;
+	a[1] = hurt;
+	h = [];
+	e = [];
+	e[0] = getstartorigin ((0, 0, 0), (0, 0, 0), %wounded_dragger_cycle) - m0;
+	e[1] = getstartorigin ((0, 0, 0), (0, 0, 0), %wounded_dragged_cycle) - m0;
+	for (i = 0; i < 2; i++)
+	{
+		h[i] = spawn ("script_origin", mid + drag_turn (e[i], ang[1]));
+		h[i].angles = ang;
+		h[i].fe_e = e[i];
+		a[i].fe_k = undefined;
+		a[i].fe_dragend = undefined;
+	}
+	drag_cut (hurt);
+	man thread drag_steps (h[0], c, org, ang, %wounded_dragger_start, %wounded_dragger_cycle, %wounded_dragger_end, 1);
+	hurt thread drag_steps (h[1], c, org, ang, %wounded_dragged_start, %wounded_dragged_cycle, %wounded_dragged_end, 0);
+	n = level.fe_dragx[0].size;
+	late = 0;
+	while (isalive (man) && drag_alive (hurt) && !(isdefined (man.fe_dragend) && isdefined (hurt.fe_dragend)) && late < 160)
+	{
+		wait (0.05);
+		if (!isalive (man) || !drag_alive (hurt))
+			break;
+		// taking hold of him and laying him down stand still
+		if (!isdefined (man.fe_k) || !isdefined (hurt.fe_k) || isdefined (c.fe_there))
+			late++;
+		else
+		{
+			late = 0;
+			c drag_pull (way, n, man.fe_k);
+		}
+		for (i = 0; i < 2; i++)
+			if (isdefined (a[i].fe_k))
+			{
+				if (a[i].fe_k < n - 1)
+					a[i].fe_k++;
+				k = a[i].fe_k;
+				h[i].origin = c.fe_mid + drag_turn (e[i] - (level.fe_dragx[i][k], level.fe_dragy[i][k], 0), c.fe_yaw);
+				h[i].angles = (0, c.fe_yaw, 0);
+			}
+	}
+	ok = isdefined (c.fe_there) && isalive (man) && drag_alive (hurt);
+	mid = c.fe_mid;
+	ang = (0, c.fe_yaw, 0);
+	org = mid - drag_turn (m0, ang[1]);
+	for (i = 0; i < 2; i++)
+	{
+		if (isdefined (a[i]) && !isdefined (a[i].fe_dragend))
+		{
+			a[i] notify ("fe_dragstep");
+			if (isalive (a[i]))
+				a[i] unlink();
+		}
+		h[i] delete();
+	}
 	c delete();
-	if (!isalive (man) || !drag_alive (hurt))
+	if (!ok)
 	{
 		drag_drop (man, hurt);
 		return 0;
 	}
-	org = mid - drag_turn (m0, ang[1]);
-	drag_play (man, hurt, org, ang, %wounded_dragger_end, %wounded_dragged_end, keep, safe, 2);
 	println ("FE DRAGGED at ", mid, " way ", way.size);
-	if (drag_alive (hurt))
+	if (!isdefined (man.fe_dragend))
+		drag_drop (man, undefined);
+	if (!isdefined (hurt.fe_dragend))
+	{
+		drag_cut (hurt);
 		hurt thread drag_rest (org, ang);
-	drag_drop (man, undefined);
+	}
 	return 1;
+}
+
+// all he does from taking hold to laying down. The next motion begins in the moment the last one ends: one that begins
+// earlier is dropped by the game, and after it he would stand up
+drag_steps (h, c, org, ang, x, y, z, carrier)
+{
+	self endon ("death");
+	self endon ("fe_dragstep");
+	self drag_step (org, ang, x);
+	self linkto (h);
+	while (!isdefined (c.fe_there))
+	{
+		self.fe_k = 0;
+		h.origin = c.fe_mid + drag_turn (h.fe_e, c.fe_yaw);
+		h.angles = (0, c.fe_yaw, 0);
+		self drag_step (c.fe_mid - drag_turn (c.fe_m0, c.fe_yaw), h.angles, y);
+	}
+	self.fe_k = undefined;
+	self unlink();
+	ang = (0, c.fe_yaw, 0);
+	org = c.fe_mid - drag_turn (c.fe_m0, c.fe_yaw);
+	self drag_step (org, ang, z);
+	self.fe_dragend = 1;
+	if (carrier)
+		drag_drop (self, undefined);
+	else
+		self thread drag_rest (org, ang);
+}
+
+// one motion to its end
+drag_step (org, ang, x)
+{
+	self drag_begin (org, ang, x);
+	self thread drag_watch (org, ang, x);
+	self waittillmatch ("dragdone", "end");
+	self notify ("fe_dragok");
+}
+
+drag_begin (org, ang, x)
+{
+	self animscripted ("dragdone", org, ang, x);
+	self.allowdeath = self.fe_mortal;
+	// only now, when he is not about to fire
+	if (issentient (self))
+		self animscripts\shared::putguninhand ("none");
+}
+
+// if the game drops the motion all the same, it begins again
+drag_watch (org, ang, x)
+{
+	self endon ("death");
+	self endon ("fe_dragok");
+	self endon ("fe_dragstep");
+	self endon ("fe_newtask");
+	if (!issentient (self))
+		return;
+	wait (0.15);
+	while (1)
+	{
+		if (self getanimtime (x) == 0)
+		{
+			println ("FE DRAG again");
+			self drag_begin (org, ang, x);
+			if (isdefined (self.fe_k))
+				self.fe_k = 0;
+			wait (0.1);
+		}
+		wait (0.05);
+	}
+}
+
+// what he does now is broken off
+drag_cut (guy)
+{
+	if (issentient (guy) && isalive (guy))
+		guy stopanimscripted();
 }
 
 // the man fights again; what was changed for the scene goes back
@@ -15935,69 +16079,62 @@ drag_reach (hurt, spot)
 	println ("FE DRAG reach ", t, " far ", drag_flat (self.origin, spot));
 }
 
-// one part of the motion of both
-drag_play (man, hurt, org, ang, x, y, keep, safe, sec, c)
+// a twentieth of a second further along the way: evenly, round the corners in a bend
+drag_pull (way, n, k)
 {
-	man animscripted ("dragdone", org, ang, x);
-	hurt animscripted ("dragdone", org, ang, y);
-	man.allowdeath = !keep;
-	hurt.allowdeath = !safe;
-	// only now, when neither of them is about to fire
-	man animscripts\shared::putguninhand ("none");
-	if (issentient (hurt))
-		hurt animscripts\shared::putguninhand ("none");
-	// a little shorter than the motion: between two of them nobody may wake up without a gun
-	for (t = 0; t < sec && isalive (man) && drag_alive (hurt); t = t + 0.05)
+	o = self.fe_mid;
+	while (self.fe_at < way.size - 1 && drag_flat (o, way[self.fe_at]) < 34)
+		self.fe_at++;
+	g = way[self.fe_at];
+	far = drag_flat (o, g);
+	if (far < 4)
 	{
-		if (isdefined (c) && isdefined (c.fe_there))
-			return;
-		wait (0.05);
+		self.fe_there = 1;
+		return;
 	}
-}
-
-// the point both hang on: evenly along the way, round the corners in a bend
-drag_pull (way)
-{
-	self endon ("death");
-	at = 0;
-	yaw = self.angles[1];
-	o = self.origin;
-	while (1)
+	to = drag_yaw (o, g);
+	d = to[1] - self.fe_yaw;
+	while (d > 180)
+		d = d - 360;
+	while (d < -180)
+		d = d + 360;
+	// at most 40 degrees in a second; a sharp corner is taken slower
+	step = 0.8;
+	if (d > 40 || d < -40)
+		step = 0.25;
+	if (d > 2)
+		d = 2;
+	if (d < -2)
+		d = -2;
+	if (far > 12)
+		self.fe_yaw = self.fe_yaw + d;
+	// he arrives with a whole step
+	if (self.fe_at == way.size - 1 && step == 0.8)
 	{
-		while (at < way.size - 1 && drag_flat (o, way[at]) < 34)
-			at++;
-		far = drag_flat (o, way[at]);
-		if (far < 6)
-			break;
-		to = drag_yaw (o, way[at]);
-		d = to[1] - yaw;
-		while (d > 180)
-			d = d - 360;
-		while (d < -180)
-			d = d + 360;
-		// at most 8 degrees in a fifth of a second; a sharp corner is taken slower
-		step = 3.2;
-		if (d > 40 || d < -40)
-			step = 1;
-		if (d > 8)
-			d = 8;
-		if (d < -8)
-			d = -8;
-		yaw = yaw + d;
-		if (step > far)
-			step = far;
-		f = anglestoforward ((0, yaw, 0));
-		if (far < 40)
-			f = vectornormalize ((way[at][0] - o[0], way[at][1] - o[1], 0));
-		o = o + (f[0] * step, f[1] * step, 0);
-		t = bullettrace (o + (0, 0, 44), o - (0, 0, 120), false, undefined);
-		if (t["fraction"] < 1 && t["fraction"] > 0)
-			o = (o[0], o[1], t["position"][2]);
-		self moveto (o, 0.2);
-		self rotateto ((0, yaw, 0), 0.2);
-		wait (0.2);
+		left = n - k;
+		while (left < 1 || left * 0.8 < far)
+			left = left + n;
+		step = far / left;
+		if (step < 0.3)
+			step = 0.3;
 	}
-	self.fe_there = 1;
+	if (step > far)
+		step = far;
+	f = anglestoforward ((0, self.fe_yaw, 0));
+	if (far < 40)
+		f = vectornormalize ((g[0] - o[0], g[1] - o[1], 0));
+	o = o + (f[0] * step, f[1] * step, 0);
+	t = bullettrace (o + (0, 0, 44), o - (0, 0, 120), false, undefined);
+	if (t["fraction"] < 1 && t["fraction"] > 0)
+	{
+		z = t["position"][2] - o[2];
+		if (z > 1.5)
+			z = 1.5;
+		if (z < -1.5)
+			z = -1.5;
+		o = o + (0, 0, z);
+	}
+	self.fe_mid = o;
 }
 
 waittill_any_sec (sec)
@@ -16021,25 +16158,19 @@ there_flag()
 drag_lie (org, ang)
 {
 	self endon ("death");
-	self endon ("fe_draglie");
+	self endon ("fe_dragstep");
+	self.fe_mortal = 1;
 	while (1)
-	{
-		self animscripted ("liedone", org, ang, %wounded_dragged_idle);
-		self.allowdeath = 1;
-		self waittillmatch ("liedone", "end");
-	}
+		self drag_step (org, ang, %wounded_dragged_idle);
 }
 
 drag_rest (org, ang)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
+	self.fe_mortal = 1;
 	while (1)
-	{
-		self animscripted ("liedone", org, ang, %wounded_dragged_endidle);
-		self.allowdeath = 1;
-		self waittillmatch ("liedone", "end");
-	}
+		self drag_step (org, ang, %wounded_dragged_endidle);
 }
 
 // a commissar shoots a man who runs (stalingrad, redsquare)

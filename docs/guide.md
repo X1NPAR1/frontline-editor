@@ -110,6 +110,20 @@ You can build the same yourself. Events: **Player stays in one place**, **Zone o
 - **Hurt the player** is for those who ignore a warning.
 - **Which gun** of an MG42 nest can be an **Anti-tank rifle**. The player takes it with F.
 
+## Carrying a wounded man
+
+In **Make a scene** tell a group to **Carry a wounded man**. Then click the wounded man, or place a new one with **American**, **British** or **Soviet**, and show where he is to be brought. A soldier runs to him, takes hold of him and drags him there, round the walls.
+
+| Setting | What happens |
+|---|---|
+| **Anyone / The nearest** | Who of the group goes. If you choose a single soldier, he goes |
+| **The carrier cannot die** | He does not let go under fire. If he can die, another man of the group takes over |
+| **The wounded man can / cannot die** | Whether he may die on the way |
+| **If the wounded man dies, the other** | Goes back to the fight, stays beside him or dies as well |
+| **Enemies fire at the carrier** | Whether they shoot at him |
+
+The ready scenes have one each for an American, a British and a Soviet wounded man.
+
 ## Attack waves
 **Make a scene › Attack in waves**: waves of tanks, trucks or soldiers, from one or several places.
 - With **Before the last is destroyed the next one: Waits**, a wave waits for the one before it. With **Comes**, waves come at the interval you set.
@@ -326,6 +340,23 @@ Open **Make a house** on the left and choose a start (small house, two-storey ho
 Walls shift by themselves so they never end in a window. A room nobody can enter, a thing before a door and an upper storey without stairs are marked on the plan; **Add a door** beside a closed room does it for you. A drawn house works like every other one: soldiers walk in it, open its doors and take position inside.
 
 Limits: walls are straight and at right angles. The inside of an extension is not drawn, it furnishes itself. Windows and outer doors stand in equal parts of the wall.
+
+## Cellars and bunkers
+
+Every building can have a cellar. Click the building and choose the way down under **Cellar**:
+
+| Choice | The way down |
+|---|---|
+| **By stairs** | Stairs between two walls lead down from inside the house. At the bottom is an iron door; open it and you are in the room |
+| **By a hatch** | An iron hatch lies in the floor. Open it and climb down the ladder. It opens and closes from above and from below |
+
+**Make the inside of the cellar** opens the house workshop for the cellar: draw inner walls, divide the rooms, say what each room is, place iron doors and furniture. When you are done choose **Back to the building above**.
+
+The doors of the cellar are in the list of **Doors** too: they can start locked and be opened by an event. Soldiers use the stairs by themselves. Only the player climbs a ladder; put soldiers for such a cellar inside it.
+
+**Buildings › Bunkers** has ready ones: a lookout, a bunker with a hatch, an underground bunker, a command bunker and a house with a bunker in its cellar.
+
+There is no cellar on the map of an original mission or under a house that collapses in the game; **Check** tells you so.
 
 ## Taking position in a house
 Places a soldier or a group in a house, a building or an area.
