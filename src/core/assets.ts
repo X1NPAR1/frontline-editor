@@ -15,13 +15,14 @@ import { findWindows } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { toBatches } from './tris.ts'
 import { WEAPONS } from './compile.ts'
+import { dress, mend, type Mend } from './dress.ts'
 import { parseXAnim, wayOf } from './xanim.ts'
 import type { Assets, ModelInfo } from './compile.ts'
 import { floorOf, keepRaw, solidsOf } from './base.ts'
 import type { Floor } from './base.ts'
 import type { Cuts } from './cut.ts'
 
-export interface BuildingDef { id: string; map: string; box: Box6; ground: number; name: [string, string]; tags: string[]; enter: boolean; yaw?: number; fix?: [number, number][] }
+export interface BuildingDef { id: string; map: string; box: Box6; ground: number; name: [string, string]; tags: string[]; enter: boolean; yaw?: number; fix?: [number, number][]; mend?: Mend; /** still there for older maps, no longer offered */ old?: true }
 export interface SoundRow { name: string; file: string; type: string; kind: 'voice' | 'music' | 'ambient' | 'sfx'; char: string; sub: string }
 export interface AiType { id: string; team: 'axis' | 'allies'; name: [string, string]; weapon: string; models: string[]; gun: string }
 export interface Index { models: { n: string; cat: string }[]; sounds: SoundRow[]; anims: string[]; fx: string[]; ai: AiType[]; heroes: { id: string; models: string[] }[]; skies: string[]; tex: string[]; buildings: BuildingDef[]; speech: Speech[] }
@@ -88,7 +89,7 @@ export class Game implements Assets {
   private floors = new Map<string, Floor>()
   base(m: string, out: Cuts['out'] = []) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); if (out.length) return { bsp: b, keep: b.ents.filter(keepRaw), floor: floorOf(b, out), solids: () => solidsOf(b, out) }; let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { bsp: b, keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b) } }
   text(n: string) { return this.fs.text(n) } hasAlias(n: string) { return !!this.alias(n) } hasAi(id: string) { return this.fs.has(`aitype/${id}.gsc`) } weapon(c: string) { return WEAPONS.find(w => w[2] === c)?.[0] ?? null }
-  piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
+  piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); p.prims = mend(p.prims, d.mend, [(d.box[3] - d.box[0]) / 2, (d.box[4] - d.box[1]) / 2]); if (!d.mend?.plain) dress(p.prims, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
   /** its windows without the open doorways */
   private wins = new Map<string, WinSpot[]>()
   /** where the windows of a ready building are */
