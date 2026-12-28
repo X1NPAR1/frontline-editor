@@ -561,6 +561,12 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Merdiven korkuluğu ayarı birim testiyle denendi, oyun içinde ayrıca bakılmadı.
 - Birim testleri geçti: 568.
 
+## 0.15.0
+- **Oyundan alınan binalar:** listede kalan 119 yapının hepsi bir haritada derlendi, iki karşı köşeden çizilen resimlerine tek tek bakıldı. Düzeltme yapılanlar yeniden derlenip yeniden bakıldı.
+- 73 yapı parçası listeden kaldırıldı: orijinal oyunda yalnız bir yüzü yapılmış sokak dekorları, zemin ve gemi parçaları ile aynı evin eksik kopyaları. Bunları kullanan eski haritalar açılmaya devam eder.
+- Resimler harita dosyasından çizildi. Onarılan binalardan beşine oyunun içinde de iki yandan bakıldı, ötekiler oyunda denenmedi.
+- Birim testleri geçti: 571.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.
