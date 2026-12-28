@@ -10496,6 +10496,9 @@ shutters()
 		w.leaf = getentarray ("fe_w_" + level.fe_winids[i], "target");
 		w.lid = getentarray ("fe_lid_" + level.fe_winids[i], "targetname");
 		w shut_lid (0);
+		// the scenario only closes this one: it stands open at first
+		if (isdefined (w.begin))
+			w thread shut_set (1);
 	}
 	level.fe_shutok = 1;
 	while (1)
@@ -10659,7 +10662,7 @@ shut_set (on)
 			a = self.tr;
 		if (!on)
 			a = 0 - a;
-		if (!i)
+		if (!i && !isdefined (self.begin))
 			self.leaf[i] playsound ("fe_snd_door");
 		// open leaves lie on the wall: nobody shall get stuck in them
 		self.leaf[i] notsolid();
@@ -10670,8 +10673,30 @@ shut_set (on)
 		for (i = 0; i < self.leaf.size; i++)
 			self.leaf[i] solid();
 	self shut_lid (on);
+	self.begin = undefined;
 	println ("FE SHUT ", self.house, " ", on);
 	self.busy = undefined;
+}
+
+// one of these windows is open, or none
+shut_now (o)
+{
+	for (i = 0; i < level.fe_winids.size; i++)
+	{
+		w = level.fe_win[level.fe_winids[i]];
+		if ((level.fe_winids[i] == o || w.house == o) && isdefined (w.open) && w.open)
+			return "open";
+	}
+	return "shut";
+}
+
+c_shutis (o, how) { return shut_now (o) == how; }
+
+e_shutopen (ev, o, how)
+{
+	if (!isdefined (level.fe_shutok))
+		return false;
+	return turned (ev, shut_now (o), how);
 }
 
 // one window ("house:window"), or every window of a house

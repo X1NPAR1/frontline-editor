@@ -19,11 +19,13 @@ export function shutNow(o: Obj, key: string): boolean {
 export const uses = (p: Project) => { const R = new Set<string>(), walk = (v: any) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if ((v.t === 'shutter' || v.t === 'shutman') && v.a?.o && !v.off) R.add(String(v.a.o)); Object.values(v).forEach(walk) } }; walk(p.events); walk(p.objs.map(o => o.d)); return R }
 /** the project for the game: the shutters the scenario opens can turn, also when the player may not open them */
 export function readyShutters(p: Project, wins: (o: Obj) => WinSpot[]): Project {
-  for (const u of uses(p)) {
-    const [id, key] = u.split(':'), o = p.objs.find(q => q.id === id); if (!o) continue
-    if (o.t === 'window') { if (shutNow(o, '') && !o.d.move) p = putWin(p, id, '', { move: 'ev' }); continue }
-    if (o.t !== 'house' && o.t !== 'building') continue
-    for (const k of key ? [key] : (o.t === 'house' ? buildHouse(o).wins : wins(o)).map(q => q.key)) if (shutNow(o, k) && !winOf(o, k).move) p = putWin(p, id, k, { shut: 'closed', move: 'ev' })
+  const U = uses(p), opens = JSON.stringify([p.events.map(e => e.acts), p.objs.map(o => [o.d.acts, o.d.bacts])])
+  for (const u of U) {
+    const [id, key] = u.split(':'), o = p.objs.find(q => q.id === id); if (!o || !['window', 'house', 'building'].includes(o.t)) continue
+    const all = o.t === 'window' ? [''] : key ? [key] : (o.t === 'house' ? buildHouse(o).wins : wins(o)).filter(q => !q.door).map(q => q.key), shut = all.filter(k => shutNow(o, k))
+    // no closed shutters at all: they get some. Only ever told to close, they stand open at first
+    const move = shut.length || new RegExp(`"t":"shutman"[^}]*"o":"${u}"|"t":"shutter","a":\\{[^}]*"o":"${u}"(?![^}]*"on":false)`).test(opens) ? 'ev' : 'evo'
+    for (const k of shut.length ? shut : all) { const now = o.t === 'window' ? o.d.move : winOf(o, k).move; if (!(shut.length && now)) p = putWin(p, id, k, { shut: 'closed', move }) }
   } return p
 }
 export interface Leaf2 { side: 'l' | 'r'; b: Brush; /** in the world */ hinge: V3; dir: number; len: number }

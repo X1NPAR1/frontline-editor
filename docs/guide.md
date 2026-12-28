@@ -105,6 +105,8 @@ They appear in the Expert view, or after **Show all** in a list.
 - **Between the actions:** **If… then this, else that**, **Wait until this is true** and **Repeat as long as this is true**.
 - **Give reinforcements or soldiers another job:** reinforcements that come to you can, on a signal or any other event, take position in a house, defend a place, wait or attack from then on. Choose those here, those still to come, or both. With **Do what I list** every man gets your own list.
 - **Waypoints:** this category below the events holds what happens at the points of a route. Open one to say what somebody does there, or start a **New event for this point**.
+- **Open / close the windows of a house:** any event can open one window or all of them. A house without closed shutters begins with all of them closed and opens with this action; a house that is only told to close begins open.
+- There is also the event **A window of a house opens or closes** and the condition **Is a window of a house open**.
 - **What to do:** show a key (the player's own key is written in place of `[%s]`), take one weapon, remove an objective, allow leaning and picking up ammo, friends on the compass, jolt the player or a vehicle, a helmet flies off, throw an object, play a film. A film must always be the last thing: the game closes the level when it starts.
 - With **Go on when it is over** in **Play a sound** the next action waits for the end of the sound.
 

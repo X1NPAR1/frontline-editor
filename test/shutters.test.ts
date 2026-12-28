@@ -23,7 +23,7 @@ test('a pane behind the shutters stays shut', () => { const { p, o } = house(), 
 test('the scenario makes closed shutters turn, also a closed bay of a house, and leaves the project alone', () => {
   let { p, o } = house({ bays: { '0-0-0': 5 } }); const w = buildHouse(o).wins, open = w.find(q => !shutNow(o, q.key))!.key; assert.ok(shutNow(o, '0-0-0')); const e = newEvent(p, 'start', {}); e.acts.push({ t: 'shutter', a: { o: o.id + ':0-0-0', on: true } } as any); p.events.push(e)
   const q = readyShutters(p, () => []); assert.equal(winOf(q.objs[0], '0-0-0').move, 'ev'); assert.equal(p.objs[0].d.winset, undefined); assert.ok(buildHouse(q.objs[0]).covers.length > buildHouse(o).covers.length, 'the closed bay is a real window now')
-  e.acts[0].a.o = o.id + ':' + open; assert.equal(readyShutters(p, () => []), p); e.acts[0].a.o = o.id; const all = readyShutters(p, () => []); assert.deepEqual(w.filter(k => winOf(all.objs[0], k.key).move).map(k => k.key), ['0-0-0'])
+  e.acts[0].a.o = o.id + ':' + open; assert.equal(winOf(readyShutters(p, () => []).objs[0], open).move, 'ev', 'a window without shutters gets some'); e.acts[0].a.o = o.id; const all = readyShutters(p, () => []); assert.deepEqual(w.filter(k => winOf(all.objs[0], k.key).move).map(k => k.key), ['0-0-0'])
 })
 test('both leaves swing outwards and lie flat on the wall', () => {
   const L = leavesOf(spot, dress(spot, { shut: 'closed', move: 'key' }), new Xf(0, [0, 0, 0]), 0); assert.equal(L.length, 2)
@@ -47,4 +47,8 @@ test('a gun nobody brings is pointed out', () => {
   const e = newEvent(p, 'start', {}); e.acts.push({ t: 'mgshow', a: { m: m.id, on: true } } as any); p.events.push(e); assert.ok(!says('will never appear'))
   m.d.gwhen = 'shut'; m.d.swin = h.id + ':' + w.key; h.d.winset = { [w.key]: { shut: 'closed' } }; assert.ok(says('that nobody opens'))
   e.acts.push({ t: 'shutter', a: { o: m.d.swin, on: true } } as any); assert.ok(!says('that nobody opens'))
+})
+test('a house without closed shutters: all its windows get them, open at first when they are only closed', () => {
+  const { p, o } = house(), n = buildHouse(o).wins.filter(q => !q.door).length, e = newEvent(p, 'start', {}); p.events.push(e); const moves = (on: boolean) => { e.acts = [{ t: 'shutter', a: { o: o.id, on } }] as any; const q = readyShutters(p, () => []).objs[0]; return buildHouse(o).wins.filter(k => !k.door).map(k => winOf(q, k.key).move) }
+  assert.ok(n > 3); assert.deepEqual(moves(true), Array(n).fill('ev')); assert.deepEqual(moves(false), Array(n).fill('evo')); assert.equal(o.d.winset, undefined); assert.equal(build(p, NOGAME).gsc.match(/w\.begin = 1;/g)!.length, n)
 })

@@ -104,6 +104,8 @@ Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Eylemlerin arasında:** **Eğer… ise şunu, değilse bunu yap**, **Şu doğru olana kadar bekle** ve **Şu doğru oldukça yinele** kutuları vardır.
 - **Takviyenin / askerlerin işini değiştir:** dost takviyesi önce yanına geliyorsa, sinyal gelince (ya da başka bir olayda) artık bir evde mevzilensin, bir yeri savunsun, beklesin ya da saldırsın diyebilirsin. Şimdikiler, sonra gelecekler ya da ikisi birden seçilir. **Benim yazdıklarımı yapsınlar** dersen her askere kendi listeni verirsin.
 - **Yol noktaları:** olay listesinin altındaki bu kategoride noktaların işleri durur. Birini açınca oraya gelenin ne yapacağını yazar ya da **Buraya varınca yeni olay** ile yeni bir olay başlatırsın.
+- **Evin pencerelerini aç / kapat:** herhangi bir olayda bir evin bütün pencereleri ya da tek penceresi açılır. Evde kapalı panjur yoksa hepsi oyuna kapalı başlar, bu iş gelince açılır. Yalnız “Kapansın” dediğin ev açık başlar.
+- **Evin penceresi açılınca / kapanınca** olayı ve **Evin penceresi açık mı** şartı da vardır.
 - **Ne yapılsın:** tuş göster (oyuncunun kendi tuşu yazılır, `[%s]` yerine gelir), bir silahı al, görevi listeden sil, yana eğilme ve yerden mermi alma izni, pusulada dostlar, oyuncuyu ya da aracı sars, miğferi uçsun, eşyayı fırlat, film oynat. Film her zaman son iş olmalı: oyun film başlayınca bölümü kapatır.
 - **Ses çal** içindeki **Sonraki iş: Ses bitince yapılsın** dersen sıradaki iş sesin bitmesini bekler.
 
@@ -511,7 +513,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pence
 
 ### Panjurlar
 
-Panjur kapalıyken pencere kullanılmaz: kimse orada siper almaz. Oyuncu **F** ile açar, **Panjur açılsın** olayıyla ya da **Panjuru açsın** adımıyla bir asker de açabilir. Kanatlar canlandırma olmadan hemen dışa döner.
+Panjur kapalıyken pencere kullanılmaz: kimse orada siper almaz. Oyuncu **F** ile açar, **Pencere açılsın** olayıyla ya da **Pencereyi açsın** adımıyla bir asker de açabilir. Kanatlar canlandırma olmadan hemen dışa döner.
 
 Panjurun 12 görünüşü vardır: koyu, yeşil, kahverengi, mavi gri, beyaz, tahta, koyu yeşil, haki, kirli, demir kuşaklı, çapraz kirişli ve kamp panjuru.
 
