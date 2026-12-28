@@ -14,7 +14,7 @@ function places(p: Pick<Project, 'events' | 'objs' | 'scenes'>, see: (a: Record<
 /** every objective the project gives, also inside other actions */
 export function objectives(p: Pick<Project, 'events' | 'objs' | 'scenes'>, off = false): Goal[] {
   const o = new Map<number, Goal>()
-  places(p, (a, f) => { const n = Number(a?.[f.k] ?? f.def); if (!f.give || !(n > 0)) return; const q = o.get(n), text = String(a.text ?? ''), name = String(a.nm ?? '').trim(); if (!q) o.set(n, { n, text, name }); else { if (!q.name && name) q.name = name; if (!q.text && text) q.text = text } }, off)
+  places(p, (a, f) => { const n = Number(a?.[f.k] ?? f.def); if (!f.give || !(n > 0)) return; const q = o.get(n), text = String((f.k === 'jn' ? a.jt : a.text) ?? ''), name = String(a.nm ?? '').trim(); if (!q) o.set(n, { n, text, name }); else { if (!q.name && name) q.name = name; if (!q.text && text) q.text = text } }, off)
   return [...o.values()].sort((a, b) => a.n - b.n)
 }
 const short = (s: string) => { const q = s.replace(/\s+/g, ' ').trim(); return q.length > 40 ? q.slice(0, 38).trimEnd() + '…' : q }

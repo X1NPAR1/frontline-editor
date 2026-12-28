@@ -21,6 +21,22 @@ export function outline(raw: UV[]): UV[] | null {
   P = P.filter((q, i) => { const a = P[(i + P.length - 1) % P.length]; return q[0] !== a[0] || q[1] !== a[1] }); if (P.length < 3) return null
   const b = outlineBox(P); return b[2] - b[0] < 16 || b[3] - b[1] < 16 ? null : P
 }
+/** a hole that reaches the ground but has a round bottom: 64 units of it go down flat, else a tank gets through and no soldier does (he climbs 18) */
+export function walkable(P: UV[]): UV[] {
+  const [y0, z0, y1, z1] = outlineBox(P); if (y1 - y0 < 72 || z1 - z0 < 76) return P
+  const cross = (y: number) => { const o: number[] = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (a[0] !== b[0] && y >= Math.min(a[0], b[0]) && y < Math.max(a[0], b[0])) o.push(a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0])) } return o.sort((a, b) => a - b) }
+  const Y: number[] = []; for (let y = Math.ceil((y0 + 4) / 4) * 4; y < y1 - 3; y += 4) Y.push(y); const C = new Map(Y.map(y => [y, cross(y)])), W = 64
+  const at = Y.filter(y => y + W <= y1 - 4).map(y => { const q = Y.filter(v => v >= y && v <= y + W).map(v => C.get(v)!); return { y, ok: q.every(c => c.length === 2 && c[1] - z0 >= 74), h: Math.max(...q.map(c => c[0] - z0)) } })
+  if (at.some(q => q.ok && q.h <= 12)) return P; const w = at.filter(q => q.ok).sort((a, b) => a.h - b.h)[0]; if (!w) return P
+  const a = w.y, b = w.y + W, low = (q: UV) => q[0] >= a && q[0] <= b && Math.abs(q[1] - (cross(Math.min(b, Math.max(a, q[0] + .01)))[0] ?? 1e9)) < 6
+  // round the outline so that it starts above; the bottom between a and b is one run of corners
+  const s = P.findIndex(q => q[1] === z1), R = [...P.slice(s), ...P.slice(0, s)], right = R.reduce((k, q, i) => q[0] === y1 ? i : k, 0) < R.reduce((k, q, i) => q[0] === y0 ? i : k, 0)
+  const keep = R.map((q, i) => ({ q, i })).filter(v => !low(v.q)), A: UV = [a, Math.round(cross(a)[0])], B: UV = [b, Math.round(cross(b)[0])], dip: UV[] = right ? [B, [b, z0], [a, z0], A] : [A, [a, z0], [b, z0], B]
+  // the edge the first new corner lies on
+  const first = right ? b : a, z = right ? B[1] : A[1]; let k = -1; for (let i = 0; i < R.length; i++) { const p = R[i], n = R[(i + 1) % R.length]; if (first >= Math.min(p[0], n[0]) && first <= Math.max(p[0], n[0]) && p[0] !== n[0] && Math.abs(p[1] + (n[1] - p[1]) * (first - p[0]) / (n[0] - p[0]) - z) < 2) { k = i; break } }
+  if (k < 0) return P; const o = [...keep.filter(v => v.i <= k).map(v => v.q), ...dip, ...keep.filter(v => v.i > k).map(v => v.q)]
+  return o.filter((q, i) => { const p = o[(i + o.length - 1) % o.length]; return q[0] !== p[0] || q[1] !== p[1] })
+}
 /** upright slices with straight sides; every slice is convex */
 export function slices(P: UV[], step: number): { a: number; b: number; q: [number, number, number, number][] }[] {
   const [x0, , x1] = outlineBox(P), n = Math.max(1, Math.round((x1 - x0) / step)), all = [...new Set([...P.map(q => q[0]), ...Array.from({ length: n + 1 }, (_, i) => Math.round(x0 + (x1 - x0) * i / n))])].sort((a, b) => a - b), X: number[] = []

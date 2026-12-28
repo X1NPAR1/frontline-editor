@@ -7,6 +7,7 @@ import { KINDS, defaults } from '../core/schema.ts'
 import type { L, Obj } from '../core/schema.ts'
 import { FieldRow, Thumb, objName, refName } from './fields.tsx'
 import { Icon } from './icons.tsx'
+import { JobSet } from './jobset.tsx'
 import { newEvent, newObj } from '../core/defaults.ts'
 import { edit, get, set, setD, setObj, t2, toast, useExpert, useS, useT } from './store.ts'
 
@@ -20,7 +21,7 @@ export function AreaSet({ o }: { o: Obj }) {
 function PartSet({ o, x }: { o: Obj; x: Part }) {
   const t = useT(), ex = useExpert(), [more, sm] = useState(ex), d: Record<string, any> = { ...defaults(KINDS[o.t].fields), ...o.d }, Q = asked(o, x), F = Q.filter(q => q.q.fine), put = (c: Record<string, any>, k?: string) => setD([o.id], c, k), at = x.hard?.findIndex(h => Object.entries(h).every(([k, v]) => d[k] === v)) ?? -1
   const row = ({ q, f }: typeof Q[0]) => <div key={q.k} className="aq">{q.c ? <><h4>{t(f.l)}</h4><div className="achoice" role="radiogroup" aria-label={t(f.l)}>{q.c.map(c => <button key={String(c[0])} role="radio" aria-checked={d[q.k] === c[0]} className={d[q.k] === c[0] ? 'on' : ''} onClick={() => put({ [q.k]: c[0] })}><i /><span><b>{t(c[1])}</b><small>{t(c[2])}</small></span></button>)}</div></> : <FieldRow f={f} v={d[q.k]} all={d} on={(v, k) => put({ [q.k]: v }, k)} put={c => put(c)} />}{q.s && <p className="ahint">{t(q.s)}</p>}</div>
-  return <div className="apb">{x.own === 'look' && <LookSet o={o} d={d} />}{x.own === 'high' && <HighSet o={o} d={d} />}{x.own === 'onoff' && <OnOffSet o={o} d={d} />}{Q.filter(q => !q.q.fine && !q.q.pic).map(row)}{x.hard && <div className="aq"><h4>{t(o.t === 'relief' ? ['Ne kadar güçlü olsunlar?', 'How strong are they?'] : ['Ne kadar zor olsunlar?', 'How hard are they to beat?'])}</h4><div className="seg full">{x.hard.map((h, i) => <button key={i} className={at === i ? 'on' : ''} onClick={() => put(h)}>{t(o.t === 'relief' ? ([['Zayıf', 'Weak'], ['Normal', 'Normal'], ['Güçlü', 'Strong']] as L[])[i] : HARD[i])}</button>)}</div>{at < 0 && <p className="ahint">{t(['İnce ayardan özel değer verilmiş.', 'Custom values are set in the details.'])}</p>}</div>}
+  return <div className="apb">{x.own === 'job' && <JobSet o={o} />}{x.own === 'look' && <LookSet o={o} d={d} />}{x.own === 'high' && <HighSet o={o} d={d} />}{x.own === 'onoff' && <OnOffSet o={o} d={d} />}{Q.filter(q => !q.q.fine && !q.q.pic).map(row)}{x.hard && <div className="aq"><h4>{t(o.t === 'relief' ? ['Ne kadar güçlü olsunlar?', 'How strong are they?'] : ['Ne kadar zor olsunlar?', 'How hard are they to beat?'])}</h4><div className="seg full">{x.hard.map((h, i) => <button key={i} className={at === i ? 'on' : ''} onClick={() => put(h)}>{t(o.t === 'relief' ? ([['Zayıf', 'Weak'], ['Normal', 'Normal'], ['Güçlü', 'Strong']] as L[])[i] : HARD[i])}</button>)}</div>{at < 0 && <p className="ahint">{t(['İnce ayardan özel değer verilmiş.', 'Custom values are set in the details.'])}</p>}</div>}
     {F.length > 0 && <button className="more" aria-expanded={more} onClick={() => sm(!more)}><Icon n={more ? 'up' : 'down'} s={14} />{t(['İnce ayar', 'Details'])}</button>}{more && F.map(row)}</div>
 }
 /** pictures of what the player reaches for */

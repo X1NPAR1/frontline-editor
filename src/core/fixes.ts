@@ -6,14 +6,22 @@ import { KINDS } from './schema.ts'
 import type { L, Obj, Project, Vec } from './schema.ts'
 import { lift } from './skyway.ts'
 import { Ground, edgeLine, edgeOf, inLine, linePts } from './world.ts'
-export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift'; l: L; at?: Vec }
+export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift' | 'seen' | 'odone' | 'keep' | 'start'; l: L; at?: Vec }
 export const FIX = {
   now: ['Hemen gelsin', 'Appear at the start'], zone: ['Oyuncu bir yere gelince…', 'When the player gets somewhere…'], aside: ['Yana çek', 'Move it aside'], player: ['Koy', 'Place it'], inside: ['Haritanın içine al', 'Bring it back'], route: ['Yol çiz', 'Draw a route'], lift: ['Havaya kaldır', 'Lift into the air'],
-  drop: ['Kaldır', 'Remove it'], links: ['Bağı temizle', 'Clean the link'], single: ['Fazlasını sil', 'Remove the others'], lines: ['Boş repliği sil', 'Remove the empty line'], win: ['Bitiş sahnesi kur', 'Make an ending'], enter: ['İçine girilsin', 'Let people in'], once: ['Tekrarını sil', 'Remove the second one'], guard: ['Kapı kırılana kadar ölmesin', 'Cannot die until it is open'],
+  drop: ['Kaldır', 'Remove it'], links: ['Bağı temizle', 'Clean the link'], single: ['Fazlasını sil', 'Remove the others'], lines: ['Boş repliği sil', 'Remove the empty line'], win: ['Bitiş sahnesi kur', 'Make an ending'], enter: ['İçine girilsin', 'Let people in'], once: ['Tekrarını sil', 'Remove the second one'], seen: ['Baştan gözüksün', 'Show it from the start'], odone: ['Bu görevi bitirsin', 'Let it complete this objective'], start: ['Durduğu yerden başlasın', 'Start where it stands'], keep: ['Şart tutana kadar beklesin', 'Wait until the condition is met'], guard: ['Kapı kırılana kadar ölmesin', 'Cannot die until it is open'],
 } satisfies Record<Fix['k'], L>
 export const fix = (k: Fix['k'], at?: Vec): Fix => ({ k, l: FIX[k] as L, ...(at ? { at } : {}) })
 /** these need the map: the window opens the scene strip or shows where to click */
 export const BYHAND = new Set<Fix['k']>(['zone', 'route', 'win'])
+/** the point of its route a vehicle appears at, when that is far from where it stands on the map */
+export function farStart(p: Project, o: Obj): Obj | undefined { const r = o.t === 'vehicle' && o.d.route ? p.objs.find(q => q.id === o.d.route) : undefined; return r && Math.hypot(r.p[0] - o.p[0], r.p[1] - o.p[1]) > 400 ? r : undefined }
+/** it starts where it stands: at the first point of its route near it, else a new first point is put there */
+export function startHere(p0: Project, id: string): Project {
+  const p = { ...p0 }, o = p.objs.find(q => q.id === id), r = o && farStart(p, o); if (!o || !r) return p0; const seen = new Set<string>(); let q: Obj | undefined = r
+  while (q && !seen.has(q.id)) { if (Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) <= 300) { const to = q.id; return { ...p, objs: p.objs.map(x => x.id === id ? { ...x, d: { ...x.d, route: to } } : x) } } seen.add(q.id); const n: string | undefined = q.d.links?.[0]?.to; q = n ? p.objs.find(x => x.id === n) : undefined }
+  const n = newObj(p, 'vwp', [...o.p] as Vec, Math.round(Math.atan2(r.p[1] - o.p[1], r.p[0] - o.p[0]) * 180 / Math.PI)); n.d.links = [{ to: r.id, w: 1 }]; return { ...p, objs: [...p.objs.map(x => x.id === id ? { ...x, d: { ...x.d, route: n.id } } : x), n] }
+}
 export function applyFix(p0: Project, f: Fix, i: { obj?: string; ev?: string; talk?: string; twin?: string }): Project {
   const p = { ...p0 }, on = (g: (o: Obj) => Obj): Project => ({ ...p, objs: p.objs.map(o => o.id === i.obj ? g(o) : o) })
   switch (f.k) {
@@ -21,6 +29,10 @@ export function applyFix(p0: Project, f: Fix, i: { obj?: string; ev?: string; ta
     case 'enter': return on(o => ({ ...o, d: { ...o.d, noin: false } }))
     case 'aside': case 'inside': return f.at ? on(o => ({ ...o, p: f.at! })) : p
     case 'player': { const o = newObj(p, 'player', f.at ?? [0, 0, 0], 0); return { ...p, objs: [...p.objs, o] } }
+    case 'seen': return on(o => ({ ...o, d: { ...o.d, off: false, ...(o.d.glowon === 'event' ? { glowon: 'begin' } : {}) } }))
+    case 'odone': return f.at ? on(o => ({ ...o, d: { ...o.d, odone: f.at![0] } })) : p
+    case 'start': return i.obj ? startHere(p, i.obj) : p
+    case 'keep': return { ...p, events: p.events.map(e => e.id === i.ev ? { ...e, keep: true } : e) }
     case 'lift': return i.obj ? lift(p, new Ground(p), i.obj) : p
     case 'drop': return { ...p, events: p.events.filter(e => e.id !== i.ev) }
     case 'guard': {

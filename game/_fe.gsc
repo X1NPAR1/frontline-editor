@@ -3323,7 +3323,7 @@ door_out (guy, rest, leaves, w)
 		}
 		spot = mid;
 		if (isdefined (n))
-			spot = floor_at (mid + (n[0] * 46, n[1] * 46, 20));
+			spot = floor_by (mid + (n[0] * 46, n[1] * 46, 20));
 		guy newtask();
 		guy.fe_busy = 1;
 		guy.goalradius = 16;
@@ -6283,6 +6283,13 @@ flip_watch (v)
 		wait (0.1);
 	if (isdefined (self.fe_loaded) && !isdefined (self.fe_parked))
 		level thread a_flip (v.id, v.crash);
+}
+
+// the floor beside a door: looked for from below the ceiling, else it is the roof of the house
+floor_by (p)
+{
+	t = bullettrace (p + (0, 0, 30), p - (0, 0, 600), false, undefined);
+	return t["position"];
 }
 
 floor_at (p)
@@ -10482,6 +10489,8 @@ use_done (u)
 	}
 	use_change (u);
 	use_end (u);
+	if (!u.flip && !u.again)
+		a_glow (id, 0); // used up: nothing calls the player to it any more
 	if (isdefined (u.acts))
 		level thread [[u.acts]] ();
 }
@@ -12851,7 +12860,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 	mid = d.org;
 	n = kick_side (d, guy.origin);
 	along = (0 - n[1], n[0], 0); // to the right of a man who faces the door
-	spot = floor_at (mid + (n[0] * 46, n[1] * 46, 20));
+	spot = floor_by (mid + (n[0] * 46, n[1] * 46, 20));
 	team = guy.team;
 	guy kick_go (spot, safe);
 	// who has only just come and is not seen stands at the door already
@@ -12911,7 +12920,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 				l++;
 			}
 			out = s * (58 + k * 40);
-			p = floor_at (mid + (n[0] * 26 + along[0] * out, n[1] * 26 + along[1] * out, 20));
+			p = floor_by (mid + (n[0] * 26 + along[0] * out, n[1] * 26 + along[1] * out, 20));
 			men[i] thread stack_up (p, mid);
 		}
 		for (t = 0; t < 300; t++)
@@ -12950,7 +12959,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 			if (!men.size)
 			{
 				n = kick_side (d, guy.origin);
-				spot = floor_at (mid + (n[0] * 46, n[1] * 46, 20));
+				spot = floor_by (mid + (n[0] * 46, n[1] * 46, 20));
 			}
 			guy kick_go (spot, safe);
 		}

@@ -126,6 +126,32 @@ Areas explain themselves: at the top you read what will happen in the game, belo
 
 Levers, radios, documents, explosives, doors, ammunition. Choose the look from pictures and say what happens: switch something on and off, complete an objective, save the game, blow up a wall. An interaction can wait until something else is done.
 
+### Ready-made objectives
+
+![A radio that is the second objective](docs/img/en/job.jpg)
+
+Everything about an objective is asked at the thing itself. You need no event in the scenario.
+
+1. Open **Zones** on the left. **Ready-made objectives** is at the top.
+2. Press a card and click the map. The objective gets its text, a star and the lowest free number.
+3. On the right open **Is this an objective?** and write **What does the objective say?**
+4. Choose **When is the objective given?** At the start of the game, when the player enters a zone, or after another objective.
+5. If it comes later, choose whether the thing is there before that.
+6. Press **Check**, then **Play**.
+
+| Objective | What the player does | It is done when |
+|---|---|---|
+| Steal the documents | Takes them with F | they are taken |
+| Destroy the radio | Holds F for 3 seconds | the radio is broken |
+| Report by radio | Presses F | it is used |
+| Destroy the flak | Plants a bomb on the gun | the gun blows up |
+| Blow up a building or vehicle | Plants a bomb | the bomb blows up |
+| Defuse the bomb | Holds F before the time is up | it is defused; it fails when the time is up |
+| Throw the switch | Presses F | it is used |
+| Destroy the tank | Panzerfaust, bomb, tank hunters… | the tank blows up |
+
+Any other interaction, flak gun or tank becomes an objective too: select it and set **This is an objective** to **Yes**.
+
 ### The scenario
 
 Every rule reads **when → only if → then**. See all of them as a list or as a chart whose boxes you tie together with the mouse.
@@ -156,6 +182,8 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Pavements, and every road texture of the game
 - Hills, painted ground, rivers and canals that dig their own bed, bridges
 - Trees, bushes and woods, weather, fog, light
+- Summer or winter for the whole map with one choice
+- Buildings of France, Britain, Germany and the Soviet Union; windows and shutters one by one
 - Nine street and wall lamps of the game that come with their light
 - Ruins, rubble, burnt floors, fire and smoke that the scenario can light and put out
 - Parts of a wall that break: draw the outline, around a corner too, and a tank or a blast opens a real hole; the upper floor behind it breaks into torn boards
@@ -170,6 +198,9 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - American, British, Soviet and German soldiers, and the heroes of the game
 - Waypoints that branch, with a list of actions at each one
 - Squads, patrols, reinforcements that keep coming
+- Attack waves, and a defence with its own enemies, tanks and end
+- Following the player from cover to cover
+- Fine settings: courage, aim, distance, who is shot first, values for each difficulty
 - Taking position in a house: by itself, by door and floor, or each man in his exact place, with somebody always at the machine gun
 - Groups that take one order together, and falling back
 - Breaking doors in, with others in cover beside the door; jumping walls
@@ -191,7 +222,12 @@ Name, army, weapons at the start, weather and light, automatic saves.
 <summary><b>The story</b></summary>
 
 - Scenes on the map, events as a list or a chart, timers, conditions, signals
-- Objectives with stars that follow a moving target, optional objectives
+- Ready-made objectives: documents, radio, flak, bomb, switch, tank; text, star, number and end in one place
+- Objectives with stars that follow a moving target, optional ones, and ones that count what is left
+- Ready scenes in the style of the original missions
+- A campaign of your own: one mission opens the next, weapons can be kept
+- Your own picture, name and words on the defeat and victory screens
+- Fog, sound and music that change slowly from zone to zone
 - Dialogue, subtitles, sounds, opening text, fades, countdowns
 - Automatic saves at the moments you choose
 </details>
@@ -201,6 +237,7 @@ Name, army, weapons at the start, weather and light, automatic saves.
 
 - All 27 levels open whole, with soldiers, triggers, vehicles and scripts
 - Or take only the map and put your own mission on it
+- The steps of their scripts are plain sentences you can change
 </details>
 
 What has been tried in the game, and what has not, is in the [test report](test-raporu.md).
@@ -240,6 +277,10 @@ What has been tried in the game, and what has not, is in the [test report](test-
 **Why are ğ, ş and ı missing in the game?** The font of the game does not have them. They appear as g, s and i.
 
 **Soldiers do not walk in a far corner.** The game allows 2048 path points on a map. Make the map smaller or put less in it.
+
+**The documents or the radio do not appear in the game.** Press **Check**. If the thing waits for the scenario and nothing switches it on, Check says so and **Show it from the start** repairs it.
+
+**I did what the objective says and it is not done.** The star is on a thing that completes another objective, or none. Check names it; press **Let it complete this objective**.
 
 **Multiplayer? Call of Duty 2?** Not supported.
 
@@ -387,6 +428,32 @@ Bölgeler kendini anlatır: en üstte oyunda ne olacağını okursun, altında n
 
 Şalter, telsiz, belge, patlayıcı, kapı, mühimmat. Görünüşünü resimlerden seç, ne olacağını söyle: bir şeyi açıp kapatsın, görevi tamamlasın, oyunu kaydetsin, duvarı uçursun. İstersen başka bir iş bitene kadar çalışmaz.
 
+### Hazır görevler
+
+![İkinci görev olan bir telsiz](docs/img/tr/job.jpg)
+
+Görevle ilgili her şey o eşyanın kendisinde sorulur. Senaryoda olay kurman gerekmez.
+
+1. Solda **Bölge** sayfasını aç. En üstte **Hazır görevler** var.
+2. Bir karta bas, haritaya tıkla. Görevin yazısı, yıldızı ve en küçük boş numarası hazır gelir.
+3. Sağda **Bu bir görev mi?** sorusunu aç, **Görevde ne yazsın?** kutusunu doldur.
+4. **Görev ne zaman verilsin?** ayarını seç: oyun başlayınca, oyuncu bir bölgeye girince ya da başka bir görev bitince.
+5. Sonradan veriliyorsa o şey görevden önce ortada görünsün mü, seç.
+6. **Denetle**’ye, sonra **Oyna**’ya bas.
+
+| Görev | Oyuncu ne yapar | Ne zaman biter |
+|---|---|---|
+| Belgeleri çal | F ile alır | belgeler alınınca |
+| Telsizi boz | F’yi 3 saniye basılı tutar | telsiz bozulunca |
+| Telsizle haber ver | F’ye basar | telsiz kullanılınca |
+| Flakı patlat | Topa bomba kurar | top patlayınca |
+| Binayı ya da aracı havaya uçur | Bomba kurar | bomba patlayınca |
+| Bombayı etkisiz hale getir | Süre dolmadan F’yi basılı tutar | bomba sökülünce; süre dolarsa görev kaçırılır |
+| Şalteri indir | F’ye basar | şalter inince |
+| Tankı yok et | Panzerfaust, bomba, tank avcısı… | tank patlayınca |
+
+Öbür etkileşimler, uçaksavarlar ve tanklar da görev olabilir: seç, **Bu bir görev** ayarını **Olsun** yap.
+
 ### Senaryo
 
 Her kural **ne olunca → hangi şartla → ne yapılsın** diye okunur. Hepsini liste olarak ya da kutularını fareyle bağladığın bir şema olarak görürsün.
@@ -417,6 +484,8 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Kaldırım ve oyundaki bütün yol dokuları
 - Tepe, boyanan zemin, yatağını kendi kazan nehir ve kanal, köprü
 - Ağaç, çalı ve orman, hava, sis, ışık
+- Tek seçimle bütün haritaya yaz ya da kış
+- Fransız, İngiliz, Alman ve Sovyet binaları; tek tek ayarlanan pencere ve panjurlar
 - Oyunun dokuz sokak ve duvar lambası, ışığıyla birlikte
 - Yıkıntı, enkaz, yanık zemin; senaryonun yakıp söndürdüğü ateş ve duman
 - Kırılan duvar: çevresini çizersin, köşeyi de dönebilirsin; tank ya da patlama gerçek bir delik açar, arkasındaki üst kat zemini de tahta tahta kopar
@@ -431,6 +500,9 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Amerikan, İngiliz, Sovyet ve Alman askerleri, oyunun kahramanları
 - Dallanan yol noktaları ve her noktada yapılacaklar listesi
 - Ekip, devriye, arkası kesilmeyen takviye
+- Saldırı dalgaları; düşmanı, tankı ve bitişi ayarlanan savunma
+- Oyuncuyu siperden sipere takip etme
+- İnce ayar: cesaret, isabet, mesafe, önce kime ateş edeceği, zorluğa göre değer
 - Evde mevzi alma: kendiliğinden, kapı ve kata göre ya da her askerin yeri tek tek; MG'nin başı boş kalmaz
 - Tek emirle iş gören gruplar, geri çekilme
 - Yanında siper alanlarla kapı kırma, duvardan atlama
@@ -452,7 +524,12 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 <summary><b>Hikâye</b></summary>
 
 - Haritada sahne, liste ya da şema olarak olaylar, zamanlayıcı, şart, sinyal
-- Hareket eden hedefi izleyen yıldızlı görevler, isteğe bağlı görevler
+- Hazır görevler: belge, telsiz, flak, bomba, şalter, tank; yazısı, yıldızı, numarası ve bitişi tek yerde
+- Hareket eden hedefi izleyen yıldızlı görevler, isteğe bağlı görevler, kalanı sayan görevler
+- Orijinal görevlerin tarzında hazır sahneler
+- Kendi seferin: biten görev sıradakini açar, silahlar yanında kalabilir
+- Ölüm ve zafer ekranında kendi resmin, adın ve sözün
+- Bölgeden bölgeye yavaşça değişen sis, ses ve müzik
 - Konuşma, altyazı, ses, başlangıç yazısı, kararma, geri sayım
 - Seçtiğin anlarda otomatik kayıt
 </details>
@@ -462,6 +539,7 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 
 - 27 bölümün hepsi askerleri, tetikleri, araçları ve betikleriyle açılır
 - İstersen yalnız haritasını alıp üstüne kendi görevini kurarsın
+- Betiklerinin adımları okunur cümledir, değiştirebilirsin
 </details>
 
 Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yazar.
@@ -501,6 +579,10 @@ Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yaz
 **Oyunda ğ, ş ve ı neden çıkmıyor?** Oyunun yazı tipinde bu harfler yok; g, s ve i olarak görünür.
 
 **Uzak köşede askerler yürümüyor.** Oyun bir haritada en çok 2048 yürüme noktasına izin verir. Haritayı küçült ya da içindekileri azalt.
+
+**Belge ya da telsiz oyunda gözükmüyor.** **Denetle**’ye bas. Eşya senaryoyu bekliyor ama onu açan bir olay yoksa Denetle söyler; **Baştan gözüksün** düğmesi düzeltir.
+
+**Görevde yazanı yaptım ama tamamlanmadı.** Yıldız, başka bir görevi tamamlayan ya da hiçbirini tamamlamayan bir eşyada duruyor. Denetle hangisi olduğunu söyler; **Bu görevi bitirsin** düğmesine bas.
 
 **Çok oyunculu ya da Call of Duty 2 var mı?** Desteklenmiyor.
 

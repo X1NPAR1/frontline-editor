@@ -244,6 +244,43 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 - **Neyle patlasın:** tank ve top mermisi, panzerfaust, el bombası ve patlamalar ayrı ayrı seçilir. Tüfek ve makineli mermisi hiçbir zaman zarar vermez. Yalnız bombayla patlasın istersen üçünde de “patlatamasın, zarar vermesin” seç, bombada “kurabilsin” kalsın.
 - Senaryoda **Topa emir ver** ateşi başlatır, keser, hedef gösterir, topu kilitler ya da patlatır. Olaylar: “flak yok olunca”, “Mürettebat topu bırakınca”, “Oyuncu topa geçince”.
 
+## Hazır görevler: belge, telsiz, flak, bomba, tank
+
+Görevin yazısı, yıldızı, numarası ve bitişi o eşyanın kendi ayarındadır. Senaryoda ayrıca olay kurma.
+
+1. Solda **Bölge** sayfasını aç. En üstte **Hazır görevler** var.
+2. Bir karta bas, haritaya tıkla. Görevin yazısı, yıldızı ve en küçük boş numarası hazır gelir.
+3. Sağda **Bu bir görev mi?** sorusunu aç, **Görevde ne yazsın?** kutusunu doldur.
+4. **Görev ne zaman verilsin?** ayarını seç: oyun başlayınca, oyuncu bir bölgeye girince ya da başka bir görev bitince.
+5. Sonradan veriliyorsa o şey görevden önce ortada görünsün mü, seç.
+6. **Denetle**’ye, sonra **Oyna**’ya bas.
+
+| Görev | Oyuncu ne yapar | Ne zaman biter |
+|---|---|---|
+| Belgeleri çal | F ile alır | belgeler alınınca |
+| Telsizi boz | F’yi 3 saniye basılı tutar | telsiz bozulunca |
+| Telsizle haber ver | F’ye basar | telsiz kullanılınca |
+| Flakı patlat | Topa bomba kurar | top patlayınca |
+| Binayı ya da aracı havaya uçur | Bomba kurar | bomba patlayınca |
+| Bombayı etkisiz hale getir | Süre dolmadan F’yi basılı tutar | bomba sökülünce; süre dolarsa görev kaçırılır |
+| Şalteri indir | F’ye basar | şalter inince |
+| Tankı yok et | Panzerfaust, bomba, tank avcısı… | tank patlayınca |
+
+- **Var olan bir şeyi görev yapmak:** etkileşimi, uçaksavarı ya da tankı seç, **Bu bir görev: Olsun** de.
+- **Görevleri sıraya dizmek:** ikinci görevde **Başka bir görev bitince**yi, sonra birinci görevi seç.
+- **Sökülecek bomba:** süresi görev verilince işlemeye başlar. Oyuncu yaklaşınca başlasın istersen **Oyuncu bir bölgeye girince** seç.
+- **Patlatılacak yeri seçmek:** “Binayı ya da aracı havaya uçur” kartını koyduktan sonra etkileşimin ayarından neyin yıkılacağını seç.
+- **Bir şey olsun istersen:** kapı açılması, düşman gelmesi gibi işleri **Yapılınca neler olsun?** sorusuna ekle.
+
+**Denetle** şunları yakalar ve tek düğmeyle düzeltir:
+
+| Uyarı | Düzeltme |
+|---|---|
+| Eşya “senaryo açana kadar kapalı” ama hiçbir olay açmıyor | Baştan gözüksün |
+| Yıldız bu eşyada ama yapılınca başka görev tamamlanıyor | Bu görevi bitirsin |
+| Olay anında şart tutmuyorsa olay bir daha çalışmıyor | Şart tutana kadar beklesin |
+| Araç haritada durduğu yerde değil, yolunun uzaktaki ilk noktasında ortaya çıkıyor | Durduğu yerden başlasın |
+
 ## Görevler, yıldızlar ve yanıp sönen eşyalar
 
 **Görev ver** kartı listeye görev ekler ve pusulaya yıldız koyar.

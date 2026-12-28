@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
-import { build, glowModel, tableName, quietName } from './compile.ts'
+import { build, calmModel, calmSkin, glowModel, tableName, quietName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import { GLOWS } from './schema.ts'
@@ -36,13 +36,18 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number } = {}): Built {
-  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
+  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
   else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
   fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, modOf(p), `zzz_${p.whole ? tableName(p) : p.map}.pk3`), zip(tables(p, b, d))); return b
 }
 /** every mission is a package of its own and the game reads only one file of a name: material files carry the name of the mission */
+/** copies of models that do not pulse, made on this computer from the user's own game */
+function calmFiles(b: Built, A: Game) {
+  const o = new Map<string, Uint8Array>(); for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const q = calmModel(src); o.set('xmodel/fe_calm_' + m, q.data); for (const s of q.skins) { const f = A.fs.read('skins/' + s); if (f) o.set('skins/' + calmSkin(s), f) } }
+  return [...o].map(([name, data]) => ({ name, data }))
+}
 /** pulsing copies of models, made on this computer from the user's own game */
 function glowFiles(b: Built, A: Game, map: string) {
   const o: { name: string; data: Uint8Array }[] = [], sh = new Map<string, string>()
@@ -74,6 +79,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
 export function plainFiles(p: Project, A: Game, d: Dirs): { files: { name: string; data: Uint8Array }[]; copies: string[] } {
   const b = build(p, A), copies = Object.entries(b.twins).map(([n, f]) => `copy|${f}|textures/${n}${path.extname(f)}`), glow = glowFiles(b, A, p.map); b.extra = glow.filter(f => !f.name.startsWith('xmodel/'))
   for (const q of b.glow) copies.push(`skin|xmodel/${q.model}|xmodel/${q.name}|fe_glow_${q.color}_${Math.round(q.sec * 10)}`)
+  for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const k = calmModel(src).skins; copies.push(`skin|xmodel/${m}|xmodel/fe_calm_${m}|${k[0] ? calmSkin(k[0]).replace(/\.dds$/, '') : m}`); for (const s of k) copies.push(`copy|skins/${s}|skins/${calmSkin(s)}`) }
   return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(b.map, 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
 }
 export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }

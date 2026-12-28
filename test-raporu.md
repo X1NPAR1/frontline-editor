@@ -518,6 +518,19 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - **Görev numarası (arayüzde, fareyle):** görev ekleme, çoğaltma ve olay çoğaltma hep en küçük boş numarayı verdi; dolu numara listede kapalı ve yanında görevi yazıyor.
 - Denenmedi: dosya penceresinden resim seçme (yalnız ekran açıldı), orijinal bir göreve geçiş, ikiden uzun sefer, Call of Duty 1.5.
 
+## 0.11.0
+- **Hazır görevler (arayüzde, fareyle):** sekiz kartın hepsi Türkçe ve İngilizce haritaya kondu; numaralar 1'den 8'e kendiliğinden verildi, eksik soru kırmızı yazıldı.
+- **Üretilen betik:** belge, telsiz, flak, tank ve bölgeyle gelen görev bir test haritasında derlendi; olaylar, yıldızlar ve tamamlanma satırları tek tek okundu, eksik dosya yok. Aynı harita oyunda da çalıştırıldı: beş görev doğru anda verildi, beşi de tamamlandı. Eşyaları kullanan ve hedefleri yok eden test betiğiydi, elle oynanmadı.
+- **Denetle:** hiç gözükmeyen belge, başka görevi bitiren eşya ve bir daha çalışmayan olay gerçek bir haritada yakalandı; düzeltmeleri birim testinde denendi.
+- **Oyunda, gerçek bir haritada baştan sona:** kapılar kırıldı, dostlar içeride siperlere geçti, belge alınınca arka kapı açıldı, takviye geldi ve kum torbalarına yerleşti, savunma kazanıldı, araçlar geçti, zafer ekranı geldi. Oyuncu test betiğiyle taşındı; betik hatası yok.
+- **Kapı kırma:** kıran asker yerini artık binanın tabanında arar, çatıda değil. Aynı yanlış, çatıda doğan askerin görevi açık bırakmasına da yol açıyordu.
+- **Yıkılan duvar:** parçalar tuğla görünür; yuvarlak deliğin alt kenarından askerler geçer (9 Alman deliğin içinden yürüdü).
+- **Eşya olarak konan haritalar** artık yanıp sönmez. **Kullanılıp biten görev eşyası** da parlamayı bırakır.
+- **Asker pencereleri:** liste sağda, pencerenin boyunca durur; TR ve EN arayüzde bakıldı.
+- **Araç yolu:** ilk noktası uzakta olan araç Denetle'de söylenir, düzeltmesi birim testinde denendi.
+- Hazır görevlerden bomba kurma, etkisiz hale getirme ve şalter bu sürümde yalnız arayüzde ve birim testinde denendi.
+- Birim testleri geçti: 540.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

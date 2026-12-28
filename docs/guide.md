@@ -234,6 +234,43 @@ A flak panzer, an 88 mm gun and a four-barrelled gun are below the vehicles.
 - **What destroys it:** tank and gun shells, panzerfausts, and grenades or explosions are separate switches. Rifle and machine gun bullets never hurt a gun. For a gun that only a bomb destroys, turn the three off and leave the bomb on.
 - In the scenario **Order a flak gun** starts and stops the fire, names a target, locks the gun or blows it up. Events: “flak destroyed”, “A crew leaves its gun”, “Player takes a gun”.
 
+## Ready-made objectives: documents, radio, flak, bomb, tank
+
+The text, star, number and end of the objective are settings of the thing itself. Do not make an event for them.
+
+1. Open **Zones** on the left. **Ready-made objectives** is at the top.
+2. Press a card and click the map. The objective gets its text, a star and the lowest free number.
+3. On the right open **Is this an objective?** and write **What does the objective say?**
+4. Choose **When is the objective given?** At the start of the game, when the player enters a zone, or after another objective.
+5. If it comes later, choose whether the thing is there before that.
+6. Press **Check**, then **Play**.
+
+| Objective | What the player does | It is done when |
+|---|---|---|
+| Steal the documents | Takes them with F | they are taken |
+| Destroy the radio | Holds F for 3 seconds | the radio is broken |
+| Report by radio | Presses F | it is used |
+| Destroy the flak | Plants a bomb on the gun | the gun blows up |
+| Blow up a building or vehicle | Plants a bomb | the bomb blows up |
+| Defuse the bomb | Holds F before the time is up | it is defused; it fails when the time is up |
+| Throw the switch | Presses F | it is used |
+| Destroy the tank | Panzerfaust, bomb, tank hunters… | the tank blows up |
+
+- **Make an objective of something already there:** select the interaction, flak gun or tank and set **This is an objective** to **Yes**.
+- **One after the other:** in the second one choose **Another objective is done**, then the first objective.
+- **A bomb to defuse:** it starts ticking when the objective is given. To start it when the player comes near, choose **The player enters a zone**.
+- **What is blown up:** after placing “Blow up a building or vehicle”, choose in its settings what the bomb destroys.
+- **More things to happen:** add doors, enemies and the like under **What happens when it is done?**
+
+**Check** finds these and repairs them with one press:
+
+| Warning | Repair |
+|---|---|
+| The thing is off until the scenario switches it on, but no event does | Show it from the start |
+| The star is on this thing, but doing it completes another objective | Let it complete this objective |
+| The condition is not met at the moment of the event, so it never runs | Wait until the condition is met |
+| The vehicle appears at the first point of its route, far from where it stands | Start where it stands |
+
 ## Objectives, stars and pulsing objects
 
 The card **Give an objective** adds a line to the list and a star to the compass.
