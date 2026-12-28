@@ -44,7 +44,7 @@ export function jobOf(o: Obj, d: D, p?: Project): Made | null {
   if (!JOBKINDS[o.t] || !(d.jn > 0) || o.hidden || jobMiss({ ...d, jt: d.jt?.trim() || '-' })) return null
   const G = p ? jobGroup(p, { ...o, d }) : [o], many = G.length > 1, n = d.jn, use = o.t === 'use', hide = waits({ ...o, d }, d), text = d.jt?.trim() || jobText({ t: o.t, d })[0]
   const on: Ev['on'] = d.jwhen === 'enter' ? { t: 'enter', a: { u: '@player', z: d.jz, n: 1 } } : d.jwhen === 'after' ? { t: 'objend', a: { n: d.jafter, how: 'done' } } : { t: 'start', a: {} }
-  const acts = [...G.filter(q => waits(q, d)).flatMap(q => [A('toggle', { o: q.id, on: true }), ...(q.d.glow ? [A('glow', { o: q.id, on: true })] : [])]), many ? A('objleft', { nm: '', n, text, l: G.map(q => q.id), u: '', say: true, star: 'also' }) : A('obj', { nm: '', n, text, p: o.id, star: 'also', opt: false, pre: '', auto: true })]
+  const acts = [...G.filter(q => waits(q, d)).flatMap(q => [A('toggle', { o: q.id, on: true }), ...(q.d.glow ? [A('glow', { o: q.id, on: true })] : [])]), many ? A('objleft', { nm: '', n, text, l: G.map(q => q.id), u: '', scr: false, star: 'also' }) : A('obj', { nm: '', n, text, p: o.id, star: 'also', opt: false, pre: '', auto: true })]
   const evs: Made['evs'] = [{ id: o.id + '_job', on, acts, x: { delay: d.jwhen === 'begin' || !d.jwhen ? .5 : 0, conds: [{ t: 'objis', a: { n, how: 'done' }, not: true }] } as Partial<Ev> }]
   if (!use && !many) evs.push({ id: o.id + '_jobend', on: o.t === 'flak' ? { t: 'blown', a: { o: o.id } } : { t: 'dead', a: { u: o.id } }, acts: [A('objdone', { n })], x: {} })
   evs.push(...failed({ ...o, d }, n))

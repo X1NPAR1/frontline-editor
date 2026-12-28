@@ -47,6 +47,14 @@ The lists of events and conditions have a search box now.
 - **Try this scene** starts a short game with only that scene.
 
 ## Scenario
+
+**Making a rule**
+1. Press **Add event**. The window **What do you want to happen?** opens.
+2. Write what you want in your own words, such as “stays in zone mortar” or “hide friends”, or click one of the cards under **Often wanted**.
+3. Whatever is still open is asked for at the top of the event. **Show me on the map** lets you click it; a click on empty ground makes a new zone.
+
+**Changing a sentence:** every yellow, underlined word can be changed. Click it and choose. The category of an event, its ties and whether it runs are behind the **…** button.
+
 Every rule has three parts: **when**, **only if**, **then**. See the same rules as a **List** or as a **Chart**.
 
 **Panel:** opens the scenario over the map. Press **Panel** at the top or F2.
@@ -119,12 +127,32 @@ The group **From the original missions** at the top of the list brings moments y
 | Crossing the river by barge, Flag bearer and charge, The commissar shoots deserters, Charge without a rifle | Stalingrad and Red Square |
 | Sniper duel, Clear a house floor by floor | Pavlov |
 
-You can build the same yourself. Events: **Player stays in one place**, **Zone or storey is cleared**, **Player jumps, throws or reloads**, **Player hits somebody with the butt**. Actions: **Teach the player** and **A friend brings it**. The game does not tell scripts when the player aims, so there is no event for that.
+You can build the same yourself. Events: **Player stays in one place**, **Everybody in a zone is dead**, **Player jumps, throws or reloads**, **Player hits somebody with the butt**. Actions: **Teach the player** and **A friend brings it**. The game does not tell scripts when the player aims, so there is no event for that.
 
 - **Jump from vehicle to vehicle:** the men in the vehicle that catches up jump over to the other one, one after another. The event **A soldier has jumped on a vehicle** follows.
 - **Show the distance to a target** writes how many metres are left and goes away on arrival.
 - **Hurt the player** is for those who ignore a warning.
 - **Which gun** of an MG42 nest can be an **Anti-tank rifle**. The player takes it with F.
+
+## Capturing a place
+
+The action **Capture a place**: choose who does it (a soldier, a group, all friends or Germans) and where (a house, building, area or point). They run from cover to cover, go in and kill the enemies there. A locked door is broken in.
+
+- **When it is taken** they hold it, follow you or stay where they are.
+- The next action starts only when the place is taken, so put **Complete the objective** right after it.
+- On the map: select the soldier, right click the house or area and choose **Capture this place**. **Make a scene** has it too.
+- If all of them die, it still counts once you have cleared the place and stand in it.
+
+## Zone rules: time and the fire of the commissars
+
+- The event **Stays in a zone for some time** runs when the player has been in the zone for as long as you choose. Outside, the clock starts again or goes on later.
+- The event **Everybody in a zone is dead**: choose a zone and who counts (**All Germans**, a group…). When all of them are dead, the actions below it run. A man who walks out has to die too, unless you let him count as gone.
+- The action **Zone rule: a penalty for the player** says what happens when he enters or leaves a zone. With **Soldiers fire at him until he obeys** your own commissars shoot at him and stop when he obeys.
+- Ready-made: **Ready scene › Forbidden zone: the commissars fire**.
+
+## Hiding friends on the compass
+
+**Mission › Compass** sets it for the whole mission. The action **Friends on the compass** changes it during play.
 
 ## Carrying a wounded man
 
@@ -311,7 +339,7 @@ The card **Give an objective** adds a line to the list and a star to the compass
 - **Done by itself when the target is destroyed:** the objective ends when the tank blows up. No extra event is needed.
 - **Optional objective:** “(Optional)” stands in front of it and the mission can end without it. Use **Objective failed** when the chance is gone. The text in front can be changed.
 - **Move the star** takes the star of an objective to a new place. There is an event “An objective is done or failed” and a condition “Is an objective done”.
-- **Objective that counts down (4 left, 3 left…):** choose several flak guns, tanks, bomb points or soldiers. The list shows how many are left, each loss is also shown on screen, the star goes to the nearest one left, and the objective is done when none is left.
+- **Objective that counts down (4 left, 3 left…):** choose several flak guns, tanks, bomb points or soldiers. The list shows how many are left, each loss is also shown on screen if you choose **The number left in the middle of the screen: Is shown**, the star goes to the nearest one left, and the objective is done when none is left.
 - **Name and number:** give the objective a name on its card (only you see it). **Complete an objective**, **Objective failed**, **Move the star** and the like offer it by name, or you type its number. It is shown as “Wooden house (#2)” everywhere. When its number changes, everything tied to it goes along.
 - **No number twice:** a new or duplicated objective takes the lowest free number by itself. The list shows the objective next to each number, and taken numbers cannot be chosen. There can be 15 objectives.
 - **Pulse as a mission object** is a setting of every object, weapon and use point: a panzerfaust box, papers, a radio. Choose colour and speed, or switch it from the scenario with **Pulse on / off**.

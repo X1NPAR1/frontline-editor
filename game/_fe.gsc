@@ -12,6 +12,7 @@ tables()
 	level.fe_org = [];
 	level.fe_yaw = [];
 	level.fe_zone = [];
+	level.fe_area = [];
 	level.fe_use = [];
 	level.fe_took = [];
 	level.fe_down = [];
@@ -66,6 +67,7 @@ tables()
 	level.fe_ev = [];
 	level.fe_came = [];
 	level.fe_officer = [];
+	level.fe_rank = [];
 	if (getcvar ("fe_cheats") == "1")
 		level thread cheats_on();
 	level.fe_talk = [];
@@ -263,6 +265,8 @@ run_all()
 		level.fe_gun[level.fe_gunids[i]] thread gun_run();
 	for (i = 0; i < level.fe_reliefids.size; i++)
 		thread relief (level.fe_reliefids[i]);
+	if (isdefined (level.fe_nofriends))
+		drawcompassfriendlies (false);
 	if (isdefined (level.fe_shots))
 		thread shots_watch();
 	for (i = 0; i < level.fe_alarmids.size; i++)
@@ -685,6 +689,12 @@ quiet_one (sp)
 			break;
 		// behind a wall nobody sees him, however near it is; a door or a tank may be waiting for him
 		if (!fixed && (gettime() - begin > 3000 || isdefined (self.fe_door)) && self unseen_near (home, 110))
+		{
+			org = home;
+			break;
+		}
+		// a scene is waiting for him at just this place: he does not keep it waiting for ever
+		if (isdefined (self.fe_must) && gettime() - self.fe_must > 12000)
 		{
 			org = home;
 			break;
@@ -1178,25 +1188,95 @@ post_spare (list, stay, o)
 	}
 }
 
+// The game's own lists call nearly every Soviet and British man a private, officers too.
+// The rank follows the kind of soldier here: commissar, officer, sergeant; the rest are mixed.
 nation_name (nat)
 {
+	if (!isdefined (level.fe_sur))
+	{
+		level.fe_sur = [];
+		level.fe_sur["russian"][0] = "Volkov";
+		level.fe_sur["russian"][1] = "Sokolov";
+		level.fe_sur["russian"][2] = "Morozov";
+		level.fe_sur["russian"][3] = "Orlov";
+		level.fe_sur["russian"][4] = "Belov";
+		level.fe_sur["russian"][5] = "Titov";
+		level.fe_sur["russian"][6] = "Karpov";
+		level.fe_sur["russian"][7] = "Zaitsev";
+		level.fe_sur["russian"][8] = "Popov";
+		level.fe_sur["russian"][9] = "Lebedev";
+		level.fe_sur["russian"][10] = "Kozlov";
+		level.fe_sur["russian"][11] = "Novikov";
+		level.fe_sur["russian"][12] = "Egorov";
+		level.fe_sur["russian"][13] = "Pavlenko";
+		level.fe_sur["russian"][14] = "Gusev";
+		level.fe_sur["russian"][15] = "Makarenko";
+		level.fe_sur["russian"][16] = "Nikitin";
+		level.fe_sur["russian"][17] = "Zakharov";
+		level.fe_sur["russian"][18] = "Baranov";
+		level.fe_sur["russian"][19] = "Frolov";
+		level.fe_sur["russian"][20] = "Kalinin";
+		level.fe_sur["russian"][21] = "Melnikov";
+		level.fe_sur["russian"][22] = "Danilov";
+		level.fe_sur["russian"][23] = "Tarasov";
+		level.fe_sur["russian"][24] = "Gromov";
+		level.fe_sur["russian"][25] = "Sidorov";
+		level.fe_sur["russian"][26] = "Antonov";
+		level.fe_sur["russian"][27] = "Bykov";
+		level.fe_sur["russian"][28] = "Komarov";
+		level.fe_sur["russian"][29] = "Yudin";
+		level.fe_sur["russian"][30] = "Rybakov";
+		level.fe_sur["russian"][31] = "Savchenko";
+		level.fe_sur["british"][0] = "Hughes";
+		level.fe_sur["british"][1] = "Barnes";
+		level.fe_sur["british"][2] = "Lloyd";
+		level.fe_sur["british"][3] = "Palmer";
+		level.fe_sur["british"][4] = "Webb";
+		level.fe_sur["british"][5] = "Shaw";
+		level.fe_sur["british"][6] = "Carter";
+		level.fe_sur["british"][7] = "Mason";
+		level.fe_sur["british"][8] = "Ellis";
+		level.fe_sur["british"][9] = "Grant";
+		level.fe_sur["british"][10] = "Fletcher";
+		level.fe_sur["british"][11] = "Doyle";
+		level.fe_sur["british"][12] = "Bennett";
+		level.fe_sur["british"][13] = "Harding";
+		level.fe_sur["british"][14] = "Turner";
+		level.fe_sur["british"][15] = "Whitfield";
+		level.fe_sur["british"][16] = "Marsh";
+		level.fe_sur["british"][17] = "Cole";
+		level.fe_sur["british"][18] = "Preston";
+		level.fe_sur["british"][19] = "Dawson";
+		level.fe_sur["british"][20] = "Pike";
+		level.fe_sur["british"][21] = "Holloway";
+		level.fe_sur["british"][22] = "Reeves";
+		level.fe_sur["british"][23] = "Norton";
+		level.fe_sur["british"][24] = "Baxter";
+		level.fe_sur["british"][25] = "Finch";
+		level.fe_sur["british"][26] = "Gibson";
+		level.fe_sur["british"][27] = "Hale";
+		level.fe_sur["british"][28] = "Lowe";
+		level.fe_sur["british"][29] = "Sutton";
+		level.fe_sur["british"][30] = "Thorne";
+		level.fe_sur["british"][31] = "Wilkes";
+	}
+	n = level.fe_sur[nat].size;
 	if (!isdefined (game["fe_" + nat]))
-		game["fe_" + nat] = randomint (130);
+		game["fe_" + nat] = randomint (n);
 	game["fe_" + nat]++;
-	if (nat == "russian")
+	if (game["fe_" + nat] >= n)
+		game["fe_" + nat] = 0;
+	r = level.fe_rank[self.classname];
+	if (!isdefined (r))
 	{
-		if (game["fe_russian"] > 139)
-			game["fe_russian"] = 1;
-		game["russiannames"] = game["fe_russian"];
-		self maps\_names::get_russian_name();
+		r = "Pvt.";
+		k = randomint (100);
+		if (k < 15)
+			r = "Sgt.";
+		else if (k < 40)
+			r = "Cpl.";
 	}
-	else
-	{
-		if (game["fe_british"] > 141)
-			game["fe_british"] = 1;
-		game["britishnames"] = game["fe_british"];
-		self maps\_names::get_british_name();
-	}
+	self.name = r + " " + level.fe_sur[nat][game["fe_" + nat]];
 }
 
 guy_death (u)
@@ -1311,12 +1391,78 @@ circle_hit()
 	self.pacifist = false;
 }
 
+// his rifle was put away for a motion. A man who fights without one breaks the scripts of the game, so it is back in his
+// hands before he may fight again
+bare()
+{
+	self.fe_bare = 1;
+	// a man who has an enemy before him goes on shooting, also when he is peaceful: he sees nobody
+	self eyes_shut();
+	self animscripts\shared::putguninhand ("none");
+	self thread bare_watch();
+}
+
+// a man who sees an enemy stands and shoots instead of running where he should
+eyes_shut()
+{
+	if (isdefined (self.fe_sight))
+		return;
+	self.fe_sight = self.maxsightdistsqrd;
+	self.fe_bareeyes = 1;
+	self.maxsightdistsqrd = 1;
+}
+
+eyes_open()
+{
+	if (!isdefined (self.fe_bareeyes))
+		return;
+	self.fe_bareeyes = undefined;
+	self.maxsightdistsqrd = self.fe_sight;
+	self.fe_sight = undefined;
+}
+
+rearm()
+{
+	self eyes_open();
+	if (!isdefined (self.fe_bare))
+		return;
+	self.fe_bare = undefined;
+	self notify ("fe_rearm");
+	if (issentient (self) && isalive (self))
+		self animscripts\shared::putguninhand ("right");
+}
+
+// whatever wakes him in the middle of it: no rifle means no fight
+bare_watch()
+{
+	self notify ("fe_barewatch");
+	self endon ("fe_barewatch");
+	self endon ("fe_rearm");
+	self endon ("death");
+	while (1)
+	{
+		if (!self.pacifist)
+		{
+			println ("FE REARM ", self.fe);
+			self thread rearm();
+			return;
+		}
+		wait (0.05);
+	}
+}
+
 newtask()
 {
 	// an order for a prisoner frees him first; he carries it out when he is on his feet
 	if (isdefined (self.fe_captive))
 		self.fe_letgo = 1;
 	self notify ("fe_newtask");
+	if (isdefined (self.fe_dragging))
+	{
+		self.fe_dragging = undefined;
+		self stopanimscripted();
+	}
+	self rearm();
 	self fled();
 	self.fe_did = undefined;
 	self.fe_gar = undefined;
@@ -2295,12 +2441,15 @@ gait (p)
 	if (p == "w_unarmed" && !isdefined (self.fe_nogun))
 	{
 		self.fe_nogun = 1;
-		self animscripts\shared::putguninhand ("none");
+		self.pacifist = true;
+		self bare();
 	}
 	else if (p != "w_unarmed" && isdefined (self.fe_nogun))
 	{
 		self.fe_nogun = undefined;
-		self animscripts\shared::putguninhand ("right");
+		self rearm();
+		if (isdefined (self.fe_unit))
+			self.pacifist = self.fe_unit.calm;
 	}
 	if (!isdefined (level.fe_gait[p]))
 		return;
@@ -2464,7 +2613,7 @@ a_attack (u, t)
 	for (i = 0; i < cars.size; i++)
 		if (isdefined (cars[i].fe_crew))
 			cars[i].fe_crewjob = t;
-	list = self men_of (u);
+	list = self order_men (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
@@ -2477,11 +2626,327 @@ a_attack (u, t)
 	}
 }
 
+// ---- a place is taken: from cover to cover up to it, in, and nobody of the enemy is left there
+area (id, org, c, s, w, l, h)
+{
+	z = spawnstruct();
+	z.org = org;
+	z.c = c;
+	z.s = s;
+	z.w = w;
+	z.l = l;
+	z.h = h;
+	level.fe_area[id] = z;
+}
+
+area_of (o)
+{
+	if (isdefined (level.fe_area[o]))
+		return level.fe_area[o];
+	if (isdefined (level.fe_zone[o]))
+		return level.fe_zone[o];
+	if (!isdefined (level.fe_org[o]))
+		return undefined;
+	area (o, level.fe_org[o], 1, 0, 350, 350, 200);
+	return level.fe_area[o];
+}
+
+// the enemies who hold the place
+cap_foes (z, team)
+{
+	list = [];
+	if (team == "allies")
+		all = getaiarray ("axis");
+	else
+	{
+		all = getaiarray ("allies");
+		all[all.size] = level.player;
+	}
+	for (i = 0; i < all.size; i++)
+		if (isalive (all[i]) && !isdefined (all[i].fe_captive) && inside (all[i].origin, z))
+			list[list.size] = all[i];
+	return list;
+}
+
+// all doors that stand in the place and nobody has to break in
+cap_doors (z)
+{
+	all = getentarray ("script_brushmodel", "classname");
+	list = [];
+	for (i = 0; i < all.size; i++)
+		if (isdefined (all[i].target) && isdefined (level.fe_door[all[i].target]) && isdefined (level.fe_door[all[i].target].org) && inside (level.fe_door[all[i].target].org, z))
+			list[list.size] = all[i];
+	return list;
+}
+
+cap_open (z, o, men, more)
+{
+	z.fe_doors = 1;
+	post_doors (o, men, undefined, more);
+	z.fe_doors = undefined;
+}
+
+a_capture (u, id, o, then, call, sec)
+{
+	z = area_of (o);
+	if (!isdefined (z))
+	{
+		println ("FE CAPTURE no place ", o);
+		return;
+	}
+	if (call)
+		self bring_men (u);
+	self till_born (u);
+	if (!isdefined (level.fe_caps))
+		level.fe_caps = 0;
+	level.fe_caps++;
+	mark = level.fe_caps;
+	reach = z.w;
+	if (z.l > reach)
+		reach = z.l;
+	spots = [];
+	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
+		spots = level.fe_posts[id].list;
+	more = undefined;
+	if (!door_list (o).size)
+		more = cap_doors (z);
+	begin = gettime();
+	quiet = begin;
+	free = 0;
+	was = 0 - 1;
+	best = 999999;
+	broke = 0;
+	println ("FE CAPTURE ", o, " by ", u, " foes ", cap_foes (z, "allies").size);
+	while (1)
+	{
+		men = self free_men (u);
+		mine = [];
+		inn = 0;
+		near = 0;
+		for (i = 0; i < men.size; i++)
+		{
+			if (isdefined (men[i].fe_lame))
+				continue;
+			// also those who come later; who got another order in the meantime keeps that one
+			if (!isdefined (men[i].fe_cap) || men[i].fe_cap != mark)
+			{
+				men[i] newtask();
+				men[i] did ("capture", o);
+				men[i].fe_cap = mark;
+				men[i] thread cap_man (z, spots, mark, mine.size);
+			}
+			if (!isdefined (men[i].fe_did) || men[i].fe_did.kind != "capture")
+				continue;
+			mine[mine.size] = men[i];
+			if (inside (men[i].origin, z))
+				inn++;
+			d = distance (men[i].origin, z.org);
+			if (d < reach + 500)
+				near++;
+			if (d < best - 40)
+			{
+				best = d;
+				quiet = gettime();
+			}
+		}
+		team = "allies";
+		if (mine.size)
+			team = mine[0].team;
+		foes = cap_foes (z, team);
+		if (foes.size != was)
+		{
+			println ("FE CAPTURE ", o, " foes ", foes.size, " men ", mine.size, " in ", inn);
+			was = foes.size;
+			quiet = gettime();
+		}
+		// every door is locked: one of them breaks it in
+		if (near && !broke && !isdefined (more))
+		{
+			q = shut_in (o, mine);
+			broke = 1;
+			if (isdefined (q))
+			{
+				println ("FE CAPTURE breaks ", q);
+				self a_kick (u, q, "near", "kick", u, 3, "auto", "", 0, 0);
+				for (i = 0; i < mine.size; i++)
+					if (isalive (mine[i]))
+						mine[i].fe_cap = undefined;
+				continue;
+			}
+		}
+		if (near && !isdefined (z.fe_doors))
+		{
+			for (i = 0; i < mine.size; i++)
+				mine[i].fe_way = 1;
+			level thread cap_open (z, o, mine, more);
+		}
+		if (!foes.size && (inn || !mine.size || inside (level.player.origin, z) && team == "allies"))
+		{
+			free++;
+			if (free > 3 && (mine.size || !to_come (u)))
+				break;
+		}
+		else
+			free = 0;
+		// the last ones sit where nobody gets at them: they come out and fight
+		if (foes.size && inn && gettime() - quiet > 60000)
+			for (i = 0; i < foes.size; i++)
+				if (foes[i] != level.player && !isdefined (foes[i].fe_rout))
+				{
+					println ("FE CAPTURE comes out ", foes[i].fe);
+					foes[i] newtask();
+					foes[i].fe_rout = 1;
+					if (foes[i].health > 40)
+						foes[i].health = 40;
+					foes[i].goalradius = 64;
+					foes[i] setgoalpos (mine[0].origin);
+				}
+		if (gettime() - quiet > 150000 || sec > 0 && gettime() - begin > sec * 1000)
+		{
+			println ("FE CAPTURE late ", o);
+			break;
+		}
+		wait (0.4);
+	}
+	println ("FE CAPTURED ", o, " after ", (gettime() - begin) / 1000);
+	list = [];
+	men = self free_men (u);
+	for (i = 0; i < men.size; i++)
+		if (isdefined (men[i].fe_did) && men[i].fe_did.kind == "capture")
+		{
+			men[i] newtask();
+			men[i].goalradius = 200;
+			men[i] setgoalpos (men[i].origin);
+			list[list.size] = men[i];
+		}
+	if (!list.size)
+		return;
+	if (then == "follow")
+		self a_follow (u, "@player", "", 280, 1);
+	else if (then == "hold" && spots.size)
+		self a_garrison (u, id, o, "", 1, 0, 0, "", "kick", "", 0);
+	else if (then == "hold")
+		self a_defend (u, o, 300);
+}
+
+// one man on his way: a short run into the next cover, some shots from there, the next run; the last bit straight at the enemy
+cap_man (z, spots, mark, turn)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	bad = [];
+	n = undefined;
+	stuck = 0;
+	wait (0.05 + (turn % 4) * 0.4);
+	while (1)
+	{
+		foes = cap_foes (z, self.team);
+		foe = undefined;
+		for (i = 0; i < foes.size; i++)
+			if (!isdefined (foe) || distance (foes[i].origin, self.origin) < distance (foe.origin, self.origin))
+				foe = foes[i];
+		to = z.org;
+		if (isdefined (foe))
+			to = foe.origin;
+		else if (spots.size)
+			to = spots[(turn * 3) % spots.size].org;
+		d = distance (self.origin, to);
+		if (d < 420 || inside (self.origin, z) && !isdefined (foe))
+		{
+			self.fe_covmine = undefined;
+			self.fe_covrun = undefined;
+			self.goalradius = 100;
+			if (isdefined (foe) && foe != level.player)
+			{
+				self.favoriteenemy = foe;
+				if (self cansee (foe))
+					self.goalradius = 240;
+			}
+			self setgoalpos (to);
+			wait (0.8 + randomfloat (0.6));
+			continue;
+		}
+		// half of them run while the others shoot
+		if (isdefined (self.enemy) && self cansee (self.enemy) && cap_running (mark, self) > cap_count (mark) / 2)
+		{
+			wait (0.4 + randomfloat (0.4));
+			continue;
+		}
+		a = vectortoangles (to - self.origin);
+		k = 400;
+		if (k > d - 250)
+			k = d - 250;
+		if (k < 150)
+			k = 150;
+		mid = self.origin + maps\_utility::vectormultiply (vectornormalize (to - self.origin), k);
+		q = self cover_pick (mid, a[1], mid, 340, n, bad);
+		if (isdefined (q) && distance (q.origin, to) < d - 90)
+		{
+			n = q;
+			self cover_take (n);
+			println ("FE CAPTURE cover ", self.fe, " ", n.origin, " left ", d);
+			// he runs with his head down, and shoots when he is there
+			near = self foe_near (450);
+			if (!isdefined (near))
+				self eyes_shut();
+			still = 0;
+			for (t = 0; t < 60 && still < 9 && distance (self.origin, n.origin) > 48; t++)
+			{
+				was = self.origin;
+				wait (0.25);
+				if (distance (was, self.origin) < 5)
+					still++;
+				else
+					still = 0;
+			}
+			self eyes_open();
+			self.fe_covrun = undefined;
+			if (distance (self.origin, n.origin) > 48)
+			{
+				bad[bad.size % 8] = n;
+				continue;
+			}
+			if (isdefined (self.enemy) && self cansee (self.enemy))
+				wait (1.5 + randomfloat (2.5));
+			else
+				wait (0.2 + randomfloat (0.8));
+			continue;
+		}
+		// open ground: a run straight on
+		self.fe_covmine = undefined;
+		self.fe_covrun = 1;
+		self.goalradius = 80;
+		self setgoalpos (to);
+		wait (1.6 + randomfloat (0.6));
+		self.fe_covrun = undefined;
+	}
+}
+
+cap_count (mark)
+{
+	n = 0;
+	all = getaiarray ("axis", "allies");
+	for (i = 0; i < all.size; i++)
+		if (isdefined (all[i].fe_cap) && all[i].fe_cap == mark)
+			n++;
+	return n;
+}
+
+cap_running (mark, but)
+{
+	n = 0;
+	all = getaiarray ("axis", "allies");
+	for (i = 0; i < all.size; i++)
+		if (all[i] != but && isdefined (all[i].fe_cap) && all[i].fe_cap == mark && isdefined (all[i].fe_covrun))
+			n++;
+	return n;
+}
+
 a_defend (u, p, r)
 {
 	self till_born (u);
 	org = self place (p);
-	list = self men_of (u);
+	list = self order_men (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
@@ -2627,7 +3092,7 @@ fall_back (org, fire, end, n)
 a_follow (u, t, how, dist, cov)
 {
 	self till_born (u);
-	list = self men_of (u);
+	list = self order_men (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
@@ -2642,7 +3107,7 @@ a_follow (u, t, how, dist, cov)
 
 a_stay (u)
 {
-	list = self men_of (u);
+	list = self order_men (u);
 	for (i = 0; i < list.size; i++)
 	{
 		if (list[i] != self)
@@ -3322,7 +3787,7 @@ all_out (men, id, o)
 	return true;
 }
 
-post_doors (o, men, skip)
+post_doors (o, men, skip, more)
 {
 	// nobody goes in or comes out: no door is touched
 	need = 0;
@@ -3335,6 +3800,8 @@ post_doors (o, men, skip)
 		return;
 	}
 	list = door_list (o);
+	if (isdefined (more))
+		list = more;
 	way = [];
 	for (i = 0; i < list.size; i++)
 	{
@@ -5843,8 +6310,14 @@ take_seat (v, g)
 	g.fe_place = s;
 	g teleport (s.origin, s.angles);
 	g linkto (s);
-	if (v.gunner[k] || v.tag[k] == "tag_driver")
+	if (v.gunner[k])
 		g animscripts\shared::putguninhand ("none");
+	else if (v.tag[k] == "tag_driver")
+	{
+		// a driver who sees an enemy must not reach for the rifle he does not hold
+		g.pacifist = true;
+		g bare();
+	}
 	g thread sit_there (v.sit[k]);
 	if (v.gunner[k] && isdefined (self.mgturret))
 		self thread gunner_gone (g);
@@ -5906,7 +6379,13 @@ stand_up (t, late)
 			to = t.origin + (f[0] * o[0] + r[0] * side, f[1] * o[0] + r[1] * side, 0);
 		self step_down (t, to);
 	}
-	self animscripts\shared::putguninhand ("right");
+	if (isdefined (self.fe_bare))
+	{
+		self rearm();
+		self.pacifist = isdefined (self.fe_unit) && self.fe_unit.calm;
+	}
+	else
+		self animscripts\shared::putguninhand ("right");
 	s delete();
 	self.fe_place = undefined;
 	self notify ("jumpedout");
@@ -7098,7 +7577,7 @@ pf_man (v)
 	g notify ("stop_loop");
 	g stopanimscripted();
 	g.pacifist = true;
-	g animscripts\shared::PutGunInHand ("none");
+	g bare();
 	g attach ("xmodel/weapon_panzerfaust", "tag_weapon_right");
 	for (i = 0; i < v.pf * 10; i++)
 	{
@@ -7349,7 +7828,7 @@ faust_go (who, p, w, safe, kill, b, own)
 		self thread maps\_utility::magic_bullet_shield();
 	}
 	wait (0.1);
-	self animscripts\shared::putguninhand ("none");
+	self bare();
 	self attach ("xmodel/weapon_panzerfaust", "tag_weapon_right");
 	println ("FE FAUST ", self.fe, " ", self.weapon, " at ", self.origin);
 	room = 70;
@@ -7381,7 +7860,7 @@ faust_go (who, p, w, safe, kill, b, own)
 	aim = who faust_aim (p);
 	println ("FE FAUST aims ", self.fe, " from ", self.origin, " to ", aim, " clear ", faust_clear (self.origin, aim, room));
 	at = self.origin;
-	self animscripts\shared::putguninhand ("none");
+	self bare();
 	self faust_pose (at, aim, "panzerfaust_standidle2crouchaim");
 	wait (0.9);
 	for (t = 0; t < 3; t++)
@@ -7401,7 +7880,7 @@ faust_go (who, p, w, safe, kill, b, own)
 	wait (1.1);
 	self detach ("xmodel/weapon_panzerfaust", "tag_weapon_right");
 	self stopanimscripted();
-	self animscripts\shared::putguninhand ("right");
+	self rearm();
 	self.fe_fjob = undefined;
 	self.fe_busy = undefined;
 	self.pacifist = calm;
@@ -11815,6 +12294,38 @@ e_did (ev, what)
 	return fresh (ev, "did " + what);
 }
 
+// somebody has been in a zone for so long; the clock starts again or goes on when he comes back
+e_stay (ev, u, z, sec, keep)
+{
+	k = ev + "stay";
+	now = gettime();
+	s = level.fe_seen[k];
+	if (!isdefined (s))
+	{
+		s = spawnstruct();
+		s.had = 0;
+		s.t = now;
+		level.fe_seen[k] = s;
+	}
+	step = now - s.t;
+	s.t = now;
+	if (!count_in (u, z))
+	{
+		if (!keep)
+			s.had = 0;
+		s.in = undefined;
+		return false;
+	}
+	// the moment he comes in counts from here and not from the last look
+	if (isdefined (s.in))
+		s.had += step;
+	s.in = 1;
+	if (s.had < sec * 1000)
+		return false;
+	s.had = 0;
+	return true;
+}
+
 // the player has not left a small place for so long; it counts again from there
 e_idle (ev, sec, r, z)
 {
@@ -11841,16 +12352,21 @@ e_idle (ev, sec, r, z)
 }
 
 // somebody was in there and now nobody is, for a moment longer than a man needs to step back in
-e_cleared (ev, u, z, sec)
+// dead: who was in there has to die, walking out does not count; also those who are just coming to a place in there
+e_cleared (ev, u, z, sec, dead)
 {
 	k = ev + "clear";
 	s = level.fe_seen[k];
 	if (!isdefined (s))
 	{
 		s = spawnstruct();
+		s.men = [];
 		level.fe_seen[k] = s;
 	}
-	if (level count_in (u, z) > 0)
+	n = level count_in (u, z);
+	if (isdefined (dead) && dead && isdefined (level.fe_zone[z]))
+		n = level cleared_left (s, u, level.fe_zone[z]);
+	if (n > 0)
 	{
 		s.had = 1;
 		s.t = gettime();
@@ -11859,8 +12375,38 @@ e_cleared (ev, u, z, sec)
 	if (!isdefined (s.had) || gettime() - s.t < sec * 1000)
 		return false;
 	s.had = undefined;
+	s.men = [];
 	println ("FE CLEARED ", z);
 	return true;
+}
+
+cleared_left (s, u, z)
+{
+	left = [];
+	for (i = 0; i < s.men.size; i++)
+		if (isdefined (s.men[i]) && (!issentient (s.men[i]) || isalive (s.men[i])))
+			left[left.size] = s.men[i];
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+	{
+		if (issentient (list[i]) && !isalive (list[i]) || !inside (list[i].origin, z))
+			continue;
+		known = false;
+		for (k = 0; k < left.size && !known; k++)
+			if (left[k] == list[i])
+				known = true;
+		if (!known)
+			left[left.size] = list[i];
+	}
+	s.men = left;
+	n = left.size;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if ((q.id == u || isdefined (q.tags[u]) || "@" + q.team == u) && isdefined (q.coming) && q.coming > 0 && isdefined (q.sp) && isdefined (q.sp[0]) && inside (q.sp[0].origin, z))
+			n += q.coming;
+	}
+	return n;
 }
 
 // hit by the butt: hurt from close by right after the key for it
@@ -13215,7 +13761,7 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 					moved = true;
 				else if (!man_seen (guy.origin) && !man_seen (spot) && distance (level.player.origin, spot) > 60)
 				{
-					guy teleport (spot + (0, 0, 2));
+					guy jump_to (spot + (0, 0, 2));
 					println ("FE KICK put ", guy.fe, " ", spot);
 					moved = true;
 				}
@@ -13527,6 +14073,7 @@ arm_with (w)
 	self.hasweapon = true;
 	self.dropweapon = 1;
 	self animscripts\shared::PutGunInHand ("right");
+	self notify ("fe_armed");
 }
 
 // without a weapon he runs and stands like the unarmed men of the ship mission
@@ -14317,6 +14864,31 @@ a_avoid (p, r, on)
 		badplace_delete ("fe_" + p);
 }
 
+// he threw it away: he does not fight until he has another one
+no_gun()
+{
+	self notify ("fe_nogunwatch");
+	self endon ("fe_nogunwatch");
+	self endon ("death");
+	eyes = self.maxsightdistsqrd;
+	self thread no_gun_over (eyes);
+	self endon ("fe_armed");
+	while (1)
+	{
+		self.pacifist = true;
+		self.maxsightdistsqrd = 1;
+		wait (0.05);
+	}
+}
+
+no_gun_over (eyes)
+{
+	self endon ("death");
+	self waittill ("fe_armed");
+	self.maxsightdistsqrd = eyes;
+	self.pacifist = isdefined (self.fe_unit) && self.fe_unit.calm;
+}
+
 a_dropgun (u)
 {
 	list = self men_of (u);
@@ -14325,6 +14897,7 @@ a_dropgun (u)
 		{
 			list[i] animscripts\shared::putguninhand ("none");
 			list[i].dropweapon = false;
+			list[i] thread no_gun();
 		}
 }
 
@@ -15807,7 +16380,7 @@ ring_looks (men)
 
 a_dismiss (u)
 {
-	list = self men_of (u);
+	list = self order_men (u);
 	for (i = 0; i < list.size; i++)
 	{
 		if (!isdefined (list[i].fe_unit))
@@ -15822,13 +16395,28 @@ a_dismiss (u)
 	}
 }
 
+// the men of this group are needed where they were put, whether the player looks there or not
+must_come (ref)
+{
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		u = level.fe_u[level.fe_unitids[i]];
+		if ((u.id == ref || isdefined (u.tags[ref])) && !isdefined (u.fe_must))
+			u.fe_must = gettime();
+	}
+}
+
 // a man drags a wounded friend to safety (burnville, stalingrad)
 // pick: which man of a group; keep: he does not die and does not let go; safe: the wounded man does not die; after: what he does when the wounded man dies; aim: the enemy fires at him
 a_drag (u, w, p, pick, keep, safe, after, aim)
 {
 	hurt = self drag_who (w);
-	// at the start of the mission the two may not stand on the map yet
-	for (i = 0; i < 50 && !isdefined (hurt); i++)
+	if (!isdefined (hurt))
+		must_come (w);
+	if (u != "@allies" && u != "@axis" && !(level count_alive (u)))
+		must_come (u);
+	// at the start of the mission the two may not stand on the map yet; and who only comes when nobody looks can take a while
+	for (i = 0; i < 600 && !isdefined (hurt) && (i < 50 || to_come (w) > 0); i++)
 	{
 		wait (0.1);
 		hurt = self drag_who (w);
@@ -15839,7 +16427,8 @@ a_drag (u, w, p, pick, keep, safe, after, aim)
 		return;
 	}
 	end = self place (p);
-	// he lies there and waits
+	// he lies there and waits; from now on no order gets him up
+	hurt.fe_lame = 1;
 	hurt notify ("fe_scenebreak");
 	if (issentient (hurt))
 	{
@@ -15861,13 +16450,18 @@ a_drag (u, w, p, pick, keep, safe, after, aim)
 	for (k = 0; k < 8 && !done && drag_alive (hurt); k++)
 	{
 		man = self drag_man (u, hurt, pick);
-		for (i = 0; i < 50 && !isdefined (man) && k == 0; i++)
+		for (i = 0; i < 300 && !isdefined (man) && drag_alive (hurt) && drag_hope (u, hurt); i++)
 		{
 			wait (0.1);
 			man = self drag_man (u, hurt, pick);
 		}
 		if (!isdefined (man))
+		{
+			again = self men_of (u);
+			for (i = 0; i < again.size; i++)
+				again[i].fe_dragno = undefined;
 			break;
+		}
 		done = drag_run (man, hurt, way, end, keep, safe, aim);
 		// the wounded man died in his hands
 		if (!done && !drag_alive (hurt) && isalive (man))
@@ -15893,7 +16487,7 @@ a_drag (u, w, p, pick, keep, safe, after, aim)
 	}
 	println ("FE DRAG over ", done, " alive ", drag_alive (hurt), " men ", k);
 	if (!done && drag_alive (hurt) && issentient (hurt))
-		hurt.fe_busy = undefined;
+		println ("FE DRAG left lying ", w);
 }
 
 // the wounded man: a soldier or the figure of a living scene
@@ -15905,16 +16499,42 @@ drag_who (w)
 	return undefined;
 }
 
+// the men of a unit who can take an order: not the one who carries a wounded man
+order_men (u)
+{
+	a = self men_of (u);
+	l = [];
+	for (i = 0; i < a.size; i++)
+		if (!isdefined (a[i].fe_dragging) && !isdefined (a[i].fe_lame))
+			l[l.size] = a[i];
+	return l;
+}
+
 // one of the group who is on his feet and has nothing else to carry
 drag_man (u, hurt, pick)
 {
 	a = self men_of (u);
 	l = [];
 	for (i = 0; i < a.size; i++)
-		if (a[i] != hurt && !isdefined (a[i].fe_dragging) && !isdefined (a[i].fe_captive))
+		if (a[i] != hurt && !isdefined (a[i].fe_dragging) && !isdefined (a[i].fe_lame) && !isdefined (a[i].fe_dragno) && !isdefined (a[i].fe_captive) && !isdefined (a[i].fe_busy) && !isdefined (a[i].fe_place))
 			l[l.size] = a[i];
+	// everybody has something to do (a door, a gun): he waits for the first who is free
 	if (!l.size)
 		return undefined;
+	// all friends: any one of them, but nobody from the other end of the map while others are nearer
+	if (u == "@allies" || u == "@axis")
+	{
+		near = [];
+		for (i = 0; i < l.size; i++)
+			if (distance (l[i].origin, hurt.origin) < 1500)
+				near[near.size] = l[i];
+		if (near.size)
+			l = near;
+		else
+			pick = "near";
+		if (near.size)
+			pick = "rand";
+	}
 	if (pick == "rand")
 		return l[randomint (l.size)];
 	best = l[0];
@@ -15922,6 +16542,18 @@ drag_man (u, hurt, pick)
 		if (distance (l[i].origin, hurt.origin) < distance (best.origin, hurt.origin))
 			best = l[i];
 	return best;
+}
+
+// somebody of the group is still there or on his way
+drag_hope (u, hurt)
+{
+	if (to_come (u) > 0)
+		return 1;
+	a = self men_of (u);
+	for (i = 0; i < a.size; i++)
+		if (a[i] != hurt && !isdefined (a[i].fe_dragno) && !isdefined (a[i].fe_lame))
+			return 1;
+	return 0;
 }
 
 drag_alive (h)
@@ -15943,15 +16575,22 @@ drag_run (man, hurt, way, end, keep, safe, aim)
 	if (!aim)
 		man.ignoreme = true;
 	man.pacifist = true;
+	man eyes_shut();
 	if (keep)
 		man thread drag_guard();
 	at = 0;
 	ang = drag_yaw (hurt.origin, way[0]);
 	org = hurt.origin - getstartorigin ((0, 0, 0), ang, %wounded_dragged_start);
-	man drag_reach (hurt, getstartorigin (org, ang, %wounded_dragger_start));
-	if (!isalive (man) || !drag_alive (hurt))
+	there = man drag_reach (hurt, getstartorigin (org, ang, %wounded_dragger_start));
+	if (!isalive (man) || !drag_alive (hurt) || !there || !isdefined (man.fe_dragging))
 	{
-		drag_drop (man, hurt);
+		if (isalive (man) && !there)
+			man.fe_dragno = 1;
+		// called away by another order: that one stays as it is
+		if (isalive (man) && isdefined (man.fe_dragging))
+			drag_drop (man, hurt);
+		else if (isalive (man))
+			man notify ("fe_dragguard_off");
 		return 0;
 	}
 	hurt notify ("fe_dragstep");
@@ -15991,7 +16630,7 @@ drag_run (man, hurt, way, end, keep, safe, aim)
 	hurt thread drag_steps (h[1], c, org, ang, %wounded_dragged_start, %wounded_dragged_cycle, %wounded_dragged_end, 0);
 	n = level.fe_dragx[0].size;
 	late = 0;
-	while (isalive (man) && drag_alive (hurt) && !(isdefined (man.fe_dragend) && isdefined (hurt.fe_dragend)) && late < 160)
+	while (isalive (man) && isdefined (man.fe_dragging) && drag_alive (hurt) && !(isdefined (man.fe_dragend) && isdefined (hurt.fe_dragend)) && late < 160)
 	{
 		wait (0.05);
 		if (!isalive (man) || !drag_alive (hurt))
@@ -16031,7 +16670,16 @@ drag_run (man, hurt, way, end, keep, safe, aim)
 	c delete();
 	if (!ok)
 	{
-		drag_drop (man, hurt);
+		if (isalive (man) && !isdefined (man.fe_dragging))
+		{
+			// another order took him away: he goes on with that one
+			println ("FE DRAG called away ", man.fe);
+			man notify ("fe_dragguard_off");
+			man.deathanim = undefined;
+			man.allowdeath = 1;
+		}
+		else
+			drag_drop (man, hurt);
 		return 0;
 	}
 	println ("FE DRAGGED at ", mid, " way ", way.size);
@@ -16051,6 +16699,8 @@ drag_steps (h, c, org, ang, x, y, z, carrier)
 {
 	self endon ("death");
 	self endon ("fe_dragstep");
+	if (carrier)
+		self endon ("fe_newtask");
 	self drag_step (org, ang, x);
 	self linkto (h);
 	while (!isdefined (c.fe_there))
@@ -16067,7 +16717,7 @@ drag_steps (h, c, org, ang, x, y, z, carrier)
 	self drag_step (org, ang, z);
 	self.fe_dragend = 1;
 	if (carrier)
-		drag_drop (self, undefined);
+		level thread drag_drop (self, undefined);
 	else
 		self thread drag_rest (org, ang);
 }
@@ -16087,7 +16737,10 @@ drag_begin (org, ang, x)
 	self.allowdeath = self.fe_mortal;
 	// only now, when he is not about to fire
 	if (issentient (self))
-		self animscripts\shared::putguninhand ("none");
+	{
+		self.pacifist = true;
+		self bare();
+	}
 }
 
 // if the game drops the motion all the same, it begins again
@@ -16128,8 +16781,7 @@ drag_drop (man, hurt)
 		return;
 	man.fe_dragging = undefined;
 	man notify ("fe_dragguard_off");
-	// the rifle first: a man who fights without one breaks the scripts of the game
-	man animscripts\shared::putguninhand ("right");
+	man rearm();
 	man stopanimscripted();
 	man.deathanim = undefined;
 	man.allowdeath = 1;
@@ -16201,25 +16853,96 @@ drag_turn (v, yaw)
 	return (v[0] * f[0] - v[1] * f[1], v[0] * f[1] + v[1] * f[0], v[2]);
 }
 
+// places beside the wounded man where one can stand: first on the side the man comes from, then the path points around
+drag_sides (man, hurt, spot)
+{
+	list = [];
+	a = vectortoangles (man.origin - hurt.origin);
+	for (i = 0; i < 6; i++)
+	{
+		y = a[1] + 60 * i;
+		if (i == 1)
+			y = a[1] - 60;
+		f = anglestoforward ((0, y, 0));
+		p = floor_at (hurt.origin + (f[0] * 58, f[1] * 58, 30));
+		up = p[2] - hurt.origin[2];
+		c = bullettrace (hurt.origin + (0, 0, 30), p + (0, 0, 30), false, hurt);
+		if (up < 24 && up > -24 && c["fraction"] == 1 && list.size < 3)
+			list[list.size] = p;
+	}
+	all = all_nodes();
+	n = undefined;
+	for (i = 0; i < all.size; i++)
+		if (distance (all[i].origin, hurt.origin) > 44 && distance (all[i].origin, hurt.origin) < 260 && (!isdefined (n) || distance (all[i].origin, spot) < distance (n.origin, spot)))
+			n = all[i];
+	if (isdefined (n))
+		list[list.size] = n.origin;
+	if (!list.size)
+		list[0] = spot;
+	return list;
+}
+
 // he runs to the wounded man and is not held up by a fight on the way
 drag_reach (hurt, spot)
 {
+	// as long as he gets nearer he may take his time; somebody who has to come across the map is no reason to begin without him
+	// the place where the motion begins lies within the body of the wounded man: the game finds no way to it and the man would
+	// not move at all. He runs to a place beside him and takes the last steps from there
+	best = 999999;
+	still = 0;
 	k = 0;
-	for (t = 0; t < 20 && isalive (self) && drag_alive (hurt); t = t + 0.25)
+	ok = 0;
+	g = 0;
+	goals = drag_sides (self, hurt, spot);
+	for (t = 0; t < 60 && isalive (self) && drag_alive (hurt) && isdefined (self.fe_dragging); t = t + 0.25)
 	{
-		if (drag_flat (self.origin, spot) < 26)
+		d = drag_flat (self.origin, spot);
+		if (d < 26 || d < 80 && still > 0.4 || d < 150 && still > 2)
+		{
+			ok = 1;
 			break;
-		self.goalradius = 16;
+		}
+		if (d < best - 12)
+		{
+			best = d;
+			still = 0;
+		}
+		else
+			still = still + 0.25;
+		if (still > 8)
+		{
+			// he cannot get there: out of sight he is simply there, otherwise somebody else has to do it
+			if (!man_seen (self.origin) && !man_seen (spot) && distance (level.player.origin, spot) > 60)
+			{
+				// the game refuses a teleport now and then without a word: carrying him always works
+				self jump_to (floor_at (spot + (0, 0, 20)) + (0, 0, 2));
+				if (drag_flat (self.origin, spot) < 70)
+					ok = 1;
+			}
+			break;
+		}
+		// not a step in this time: another side
+		if (still > 1.5 * (g + 1) && g < goals.size - 1)
+		{
+			g++;
+			k = 0;
+		}
+		self.goalradius = 24;
 		if (k == 0)
-			self setgoalpos (spot);
+			self setgoalpos (goals[g]);
 		k++;
 		if (k == 4)
 			k = 0;
 		wait (0.25);
 	}
 	if (!isalive (self))
-		return;
-	println ("FE DRAG reach ", t, " far ", drag_flat (self.origin, spot));
+		return 0;
+	println ("FE DRAG reach ", t, " far ", drag_flat (self.origin, spot), " ", self.fe, " ok ", ok, " side ", g);
+	if (ok && isdefined (self.fe_dragging) && drag_flat (self.origin, spot) > 8)
+		self last_steps (spot, drag_flat (self.origin, spot));
+	if (!isalive (self))
+		return 0;
+	return ok;
 }
 
 // a twentieth of a second further along the way: evenly, round the corners in a bend
@@ -17680,22 +18403,40 @@ morse (org, text)
 }
 
 // ---- the player may not leave, or may not hide (dawnville, redsquare, hurtgen)
-a_leash (z, mode, sec, how, text)
+a_leash (z, mode, sec, how, text, u)
 {
 	level notify ("fe_leash" + z);
 	if (mode != "off")
-		level thread leash (z, mode, sec, how, text);
+		level thread leash (z, mode, sec, how, text, u);
 }
 
-leash (z, mode, sec, how, text)
+leash_broken (z, mode)
+{
+	in = inside (level.player.origin, level.fe_zone[z]);
+	if (mode == "stay")
+		return !in;
+	if (!in)
+		return false;
+	if (mode == "stand")
+		return level.player getstance() == "stand";
+	if (mode == "fire")
+		return level.fe_shotn != level.fe_leashn[z];
+	return true;
+}
+
+leash (z, mode, sec, how, text, u)
 {
 	level endon ("fe_leash" + z);
 	bad = 0;
 	told = 0;
+	if (mode == "fire")
+	{
+		shot_watch();
+		level.fe_leashn[z] = level.fe_shotn;
+	}
 	while (1)
 	{
-		in = inside (level.player.origin, level.fe_zone[z]);
-		if ((mode == "stay" && !in) || (mode == "leave" && in))
+		if (leash_broken (z, mode))
 			bad = bad + 0.25;
 		else
 		{
@@ -17708,7 +18449,7 @@ leash (z, mode, sec, how, text)
 			if (text != "")
 				iprintlnbold (level.fe_full[text]);
 		}
-		if (bad >= sec)
+		if (bad > 0 && bad >= sec)
 		{
 			println ("FE LEASH ", how);
 			if (how == "lose")
@@ -17716,6 +18457,26 @@ leash (z, mode, sec, how, text)
 				missionfailed();
 				return;
 			}
+			if (how == "men")
+			{
+				level thread turn_on (z, u);
+				// a shot is over at once: they fire until he has left the zone
+				if (mode == "fire")
+					while (inside (level.player.origin, level.fe_zone[z]))
+						wait (0.25);
+				else
+					while (leash_broken (z, mode))
+						wait (0.25);
+				if (mode == "fire")
+					level.fe_leashn[z] = level.fe_shotn;
+				level notify ("fe_turnend" + z);
+				bad = 0;
+				told = 0;
+				wait (0.25);
+				continue;
+			}
+			if (mode == "fire")
+				level.fe_leashn[z] = level.fe_shotn;
 			if (how == "shot")
 			{
 				level.player playsound ("fe_snd_shot");
@@ -17728,6 +18489,122 @@ leash (z, mode, sec, how, text)
 		wait (0.25);
 	}
 }
+
+shot_watch()
+{
+	if (isdefined (level.fe_shots))
+		return;
+	level.fe_shots = 1;
+	level thread shots_watch();
+	wait (0.05);
+}
+
+// the men of a unit fire at the player until he keeps to the rule again (redsquare)
+turn_on (z, u)
+{
+	list = level men_of (u);
+	println ("FE TURN ", list.size);
+	for (i = 0; i < list.size; i++)
+		if (!isdefined (list[i].fe_turned))
+			list[i] thread turn_fire (z);
+}
+
+turn_fire (z)
+{
+	self endon ("death");
+	self.fe_turned = 1;
+	self.fe_loyal = spawnstruct();
+	self.fe_loyal.team = self.team;
+	self.fe_loyal.pacifist = self.pacifist;
+	self.fe_loyal.ignoreme = self.ignoreme;
+	self.fe_loyal.accuracy = self.accuracy;
+	self thread turned_back (z);
+	level endon ("fe_leash" + z);
+	level endon ("fe_turnend" + z);
+	self stopanimscripted();
+	self.team = "axis";
+	self.ignoreme = true;
+	if (self.accuracy < 0.7)
+		self.accuracy = 0.7;
+	g = undefined;
+	guns = getentarray ("misc_mg42", "classname");
+	more = getentarray ("misc_turret", "classname");
+	for (i = 0; i < more.size; i++)
+		guns[guns.size] = more[i];
+	for (i = 0; i < guns.size; i++)
+	{
+		o = guns[i] getturretowner();
+		if (isdefined (o) && o == self)
+			g = guns[i];
+	}
+	while (isalive (level.player))
+	{
+		self.favoriteenemy = level.player;
+		// a man who does not see the player must not turn on his own side
+		see = self cansee (level.player);
+		self.pacifist = !see;
+		if (see && isdefined (g))
+		{
+			self.fe_loyal.gun = g;
+			g setmode ("manual_ai");
+			g settargetentity (level.player);
+			for (n = 4 + randomint (14); n > 0; n--)
+			{
+				g shootturret();
+				wait (0.05);
+			}
+			wait (0.4);
+		}
+		wait (0.2);
+	}
+}
+
+turn_wait (what)
+{
+	self endon ("death");
+	self endon ("fe_turnover");
+	level waittill (what);
+	self notify ("fe_turnover");
+}
+
+turned_back (z)
+{
+	self endon ("death");
+	self thread turn_wait ("fe_leash" + z);
+	self thread turn_wait ("fe_turnend" + z);
+	self waittill ("fe_turnover");
+	self.team = self.fe_loyal.team;
+	self.pacifist = self.fe_loyal.pacifist;
+	self.ignoreme = self.fe_loyal.ignoreme;
+	self.accuracy = self.fe_loyal.accuracy;
+	// a favourite cannot be taken back, only changed
+	foe = self foe_near (3500);
+	if (isdefined (foe))
+		self.favoriteenemy = foe;
+	if (isdefined (self.fe_loyal.gun))
+	{
+		self.fe_loyal.gun cleartargetentity();
+		self.fe_loyal.gun setmode ("auto_ai");
+	}
+	self.fe_loyal = undefined;
+	self.fe_turned = undefined;
+	println ("FE TURNBACK");
+}
+
+// ---- how much the enemies aim at the player, and whether blasts hurt him
+a_aimme (how)
+{
+	if (how == "low")
+		level.player.threatbias = -1000;
+	else if (how == "high")
+		level.player.threatbias = 5000;
+	else if (how == "only")
+		level.player.threatbias = 500000;
+	else
+		level.player.threatbias = 0;
+}
+
+a_blastsafe (on) { setplayerignoreradiusdamage (!on); }
 
 // ---- an objective that counts the enemies left (pavlov)
 a_objleft (n, key, l, u, say, star)
@@ -18022,7 +18899,7 @@ a_tankhunt (u, v, w, sec, call)
 		wait (0.1);
 		t = self ents (v);
 	}
-	m = self men_of (u);
+	m = self order_men (u);
 	if (!m.size || !t.size)
 	{
 		println ("FE TANKHUNT nobody ", m.size, " ", t.size);

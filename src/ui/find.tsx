@@ -9,8 +9,12 @@ import { SCN } from '../core/scenes.ts'
 import { Modal } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { get, set, useS, useT } from './store.ts'
-export const plain = (s: string) => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+import { plain, seek, seekOf } from '../core/seek.ts'
+import { ACTS, EVENTS } from '../core/blocks.ts'
+export { plain }
 interface Row { l: string; g: L; icon: string; s: string; go: () => void }
+/** opens the window for a new event with the card in it */
+const wiz = (w: { on?: string; act?: string }) => { const s = get(); set({ modal: '', wiz: w, tool: { k: 'select' }, ...(s.pane && s.view === 'map' ? {} : { view: 'story' as const }) }) }
 export function Find() {
   const t = useT(), p = useS(s => s.p), ix = useS(s => s.ix), [q, sq] = useState(''), [at, sat] = useState(0), box = useRef<HTMLDivElement>(null)
   const mine = useMine(), rows = useMemo(() => {
@@ -30,9 +34,9 @@ export function Find() {
     add(t(SHELLS.l), put, 'fx', place('zone', SHELLS.d, 'zone', t(SHELLS.l)), SHELLS.l.join(' ') + ' havan mortar bombardıman topçu')
     add(t(MINES.l), put, 'zone', place('zone', MINES.d, 'zone', t(MINES.l)), MINES.l.join(' ') + ' mayın bölgesi mines')
     for (const [l, k] of [[['Görev ayarları, silahlar, ışık ve hava', 'Mission, weapons, light and weather'], 'mission'], [['Konuşmalar', 'Dialogue'], 'talk'], [['Senaryo ve hazır sahneler', 'Scenario and ready scenes'], 'story']] as [L, any][]) add(t(l), ['Bölüm', 'Page'], k, () => set({ modal: '', view: k }))
-    add(t(['Yardım ve kısayollar', 'Help and shortcuts']), ['Bölüm', 'Page'], 'help', () => set({ modal: 'help' })); add(t(['Ayarlar', 'Settings']), ['Bölüm', 'Page'], 'settings', () => set({ modal: 'settings' })); return o
+    add(t(['Dostlar pusulada görünsün / görünmesin', 'Friends on the compass: shown or hidden']), ['Bölüm', 'Page'], 'mission', () => { set({ modal: '', view: 'mission' }); setTimeout(() => document.querySelector('.compset')?.scrollIntoView({ block: 'center' }), 80) }, 'pusula harita dost asker gizle radar compass hide friends'); add(t(['Yardım ve kısayollar', 'Help and shortcuts']), ['Bölüm', 'Page'], 'help', () => set({ modal: 'help' })); add(t(['Ayarlar', 'Settings']), ['Bölüm', 'Page'], 'settings', () => set({ modal: 'settings' })); return o
   }, [p, ix, mine])
-  const W = plain(q).split(/\s+/).filter(Boolean), hit = W.length ? rows.filter(r => W.every(w => r.s.includes(w))).slice(0, 60) : rows.slice(0, 12), i = Math.min(at, hit.length - 1)
+  const W = plain(q).split(/\s+/).filter(Boolean), cards = useMemo<Row[]>(() => q.trim().length < 3 ? [] : [...seek(Object.entries(EVENTS), q, ([k, b]) => seekOf(k, b)).slice(0, 6).map(([k, b]): Row => ({ l: t(b.l), g: ['Olay ekle', 'Add an event'], icon: 'time', s: '', go: () => wiz({ on: k }) })), ...seek(Object.entries(ACTS), q, ([k, b]) => seekOf(k, b)).slice(0, 10).map(([k, b]): Row => ({ l: t(b.l), g: ['Senaryoya ekle', 'Add to the scenario'], icon: 'story', s: '', go: () => wiz({ act: k }) }))], [q, t]), hit = W.length ? [...rows.filter(r => W.every(w => r.s.includes(w))).slice(0, 60), ...cards] : rows.slice(0, 12), i = Math.min(at, hit.length - 1)
   return <Modal title={t(['Ara', 'Search'])} onClose={() => set({ modal: '' })}><input autoFocus className="findq" value={q} placeholder={t(['Bina, asker, araç, eşya, sahne, haritadaki bir şey…', 'Building, soldier, vehicle, object, scene, anything on the map…'])} onChange={e => { sq(e.target.value); sat(0) }} onKeyDown={e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = Math.max(0, Math.min(hit.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); sat(n); box.current?.children[n]?.scrollIntoView({ block: 'nearest' }) } else if (e.key === 'Enter') hit[i]?.go() }} />
     <div className="findl" ref={box}>{hit.map((r, k) => <button key={k} className={k === i ? 'on' : ''} onMouseEnter={() => sat(k)} onClick={r.go}><Icon n={r.icon} s={17} /><span>{r.l}</span><small>{t(r.g)}</small></button>)}{!hit.length && <p className="dim">{t(['Bulunamadı. Daha kısa bir sözcük dene.', 'Nothing found. Try a shorter word.'])}</p>}</div></Modal>
 }

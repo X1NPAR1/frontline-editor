@@ -12,6 +12,7 @@ import { worldPos } from '../core/world.ts'
 import { DISTS, PostGun, PostSet } from './postset.tsx'
 import { useEffect, useState } from 'react'
 import { SCENES } from '../core/setpieces.ts'
+import { plain, seek } from '../core/seek.ts'
 import { READYCATS, addReady } from '../core/ready.ts'
 import type { Ready } from '../core/ready.ts'
 import { placeAt } from '../core/posts.ts'
@@ -74,7 +75,7 @@ export function askReady(S: Ready) {
   set({ tool: { k: 'ask', to: [], ghost: ghost('place'), done: r => { const s = cur(); if (!s || !r.at) return; const had = !!s.when.t, before = get().p.objs.length; edit(p => { const q = addReady(p, S, r.at as Vec, t2, s.id).p; return /^(Sahne|Scene) \d+$/.test(s.name) ? putScene(q, { ...q.scenes!.find(z => z.id === s.id)!, name: T(S.l) }) : q }); set({ tool: { k: 'select' } }); ui({ m: had ? 'next' : 'when', ask: undefined, pick: had ? '' : 'fresh' }); const n = get().p.objs.slice(before).map(o => o.id); (window as any).feScene?.fit(n) } } })
 }
 export function ReadyPicker({ close }: { close: () => void }) {
-  const t = useT(), [q, sq] = useState(''), hit = (s: Ready) => !q || (T(s.l) + ' ' + T(s.s)).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'))
+  const t = useT(), [q, sq] = useState(''), found = q.trim() ? new Set(seek(SCENES, q, s => ({ name: plain(s.l.join(' ')), more: plain(s.s.join(' ')) }))) : null, hit = (s: Ready) => !found || found.has(s)
   return <Modal title={t(['Hazır sahneler', 'Ready scenes'])} onClose={close} wide><p className="dim">{t(['Birini seç, haritada yerine tıkla. Koyunca hemen çalışmaz: ne zaman başlayacağını sana sorar.', 'Choose one and click its place on the map. It does not run at once: you are asked when it starts.'])}</p><Search v={q} on={sq} />
     {READYCATS.map(([c, l]) => { const L = SCENES.filter(s => s.cat === c && hit(s)); return !!L.length && <section key={c}><h3>{t(l)}</h3><div className="scenes">{L.map(s => <button key={s.id} onClick={() => { close(); askReady(s) }}><b>{t(s.l)}</b><span>{t(s.s)}</span></button>)}</div></section> })}{!SCENES.some(hit) && <p className="dim">{t(['Bulunamadı.', 'Nothing found.'])}</p>}</Modal>
 }
@@ -193,7 +194,7 @@ export function ordersFor(o: Obj, hit: Obj | undefined, key: string, at: Vec): {
   if (hit?.t === 'zone') add(['Bu alana girene kadar beni takip etsin', 'Follow me until I enter this area'], 'pick', () => order(o.id, 'followtill', { z: hit.id }))
   if (hit?.t === 'mg') add(['Bu MG’nin başına geçsin', 'Take this machine gun'], 'mg', () => order(o.id, 'mg', { m: hit.id })); if (hit?.t === 'vehicle' && SEATS[hit.d.veh]) add(['Bu araca binsin', 'Get in this vehicle'], 'vehicle', () => order(o.id, 'board', { v: hit.id }))
   if (hit?.t === 'vehicle' && ['tiger', 'panzer', 't34', 'tigercamo', 'panzercamo'].includes(hit.d.veh)) add(['Bu tanka çıkıp patlatsın…', 'Climb this tank and blow it up…'], 'breach', () => order(o.id, 'hunt', { v: hit.id })); if (hit?.t === 'soldier' && hit.id !== o.id && String(hit.d.ai).slice(0, 4) !== String(o.d.ai).slice(0, 4)) add(['Buna saldırsın', 'Attack him'], 'warn', () => order(o.id, 'attack', { t: hit.id })); if (hit?.t === 'player' && String(o.d.ai).startsWith('axis')) add(['Oyuncuya saldırsın', 'Attack the player'], 'warn', () => order(o.id, 'attack', { t: '@player' }))
-  if (hit && !hit.d.noin && ['house', 'building', 'zone'].includes(hit.t)) add(hit.t === 'zone' ? ['Bu bölgede mevzi alsınlar…', 'Take position in this area…'] : ['Bu evde mevzi alsınlar…', 'Take position in this house…'], 'house', () => order(o.id, 'garrison', { o: hit.id })); if (hit?.t === 'player') add(['Beni takip etsin…', 'Follow me…'], 'pick', () => order(o.id, 'follow', {}))
+  if (hit && !hit.d.noin && ['house', 'building', 'zone'].includes(hit.t)) add(['Burayı ele geçirsinler', 'Capture this place'], 'flag', () => order(o.id, 'capture', { o: hit.id })); if (hit && !hit.d.noin && ['house', 'building', 'zone'].includes(hit.t)) add(hit.t === 'zone' ? ['Bu bölgede mevzi alsınlar…', 'Take position in this area…'] : ['Bu evde mevzi alsınlar…', 'Take position in this house…'], 'house', () => order(o.id, 'garrison', { o: hit.id })); if (hit?.t === 'player') add(['Beni takip etsin…', 'Follow me…'], 'pick', () => order(o.id, 'follow', {}))
   if (hit?.t === 'wall') add(['Üstünden atlasın', 'Jump over it'], 'up', () => { const { O, n } = mk('climb'); order(o.id, 'hop', { o: O[0].id }, O, n) })
   if (!hit || ['house', 'building', 'part', 'block', 'road', 'bridge', 'rubble'].includes(hit.t)) { add(['Buraya gitsin…', 'Go here…'], 'wp', () => { const { O, n } = mk('wp'); order(o.id, 'go', { w: O[0].id }, O, n) }); add(['Burada nöbet tutsun…', 'Guard this place…'], 'zone', () => { const { O, n } = mk('place'); order(o.id, 'guard', { p: O[0].id }, O, n) }); add(['Buraya geri çekilsin…', 'Fall back to here…'], 'undo', () => { const { O, n } = mk('place'); order(o.id, 'retreat', { p: O[0].id }, O, n) }); add(['Buraya bomba atsın…', 'Throw a grenade here…'], 'fx', () => { const { O, n } = mk('place'); order(o.id, 'nade', { p: O[0].id }, O, n) }) } return R
 }

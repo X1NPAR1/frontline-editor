@@ -49,6 +49,13 @@ Haritadaki **Sahne kur** düğmesi olayları sırayla sorar: **Ne zaman?**, **Am
 ## Senaryo
 Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. Aynı kuralları **Liste** ya da **Şema** olarak görebilirsin.
 
+**Yeni kural kurmak**
+1. **Olay ekle** de. **Ne olsun istiyorsun?** penceresi açılır.
+2. İstediğini kendi sözlerinle yaz: “bölgede durunca havan”, “dostlar görünmesin”. Ya da **Sık istenenler**’den birine tıkla.
+3. Eksik kalan şey olayın üstünde sorulur. **Haritada göster** ile yerine tıkla; boş yere tıklarsan yeni bölge konur.
+
+**Cümleden değiştirmek:** sarı ve altı çizgili her söz değiştirilebilir. Üstüne tıkla, küçük kutudan seç. Olayın kategorisi, bağı ve çalışıp çalışmayacağı **…** düğmesindedir.
+
 **Panel:** senaryoyu haritanın üstünde açar. Üstteki **Panel** düğmesine ya da F2’ye bas.
 - Alta yapışık gelir. Başlığından tutup çekersen serbest pencere olur, köşesinden büyür. Başlığa çift tık yine alta yerleştirir.
 - **Haritada göster**, olaydaki askerleri ve yerleri haritada seçer.
@@ -119,12 +126,32 @@ Listenin başındaki **Orijinal görevlerden** kümesi, oyunun kendi görevlerin
 | Mavnayla nehir geçişi, Bayrakçı ve hücum, Kaçanları vuran komiser, Silahsız hücum | Stalingrad ve Kızıl Meydan |
 | Keskin nişancı düellosu, Evi kat kat temizle | Pavlov |
 
-Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Bölge ya da kat temizlenince**, **Oyuncu zıplayınca / bomba atınca / doldurunca** ve **Oyuncu dipçikle vurunca** var. Eylemlerde **Oyuncuya öğret** ve **Dost getirip versin** var. Oyun, oyuncunun nişan aldığını betiğe bildirmediği için “nişan alınca” diye bir olay yoktur.
+Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Bölgedekilerin hepsi ölünce**, **Oyuncu zıplayınca / bomba atınca / doldurunca** ve **Oyuncu dipçikle vurunca** var. Eylemlerde **Oyuncuya öğret** ve **Dost getirip versin** var. Oyun, oyuncunun nişan aldığını betiğe bildirmediği için “nişan alınca” diye bir olay yoktur.
 
 - **Araçtan araca atlasın:** yetişen araçtaki askerler sırayla öbür aracın kasasına atlar. **Asker araca atlayınca** olayı bunun ardından gelir.
 - **Hedefe uzaklığı yaz:** hedefe kaç metre kaldığını gösterir, varınca kendiliğinden kalkar.
 - **Oyuncunun canını azalt:** uyarıya uymayan oyuncu için. **1 can kalsın** dersen ölmez.
 - MG yuvasının **Hangi silah** ayarında **Tanksavar tüfeği** seçilebilir. Oyuncu F ile başına geçer.
+
+## Bir yeri ele geçirtmek
+
+**Ele geçirsinler** eylemi: kimin ele geçireceğini (asker, grup, bütün dostlar ya da Almanlar) ve yerini (ev, bina, bölge ya da nokta) seç. Siperden sipere koşarlar, içeri girerler ve oradaki düşmanları öldürürler. Kapı kilitliyse biri kırar.
+
+- **Alınca ne yapsınlar:** orada mevzi alsınlar, seni takip etsinler ya da oldukları yerde kalsınlar.
+- Sıradaki eylem ancak yer alınınca başlar. Arkasına **Görevi tamamla** koyman yeter.
+- Haritada kolay yolu: askeri seç, eve ya da bölgeye sağ tıkla, **Burayı ele geçirsinler** de. **Sahne kur** içinde de vardır.
+- Hepsi ölürse sen içeridekileri temizleyip yere girince de alınmış sayılır.
+
+## Bölge kuralları: süre ve komutan ateşi
+
+- **Bölgede belli süre durunca** olayı: oyuncu bölgede seçtiğin kadar kalınca çalışır. Çıkınca sayaç başa dönsün mü, kaldığı yerden mi saysın, sen seçersin.
+- **Bölgedekilerin hepsi ölünce** olayı: bir bölge ve kimleri sayacağını (**Tüm Almanlar**, bir grup…) seç. İçeridekilerin hepsi ölünce altına koyduğun işler yapılır. **Bölgeden kaçan** ölmeden sayılmaz; istersen gitmiş say.
+- **Bölge kuralı: oyuncu uymazsa ceza** eylemi: oyuncu bölgeye girerse ya da bölgeden çıkarsa ne olacağını seç. **Askerler ona ateş eder, uyunca keser** dersen kendi komutanların ona ateş eder, geri dönünce keserler.
+- Hazırı: **Hazır sahne › Yasak bölge: komutanlar ateş eder (Kızıl Meydan)**.
+
+## Pusulada dostlar görünmesin
+
+**Görev › Pusula** bölümünden bütün bölüm için seç. Bölümün ortasında değiştirmek istersen **Pusuladaki dostlar** eylemini kullan.
 
 ## Yaralı askeri taşıtmak
 
@@ -132,11 +159,13 @@ Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Böl
 
 | Ayar | Ne olur |
 |---|---|
-| **Rastgele biri / En yakındaki taşısın** | Gruptan kimin gideceği. Tek bir askeri seçersen o gider |
+| **Rastgele biri / En yakındaki taşısın** | Gruptan kimin gideceği. Tek bir askeri seçersen o gider. **Tüm dostlar** seçiliyse yakındaki boş dostlardan rastgele biri gider |
 | **Taşıyan ölmesin** | Ateş altında da bırakmaz. **Ölebilsin** dersen ölünce gruptan bir başkası devralır |
 | **Yaralı ölmesin / ölebilsin** | Yolda ölebilir mi |
 | **Yaralı yolda ölürse taşıyan** | Savaşa döner, yanında kalır ya da o da ölür |
 | **Düşmanlar taşıyana** | Ona ateş etsinler mi |
+
+Yaralı “kimse bakmazken gelsin” ayarındaysa ve sen hep oraya bakıyorsan en geç 12 saniyede yerinde olur. Kapı kıran ya da başka işi olan asker taşımaya çağrılmaz.
 
 Hazır sahnelerde Amerikan, İngiliz ve Sovyet yaralısı için birer örnek vardır.
 
@@ -322,7 +351,7 @@ Görevin yazısı, yıldızı, numarası ve bitişi o eşyanın kendi ayarındad
 - **İsteğe bağlı görev:** listede başına “(İsteğe bağlı)” yazılır. Yapılmasa da bölüm biter. Kaçırılınca **Görev kaçırıldı** kartını kullan.
 - **Yıldızı taşı** aynı görevin yıldızını yeni yere götürür. “Görev tamamlanınca / kaçırılınca” olayı ve “Görev tamam mı” koşulu da vardır.
 - **Yanıp sönsün:** panzerfaust kutusu, silah, belge, telsiz gibi her eşyanın ayarında bulunur. Rengini ve hızını seç, istersen senaryodan **Yanıp sönmeyi aç / kapat** ile yönet.
-- **Kalanı sayan görev (4 kaldı, 3 kaldı…):** birkaç uçaksavar, tank, bomba noktası ya da asker seç. Görev listesinde kalan sayı yazar, her azalmada ekranda da görünür. Yıldız kalanların sana en yakın olanını gösterir. Hepsi bitince görev kendiliğinden tamamlanır.
+- **Kalanı sayan görev (4 kaldı, 3 kaldı…):** birkaç uçaksavar, tank, bomba noktası ya da asker seç. Görev listesinde kalan sayı yazar, istersen **Kalan sayısı ekranın ortasında: Yazsın** ile her azalmada ekranda da görünür. Yıldız kalanların sana en yakın olanını gösterir. Hepsi bitince görev kendiliğinden tamamlanır.
 - **Görevin adı ve numarası:** **Görev ver** kartında göreve bir ad yaz (yalnız sen görürsün). **Görevi tamamla**, **Görev kaçırıldı**, **Yıldızı taşı** gibi işlerde görevi listeden adıyla seçersin ya da yanına numarasını yazarsın. Her yerde “Ahşap bina (#2)” gibi görünür. Görevin numarasını değiştirirsen ona bağlı işler de yeni numaraya geçer.
 - **Aynı numara iki kez verilmez:** yeni ya da çoğaltılan görev kendiliğinden en küçük boş numarayı alır. Numara listesinde her numaranın yanında görevi yazar; dolu olanlar seçilemez. En çok 15 görev olur.
 

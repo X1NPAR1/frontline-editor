@@ -37,7 +37,7 @@ const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileS
 /** a house the user made, kept as an own file; gives its name on disk */
 const keepHouse = (h: { id?: string; name: string; d: any }): string => { const k = readKept(h); if (!k) return ''; const id = h.id && /^[\w-]+$/.test(h.id) ? h.id : mapName(k.name) + '-' + Date.now().toString(36); try { saveSafe(P('houses', id + '.fehouse'), JSON.stringify({ format: 'fehouse', v: 1, at: Date.now(), ...k })); return id } catch { return '' } }
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
-interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean }
+interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** lines of the game for developers at the top left */ tech?: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean }
 /** the language chosen in the installer */
 const firstLang = (): 'tr' | 'en' => { try { return fs.readFileSync(path.join(path.dirname(process.execPath), 'lang.txt'), 'utf8').trim() === 'en' ? 'en' : 'tr' } catch { return 'tr' } }
 let S: Settings = { lang: firstLang(), game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }
@@ -73,7 +73,7 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 /** starts the game, returns when it ends, when the pattern was seen in its log, or after the time limit */
 async function startGame(map: string, mod: string, extra: string[], until?: RegExp, limit = 120, sig?: AbortSignal) {
   const log = path.join(S.game, mod, 'console.log'); for (const f of [log, path.join(S.game, '__CoDSP')]) fs.rmSync(f, { force: true })
-  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'fe_cheats', '1', '+set', 'sv_cheats', '1', '+set', 'monkeytoy', '0', '+set', 'logfile', '2', ...(mod === 'Main' ? [] : ['+set', 'fs_game', mod]), ...extra, '+devmap', map]
+  const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'con_miniconlines', S.tech ? '5' : '0', '+set', 'con_minicontime', S.tech ? '4' : '0', '+set', 'fe_cheats', '1', '+set', 'sv_cheats', '1', '+set', 'monkeytoy', '0', '+set', 'logfile', '2', ...(mod === 'Main' ? [] : ['+set', 'fs_game', mod]), ...extra, '+devmap', map]
   play = spawn(path.join(S.game, 'CoDSP.exe'), args, { cwd: S.game }); const me = play; let out = false; me.on('exit', () => out = true); me.on('error', () => out = true); const t0 = Date.now()
   const text = () => { try { return fs.readFileSync(log, 'latin1') } catch { return '' } }
   if (!until) { return text }
