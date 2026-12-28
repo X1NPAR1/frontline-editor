@@ -211,6 +211,8 @@ Name, army, weapons at the start, weather and light, automatic saves.
 <details open>
 <summary><b>Vehicles and guns</b></summary>
 
+- The player can start the mission in a seat of a truck and gets free with the men
+- One objective for several things, with the number that is left: flak guns, papers, radios, bombs, tanks
 - Seats one by one, convoys, chases, crashes, fences that break
 - Tanks with their own rules for what they aim at and when
 - Tank hunters who climb on and drop a grenade through the hatch
@@ -453,7 +455,7 @@ Görevle ilgili her şey o eşyanın kendisinde sorulur. Senaryoda olay kurman g
 | Şalteri indir | F’ye basar | şalter inince |
 | Tankı yok et | Panzerfaust, bomba, tank avcısı… | tank patlayınca |
 
-Öbür etkileşimler, uçaksavarlar ve tanklar da görev olabilir: seç, **Bu bir görev** ayarını **Olsun** yap.
+Öbür etkileşimler, uçaksavarlar ve tanklar da görev olabilir: seç, **Bu bir görev** ayarını **Olsun** yap. Birkaçını birlikte seçersen tek görev olur ve listede kaç tane kaldığı yazar: **Uçaksavarları patlat [Kalan: 4]**.
 
 ### Senaryo
 

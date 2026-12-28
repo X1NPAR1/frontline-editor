@@ -1,4 +1,4 @@
-import { JobSet } from './jobset.tsx'
+import { JobMany, JobSet } from './jobset.tsx'
 import { CutSet } from './cutset.tsx'
 import { MenSet } from './menset.tsx'
 import { HouseTab, MyHouses, openShop } from './house.tsx'
@@ -145,6 +145,7 @@ export function Inspector() {
       {O.length === 1 && o.t === 'cut' && <CutSet key={o.id} o={o} />}
       {O.length === 1 && o.d.chute && (o.t === 'soldier' || o.t === 'player') && <ChuteSet o={o} />}
       {O.length === 1 && o.t === 'soldier' && !o.d.scn && (o.d.count > 1 || o.d.chute) && <MenSet o={o} />}
+      {O.length > 1 && O.every(q => ['use', 'flak', 'vehicle'].includes(q.t) && !VEH[q.d.veh]?.air) && <JobMany O={O} />}
       {O.length === 1 && (o.t === 'flak' || o.t === 'vehicle' && !VEH[o.d.veh]?.air) && <section><h3>{t(['Görev', 'Objective'])}</h3><JobSet o={o} /></section>}
       {all && o.t === 'cut' ? (O.length === 1 && !o.d.gone && <Fields fs={K.fields.filter(f => ex || ['sw', 'sl', 'sh', 'earth'].includes(f.k))} d={o.d} on={(c, k) => setD(ids, c, k)} />) : all && O.length === 1 && AREAS[o.t] ? <AreaSet key={o.id} o={o} /> : all && o.t === 'ent' ? <EntSet key={ids.join()} O={O} /> : !ex && all ? <EasySet o={o} ids={ids} /> : all && o.t === 'building' ? <Fields fs={K.fields.filter(f => f.k !== 'b')} d={o.d} on={(c, k) => setD(ids, c, k)} /> : all && <Fields fs={O.length === 1 && o.d.chute ? K.fields.filter(f => !['cfrom', 'cto', 'cland'].includes(f.k)) : o.t === 'cover' ? K.fields.filter(f => f.k !== 'group') : K.fields} d={o.d} on={(c, k) => setD(ids, c, k)} />}
       {O.length === 1 && (o.t === 'spawnpt' || o.t === 'point') && <PointUses o={o} />}{O.length === 1 && K.poly && <LineSet o={o} />}{O.length === 1 && o.t === 'brk' && <HoleSet o={o} />}{O.length === 1 && o.t === 'ent' && <EntUses o={o} />}{O.length === 1 && o.t === 'house' && !o.d.noin && <section><button className="btn go" onClick={() => openShop(o.id)}><Icon n="pen" s={16} />{t(['Ev atölyesinde aç', 'Open in the house workshop'])}</button><p className="tip">{t(['İç duvarları, odaları ve eşyaları kendin düzenle.', 'Change the inner walls, rooms and furniture yourself.'])}</p></section>}{ex && O.length === 1 && o.t === 'house' && <Walls o={o} />}{(ex || O.length === 1 && canEdit(o)) && COVKINDS.includes(o.t) && <CoverSet O={O.filter(q => COVKINDS.includes(q.t))} />}{O.length === 1 && ['house', 'building', 'window'].includes(o.t) && <WinList o={o} />}{O.length === 1 && ['house', 'building', 'door'].includes(o.t) && !o.d.noin && <DoorList o={o} more={ex ? k => <DoorSet o={o} k={k} /> : undefined} />}{O.length === 1 && ['prop', 'house', 'building', 'wall', 'vehicle'].includes(o.t) && <UseSet o={o} />}{O.length === 1 && ['soldier', 'vehicle', 'prop', 'use', 'live'].includes(o.t) && <SpeakSet o={o} />}

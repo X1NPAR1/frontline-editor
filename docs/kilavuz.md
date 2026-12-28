@@ -202,6 +202,7 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler, indikleri yerde kalırlar, **en yakın siperlere** ya da seçtiğin siperlere geçerler. En yakın siper için haritadan bir şey seçmezsin: herkes iner inmez en yakın boş sipere koşar. Vurulursa, düşman arkasına geçerse ya da uzun süre kimseyi görmezse yer değiştirir.
 - **Sovyet kamyonu:** *Araç* sayfasında. Alman kamyonu gibi sekiz asker ve şoför taşır, içindekiler hazır olarak Sovyet askeridir. Oyunda bu kamyonun enkaz modeli yoktur; patlayınca kendi haliyle yanar.
 - **Kamyondaki tek askeri ayarla:** haritada askere sağ tıkla ve listeden özelliklerini aç. Canı, silahı, isabeti, el bombası, ölmezliği ve ekranda görünen adı yalnız onun olur.
+- **Oyuncu araçta başlasın:** arka koltuklardan birine tıkla, **Oyuncu burada başlasın** de. Oyuncu göreve o koltukta başlar; yol bitince ya da **Askerleri indir** gelince askerlerle birlikte serbest kalır.
 - **Kamyonla giriş:** yol boyunca kasada sabit durursun. Kamyon durunca serbest kalırsın ve arkadan kendin atlarsın. Eskisi gibi yanına inmek istersen **Oyuncuyu araca bindir** olayında bunu seç.
 - **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
 - **Tank makinelisi:** yalnız gövdenin önündeki makineli ateş eder ve önündeki hedeflere yetişir. Taret hedefe döner ama yalnız top atar.
@@ -267,6 +268,7 @@ Görevin yazısı, yıldızı, numarası ve bitişi o eşyanın kendi ayarındad
 | Tankı yok et | Panzerfaust, bomba, tank avcısı… | tank patlayınca |
 
 - **Var olan bir şeyi görev yapmak:** etkileşimi, uçaksavarı ya da tankı seç, **Bu bir görev: Olsun** de.
+- **Birkaç şey tek görev:** uçaksavarları, belgeleri, telsizleri, bombaları ya da tankları birlikte seç (Shift ile), **Bu 4 tanesi tek görev olsun**a bas. Karışık da olur: iki belge ve bir telsiz. Oyuncu görev listesinde **Uçaksavarları patlat [Kalan: 4]** okur; her birinde sayı azalır, hepsi bitince görev tamamlanır. Tek birini seçip **Hangileri sayılsın?** sorusundan da ayarlarsın. Bir görev en çok 8 tanesini sayar.
 - **Görevleri sıraya dizmek:** ikinci görevde **Başka bir görev bitince**yi, sonra birinci görevi seç.
 - **Sökülecek bomba:** süresi görev verilince işlemeye başlar. Oyuncu yaklaşınca başlasın istersen **Oyuncu bir bölgeye girince** seç.
 - **Patlatılacak yeri seçmek:** “Binayı ya da aracı havaya uçur” kartını koyduktan sonra etkileşimin ayarından neyin yıkılacağını seç.

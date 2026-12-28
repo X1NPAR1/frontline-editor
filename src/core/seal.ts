@@ -1,8 +1,8 @@
 /** Buildings nobody goes into: what cannot be seen from outside is painted with caulk and left out. */
 import { box, Brush, CAULK, Patch, dot } from './mapfile.ts'
+import { bareFaces, seenBlocks, sighted, THRU } from './sighted.ts'
 import type { Prim, V3 } from './mapfile.ts'
 
-const THRU = /masked|blend|glass@|decal|clip|trigger|origin|hint|curtain/
 type Solid = { P: [V3, number][]; lo: number[]; hi: number[]; b: Prim }
 const S = Math.SQRT1_2, DIRS: V3[] = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, c = Math.cos(a), s = Math.sin(a); DIRS.push([c * .995, s * .995, .1]); if (i % 2) DIRS.push([c * S, s * S, S], [c * S, s * S, -S]) } DIRS.push([0, 0, 1], [.2, .1, .97], [-.1, -.2, .97])
 /** tells whether a point can be seen from far away, past the solid parts */
@@ -23,14 +23,25 @@ function spread(v: V3[], n: V3): V3[] {
   const m = [0, 1, 2].map(k => v.reduce((s, q) => s + q[k], 0) / v.length) as V3, up = (p: V3): V3 => [p[0] + n[0] * .3, p[1] + n[1] * .3, p[2] + n[2] * .3], R = [up(m)]
   for (const q of v) { const l = Math.hypot(q[0] - m[0], q[1] - m[1], q[2] - m[2]), k = Math.min(5, Math.ceil(l / 56)); for (let i = 1; i <= k; i++) { const f = i === k ? Math.max(.5, 1 - 2 / (l || 1)) : i / k; R.push(up([m[0] + (q[0] - m[0]) * f, m[1] + (q[1] - m[1]) * f, m[2] + (q[2] - m[2]) * f])) } } return R
 }
+/** points close to the edges a face shares with one that is seen: the side of a window opening shows a strip of one unit before the pane begins */
+function rim(w: V3[], n: V3, P: [V3, number][], seen: number[]): V3[] {
+  const R: V3[] = [], m = [0, 1, 2].map(k => w.reduce((s, q) => s + q[k], 0) / w.length) as V3
+  for (const i of seen) { const [u, d] = P[i], E = w.filter(q => Math.abs(dot(u, q) - d) < .15); if (E.length < 2 || Math.abs(dot(u, n)) > .99) continue
+    let a = E[0], b = E[1], l = 0; for (const p of E) for (const q of E) { const x = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (x > l) { l = x; a = p; b = q } } if (l < 1) continue
+    const e = [0, 1, 2].map(k => (b[k] - a[k]) / l) as V3, v: V3 = [m[0] - a[0], m[1] - a[1], m[2] - a[2]], c = dot(v, e), t = [0, 1, 2].map(k => v[k] - e[k] * c), h = Math.hypot(...t); if (h < .1) continue
+    for (let x = Math.min(2, l / 2); x < l; x += 9) R.push([0, 1, 2].map(k => a[k] + e[k] * x + t[k] / h * Math.min(.5, h / 2) + n[k] * .1) as V3) } return R
+}
 /** faces nobody can see from outside become caulk, flat pieces there are left out */
 export function hideInside(prims: Prim[]): { prims: Prim[]; sees: (p: V3) => boolean; hidden: number } {
-  const see = outlook(prims); let hidden = 0
+  const see = outlook(prims), drawn = sighted(prims), was = new Map<Prim, Brush>(); let hidden = 0
   const out = prims.filter(b => { if (!(b instanceof Patch)) return true; const v = b.rows.flat(), p = v.map(q => [q[0], q[1], q[2]] as V3), on = p.some(q => see([q[0], q[1], q[2] + .5], null)) || p.length > 0 && see([0, 1, 2].map(k => p.reduce((s, q) => s + q[k], 0) / p.length) as V3, null); if (!on) hidden++; return on }).map(b => {
     if (!(b instanceof Brush)) return b; const P = b.planes(), v = b.verts(); let any = false
-    const F = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return f; const [n, d] = P[i], w = v.filter(q => Math.abs(dot(n, q) - d) < .15); if (w.length < 3 || spread(w, n).some(q => see(q, n, b))) return f; any = true; hidden++; return { p: f.p, sh: CAULK, t: [...f.t] } })
-    if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; q.shut = b.shut; return q
+    const face = (i: number) => { const [n, d] = P[i]; return v.filter(q => Math.abs(dot(n, q) - d) < .15) }, open = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return false; const w = face(i), n = P[i][0]; return w.length < 3 || drawn(b, i) || spread(w, n).some(q => see(q, n, b)) }), first = open.flatMap((q, i) => q ? [i] : [])
+    const F = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return f; const n = P[i][0]; if (open[i] || first.length && rim(face(i), n, P, first).some(q => see(q, n, b))) return f; any = true; hidden++; return { p: f.p, sh: CAULK, t: [...f.t] } })
+    if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; q.shut = b.shut; was.set(q, b); return q
   })
+  // the last look: what still shows bare gets its own surface back; behind glass there may be more
+  for (let k = 0; k < 4; k++) { let n = 0; for (const [q, s] of bareFaces(out, was)) { const b = was.get(q); if (b) for (const i of s) if (b.faces[i].sh !== CAULK) { (q as Brush).faces[i] = b.faces[i]; hidden--; if (THRU.test(b.faces[i].sh)) n++ } } if (!n) break }
   return { prims: out, sees: p => see(p, null), hidden }
 }
 /** Fills what nobody can see from outside with a few large blocks of caulk: nothing is drawn behind them and the game does not look into the building. */
@@ -49,5 +60,7 @@ export function fillInside(prims: Prim[], sees: (p: V3) => boolean, most = 60): 
     for (let z = k; z < c; z++) for (let y = j; y < b; y++) for (let x = i; x < a; x++) G[at(x, y, z)] = 3
     const m: V3 = [lo[0] + (i + a) / 2 * C, lo[1] + (j + b) / 2 * C, lo[2] + (k + c) / 2 * C]; if ((a - i) * (b - j) * (c - k) < 8 || sees(m)) continue; out.push(box(lo[0] + i * C, lo[1] + j * C, lo[2] + k * C, lo[0] + a * C, lo[1] + b * C, lo[2] + c * C, CAULK)) }
   const size = (b: Brush) => { const v = b.verts(); return [0, 1, 2].reduce((s, k) => s * (Math.max(...v.map(q => q[k])) - Math.min(...v.map(q => q[k]))), 1) }
-  return out.map(b => [size(b), b] as const).sort((a, b) => b[0] - a[0]).slice(0, most).map(q => q[1])
+  // a block that shows through broken glass or a crack would be a hole in the world: it is left out
+  let keep = out.map(b => [size(b), b] as const).sort((a, b) => b[0] - a[0]).slice(0, most).map(q => q[1])
+  for (let i = 0; i < 4 && keep.length; i++) { const seen = seenBlocks([...prims, ...keep], new Set(keep)); if (!seen.size) break; keep = keep.filter(b => !seen.has(b)) } return keep
 }

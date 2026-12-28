@@ -546,6 +546,13 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - **Pencereler:** ya bütün ya boş; editörde görüntüsüne bakıldı.
 - Birim testleri geçti: 544.
 
+## 0.13.0
+- **Süs binalardaki boşluklar:** 690 bina (hazır binalar, pencere ve duvar türleri) 72 yönden tarandı. Önce binlerce noktada duvarın arkası görünüyordu; şimdi gerçek boşluk yok. Yedi çatıda kalan ince çizgi, yan yana iki parçanın birleşim yeridir. Kullanıcının haritasındaki dokuz süs bina oyunda dört yandan çekildi, görüntülerine bakıldı.
+- **Oyuncu kamyonda başlar (oyunda):** koltukta başladı, yolda aracın içinde kaldı. Hem yol sonunda hem yolun ortasında gelen "Askerleri indir" emrinde askerlerle birlikte serbest kaldı.
+- **Kalanı sayan görev (oyunda):** dört uçaksavar bombayla patlatıldı, sayı 4, 3, 2, 1, 0 oldu ve görev tamamlandı. İki belge ve bir telsiz de aynı biçimde sayıldı.
+- Arayüz Türkçe ve İngilizce fareyle denendi. Denenmedi: bombaların, şalterlerin ve tankların oyunda sayılması (yalnız birim testi).
+- Birim testleri geçti: 550.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

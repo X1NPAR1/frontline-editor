@@ -2,7 +2,7 @@
 import { newObj } from './defaults.ts'
 import { dropStep, putScene } from './quick.ts'
 import { twins } from './twice.ts'
-import { KINDS } from './schema.ts'
+import { riding, KINDS } from './schema.ts'
 import type { L, Obj, Project, Vec } from './schema.ts'
 import { lift } from './skyway.ts'
 import { Ground, edgeLine, edgeOf, inLine, linePts } from './world.ts'
@@ -52,7 +52,7 @@ export function applyFix(p0: Project, f: Fix, i: { obj?: string; ev?: string; ta
 }
 /** Every mission has a place to start: when it is missing the editor puts one on open ground, away from walls. */
 export function withPlayer(p: Project): Project {
-  if (p.whole || p.objs.some(o => o.t === 'player' && !o.hidden)) return p
+  if (p.whole || riding(p) || p.objs.some(o => o.t === 'player' && !o.hidden)) return p
   const old = p.objs.find(o => o.t === 'player'); if (old) return { ...p, objs: p.objs.map(o => o === old ? { ...o, hidden: false } : o) }
   const H = (p.terrain.n - 1) * p.terrain.cell / 2 - 200, rim = edgeOf(p), ring = rim ? edgeLine(rim) : null, L = p.objs.filter(o => !o.hidden && o.t !== 'zone' && o.t !== 'plants' && o.t !== 'edge').map(o => KINDS[o.t].poly ? { P: linePts(o), r: 110 + (o.d.w ?? 0) / 2 } : { P: [[o.p[0], o.p[1]]] as [number, number][], r: ['house', 'building', 'rubble', 'block', 'water'].includes(o.t) ? 120 + Math.hypot(o.d.w ?? 700, o.d.l ?? 700) / 2 : o.t === 'vehicle' ? 230 : 90 })
   const free = (x: number, y: number) => Math.abs(x) < H && Math.abs(y) < H && (!ring || inLine(x, y, ring)) && !L.some(q => q.P.some(([a, b], i) => { const [c, d] = q.P[i + 1] ?? [a, b], u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - t * u, y - b - t * v) < q.r }))

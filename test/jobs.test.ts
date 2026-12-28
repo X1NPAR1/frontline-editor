@@ -52,3 +52,17 @@ test('the loading picture gets the name of the map', () => {
   assert.deepEqual(loadShot(setEnd(p, { load: 'levelshots/berlin.dds' })), { from: 'levelshots/berlin.dds', to: 'levelshots/deneme.dds' }); assert.equal(loadShot(setEnd(p, { load: undefined })), null)
 })
 test('things to take rest on what they stand on; those of older maps stay where they were put', () => { const n = newObj(newProject(), 'use', [0, 0, 0]); assert.equal(n.d.rest, true); const G = readFileSync(new URL('../src/core/compile.ts', import.meta.url), 'utf8'); assert.ok(G.includes('q && d.rest ?')) })
+import { countedBy, jobGroup } from '../src/core/jobs.ts'
+import { menOf, playerSeat, riding } from '../src/core/schema.ts'
+test('one objective counts several things and says how many are left', () => {
+  const p = newProject('t'), F = [0, 1, 2, 3].map(i => newObj(p, 'flak', [i * 300, 0, 0], 0, i ? {} : { jn: 1, jt: 'Flakları patlat', jcnt: 'all' })); p.objs.push(...F)
+  const e = expand(p).events; assert.deepEqual(e.map(x => x.on.t), ['start']); assert.deepEqual(e[0].acts.map(a => a.t), ['objleft']); assert.deepEqual(e[0].acts[0].a.l, F.map(o => o.id)); assert.equal(countedBy(p, F[2])?.id, F[0].id); assert.equal(countedBy(p, F[0]), undefined)
+})
+test('papers, radios and bombs count together, and none of them ends the objective by itself', () => {
+  const p = newProject('t'), a = newObj(p, 'use', [0, 0, 0], 0, { mode: 'take', jn: 2, jt: 'x', jcnt: 'pick', jwhen: 'after', jafter: 1, jhide: false }), b = newObj(p, 'use', [90, 0, 0], 0, { mode: 'hold', glow: 'yellow' }), c = newObj(p, 'use', [0, 90, 0], 0, { mode: 'defuse' }), z = newObj(p, 'use', [0, 190, 0], 0, { mode: 'take' }); a.d.jl = [b.id, c.id]; p.objs.push(a, b, c, z)
+  const q = expand(p), e = q.events.find(x => x.id === a.id + '_job')!; assert.deepEqual(e.acts.map(x => x.t), ['toggle', 'toggle', 'glow', 'toggle', 'objleft']); assert.deepEqual(e.acts.at(-1)!.a.l, [a.id, b.id, c.id])
+  for (const o of [a, b, c]) { const n = q.objs.filter(x => x.id === o.id); assert.equal(n.length, 1); assert.equal(n[0].d.odone, 0); assert.equal(n[0].d.off, true) } assert.ok(q.events.some(x => x.id === c.id + '_jobend' && x.acts[0].t === 'objfail')); assert.equal(jobGroup(p, { ...a, d: { ...a.d, jcnt: 'all' } }).length, 2)
+})
+test('the player may start on a seat of a vehicle that is there from the beginning', () => {
+  const p = newProject('t'), v = newObj(p, 'vehicle', [0, 0, 0], 0, { veh: 'truck', pman: 5 }); p.objs.push(v); assert.equal(riding(p), v); assert.equal(menOf(v.d)[5], ''); assert.ok(menOf(v.d)[4]); assert.equal(playerSeat({ veh: 'truck', pman: 0 }), 0); assert.equal(playerSeat({ veh: 'halftrack', pman: 1 }), 0); v.d.start = 'event'; assert.equal(riding(p), undefined)
+})

@@ -198,6 +198,7 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 
 ## Vehicles: seats, convoys, chases, crashes
 - **Health of the men inside:** under the cards **Health of all** takes weak, normal, strong, very strong or a number of your own. Click a card to set only that man. The vehicle has its own health. The crew of a flak gun works the same way.
+- **The player starts in a vehicle:** click one of the seats in the back and choose **The player starts here**. The player begins the mission in that seat and is free together with the men, at the end of the way or on **Unload the men**.
 - **Who is inside:** pick a soldier for each seat or leave it empty. Foley, Price and the others are under **Heroes**. To put a soldier or hero from the map into a vehicle, select him and right click the vehicle: **Get in this vehicle**. They take the free seats of a truck, halftrack, Kübelwagen or motorcycle. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
 - **Soviet truck:** on the *Vehicles* page. Like the German one it carries a driver and eight men, Soviet soldiers by default. The game has no wreck of this truck, so it burns as it is.
 - **Which weapons does it use:** select a tank: main gun and machine gun, main gun only, machine gun only, or never. **When does it fire** sets both. In Expert mode the machine gun can have a time of its own.
@@ -257,6 +258,7 @@ The text, star, number and end of the objective are settings of the thing itself
 | Destroy the tank | Panzerfaust, bomb, tank hunters… | the tank blows up |
 
 - **Make an objective of something already there:** select the interaction, flak gun or tank and set **This is an objective** to **Yes**.
+- **Several things, one objective:** select the flak guns, papers, radios, bombs or tanks together (with Shift) and press **Make these 4 one objective**. They may be mixed: two papers and a radio. The player reads **Destroy the flak guns [Remaining: 4]**; the number goes down with each one and the objective is done when none is left. You can also select one and answer **Which ones count?**. One objective counts 8 at most.
 - **One after the other:** in the second one choose **Another objective is done**, then the first objective.
 - **A bomb to defuse:** it starts ticking when the objective is given. To start it when the player comes near, choose **The player enters a zone**.
 - **What is blown up:** after placing “Blow up a building or vehicle”, choose in its settings what the bomb destroys.

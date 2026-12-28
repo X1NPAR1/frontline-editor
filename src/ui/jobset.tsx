@@ -1,16 +1,30 @@
 /** The objective a thing is by itself: one switch, its words and when it is given. */
-import { JOBKINDS, jobMiss, jobText } from '../core/jobs.ts'
+import { countedBy, JOBKINDS, JOBMAX, jobGroup, jobMiss, jobText } from '../core/jobs.ts'
+import { counted } from '../core/compile.ts'
 import { freeObjective } from '../core/objn.ts'
 import { KINDS, defaults } from '../core/schema.ts'
 import type { L, Obj } from '../core/schema.ts'
-import { Choice, FieldRow } from './fields.tsx'
+import { Choice, FieldRow, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
-import { get, noNumber, setD, useS, useT } from './store.ts'
+import { edit, get, noNumber, set, setD, useS, useT } from './store.ts'
 
 export function JobSet({ o }: { o: Obj }) {
   useS(s => s.p); const t = useT(), F = KINDS[o.t].fields, d: Record<string, any> = { ...defaults(F), ...o.d }, on = d.jn > 0, M = jobMiss(d), put = (c: Record<string, any>, k?: string) => setD([o.id], c, k)
   const turn = (v: boolean) => { if (!v) return put({ jn: 0 }); const n = freeObjective(get().p); if (!n) return noNumber(); put({ jn: n, odone: 0, ...(d.jt?.trim() ? {} : { jt: t(jobText({ t: o.t, d })) }), ...(o.t === 'use' && !d.glow ? { glow: 'yellow' } : {}) }) }
   const row = (k: string, s?: L) => { const f = F.find(q => q.k === k)!; return <div className="aq"><FieldRow f={{ ...f, show: undefined }} v={d[k]} all={d} on={(v, key) => put({ [k]: v }, key)} put={c => put(c)} />{s && <p className="ahint">{t(s)}</p>}</div> }
+  const p = get().p, by = countedBy(p, o), G = jobGroup(p, { ...o, d })
+  if (by) return <div className="aq"><p className="ahint">{t([`“${by.d.jt?.trim() || objName(by)}” görevinde sayılıyor. Oyuncu bunu halledince kalan sayısı bir azalır.`, `It counts for the objective “${by.d.jt?.trim() || objName(by)}”. When the player has dealt with it, one less is left.`])}</p><button className="btn" onClick={() => set({ sel: [by.id] })}>{t(['O görevi aç', 'Open that objective'])}</button></div>
+  // the words follow the choice as long as they are still the ones the program wrote
+  const count = (v: string) => { const own = [undefined, '', ...jobText({ t: o.t, d: { ...d, jcnt: '' } }), ...jobText({ t: o.t, d: { ...d, jcnt: 'all' } })].includes(d.jt?.trim()); put({ jcnt: v, ...(own ? { jt: t(jobText({ t: o.t, d: { ...d, jcnt: v } })) } : {}) }) }
   return <><div className="aq"><Choice f={{ l: ['Bu bir görev', 'This is an objective'], w: [['Olsun', 'Yes'], ['Olmasın', 'No']] }} v={on} on={turn} /><p className="ahint">{t(on ? ['Yıldız buraya konur. ' + JOBKINDS[o.t][0], 'The star is put here. ' + JOBKINDS[o.t][1]] : ['“Olsun” dersen görev, yıldız ve tamamlanması kendiliğinden kurulur. Senaryoda bir şey yapman gerekmez.', 'With “Yes” the objective, its star and its end are set up by themselves. Nothing to do in the scenario.'])}</p></div>
+    {on && <div className="aq"><FieldRow f={{ ...F.find(q => q.k === 'jcnt')!, l: o.t === 'flak' ? ['Hangi uçaksavarlar sayılsın?', 'Which flak guns count?'] : o.t === 'vehicle' ? ['Hangi araçlar sayılsın?', 'Which vehicles count?'] : ['Hangileri sayılsın?', 'Which ones count?'], opts: o.t === 'use' ? [['', ['Yalnız bu', 'Only this one']], ['all', ['Haritadaki bütün böyleler', 'All of this kind on the map']], ['pick', ['Seçtiklerim', 'Those I choose']]] : F.find(q => q.k === 'jcnt')!.opts, show: undefined }} v={d.jcnt} all={d} on={v => count(v)} put={c => count(c.jcnt)} />{d.jcnt === 'pick' && <FieldRow f={{ ...F.find(q => q.k === 'jl')!, show: undefined }} v={d.jl} all={d} on={v => put({ jl: (v ?? []).filter((i: string) => i !== o.id).slice(0, JOBMAX - 1) })} put={c => put(c)} />}
+      {d.jcnt && <p className="ahint">{G.length > 1 ? <>{t(['Oyundaki görev listesinde: ', 'In the list of objectives: '])}<b>{counted(d.jt?.trim() || t(jobText(o)), get().settings.lang).replace('%s', String(G.length))}</b>{t(['. Her halledilende sayı bir azalır, hepsi bitince görev tamamlanır.', '. The number goes down with each one; the objective is done when none is left.'])}{G.length === JOBMAX ? t([` Bir görev en çok ${JOBMAX} tanesini sayar.`, ` One objective counts ${JOBMAX} at most.`]) : ''}</> : t(['Henüz tek başına. Haritaya başka koyunca ya da seçince sayı burada görünür.', 'It is alone so far. The number shows here once there are more.'])}</p>}</div>}
     {on && <>{M && o.t !== 'use' && <p className="amiss"><Icon n="warn" s={17} /><span>{t(M)}</span></p>}{row('jt', ['Oyuncu bunu görev listesinde okur.', 'The player reads this in the list of objectives.'])}{row('jwhen', o.t === 'use' && d.mode === 'defuse' ? ['Bombanın süresi görev verilince başlar. Süre dolarsa görev kaçırılır.', 'The bomb starts ticking when the objective is given. The objective fails when the time is up.'] : undefined)}{d.jwhen === 'enter' && row('jz', ['Düğmeye bas, haritada bölgeye tıkla.', 'Press the button and click the zone on the map.'])}{d.jwhen === 'after' && row('jafter')}{o.t === 'use' && d.jwhen !== 'begin' && d.mode !== 'defuse' && row('jhide')}{row('jn')}</>}</>
+}
+
+/** several guns or vehicles are selected: one press makes them one objective */
+export function JobMany({ O }: { O: Obj[] }) {
+  const t = useT(), p = useS(s => s.p), one = O.every(o => o.t === O[0].t && o.d.mode === O[0].d.mode), of = O.find(o => o.d.jn > 0 && o.d.jcnt), done = !!of && O.every(o => o === of || countedBy(p, o)?.id === of.id)
+  const make = () => { const n = O.find(o => o.d.jn > 0)?.d.jn ?? freeObjective(p); if (!n) return noNumber(); const ids = O.map(o => o.id), jt = one ? t(jobText({ t: O[0].t, d: { ...defaults(KINDS[O[0].t].fields), ...O[0].d, jcnt: 'pick' } })) : t(['Hepsini hallet', 'Deal with all of them']); edit(q => ({ ...q, objs: q.objs.map(o => o.id === ids[0] ? { ...o, d: { ...o.d, jn: n, jcnt: 'pick', jl: ids.slice(1, JOBMAX), jt } } : ids.includes(o.id) && o.d.jn ? { ...o, d: { ...o.d, jn: 0 } } : o) })); set({ sel: [ids[0]] }) }
+  return <section><h3>{t(['Görev', 'Objective'])}</h3>{done ? <button className="btn" onClick={() => set({ sel: [of!.id] })}>{t(['Ortak görevlerini aç', 'Open their objective'])}</button> : <button className="btn go" disabled={O.length > JOBMAX} onClick={make}>{t([`Bu ${O.length} tanesi tek görev olsun`, `Make these ${O.length} one objective`])}</button>}<p className="tip">{t(O.length > JOBMAX ? [`Bir görev en çok ${JOBMAX} tanesini sayar.`, `One objective counts ${JOBMAX} at most.`] : [`Görev listesinde kalan sayısı yazar: [Kalan: ${O.length}].`, `The list of objectives shows how many are left: [Remaining: ${O.length}].`])}</p></section>
 }

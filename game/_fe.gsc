@@ -5374,6 +5374,8 @@ veh_spawn (v)
 	t thread veh_life (v);
 	if (v.sp.size)
 		t load_crew (v);
+	if (isdefined (v.pman))
+		t thread player_seat (v);
 	if (v.sound != "")
 	{
 		s = spawn ("script_origin", t.origin + (0, 0, 40));
@@ -7561,6 +7563,9 @@ get_out()
 	self.fe_loaded = undefined;
 	self wait_stop();
 	self notify ("unload");
+	// the player who came with them is free as well
+	if (isdefined (self.fe_v.pman))
+		self.fe_v.pman = undefined;
 	self.fe_left = 0;
 	for (i = 0; i < self.fe_crew.size; i++)
 		if (isalive (self.fe_crew[i]))
@@ -8024,6 +8029,45 @@ spare_player()
 	}
 }
 
+// The mission starts with the player on one of the seats. He stays there until the men get out, the vehicle is lost or the scenario lets him go
+player_seat (v)
+{
+	self.fe_loaded = 1;
+	v.pin = 1;
+	self seat_link (v);
+	level.player setplayerangles ((0, self.angles[1], 0));
+	pulse ("entered" + v.id);
+	println ("FE PSTART ", v.id, " ", level.player.origin);
+	while (isdefined (self) && self.health > 0 && !v.lost && isdefined (v.pin) && isdefined (v.pman))
+		wait (0.1);
+	v.pman = undefined;
+	if (!isdefined (v.pin))
+		return;
+	if (isdefined (self))
+		level a_ride (v.id, 0);
+	else
+	{
+		v.pin = undefined;
+		level.player unlink();
+	}
+	println ("FE PSTART free ", v.id, " ", level.player.origin);
+}
+
+// a point of the vehicle that carries the player
+seat_link (v)
+{
+	o = v.pseat;
+	f = anglestoforward (self.angles);
+	r = anglestoright (self.angles);
+	u = anglestoup_of (self.angles);
+	s = spawn ("script_origin", self.origin + maps\_utility::vectormultiply (f, o[0]) - maps\_utility::vectormultiply (r, o[1]) + maps\_utility::vectormultiply (u, o[2]));
+	s.angles = self.angles;
+	s linkto (self);
+	self.fe_pseat = s;
+	level.player setorigin (s.origin);
+	level.player playerlinkto (s);
+}
+
 a_ride (v, on, how)
 {
 	veh_ready (v);
@@ -8038,15 +8082,7 @@ a_ride (v, on, how)
 		if (isdefined (level.fe_v[v].pseat))
 		{
 			o = level.fe_v[v].pseat;
-			f = anglestoforward (t.angles);
-			r = anglestoright (t.angles);
-			u = anglestoup_of (t.angles);
-			s = spawn ("script_origin", t.origin + maps\_utility::vectormultiply (f, o[0]) - maps\_utility::vectormultiply (r, o[1]) + maps\_utility::vectormultiply (u, o[2]));
-			s.angles = t.angles;
-			s linkto (t);
-			t.fe_pseat = s;
-			level.player setorigin (s.origin);
-			level.player playerlinkto (s);
+			t seat_link (level.fe_v[v]);
 			println ("FE PSEAT ", v, " ", o);
 			return;
 		}
@@ -8601,6 +8637,7 @@ veh_copy (v)
 	c.mg = v.mg;
 	c.auto = v.auto;
 	c.pseat = v.pseat;
+	c.pman = v.pman;
 	c.bed = v.bed;
 	c.chase = v.chase;
 	c.crash = v.crash;
