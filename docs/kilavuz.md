@@ -255,6 +255,7 @@ Araçlar listesinin altında flak tankı, 88’lik ve dörtlü uçaksavar vardı
 - **Yanıp sönsün:** panzerfaust kutusu, silah, belge, telsiz gibi her eşyanın ayarında bulunur. Rengini ve hızını seç, istersen senaryodan **Yanıp sönmeyi aç / kapat** ile yönet.
 - **Kalanı sayan görev (4 kaldı, 3 kaldı…):** birkaç uçaksavar, tank, bomba noktası ya da asker seç. Görev listesinde kalan sayı yazar, her azalmada ekranda da görünür. Yıldız kalanların sana en yakın olanını gösterir. Hepsi bitince görev kendiliğinden tamamlanır.
 - **Görevin adı ve numarası:** **Görev ver** kartında göreve bir ad yaz (yalnız sen görürsün). **Görevi tamamla**, **Görev kaçırıldı**, **Yıldızı taşı** gibi işlerde görevi listeden adıyla seçersin ya da yanına numarasını yazarsın. Her yerde “Ahşap bina (#2)” gibi görünür. Görevin numarasını değiştirirsen ona bağlı işler de yeni numaraya geçer.
+- **Aynı numara iki kez verilmez:** yeni ya da çoğaltılan görev kendiliğinden en küçük boş numarayı alır. Numara listesinde her numaranın yanında görevi yazar; dolu olanlar seçilemez. En çok 15 görev olur.
 
 Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir.
 
@@ -372,6 +373,15 @@ Eski haritandaki evler olduğu gibi kalır. **Ev yap** içinde *Dış duvar* say
 ## Asker türleri
 
 Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovyet. Almanlar: Wehrmacht, Waffen, Paraşütçü, Denizci, Tankçı. Kışlık giysiler her kümenin sonundadır.
+
+## Kendi seferin, bitiş ekranı ve bölge havası
+
+- **Görev bitince (Görev sekmesi):** sıradaki görevi seç. Kendi görevin de orijinal bir görev de olabilir. Her görevde sıradakini seçersen kendi seferin olur; sıra ekranda kutularla görünür. Kurulmamış görevi aç, bir kez **Oyna**’ya bas.
+- **Oyuncunun silahları: Yanında kalsın / Sıradaki görev versin.** Yanında kalırsa mermisi de aynı kalır.
+- Sıradaki görev, **Bölümü bitir** adımı çalışınca zafer ekranındaki düğmeyle açılır.
+- **Ölüm ve zafer ekranı:** üstte yazan adı, resmi ve sözü değiştir. **Bilgisayardan resim ekle** ile kendi JPG ya da PNG resmini kullanırsın. Aynı resimler **Tam ekran resim** adımında da çıkar.
+- **Bölge havası:** bir bölge koy, **İçeride hava nasıl olsun?** sorusunda **Değişsin** de. Oyuncu girince sis, sis rengi, arka plan sesi ve müzik yavaşça değişir; çıkınca eskisine döner ya da böyle kalır. Güneş ışığı haritaya işlendiği için oyunda değişemez.
+- **Sisi değiştir** adımında artık sisin rengi de seçilir.
 
 ## Pencereler ve panjurlar
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.

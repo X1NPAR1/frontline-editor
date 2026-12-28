@@ -1,3 +1,4 @@
+import { ownNumbers } from '../core/objn.ts'
 import { sameCut } from '../core/cut.ts'
 import { orphans } from '../core/owned.ts'
 import { create } from 'zustand'
@@ -44,6 +45,8 @@ export const t2 = (tr: string, en: string) => get().settings?.lang === 'en' ? en
 export const toast = (tr: string, en: string, bad = false) => set({ toast: { m: [tr, en], bad, n: Date.now() } })
 let last = '', lastT = 0
 /** every change goes through here; the same key within a second is one undo step */
+/** the game counts 15 objectives */
+export const noNumber = () => toast('15 görev numarasının hepsi dolu. Önce bir görevi sil.', 'All 15 objective numbers are taken. Delete an objective first.', true)
 export function edit(f: (p: Project) => Project, key = '') {
   const s = get(), p = f(s.p); if (p === s.p) return
   const join = key && key === last && Date.now() - lastT < 1200; last = key; lastT = Date.now()
@@ -73,7 +76,8 @@ export function paste(from: Obj[], dx: number, dy: number) {
   // the events of a thing come along with its copy
   const mine: Ev[] = []; for (let w = new Set(m.keys()); w.size;) { const l = get().p.events.filter(e => e.host && w.has(e.host.o) && !m.has(e.id)); l.forEach(e => m.set(e.id, 'e' + n++)); mine.push(...l); w = new Set(l.map(e => e.id)) }
   const evs = mine.map(e => ({ ...fix(structuredClone(e)) as Ev, y: e.y + 60 }))
-  edit(p => ({ ...p, next: n, objs: [...p.objs, ...out], events: [...p.events, ...evs] })); set({ sel: out.map(o => o.id) })
+  const own = ownNumbers(get().p, { objs: out, events: evs }); if (own.full) noNumber()
+  edit(p => ({ ...p, next: n, objs: [...p.objs, ...own.x.objs], events: [...p.events, ...own.x.events] })); set({ sel: out.map(o => o.id) })
 }
 /** what is changed by hand in the scenario leaves its scene and is an ordinary event from then on */
 export const setEv = (id: string, c: Partial<Ev>, key = '') => edit(p0 => { const e = p0.events.find(q => q.id === id), p = e?.scene && Object.keys(c).some(k => !['x', 'y', 'enabled', 'group'].includes(k)) ? freeScene(p0, e.scene) : p0; return { ...p, events: p.events.map(e => e.id === id ? { ...e, ...c } : e) } }, key && key + id)

@@ -27,6 +27,8 @@ const LIST: Record<string, [string, string, string, string?, string?, string?]> 
   'Gizli başla': ['Oyun başında', 'Görünmesin', 'Görünsün', 'At the start', 'Hidden', 'Visible'],
   'Çarpışma var': ['İçinden', 'Geçilemesin', 'Geçilsin', 'Walking through it', 'Not possible', 'Possible'],
   'Yumuşak hızlan ve yavaşla': ['Kalkışı ve duruşu', 'Yumuşak olsun', 'Ani olsun', 'Starts and stops', 'Gently', 'At once'],
+  'İçinde hava değişsin': ['İçine girince hava', 'Değişsin', 'Aynı kalsın', 'Weather in here', 'Changes', 'Stays the same'],
+  'Çıkınca hava eskisine dönsün': ['Çıkınca hava', 'Eskisine dönsün', 'Böyle kalsın', 'After leaving', 'The old weather returns', 'It stays like this'],
   'Yuvarlak alan': ['Alanın şekli', 'Yuvarlak', 'Köşeli', 'Shape of the area', 'Round', 'Square'],
   'İçindeki zemin de gelsin': ['İçindeki zemin', 'Birlikte gelsin', 'Yerinde kalsın', 'The ground inside', 'Comes along', 'Stays'],
   'F ile açılan kapı': ['F tuşuyla', 'Kapı gibi açılsın', 'Açılmasın', 'With F', 'Opens like a door', 'Does not open'],

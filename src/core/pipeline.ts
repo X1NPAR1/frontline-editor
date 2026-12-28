@@ -1,4 +1,5 @@
 /** Runs the official tools on a built project and proves each step. */
+import { endOf, inkFile, inkTga } from './ending.ts'
 import { textFiles } from './strings.ts'
 import { litShort } from './entlump.ts'
 import { isWinter, winterBsp, winterNames } from './season.ts'
@@ -30,7 +31,7 @@ function once(exe: string, args: string[], cwd: string, onLine: (s: string) => v
     const f = (b: Buffer) => { const s = b.toString('latin1'); out += s; s.split(/[\r\n]+/).filter(Boolean).forEach(onLine) }; c.stdout.on('data', f); c.stderr.on('data', f); c.on('error', rej); c.on('close', code => res({ code: code ?? -1, out })); signal?.addEventListener('abort', () => c.kill())
   })
 }
-export interface Dirs { game: string; tools: string; runtime: string; wavs?: string }
+export interface Dirs { game: string; tools: string; runtime: string; wavs?: string; /** pictures of the user */ pics?: string }
 /** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
@@ -61,6 +62,8 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   const w = tableName(p), o: { name: string; data: Uint8Array }[] = [{ name: `soundaliases/${p.whole ? w : p.map}.csv`, data: Buffer.from(b.csv, 'latin1') }]
   for (const l of ['english', 'french', 'german', 'italian', 'spanish']) o.push({ name: `localizedstrings/${l}/${w}.str`, data: Buffer.from(l === 'english' ? b.str : b.str.replaceAll('LANG_ENGLISH ', `LANG_${l.toUpperCase()} `), 'latin1') })
   for (const n of b.wavs) { const f = d.wavs && path.join(d.wavs, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'sound/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
+  for (const n of b.pics ?? []) { const f = d.pics && path.join(d.pics, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'levelshots/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
+  { const e = endOf(p); if (!p.whole && e.name?.trim() && e.ink) o.push({ name: inkFile(p.map), data: inkTga(e.ink) }) }
   for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
   if (p.season === 'winter' || [p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
   if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card'))) o.push({ name: 'scripts/fe_cards.shader', data: Buffer.from(cardShaders(), 'latin1') })

@@ -113,8 +113,7 @@ export function settle(p: Project): Project {
 }
 /** earlier versions wrote this text by themselves: the player only reads what the author typed */
 export function hush(p: Project): Project { const old = (s: Scene) => !!s.warn && !!s.need.length && s.need.some(c => (warnOf(c, p) as readonly string[]).includes(s.warn)); return p.scenes?.some(old) ? apply({ ...p, scenes: p.scenes.map(s => old(s) ? { ...s, warn: '' } : s) }) : p }
-export { objectives, objLabel } from './objn.ts'
-export const freeObjective = (p: Project) => { const u = new Set(objectives(p).map(q => q.n)); let n = 1; while (u.has(n) && n < 15) n++; return n }
+export { freeObjective, objectives, objLabel } from './objn.ts'
 
 const sig = (id: string) => 'sahne_' + id, STATE = new Set(['enter', 'near', 'dead', 'dooropen', 'left'])
 /** the events of one scene */

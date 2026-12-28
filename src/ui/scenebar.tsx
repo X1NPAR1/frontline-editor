@@ -21,7 +21,7 @@ import type { Ask, AskMode, Recipe } from '../core/quick.ts'
 import type { Act, Cond, L, Obj, Project, Scene as Sc, Vec } from '../core/schema.ts'
 import { Choice, Modal, Num, Search, Secs, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
-import { T, edit, get, obj, set, setD, t2, toast, useS, useT } from './store.ts'
+import { T, edit, get, noNumber, obj, set, setD, t2, toast, useS, useT } from './store.ts'
 import type { RStep, ScnUi } from './store.ts'
 import { tagsOf, ARMS, LEADS, MOVES, PLANES, SEATS, VEH } from '../core/schema.ts'
 
@@ -101,7 +101,7 @@ function WaveSet({ i }: { i: number }) {
     {!a.hold && <div className="wvr"><span>{t(['Aynı anda en çok kaç tane olsun?', 'At most how many at once?'])}</span><Nums k="most" v={[2, 3, 4, 6]} /></div>}
     {a.l.length > 1 && <div className="wvr"><span>{t([`${a.l.length} yerden hangi sırayla?`, `Which of the ${a.l.length} places?`])}</span><span className="nums">{([['turn', ['Sırayla', 'In turn']], ['random', ['Karışık', 'Mixed']]] as [string, L][]).map(([k, l]) => <button key={k} className={'btn s' + (a.order === k ? ' on' : '')} aria-pressed={a.order === k} onClick={() => put({ order: k })}>{t(l)}</button>)}</span></div>}
     <div className="wvr"><Choice f={{ l: ['Her birinin üstünde yıldız olsun', 'A star on each of them'] }} v={!!a.star} on={() => put({ star: !a.star })} /></div>
-    <div className="wvr"><Choice f={{ l: ['Görev olarak ver', 'Give it as an objective'] }} v={!!a.o} on={() => put({ o: a.o ? 0 : freeObjective(get().p) })} />{!!a.o && <input value={a.text} maxLength={120} aria-label={t(['Görev yazısı', 'Text of the objective'])} onChange={e => put({ text: e.target.value }, 'wtext')} />}</div>
+    <div className="wvr"><Choice f={{ l: ['Görev olarak ver', 'Give it as an objective'] }} v={!!a.o} on={() => { const n = a.o ? 0 : freeObjective(get().p); if (!a.o && !n) return noNumber(); put({ o: n }) }} />{!!a.o && <input value={a.text} maxLength={120} aria-label={t(['Görev yazısı', 'Text of the objective'])} onChange={e => put({ text: e.target.value }, 'wtext')} />}</div>
     <div className="wvr">{st.t === 'waves' && a.l.length < 8 && <button className="btn" onClick={() => wavePlace(i)}><Icon n="plus" s={15} />{t(['Bir yer daha ekle', 'Add another place'])}</button>}<button className="btn go" onClick={() => { ui({ m: 'next' }); goOn() }}><Icon n="check" s={15} />{t(['Tamam', 'OK'])}</button></div></div>
 }
 /** men over a wall: how many places, how many men, how long between two jumps */
@@ -160,7 +160,7 @@ function PostPanel({ i }: { i: number }) {
 }
 export function addStep(t: string, x: { team?: string; car?: string; a?: Record<string, any>; who?: string } = {}) {
   const s = cur(); if (!s) return; if (t === 'ready') { ui({ m: 'ready' }); return } if (t === 'waves') { ui({ m: 'waves' }); return } if ((t === 'come' || t === 'hunt' || t === 'drop') && !x.team && !x.a?.u) { ui({ m: 'team', pick: t }); return } if (t === 'car' && !x.car && !x.a?.u) { ui({ m: 'car' }); return } team = x.team ?? ''; car = x.car ?? ''
-  const who = x.who ?? offer(get().p, s).who, a: Record<string, any> = { ...(STEPS[t].for !== 'none' ? { u: who } : {}), ...(t === 'obj' ? { n: freeObjective(get().p) } : {}), ...x.a }; patch({ steps: [...s.steps, { t, a }] }); goOn()
+  if (t === 'obj' && !freeObjective(get().p)) return noNumber(); const who = x.who ?? offer(get().p, s).who, a: Record<string, any> = { ...(STEPS[t].for !== 'none' ? { u: who } : {}), ...(t === 'obj' ? { n: freeObjective(get().p) } : {}), ...x.a }; patch({ steps: [...s.steps, { t, a }] }); goOn()
 }
 /** the machine gun behind these shutters: the one that is there already, or a new one on the sill */
 function gunFor(ref: string): { id: string; add: Obj[]; next: number } {

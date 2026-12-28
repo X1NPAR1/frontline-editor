@@ -9,7 +9,8 @@ import { KINDS, defaults } from '../core/schema.ts'
 import type { Act, Ev, L, Obj, Project } from '../core/schema.ts'
 import { Choice, ActPicker, Acts, FieldRow, Modal, Num, Sentence, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
-import { dropEv, edit, obj, set, setEv, T, useS, useT } from './store.ts'
+import { ownNumbers } from '../core/objn.ts'
+import { dropEv, edit, get, noNumber, obj, set, setEv, T, useS, useT } from './store.ts'
 
 const evName = (e: Ev) => e.name || T(['Adsız olay', 'Unnamed event'])
 /** the thing at the very top of a chain */
@@ -36,7 +37,7 @@ function Card({ e, n, first, last }: { e: Ev; n: string; first: boolean; last: b
 function SlotList({ id, s, self, head }: { id: string; s: Slot; self: boolean; /** instead of the plain title */ head?: ReactNode }) {
   const t = useT(), p = useS(q => q.p), L = ownedBy(p, id, s.k), [add, sa] = useState(false), [tie, st] = useState(false), can = p.events.filter(e => !e.scene && !under(p, e.id, id) && !(e.host?.o === id && e.host.k === s.k))
   const N = numbers(L)
-  const make = (k: string) => { const d = defaults(ACTS[k].f); if (self) for (const w of ['u', 'v']) if (w in d && ACTS[k].f.find(f => f.k === w)?.to?.includes('self')) d[w] = '@self'; edit(p0 => { const q = { ...p0 }, e = newEvent(q, 'called', {}, t(ACTS[k].l)); e.acts = [{ t: k, a: d } as Act]; return { ...q, events: [...q.events, { ...e, host: { o: id, k: s.k } }] } }); sa(false) }
+  const make = (k: string) => { const d = defaults(ACTS[k].f); if (self) for (const w of ['u', 'v']) if (w in d && ACTS[k].f.find(f => f.k === w)?.to?.includes('self')) d[w] = '@self'; const c = ownNumbers(get().p, { acts: [{ t: k, a: d } as Act] }); if (c.full) { sa(false); return noNumber() } edit(p0 => { const q = { ...p0 }, e = newEvent(q, 'called', {}, t(ACTS[k].l)); e.acts = c.x.acts; return { ...q, events: [...q.events, { ...e, host: { o: id, k: s.k } }] } }); sa(false) }
   return <div className="oslot">{head ?? <h4>{t(s.l)}</h4>}{L.map((e, i) => <Card key={e.id} e={e} n={N.get(e.id)!} first={!i} last={i === L.length - 1} />)}
     <div className="btns"><button className="btn s" onClick={() => sa(true)}><Icon n="plus" s={15} />{t(['Olay ekle', 'Add an event'])}</button>{can.length > 0 && <button className="btn s" onClick={() => st(true)}><Icon n="branch" s={15} />{t(['Var olanı bağla', 'Tie one that exists'])}</button>}</div>
     {add && <ActPicker close={() => sa(false)} done={make} />}

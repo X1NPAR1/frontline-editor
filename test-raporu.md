@@ -508,6 +508,16 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Denenmedi: yeni sahnelerin engebeli arazide ve ev içinde kurulması, 192 hazır binanın her birinin kışlık hâli, Dawnville dışındaki orijinal haritaların kışı, çok keskin (100 dereceden dar) ya da üç yolun birleştiği köşelerde ek yeri, Call of Duty 1.5.
 - Orijinal haritanın hesaplanmış ışığı ve gölgesi kışa dönünce değişmez.
 
+## 0.10.0
+- **Sefer (oyunda):** iki görev art arda oynatıldı. Zafer ekranındaki düğme ikinci görevi açtı; Thompson, Kar98k, Colt ve bombalar mermileriyle geçti. Ölünce son kayıttan aynı silahlarla devam edildi.
+- **Ölüm ve zafer ekranı (oyunda):** kendi resim, ad ve söz ikisinde de görüntülendi.
+- **Bölge havası (oyunda):** sis ve rengi girince değişti, çıkınca geri döndü; görüntü alındı. Arka plan sesi betik hatası vermedi, kulakla dinlenmedi. Bölge müziği denenmedi.
+- **Orijinal görevlerin okunması:** 27 görevdeki 31.620 adımın 31.620'si okunur cümle. Ayarların 235.875'inin 128.584'ü soru olarak görünüyor; kalanı konum, ad ve bağ gibi teknik değerler, **Öbür ayarlar** içinde durur.
+- Motorun izin vermedikleri: oyun sırasında güneş ışığının değişmesi, "oyuncu nişan alınca" olayı. Eklenmeyen: ses yankısı (orijinalde tek yerde geçiyor).
+- Arayüz Türkçe ve İngilizce, Kolay ve Uzman denendi; taşan yazı yok. Birim testleri geçti: 533.
+- **Görev numarası (arayüzde, fareyle):** görev ekleme, çoğaltma ve olay çoğaltma hep en küçük boş numarayı verdi; dolu numara listede kapalı ve yanında görevi yazıyor.
+- Denenmedi: dosya penceresinden resim seçme (yalnız ekran açıldı), orijinal bir göreve geçiş, ikiden uzun sefer, Call of Duty 1.5.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

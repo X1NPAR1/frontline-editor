@@ -230,6 +230,7 @@ start()
 	thread zone_effects();
 	thread speed_zones();
 	thread keep_zones();
+	thread air_zones();
 	thread stand_apart();
 	thread glows();
 	thread run_all();
@@ -8212,7 +8213,82 @@ a_music (m)
 		musicplay (m);
 }
 
-a_ambient (m) { ambientplay (m, 2); }
+a_ambient (m)
+{
+	level.fe_amb = m;
+	ambientplay (m, 2);
+}
+
+// ---------------------------------------------------------------------------- weather of a zone
+// fog, background sound and music go over slowly when the player walks in, and back when he leaves
+air_zones ()
+{
+	if (!isdefined (level.fe_airids))
+		return;
+	cur = "";
+	was = undefined;
+	while (1)
+	{
+		wait (0.25);
+		if (!isdefined (level.player))
+			continue;
+		now = "";
+		for (i = 0; i < level.fe_airids.size; i++)
+			if (inside (level.player.origin, level.fe_zone[level.fe_airids[i]]))
+				now = level.fe_airids[i];
+		if (now == cur)
+			continue;
+		if (cur == "" || !isdefined (was))
+		{
+			was = spawnstruct();
+			was.fog = level.fe_fog;
+			was.fogc = level.fe_fogc;
+			was.amb = level.fe_amb;
+		}
+		old = undefined;
+		if (cur != "")
+			old = level.fe_zone[cur];
+		cur = now;
+		println ("FE AIR ", now);
+		if (now != "")
+		{
+			z = level.fe_zone[now];
+			air_to (z.afog, z.afogc, z.asec);
+			if (z.aamb != "")
+				ambientplay (z.aamb, z.asec);
+			else if (isdefined (old) && old.aamb != "" && was.amb != "")
+				ambientplay (was.amb, z.asec);
+			if (z.amus != "")
+				level thread air_music (z.amus, z.asec);
+			continue;
+		}
+		if (!old.aback)
+			continue;
+		air_to (was.fog, was.fogc, old.asec);
+		if (old.aamb != "" && was.amb != "")
+			ambientplay (was.amb, old.asec);
+		else if (old.aamb != "")
+			ambientstop (old.asec);
+		if (old.amus != "")
+			musicstop (old.asec);
+	}
+}
+
+air_to (n, c, sec)
+{
+	level.fe_fog = n;
+	level.fe_fogc = c;
+	setcullfog (0, n, c[0], c[1], c[2], sec);
+}
+
+air_music (m, sec)
+{
+	level notify ("fe_airmusic");
+	level endon ("fe_airmusic");
+	musicstop (sec / 2);
+	wait (sec / 2 + 0.1);
+	musicplay (m);
+}
 
 // ---------------------------------------------------------------------------- mission
 // star: main (the only one), also (next to the others) or none; the star travels with its target
@@ -9139,9 +9215,84 @@ save_when()
 a_win (map)
 {
 	println ("FE WIN ", map);
+	if (map == "" && isdefined (level.fe_next))
+		map = level.fe_next;
+	keep = isdefined (level.fe_carry) && level.fe_carry;
 	if (map == "")
 		map = "credits";
-	missionsuccess (map, false);
+	if (keep)
+		carry_put (map);
+	missionsuccess (map, false); // true would leave the old weapons in the hands and the stock loadout stops at them
+}
+
+// the weapons the player has now, for the mission that comes next
+carry_put (map)
+{
+	slot = carry_slots();
+	for (i = 0; i < slot.size; i++)
+	{
+		w = level.player getweaponslotweapon (slot[i]);
+		if (!isdefined (w) || w == "none")
+			w = "";
+		setcvar ("fe_c_w" + i, w);
+		if (w == "")
+			continue;
+		setcvar ("fe_c_a" + i, level.player getweaponslotammo (slot[i]));
+		setcvar ("fe_c_c" + i, level.player getweaponslotclipammo (slot[i]));
+	}
+	setcvar ("fe_c_now", level.player getcurrentweapon());
+	setcvar ("fe_c_map", map);
+	println ("FE CARRY ", getcvar ("fe_c_w0"), " ", getcvar ("fe_c_w1"), " ", getcvar ("fe_c_w2"), " ", getcvar ("fe_c_w3"));
+}
+
+carry_slots ()
+{
+	slot[0] = "primary";
+	slot[1] = "primaryb";
+	slot[2] = "pistol";
+	slot[3] = "grenade";
+	return slot;
+}
+
+// before anything is loaded: the game must know every weapon at the start
+carry_pre ()
+{
+	if (getcvar ("fe_c_map") != getcvar ("mapname"))
+		return;
+	for (i = 0; i < 4; i++)
+		if (getcvar ("fe_c_w" + i) != "")
+			precacheitem (getcvar ("fe_c_w" + i));
+}
+
+// the weapons brought along from the mission before
+carried ()
+{
+	if (getcvar ("fe_c_map") != level.script)
+		return;
+	setcvar ("fe_c_map", "");
+	level.player takeallweapons();
+	slot = carry_slots();
+	for (i = 0; i < slot.size; i++)
+	{
+		w = getcvar ("fe_c_w" + i);
+		if (w == "")
+			continue;
+		level.player giveweapon (w);
+		level.player setweaponslotammo (slot[i], getcvarint ("fe_c_a" + i));
+		level.player setweaponslotclipammo (slot[i], getcvarint ("fe_c_c" + i));
+	}
+	if (getcvar ("fe_c_now") != "" && getcvar ("fe_c_now") != "none")
+		level.player switchtoweapon (getcvar ("fe_c_now"));
+	println ("FE CARRIED ", level.player getweaponslotweapon ("primary"), " ", level.player getweaponslotweapon ("primaryb"));
+}
+
+// the game chooses a saying of its own at the moment of death: ours goes in after it
+deadquote (q)
+{
+	level.player waittill ("death");
+	wait (0.05);
+	if (getcvar ("ui_deadquote") != "@MINEFIELDS_MINEDIED")
+		setcvar ("ui_deadquote", q);
 }
 
 a_lose (key)
@@ -9841,7 +9992,13 @@ fog_sight()
 	}
 }
 
-a_fog (n, sec) { level.fe_fog = n; setcullfog (0, n, level.fe_fogc[0], level.fe_fogc[1], level.fe_fogc[2], sec); }
+a_fog (n, sec, c)
+{
+	level.fe_fog = n;
+	if (isdefined (c))
+		level.fe_fogc = (c[0], c[1], c[2]);
+	setcullfog (0, n, level.fe_fogc[0], level.fe_fogc[1], level.fe_fogc[2], sec);
+}
 
 fx_loop (id)
 {

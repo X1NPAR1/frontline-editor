@@ -244,6 +244,7 @@ The card **Give an objective** adds a line to the list and a star to the compass
 - **Move the star** takes the star of an objective to a new place. There is an event “An objective is done or failed” and a condition “Is an objective done”.
 - **Objective that counts down (4 left, 3 left…):** choose several flak guns, tanks, bomb points or soldiers. The list shows how many are left, each loss is also shown on screen, the star goes to the nearest one left, and the objective is done when none is left.
 - **Name and number:** give the objective a name on its card (only you see it). **Complete an objective**, **Objective failed**, **Move the star** and the like offer it by name, or you type its number. It is shown as “Wooden house (#2)” everywhere. When its number changes, everything tied to it goes along.
+- **No number twice:** a new or duplicated objective takes the lowest free number by itself. The list shows the objective next to each number, and taken numbers cannot be chosen. There can be 15 objectives.
 - **Pulse as a mission object** is a setting of every object, weapon and use point: a panzerfaust box, papers, a radio. Choose colour and speed, or switch it from the scenario with **Pulse on / off**.
 
 The ready scene **Destroy the tank mission** comes with all of this set up.
@@ -360,6 +361,15 @@ Houses on older maps stay as they are. **Dress them all for their country** on t
 ## Kinds of soldiers
 
 The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Wehrmacht, Waffen, paratroopers, navy, tank crew. Winter uniforms come last in each group.
+
+## Your own campaign, the end screens and weather of a zone
+
+- **After the mission (Mission tab):** choose the next mission, one of yours or an original one. Choose the next one in every mission and you have a campaign; the order is shown as boxes. Open a mission that is not built yet and press **Play** once.
+- **The player’s weapons: He keeps them / The next mission gives them.** Kept weapons keep their ammunition too.
+- The next mission starts from the victory screen, once the step **Mission complete** has run.
+- **Defeat and victory screen:** change the name at the top, the picture and the words. **Add a picture from this computer** takes a JPG or PNG of your own. The same pictures are there for the step **Full screen picture**.
+- **Weather of a zone:** place a zone and answer **What is the weather in here?** with **Changes**. Fog, its colour, the background sound and the music change slowly when the player walks in, and go back or stay when he leaves. The sunlight is part of the map and cannot change in the game.
+- The step **Change the fog** can change its colour too.
 
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
