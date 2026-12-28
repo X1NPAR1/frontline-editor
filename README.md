@@ -226,6 +226,7 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Objectives with stars that follow a moving target, optional ones, and ones that count what is left
 - Ready scenes in the style of the original missions
 - A campaign of your own: one mission opens the next, weapons can be kept
+- Your own picture on the loading screen
 - Your own picture, name and words on the defeat and victory screens
 - Fog, sound and music that change slowly from zone to zone
 - Dialogue, subtitles, sounds, opening text, fades, countdowns
@@ -528,6 +529,7 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Hareket eden hedefi izleyen yıldızlı görevler, isteğe bağlı görevler, kalanı sayan görevler
 - Orijinal görevlerin tarzında hazır sahneler
 - Kendi seferin: biten görev sıradakini açar, silahlar yanında kalabilir
+- Yükleme ekranında kendi resmin
 - Ölüm ve zafer ekranında kendi resmin, adın ve sözün
 - Bölgeden bölgeye yavaşça değişen sis, ses ve müzik
 - Konuşma, altyazı, ses, başlangıç yazısı, kararma, geri sayım

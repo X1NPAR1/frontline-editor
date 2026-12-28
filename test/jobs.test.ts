@@ -1,3 +1,6 @@
+import { foeOf } from '../src/core/compile.ts'
+import { loadShot } from '../src/core/pipeline.ts'
+import { setEnd } from '../src/core/ending.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
@@ -39,4 +42,11 @@ test('a round hole that reaches the ground gets a flat bottom a soldier can walk
 test('a vehicle far from its route starts where it stands', () => {
   const p = newProject('t'), a = newObj(p, 'vwp', [-1400, 0, 0], 0, {}), b = newObj(p, 'vwp', [800, 0, 0], 0, {}), v = newObj(p, 'vehicle', [950, 0, 0], 0, { route: a.id }); a.d.links = [{ to: b.id, w: 1 }]; p.objs.push(a, b, v)
   assert.equal(applyFix(p, fix('start'), { obj: v.id }).objs.find(o => o.id === v.id)!.d.route, b.id); const w = { ...p, objs: p.objs.map(o => o.id === v.id ? { ...o, p: [0, 2000, 0] as any } : o) }, q = applyFix(w, fix('start'), { obj: v.id }), r = q.objs.find(o => o.id === q.objs.find(x => x.id === v.id)!.d.route)!; assert.deepEqual(r.p, [0, 2000, 0]); assert.equal(r.d.links[0].to, a.id)
+})
+test('a tank of our side does not aim at the player', () => {
+  assert.equal(foeOf(undefined, 'allies'), '@axis'); assert.equal(foeOf('@player', 'allies'), '@axis'); assert.equal(foeOf('@player', 'axis'), '@player'); assert.equal(foeOf('#kisla', 'allies'), 'kisla')
+})
+test('the loading picture gets the name of the map', () => {
+  const p = setEnd({ ...newProject('t'), map: 'deneme' }, { load: 'pic:yukle.jpg' }); assert.deepEqual(loadShot(p), { from: 'pic:yukle.jpg', to: 'levelshots/deneme.jpg' })
+  assert.deepEqual(loadShot(setEnd(p, { load: 'levelshots/berlin.dds' })), { from: 'levelshots/berlin.dds', to: 'levelshots/deneme.dds' }); assert.equal(loadShot(setEnd(p, { load: undefined })), null)
 })

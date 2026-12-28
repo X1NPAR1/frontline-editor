@@ -27,6 +27,14 @@ async function drawName(s: string): Promise<string | undefined> {
 }
 interface Other { f: string; title: string; map: string; next: string; built: boolean }
 const STOCKEND: Record<string, string> = { us: 'american', uk: 'british', ru: 'russian', su: 'russian' }
+/** the picture while the mission loads */
+export function LoadSet() {
+  const t = useT(), v = useS(s => endOf(s.p).load ?? ''), [pick, sp] = useState(false), nat = useS(s => STOCKEND[nationOf(s.p)] ?? 'american')
+  return <section className="stepbox"><h3>{t(['Yükleme ekranı', 'Loading screen'])}</h3><div className="ends one"><div className="endc"><button className={'endpic' + (v ? '' : ' wide')} onClick={() => sp(true)} aria-label={t(['Yükleme resmini değiştir', 'Change the loading picture'])}><Shot v={v || `levelshots/loadscreen/loading_${nat}.dds`} /><span className="bar"><i /></span><em><Icon n="fx" s={14} />{t(['Resmini değiştir', 'Change the picture'])}</em></button></div></div>
+    <p className="tip">{t(['Harita yüklenirken bütün ekranı kaplar. Bilgisayarından resim ekleyebilirsin; oyun resmi bütün ekrana gerer, bu yüzden ekranınla aynı oranda (örneğin 1920×1080) bir resim en doğru görünür.', 'It fills the screen while the map loads. You can add a picture from this computer; the game stretches it over the whole screen, so a picture of the same shape as your screen, such as 1920×1080, looks right.'])}</p>
+    {v && <button className="btn s" onClick={() => edit(q => setEnd(q, { load: undefined }))}><Icon n="reset" s={14} />{t(['Oyunun kendi resmine dön', 'Back to the usual picture'])}</button>}
+    {pick && <PicPick v={v} none={['Oyunun kendi resmi', 'The usual picture']} on={x => edit(q => setEnd(q, { load: x }))} close={() => sp(false)} />}</section>
+}
 export function EndSet() {
   const t = useT(), p = useS(s => s.p), E = endOf(p), [all, sa] = useState<Other[]>([]), [pick, sp] = useState<'die' | 'won' | ''>(''); useEffect(() => { void call('missions').then(sa) }, [p.map]); const me = mapName(p.map || p.title), nat = STOCKEND[nationOf(p)] ?? 'american'
   const others = all.filter(q => q.map !== me), stock = STOCKMAPS.includes(E.next ?? ''), it = others.find(q => q.map === E.next)

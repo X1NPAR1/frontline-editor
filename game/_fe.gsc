@@ -10290,6 +10290,9 @@ comes_second (other)
 step_aside (ai)
 {
 	self endon ("death");
+	home = undefined;
+	if (isdefined (self.fe_did) && self.fe_did.kind == "post" && isdefined (self.fe_did.b) && self.fe_did.b != "" && !outside (self.fe_did.b, self.origin))
+		home = self.fe_did.b;
 	all = all_nodes();
 	best = undefined;
 	far = 520;
@@ -10299,6 +10302,9 @@ step_aside (ai)
 		z = o[2] - self.origin[2];
 		d = distance (o, self.origin);
 		if (d < 64 || d >= far || z > 70 || z < -70)
+			continue;
+		// who holds a house does not make room by leaving it
+		if (isdefined (home) && outside (home, o))
 			continue;
 		free = distance (o, level.player.origin) > 60;
 		for (k = 0; k < ai.size && free; k++)

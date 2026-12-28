@@ -404,6 +404,7 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 - **After the mission (Mission tab):** choose the next mission, one of yours or an original one. Choose the next one in every mission and you have a campaign; the order is shown as boxes. Open a mission that is not built yet and press **Play** once.
 - **The player’s weapons: He keeps them / The next mission gives them.** Kept weapons keep their ammunition too.
 - The next mission starts from the victory screen, once the step **Mission complete** has run.
+- **Loading screen:** on the **Mission** page, press the picture and choose one of the game or add your own. The game stretches it over the whole screen, so use the shape of your screen, such as 1920×1080. The game’s own picture may still show for a moment before the map starts to load.
 - **Defeat and victory screen:** change the name at the top, the picture and the words. **Add a picture from this computer** takes a JPG or PNG of your own. The same pictures are there for the step **Full screen picture**.
 - **Weather of a zone:** place a zone and answer **What is the weather in here?** with **Changes**. Fog, its colour, the background sound and the music change slowly when the player walks in, and go back or stay when he leaves. The sunlight is part of the map and cannot change in the game.
 - The step **Change the fog** can change its colour too.

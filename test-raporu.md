@@ -531,6 +531,13 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Hazır görevlerden bomba kurma, etkisiz hale getirme ve şalter bu sürümde yalnız arayüzde ve birim testinde denendi.
 - Birim testleri geçti: 540.
 
+## 0.12.0
+- **Yükleme ekranı:** kendi resmi oyunda yükleme boyunca bütün ekranı kapladı, görüntüsüne bakıldı. Oyunun kendi resimlerinden seçilen, birim testinde denendi.
+- **Dost tank:** T-34'ler oyuncuya ateş etmedi (dört tank, bitiş sahnesinde ölçüldü).
+- **Binayı tutan askerler:** 22 askerle ölçüldü; birbirine yer açan asker artık binadan çıkmaz.
+- **Asker sınırı:** oyun motoru aynı anda en çok 32 asker kaldırıyor (ölçüldü). Program 29'da tutar, Denetle bunu söyler.
+- Birim testleri geçti: 542.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

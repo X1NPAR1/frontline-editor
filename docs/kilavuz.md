@@ -416,6 +416,7 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Görev bitince (Görev sekmesi):** sıradaki görevi seç. Kendi görevin de orijinal bir görev de olabilir. Her görevde sıradakini seçersen kendi seferin olur; sıra ekranda kutularla görünür. Kurulmamış görevi aç, bir kez **Oyna**’ya bas.
 - **Oyuncunun silahları: Yanında kalsın / Sıradaki görev versin.** Yanında kalırsa mermisi de aynı kalır.
 - Sıradaki görev, **Bölümü bitir** adımı çalışınca zafer ekranındaki düğmeyle açılır.
+- **Yükleme ekranı:** **Görev** sayfasında resme bas, oyunun resimlerinden seç ya da kendi resmini ekle. Oyun resmi bütün ekrana gerer; ekranınla aynı oranda, örneğin 1920×1080 kullan. Harita yüklenmeye başlamadan önce kısa bir an oyunun kendi resmi görünebilir.
 - **Ölüm ve zafer ekranı:** üstte yazan adı, resmi ve sözü değiştir. **Bilgisayardan resim ekle** ile kendi JPG ya da PNG resmini kullanırsın. Aynı resimler **Tam ekran resim** adımında da çıkar.
 - **Bölge havası:** bir bölge koy, **İçeride hava nasıl olsun?** sorusunda **Değişsin** de. Oyuncu girince sis, sis rengi, arka plan sesi ve müzik yavaşça değişir; çıkınca eskisine döner ya da böyle kalır. Güneş ışığı haritaya işlendiği için oyunda değişemez.
 - **Sisi değiştir** adımında artık sisin rengi de seçilir.

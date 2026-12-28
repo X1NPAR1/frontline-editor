@@ -1,6 +1,7 @@
 /** What comes after a mission: the next one, the weapons the player takes along, and the two big pictures of the game for defeat and victory */
 import type { L, Project } from './schema.ts'
 export interface Ending {
+  /** picture while the mission loads; empty: that of the game */ load?: string
   /** map name of the mission that follows; empty: back to the menu */ next?: string; /** its name for the reader */ title?: string; /** the player keeps his weapons */ keep?: boolean
   /** picture and saying of the two screens; empty: those of the game */ die?: Screen; won?: Screen
   /** name at the top of both screens. The letters are a picture, `ink` holds it (see packInk) */ name?: string; ink?: string
