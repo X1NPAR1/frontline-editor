@@ -308,3 +308,5 @@ nav.views .paneb{margin-left:10px;border-left:1px solid var(--ln);font-size:16px
 .inpane .when .line{flex-wrap:wrap;gap:6px 10px;font-size:16px;padding:9px 11px}.inpane .stepbox{padding:10px 0 4px;margin-bottom:8px}
 .bub .f:not(.col){flex-direction:column;align-items:stretch;gap:6px;height:auto}.bub .f:not(.col) .in{width:100%}.bub .f select{width:100%;flex:1}.tins{opacity:.5}.tins:hover,.tins:focus-visible,.act:hover+.tins{opacity:1}
 .bub .f:not(.col)>*{flex:none}
+.condt{color:var(--tx);font-weight:600}.condf>.addact{margin-top:6px}
+.condf>h3{display:flex;gap:10px;align-items:center;margin:0 0 6px;font-size:14px}

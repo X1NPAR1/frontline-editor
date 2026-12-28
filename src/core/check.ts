@@ -14,7 +14,7 @@ import { bodOf } from './cellar.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import { squad } from './quick.ts'
 import { riding, SEATS, isTruck, tagsOf, KINDS, VEH, defaults } from './schema.ts'
-import type { Act, Field, L, Obj, Project, Vec } from './schema.ts'
+import type { Cond, Act, Field, L, Obj, Project, Vec } from './schema.ts'
 import { fitSight, seeFar } from './sight.ts'
 import { NATURAL, OVERS, builtOn, climbOver, edgeLine, edgeOf, groundOf, inLine, Ground, linePts, plantModels, PLANTMAX, thinOut, edgeModels, solidTest, wallBrushes, worldPos } from './world.ts'
 import { badStage, stageText, stagesOf } from './owned.ts'
@@ -42,6 +42,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (f.f === 'junk') { const lost = ((v ?? []) as string[]).filter(k => { const h = ids.get(k.split(':')[0]); return !h || isJunk(k) && !junkOf(h).some(q => q.key === k) }); if (lost.length) add('warn', `${where[0]}: silinecek ${lost.length} eşya artık orada yok. Ev değişmiş olabilir, eşyaları yeniden seç.`, `${where[1]}: ${lost.length} chosen things are no longer there. The house may have changed, choose them again.`, x) }
     if (f.f === 'ais') { const L = (v ?? []) as string[]; if (!L.length) add('error', `${where[0]}: hiç asker seçilmemiş.`, `${where[1]}: no soldier is chosen.`, x); else if (new Set(L.map(q => q.split('_')[0])).size > 1) add('error', `${where[0]}: hem Alman hem müttefik asker seçilmiş. Yalnız bir taraftan seç.`, `${where[1]}: soldiers of both sides are chosen. Choose one side only.`, x) }
     if (f.f === 'acts') acts(v ?? [], where, x)
+    if (f.f === 'conds') { if (!v?.length) add('error', `${where[0]}: hiç şart eklenmemiş.`, `${where[1]}: no condition was added.`, x); for (const c of (v ?? []) as Cond[]) if (CONDS[c.t]) fields(CONDS[c.t].f, c.a, [`${where[0]} › ${CONDS[c.t].l[0]}`, `${where[1]} › ${CONDS[c.t].l[1]}`], x) }
     if (f.f === 'long' && v && v !== f.def && needsPlain(v)) add('info', `${where[0]}: oyun yazı tipinde ğ, ş, ı, İ yok; g, s, i olarak yazılacak.`, `${where[1]}: the game font has no ğ ş ı İ; plain letters are used.`, x) } }
   const acts = (l: Act[], where: [string, string], x: Partial<Issue>) => { for (const a of l) if (!a.off && ACTS[a.t]) fields(ACTS[a.t].f, a.a, [`${where[0]} › ${ACTS[a.t].l[0]}`, `${where[1]} › ${ACTS[a.t].l[1]}`], x) }
   if (p.whole) for (const [n, x] of Object.entries(p.gsc ?? {})) { const e = bracketFault(x); if (e) add('error', `${n}, ${e.line}. satır: ${e.m[0]}.`, `${n}, line ${e.line}: ${e.m[1]}.`, { gsc: { f: n, line: e.line } }) }

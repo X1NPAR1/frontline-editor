@@ -99,6 +99,11 @@ Listenin altındaki **Kategori ekle** ile bir kategori aç ve adını yaz. Sonra
 Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Ne olunca:** asker ya da araç gelince · şu kadarı ölünce · oyuncu birini öldürünce · herkes siperine yerleşince · tank ya da top ateş edince · tankın topu hedefe dönünce · araç kalkınca ya da durunca · oyuncu araçtan inince · MG42 başına geçilince ya da boşalınca · oyuncu çömelince, yatınca, kalkınca · oyuncu tuşa basınca · oyuncu bir silahı alınca · mermisi azalınca.
 - **Hangi şartla:** oyuncuda şu silah var mı, mermisi ne kadar, duruşu ne, MG42 başında kim var, araç yolda mı.
+- **Yeni şartlar:** bölgede kaç kişi var, hepsi orada mı, oyuncu oraya bakıyor mu, araçta ya da topta mı, askerin ya da aracın canı, oyuncu kaç kişi öldürdü, esir kurtarıldı mı, savunma ne durumda, oyun başlayalı ya da bir olaydan beri ne kadar geçti, geri sayımda az mı kaldı.
+- **Şu şartlar doğru olunca:** herhangi bir şartı olaya çevirir. Örnek: “Bölgede en çok 2 Alman kaldı” ve “60 saniye geçti” birlikte doğru olunca başlasın.
+- **Eylemlerin arasında:** **Eğer… ise şunu, değilse bunu yap**, **Şu doğru olana kadar bekle** ve **Şu doğru oldukça yinele** kutuları vardır.
+- **Takviyenin / askerlerin işini değiştir:** dost takviyesi önce yanına geliyorsa, sinyal gelince (ya da başka bir olayda) artık bir evde mevzilensin, bir yeri savunsun, beklesin ya da saldırsın diyebilirsin. Şimdikiler, sonra gelecekler ya da ikisi birden seçilir. **Benim yazdıklarımı yapsınlar** dersen her askere kendi listeni verirsin.
+- **Yol noktaları:** olay listesinin altındaki bu kategoride noktaların işleri durur. Birini açınca oraya gelenin ne yapacağını yazar ya da **Buraya varınca yeni olay** ile yeni bir olay başlatırsın.
 - **Ne yapılsın:** tuş göster (oyuncunun kendi tuşu yazılır, `[%s]` yerine gelir), bir silahı al, görevi listeden sil, yana eğilme ve yerden mermi alma izni, pusulada dostlar, oyuncuyu ya da aracı sars, miğferi uçsun, eşyayı fırlat, film oynat. Film her zaman son iş olmalı: oyun film başlayınca bölümü kapatır.
 - **Ses çal** içindeki **Sonraki iş: Ses bitince yapılsın** dersen sıradaki iş sesin bitmesini bekler.
 

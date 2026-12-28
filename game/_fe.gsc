@@ -62,6 +62,8 @@ tables()
 	level.fe_alarm = [];
 	level.fe_shove = [];
 	level.fe_done = [];
+	level.fe_when = [];
+	level.fe_whens = 0;
 	level.fe_off = [];
 	level.fe_at = [];
 	level.fe_ev = [];
@@ -516,6 +518,8 @@ pulse (key)
 	if (!isdefined (level.fe_pulse[key]))
 		level.fe_pulse[key] = 0;
 	level.fe_pulse[key]++;
+	level.fe_whens++;
+	level.fe_when[key] = level.fe_whens;
 }
 
 // true once for every new pulse, separately for each event
@@ -1322,6 +1326,12 @@ task (u)
 		return;
 	}
 	self setgoalpos (self.origin);
+	if (isdefined (u.job))
+	{
+		println ("FE JOB new man ", self.fe);
+		self thread [[u.job]]();
+		return;
+	}
 	if (u.task == "route" && isdefined (level.fe_wp[u.wp]))
 	{
 		if (isdefined (u.gait))
@@ -7066,6 +7076,7 @@ play_keys (id)
 			key_go (id, k[i], k[i].sec);
 		level notify ("fe_keysdone" + id);
 		pulse ("keys" + id);
+		pulse ("moved" + id);
 		if (way == "once")
 			break;
 		if (way == "swing")
@@ -9824,6 +9835,7 @@ clock (sec, fail, fkey, until)
 {
 	level endon ("fe_clockstop");
 	end = gettime() + sec * 1000;
+	level.fe_clockend = end;
 	while (gettime() < end)
 	{
 		if (until != "" && c_done (until))
@@ -9844,6 +9856,7 @@ clock (sec, fail, fkey, until)
 
 a_timerstop()
 {
+	level.fe_clockend = undefined;
 	if (isdefined (level.fe_clock))
 		level.fe_clock destroy();
 	if (isdefined (level.fe_clocktext))
@@ -10275,6 +10288,7 @@ a_move (o, p, sec)
 	for (i = 0; i < list.size; i++)
 		list[i] moveto (list[i].origin + d, sec, 0, 0);
 	wait (sec);
+	pulse ("moved" + o);
 }
 
 a_turn (o, deg, sec)
@@ -10283,6 +10297,7 @@ a_turn (o, deg, sec)
 	for (i = 0; i < list.size; i++)
 		list[i] rotateyaw (deg, sec, 0, 0);
 	wait (sec);
+	pulse ("moved" + o);
 }
 
 a_wreck (o)
@@ -12799,6 +12814,129 @@ c_skill (op, n) { return cmp (getcvarint ("g_gameskill"), op, n); }
 c_holding (w) { return level.player getcurrentweapon() == w; }
 c_hp (op, n) { return cmp (level.player.health * 100 / level.fe_health, op, n); }
 
+// a man or a vehicle in percent of what it began with
+hp_part (e)
+{
+	if (e == level.player)
+		return e.health * 100 / level.fe_health;
+	if (isdefined (e.maxhealth) && e.maxhealth > 0)
+		return e.health * 100 / e.maxhealth;
+	if (!isdefined (e.fe_hpmost) || e.health > e.fe_hpmost)
+		e.fe_hpmost = e.health;
+	if (e.fe_hpmost < 1)
+		return 100;
+	return e.health * 100 / e.fe_hpmost;
+}
+
+c_looking (p, d) { return e_look ("", p, d); }
+c_elapsed (sec) { return gettime() - level.fe_t0 >= sec * 1000; }
+c_since (e, sec) { return isdefined (level.fe_done[e]) && gettime() - level.fe_done[e] >= sec * 1000; }
+c_clockis (sec) { return isdefined (level.fe_clockend) && level.fe_clockend - gettime() <= sec * 1000; }
+c_zcount (u, z, op, n) { return cmp (self count_in (u, z), op, n); }
+c_wasbroken (o) { return isdefined (level.fe_pulse["brkdown" + o]); }
+c_isfree (u) { return isdefined (level.fe_pulse["freed" + u]); }
+c_mykills (u, op, n) { return cmp (my_kills (u), op, n); }
+
+// the last of the two things that happened to it was this one
+c_riding (v)
+{
+	if (!isdefined (level.fe_when["entered" + v]))
+		return false;
+	return !isdefined (level.fe_when["exited" + v]) || level.fe_when["exited" + v] < level.fe_when["entered" + v];
+}
+
+c_siegeis (o, how)
+{
+	if (how != "on")
+		return isdefined (level.fe_pulse["siege" + how + o]);
+	return isdefined (level.fe_pulse["siegeon" + o]) && !isdefined (level.fe_pulse["siegewon" + o]) && !isdefined (level.fe_pulse["siegelost" + o]);
+}
+
+c_uhp (u, op, n)
+{
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		if (cmp (hp_part (list[i]), op, n))
+			return true;
+	return false;
+}
+
+// every one of them is there, not only the first
+c_allnear (u, p, d)
+{
+	org = self place (p);
+	list = self ents (u);
+	for (i = 0; i < list.size; i++)
+		if (distance (list[i].origin, org) > d)
+			return false;
+	return list.size > 0;
+}
+
+my_kills (u)
+{
+	n = 0;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if ((q.id == u || isdefined (q.tags[u]) || "@" + q.team == u) && isdefined (level.fe_pulse["mykill" + q.id]))
+			n += level.fe_pulse["mykill" + q.id];
+	}
+	return n;
+}
+
+// something that has to be so first: true when it was so before and is not any more
+turned_off (ev, now)
+{
+	if (now)
+		level.fe_seen[ev + "was"] = 1;
+	else if (isdefined (level.fe_seen[ev + "was"]) && level.fe_seen[ev + "was"])
+	{
+		level.fe_seen[ev + "was"] = 0;
+		return true;
+	}
+	return false;
+}
+
+e_far (ev, u, p, d, first)
+{
+	if (!(level ents (u)).size)
+		return false;
+	near = e_near ("", u, p, d);
+	if (!first)
+		return !near;
+	return turned_off (ev, near);
+}
+
+e_unlook (ev, p, d)
+{
+	org = level place (p);
+	if (e_look ("", p, d))
+		level.fe_seen[ev + "was"] = 1;
+	return looks_at (org) < 0.5 && turned_off (ev, false);
+}
+
+e_moved (ev, o) { return fresh (ev, "moved" + o); }
+e_mykills (ev, u, n) { return my_kills (u) >= n; }
+e_uhp (ev, u, n) { return level c_uhp (u, "<=", n); }
+
+// time runs slower for a moment
+a_slowmo (n, sec)
+{
+	if (!isdefined (level.fe_slow))
+		level.fe_slow = 0;
+	level.fe_slow++;
+	mine = level.fe_slow;
+	k = n * 0.01;
+	setcvar ("timescale", k);
+	println ("FE SLOW ", k);
+	wait (sec * k);
+	// a later one goes on
+	if (level.fe_slow != mine)
+		return;
+	setcvar ("timescale", 1);
+	println ("FE SLOW off");
+}
+
 // ---------------------------------------------------------------------------- flow
 a_wait (sec, rnd)
 {
@@ -12863,7 +13001,7 @@ ev_on (e) { return (!isdefined (level.fe_off[e]) || !level.fe_off[e]); }
 
 ev_ran (e)
 {
-	level.fe_done[e] = 1;
+	level.fe_done[e] = gettime();
 	level.fe_seen[e + "in"] = 0;
 	println ("FE EVENT ", e);
 }
@@ -15146,6 +15284,8 @@ relief_orders()
 
 relief_come (r)
 {
+	if (isdefined (self.fe_unit.job) || isdefined (self.fe_did))
+		return;
 	if (isdefined (r.acts))
 	{
 		self relief_acts (r.acts);
@@ -15201,6 +15341,36 @@ near_hidden (type, hero, any)
 		bd = d;
 	}
 	return best;
+}
+
+// from now on they do something else: those who are alive, those who come later, or both.
+// `now` is one order for all of them together, `each` is run by every man himself
+a_newjob (o, now, each, who, min)
+{
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		u = level.fe_u[level.fe_unitids[i]];
+		if (u.id != o && !isdefined (u.tags[o]))
+			continue;
+		if (who != "now")
+			u.job = each;
+		if (min > 0 && isdefined (level.fe_relief[u.id]))
+			level.fe_relief[u.id].min = min;
+	}
+	if (who == "new")
+		return;
+	men = level men_of (o);
+	println ("FE JOB ", o, " ", men.size);
+	for (i = 0; i < men.size; i++)
+	{
+		men[i] newtask();
+		if (isdefined (men[i].fe_step))
+			men[i].fe_step = 2;
+		if (!isdefined (now))
+			men[i] thread [[each]]();
+	}
+	if (isdefined (now))
+		level thread [[now]]();
 }
 
 a_relief (o, on)

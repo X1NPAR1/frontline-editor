@@ -10,7 +10,7 @@ export interface Twin { k: 'same' | 'clash'; key: string; what: L; /** the secon
 /** doing these a second time is never meant */
 const ONCE = new Set(['spawn', 'garrison', 'kick', 'breakdoor', 'obj', 'say', 'talk', 'tankhunt', 'board', 'collapse', 'wreck', 'siege', 'vwaves', 'title', 'intro', 'smash', 'topple'])
 /** these are no work of their own */
-const SKIP = new Set(['wait', 'until', 'signal', 'waitsig', 'runev', 'setvar', 'truce', 'loop', 'pick', 'code', 'onotify', 'oflag', 'otrigger', 'save', 'calm', 'trait'])
+const SKIP = new Set(['wait', 'until', 'signal', 'waitsig', 'runev', 'setvar', 'truce', 'loop', 'pick', 'iff', 'waitfor', 'whilst', 'slowmo', 'code', 'onotify', 'oflag', 'otrigger', 'save', 'calm', 'trait'])
 /** what follows has to wait for these */
 const LONG = new Set(['wait', 'until', 'waitsig', 'talk', 'say', 'kick', 'shutman', 'takegun', 'faust', 'followtill', 'capture', 'hop', 'mg', 'board', 'nade', 'tankhunt', 'siege', 'vwaves', 'cam', 'black'])
 /** a man can only do one of these at a time */

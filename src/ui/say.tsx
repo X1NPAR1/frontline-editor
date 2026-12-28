@@ -32,10 +32,10 @@ export function Chip({ f, a, on, txt }: { f: Field; a: Record<string, any>; on: 
 }
 const KEY = /(\{\w+\})/
 /** the fields a sentence already asks for */
-export function saidIn(b: Block, a: Record<string, any>): Set<string> { const d = { ...defaults(b.f), ...a }; return new Set([...(b.say?.(d) ?? b.s)[0].matchAll(/\{(\w+)\}/g)].map(m => m[1]).filter(k => b.f.some(f => f.k === k && (!f.show || f.show(d))))) }
+export function saidIn(b: Block, a: Record<string, any>): Set<string> { const d = { ...defaults(b.f), ...a }; return new Set([...(b.say?.(d) ?? b.s)[0].matchAll(/\{(\w+)\}/g)].map(m => m[1]).filter(k => b.f.some(f => f.k === k && f.f !== 'conds' && !f.form && (!f.show || f.show(d))))) }
 export function Say({ b, a, on }: { b: Block; a: Record<string, any>; on: (c: Record<string, any>, k?: string) => void }) {
   useS(s => s.p); const t = useT(), d = { ...defaults(b.f), ...a }
-  return <>{t(b.say?.(d) ?? b.s).split(KEY).map((q, i) => { const f = q[0] === '{' && b.f.find(x => x.k === q.slice(1, -1)); return f ? <Chip key={i} f={f} a={d} on={on} /> : <span key={i}>{q}</span> })}</>
+  return <>{t(b.say?.(d) ?? b.s).split(KEY).map((q, i) => { const f = q[0] === '{' && b.f.find(x => x.k === q.slice(1, -1)); return f && f.f === 'conds' ? <span key={i} className="condt">{fmt(f, d[f.k], d)}</span> : f ? <Chip key={i} f={f} a={d} on={on} /> : <span key={i}>{q}</span> })}</>
 }
 /** when the event runs: how long it waits and how often */
 export function Beat({ e }: { e: Ev }) {

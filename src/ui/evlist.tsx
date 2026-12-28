@@ -12,6 +12,7 @@ import { hostText } from './ownset.tsx'
 import { whenText } from './scenebar.tsx'
 import { edit, get, set, useS, useT } from './store.ts'
 import { useSlips, useTwins } from './twins.tsx'
+import { WayCat } from './waypts.tsx'
 
 type Drag = { k: 'ev' | 'cat'; id: string } | null
 /** `add` opens the choice of a new event for a category */
@@ -36,6 +37,7 @@ export function EvList({ on, open, add, only }: { on: string; open: (id: string)
   const rest = B.filter(b => !b.cat)
   return <div className={'scroll evlist' + (drag ? ' drags' : '')} ref={box}>{C.map(cat)}
     {C.length > 0 ? <section className={'evc none' + (over === 'c' ? ' over' : '')} {...drop('c', 'any', d => edit(q => d.k === 'cat' ? moveCat(q, d.id, '') : moveBlock(q, d.id, '')))}><header><span className="ct"><b>{t(['Kategorisiz', 'No category'])}</b><em>{rest.reduce((s, b) => s + b.rows.length, 0)}</em></span></header>{rest.length ? rest.map(block) : drag && <p className="evdrop">{t(['Kategoriden çıkarmak için buraya bırak', 'Drop here to take it out of its category'])}</p>}</section> : rest.map(block)}
+    <WayCat on={on} open={open} />
     {p.events.length > 0 && <button className="addact catnew" onClick={make}><Icon n="folder" s={16} />{t(['Kategori ekle', 'Add a category'])}</button>}
     {!p.events.length && <div className="empty"><Icon n="story" s={34} /><p>{t(['Senaryo, “şu olunca şunları yap” kutularından oluşur. İlkini ekle ya da hazır bir sahneyle başla.', 'A scenario is made of “when this happens, do that” boxes. Add the first one or start from a ready scene.'])}</p></div>}</div>
 }

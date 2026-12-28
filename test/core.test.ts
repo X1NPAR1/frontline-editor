@@ -39,11 +39,11 @@ function world() {
 }
 function value(f: Field, O: Record<string, Obj>, ev: string): any {
   if (f.f === 'ref' || f.f === 'refs') { const t = f.to!, v = t.includes('talk') ? 'k1' : t.includes('event') ? ev : t.includes('door') ? O.house.id : t.includes('thing') ? O.prop.id : t.includes('unit') ? O.soldier.id : O[t.find(q => O[q])!]?.id ?? '@player'; return f.f === 'refs' ? [v] : v }
-  if (f.f === 'text' || f.f === 'long') return f.k === 'code' ? 'wait (1);' : 'Deneme “şğü” "x"'; if (f.f === 'acts') return []; return f.def
+  if (f.f === 'text' || f.f === 'long') return f.k === 'code' ? 'wait (1);' : 'Deneme “şğü” "x"'; if (f.f === 'acts') return []; if (f.f === 'conds') return [{ t: 'elapsed', a: { sec: 5 } }, { t: 'hp', a: { op: '<=', n: 50 }, not: true }]; return f.def
 }
 test('a mission with one of everything compiles', () => { const { p } = world(), b = build(p, A); sound(b.gsc); assert.ok(b.stats.nodes > 20); assert.deepEqual(b.missing, []) })
 for (const [name, L] of [['event', EVENTS], ['condition', CONDS], ['action', ACTS]] as const) test(`every ${name} compiles to clean script`, () => {
-  for (const [k, B] of Object.entries(L)) { const { p, O } = world(), e = newEvent(p, 'start', defaults(EVENTS.start.f)), a = Object.fromEntries(B.f.map(f => [f.k, value(f, O, e.id)])); if (k === 'loop' || k === 'pick') a.acts = [{ t: 'wait', a: { sec: 1, rnd: 0 } }]
+  for (const [k, B] of Object.entries(L)) { const { p, O } = world(), e = newEvent(p, 'start', defaults(EVENTS.start.f)), a = Object.fromEntries(B.f.map(f => [f.k, value(f, O, e.id)])); if (['loop', 'pick', 'iff', 'whilst'].includes(k)) a.acts = [{ t: 'wait', a: { sec: 1, rnd: 0 } }]
     if (name === 'event') e.on = { t: k, a }; if (name === 'condition') e.conds.push({ t: k, a } as any); e.acts.push(name === 'action' ? { t: k, a } : { t: 'wait', a: { sec: 1, rnd: 0 } }); p.events.push(e); try { sound(build(p, A, { trace: true }).gsc) } catch (x: any) { throw new Error(`${name} ${k}: ${x.message}`) } }
 })
 test('every interaction compiles', () => { for (const m of KINDS.use.fields[0].opts!) { const { p, O } = world(); O.use.d = { ...O.use.d, mode: m[0], kills: [O.house.id, O.wall.id, O.prop.id], blow: true, acts: [{ t: 'heal', a: {} }], obj: ['bomb', 'defuse'].includes(m[0]) ? '' : O.prop.id }; const b = build(p, A); sound(b.gsc); if (m[0] !== 'press' ) assert.match(b.gsc, /level\.fe_use/) } })

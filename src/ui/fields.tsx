@@ -13,6 +13,7 @@ import { ActorPlayer, getAnim, thumb } from './assets3d.ts'
 import { PicPick } from './ending.tsx'
 import { PICS, own } from '../core/ending.ts'
 import { Icon } from './icons.tsx'
+import { Conds, condText } from './conds.tsx'
 import { EASYACTS } from '../core/easy.ts'
 import { CARDS, PLANTCATS, SPECIES } from '../core/plants.ts'
 import { noNumber, useExpert, T, call, edit, get, set, setD, t2, useS, useT } from './store.ts'
@@ -41,7 +42,7 @@ export function refName(v: string): string {
   if (!v) return '…'; const p = get().p; const S: Record<string, [string, string]> = { '@player': ['Oyuncu', 'Player'], '@self': ['Kendisi', 'Itself'], '@axis': ['Tüm Almanlar', 'All Axis'], '@allies': ['Tüm dostlar', 'All Allies'] }; if (S[v]) return T(S[v]); if (v.startsWith('#')) return `${t2('Grup', 'Group')}: ${v.slice(1)}`
   const [id, key] = v.split(':'), o = p.objs.find(q => q.id === id); if (o && key && winsOf(o).some(w => w.key === key)) return objName(o) + ' › ' + T(nameWindows(winsOf(o), o.t === 'house').get(key)); if (o && key) return objName(o) + ' › ' + (o.t === 'house' ? T(listDoors(o).find(d => d.key === bare(key))?.l) : `${t2('kapı', 'door')} ${+key + 1}`); if (o) return objName(o); const e = p.events.find(q => q.id === v); if (e) return e.name || t2('Adsız olay', 'Unnamed event'); return p.talks.find(q => q.id === v)?.name ?? '?'
 }
-export const fmt = (f: Field, v: any, a?: Record<string, any>): string => f.f === 'objn' ? f.give ? a?.nm?.trim() ? `${a.nm.trim()} (#${v})` : String(v) : +v > 0 ? objLabel(objectives(get().p), +v) : t2('yok', 'none') : f.f === 'ref' ? refName(v) : f.f === 'refs' ? (v ?? []).map(refName).join(', ') || '…' : f.f === 'bool' ? T(word(f, v, a)) : f.f === 'sel' ? T(f.opts?.find(o => o[0] === String(v))?.[1]) : f.f === 'weapon' ? T((WEAPONS.find(w => w[0] === v) ?? ITEMS.find(w => w[0] === v))?.[1]) || '…' : v === '' || v == null ? '…' : String(v).replace(/^wav:/, '')
+export const fmt = (f: Field, v: any, a?: Record<string, any>): string => f.f === 'objn' ? f.give ? a?.nm?.trim() ? `${a.nm.trim()} (#${v})` : String(v) : +v > 0 ? objLabel(objectives(get().p), +v) : t2('yok', 'none') : f.f === 'ref' ? refName(v) : f.f === 'conds' ? condText(v, a?.any) : f.f === 'refs' ? (v ?? []).map(refName).join(', ') || '…' : f.f === 'bool' ? T(word(f, v, a)) : f.f === 'sel' ? T(f.opts?.find(o => o[0] === String(v))?.[1]) : f.f === 'weapon' ? T((WEAPONS.find(w => w[0] === v) ?? ITEMS.find(w => w[0] === v))?.[1]) || '…' : v === '' || v == null ? '…' : String(v).replace(/^wav:/, '')
 /** "{u} walks to {w}" with the values filled in */
 export function Sentence({ b, a }: { b: Block; a: Record<string, any> }) { useS(s => s.p); const t = useT(); return <>{t(b.say?.(a) ?? b.s).split(/(\{\w+\})/).map((q, i) => { const f = q[0] === '{' && b.f.find(x => x.k === q.slice(1, -1)); return f ? <b key={i} className={'v' + (a[f.k] === '' && !f.opt ? ' none' : '')}>{fmt(f, a[f.k] ?? f.def, a)}</b> : <span key={i}>{q}</span> })}</> }
 
@@ -182,6 +183,7 @@ export function FieldRow({ f, v, on, all, put }: { f: Field; v: any; on: (v: any
       const all = get().ix!.fx, G = new Map<string, string[]>(); for (const x of all) { const k = x.split('/')[0]; (G.get(k) ?? G.set(k, []).get(k)!).push(x) }
       return <label className="f">{L}<select value={v} onChange={e => on(e.target.value)}>{!all.includes(v) && <option value={v}>{v}</option>}{FXNAMES.map(([g, l]) => <optgroup key={g[1]} label={t(g)}>{l.filter(x => all.includes(x[0])).map(x => <option key={x[0]} value={x[0]}>{t(x[1])}</option>)}</optgroup>)}{[...G].map(([k, l]) => <optgroup key={k} label={`${t(['Hepsi', 'All'])}: ${k}`}>{l.filter(x => !NAMED.has(x)).map(x => <option key={x} value={x}>{x.slice(k.length + 1).replace(/_/g, ' ')}</option>)}</optgroup>)}</select></label>
     }
+    case 'conds': return <div className="f col condf"><span className="lb">{t(f.l)}</span><Conds l={v ?? []} any={!!all?.any} add={t(['Şart ekle', 'Add a condition'])} on={(c, k) => put ? put({ ...(c.l && { [f.k]: c.l }), ...(c.any !== undefined && { any: c.any }) }) : c.l && on(c.l, k)} /></div>
     case 'acts': return <div className="f col"><span className="lb">{t(f.l)}</span><Acts list={v ?? []} on={on} /></div>
   }
   return null

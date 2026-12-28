@@ -50,9 +50,9 @@ export const EASY: Record<string, Q[]> = {
 }
 /** these are pulled on the map or came with the model: no need to talk about them */
 const SIZES = new Set(['w', 'l', 'h', 'seed', 'rooms', 'sx', 'sy', 'sz'])
-export const EASYACTS = ['spawn', 'go', 'attack', 'capture', 'defend', 'retreat', 'follow', 'followtill', 'takegun', 'faust', 'sethp', 'waves', 'zkeep', 'leash', 'compass', 'free', 'stay', 'garrison', 'cover', 'chain', 'nade', 'mg', 'wallon', 'kick', 'shutter', 'board', 'unload', 'vgo', 'say', 'sound', 'obj', 'objdone', 'hint', 'give', 'heal', 'save', 'boom', 'barrage', 'fly', 'vwaves', 'siege', 'wait', 'win', 'lose']
-export const EASYEVENTS = ['start', 'time', 'enter', 'stay', 'leave', 'dead', 'cleared', 'left', 'used', 'blown', 'dooropen', 'talked', 'objend']
-export const EASYCONDS = ['wiped', 'objis', 'inzone', 'alive', 'wasblown', 'wasopen', 'wastalk']
+export const EASYACTS = ['spawn', 'go', 'attack', 'capture', 'defend', 'retreat', 'follow', 'followtill', 'newjob', 'takegun', 'faust', 'sethp', 'waves', 'zkeep', 'leash', 'compass', 'free', 'stay', 'garrison', 'cover', 'chain', 'nade', 'mg', 'wallon', 'kick', 'shutter', 'board', 'unload', 'vgo', 'say', 'sound', 'obj', 'objdone', 'hint', 'give', 'heal', 'save', 'boom', 'barrage', 'fly', 'vwaves', 'siege', 'wait', 'iff', 'waitfor', 'win', 'lose']
+export const EASYEVENTS = ['start', 'time', 'enter', 'stay', 'leave', 'far', 'dead', 'cleared', 'left', 'used', 'blown', 'dooropen', 'talked', 'objend', 'truth']
+export const EASYCONDS = ['wiped', 'objis', 'inzone', 'alive', 'wasblown', 'wasopen', 'wastalk', 'zcount', 'since']
 const same = (a: any, b: any) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || (a === '' || a === undefined || a === null || Array.isArray(a) && !a.length) && (b === '' || b === undefined || b === null || Array.isArray(b) && !b.length)
 /** what the easy mode shows for this thing, and whether a setting it hides has been changed */
 export function easyFields(t: string, d: Record<string, any>, skip: string[] = []): { fs: Field[]; hidden: Field[] } {

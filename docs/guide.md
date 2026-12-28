@@ -100,6 +100,11 @@ Press **Add a category** below the list and type its name. Then drag an event in
 They appear in the Expert view, or after **Show all** in a list.
 - **When:** a soldier or vehicle comes · so many are dead · the player kills somebody · everybody is in position · a tank or gun fires · a tank has turned its gun to the target · a vehicle drives off or stops · the player gets out of a vehicle · somebody takes or leaves an MG42 · the player crouches, lies down or stands up · presses a key · gets a weapon · runs low on ammo.
 - **On which condition:** the weapon, ammo and stance of the player, who is at an MG42, whether a vehicle is moving.
+- **New conditions:** how many are in a zone, whether all of them are there, whether the player looks there or sits in a vehicle or at a gun, health of a soldier or vehicle, how many the player has killed, whether a prisoner is free, how a defence stands, the time since the start or since an event, whether the countdown is nearly over.
+- **When these conditions are true:** turns any condition into an event. For example: “at most 2 Germans in the zone” and “60 seconds have passed”.
+- **Between the actions:** **If… then this, else that**, **Wait until this is true** and **Repeat as long as this is true**.
+- **Give reinforcements or soldiers another job:** reinforcements that come to you can, on a signal or any other event, take position in a house, defend a place, wait or attack from then on. Choose those here, those still to come, or both. With **Do what I list** every man gets your own list.
+- **Waypoints:** this category below the events holds what happens at the points of a route. Open one to say what somebody does there, or start a **New event for this point**.
 - **What to do:** show a key (the player's own key is written in place of `[%s]`), take one weapon, remove an objective, allow leaning and picking up ammo, friends on the compass, jolt the player or a vehicle, a helmet flies off, throw an object, play a film. A film must always be the last thing: the game closes the level when it starts.
 - With **Go on when it is over** in **Play a sound** the next action waits for the end of the sound.
 

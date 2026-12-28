@@ -4,8 +4,8 @@ import { putScene } from './quick.ts'
 import type { Act, Ev, L, Project } from './schema.ts'
 export type How = 'run' | 'scene' | 'need' | 'signal' | 'talk' | 'timer' | 'count' | 'unit' | 'host'
 export interface Link { id: string; a: string; b: string; how: How; label: L; /** what taking it away does */ cut: L }
-const walk = (l: Act[], f: (a: Act) => void) => l.forEach(a => { f(a); if (Array.isArray(a.a.acts)) walk(a.a.acts, f) })
-const strip = (l: Act[], bad: (a: Act) => boolean): Act[] => l.filter(a => !bad(a)).map(a => Array.isArray(a.a.acts) ? { ...a, a: { ...a.a, acts: strip(a.a.acts, bad) } } : a)
+const walk = (l: Act[], f: (a: Act) => void) => l.forEach(a => { f(a); for (const k of ['acts', 'els']) if (Array.isArray(a.a[k])) walk(a.a[k], f) })
+const strip = (l: Act[], bad: (a: Act) => boolean): Act[] => l.filter(a => !bad(a)).map(a => Array.isArray(a.a.acts) || Array.isArray(a.a.els) ? { ...a, a: { ...a.a, ...(a.a.acts && { acts: strip(a.a.acts, bad) }), ...(a.a.els && { els: strip(a.a.els, bad) }) } } : a)
 const OWN: L = ['İkinci kutu artık kendiliğinden başlamaz; ona yeni bir bağlantı çek ya da ne zaman başlayacağını seç.', 'The second box no longer starts by itself; link it again or choose when it starts.']
 export function linksOf(p: Project): Link[] {
   const out = new Map<string, Link>(), add = (a: string, b: string, how: How, label: L, cut: L) => { const id = [a, b, how].join('|'); if (!out.has(id)) out.set(id, { id, a, b, how, label, cut }) }, ids = new Set(p.events.map(e => e.id))
