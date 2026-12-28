@@ -538,6 +538,14 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - **Asker sınırı:** oyun motoru aynı anda en çok 32 asker kaldırıyor (ölçüldü). Program 29'da tutar, Denetle bunu söyler.
 - Birim testleri geçti: 542.
 
+## 0.12.1
+- **Beyaz harita:** ekran kartı bağlantısı üç kez koparıldı, ayrıca 18 tane 3B pencere daha açıldı; harita her seferinde aynı bakışla geri geldi. Kullanıcıda kopmayı neyin başlattığı görülmedi.
+- **Görev eşyası:** belge ve harita gerçek bir haritada masaya oturdu, oyundaki görüntüsüne bakıldı. Editörün gösterdiği masa yüksekliği oyundakiyle aynı çıktı.
+- **Yatık çizilen evler:** çatı eğimi ayarı bütün evi biraz yatırıyordu (uçlarda 4-5 birim). Düzeldi, birim testi eklendi.
+- **Kapalı avluda kalan Almanlar:** hata oyunda yakalandı: oyuncu duvarın aynı yanındaysa asker atlamıyordu. Düzeltmeden sonra orada doğan 5 askerin 5'i de atladı (20 Almanlık deneme). 35 Almanlı bütün savunma baştan sona yeniden oynanmadı.
+- **Pencereler:** ya bütün ya boş; editörde görüntüsüne bakıldı.
+- Birim testleri geçti: 544.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

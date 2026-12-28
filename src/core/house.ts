@@ -10,7 +10,7 @@ import { HALF, RUGS, STAIR_D, WAY_H, emptyFloor, frame, layFloor, stairRect, til
 import type { PFloor, PItem, Plan, Rect, Region } from './plan.ts'
 export { furnitureBox }
 
-import { dressOf, front, room, winDim, winFrame, winKind, winTrim } from './facade.ts'
+import { dressOf, front, room, winDim, winKind, winTrim } from './facade.ts'
 import type { Bay, Put as Lay } from './facade.ts'
 import { LEAVES } from './windows.ts'
 import { BURNT, MARK, addFire, addSmoke, floorMark, noRuin, pile, plug, rng } from './ruin.ts'
@@ -278,7 +278,7 @@ function unit(o: Obj, u: Unit, H: House) {
         }
         if (!door && !gate && !shared) { wins.push(at(s, c, 6, z + hi - 8)); if (burn !== 'none' && !bunker && (burn === 'full' || R2() < .5)) { const q = (a: number, h: number, i: number, j: number) => [...at(s, a, .7, z + h), i, j, 255, 255, 255, 255] as any, w = hw + 16; H.ruin.marks.push(new Patch(MARK, s === 0 || s === 3 ? [[q(c - w, hi + 8, 0, .5), q(c - w, FLOOR_H - 9, 0, 1)], [q(c + w, hi + 8, 1, .5), q(c + w, FLOOR_H - 9, 1, 1)]] : [[q(c + w, hi + 8, 0, .5), q(c + w, FLOOR_H - 9, 0, 1)], [q(c - w, hi + 8, 1, .5), q(c - w, FLOOR_H - 9, 1, 1)]], 8)) } }
         if (!door && !gate && !bunker) { // sash: bars only above eye level so soldiers can shoot out
-          const v0 = -7, v1 = -5; if (nat) { if (!ws.pane || ws.pane === 'none') winFrame(WK!, c, hw, lo, hi, put1) } else { sb(s, c - hw, c + hw, v0, v1, z + hi - 3, z + hi, M.trim); sb(s, c - hw, c - hw + 2, v0, v1, z + lo, z + hi, M.trim); sb(s, c + hw - 2, c + hw, v0, v1, z + lo, z + hi, M.trim); sb(s, c - hw, c + hw, v0, v1, z + hi - 24, z + hi - 22, M.trim); for (const e of k === 4 ? [-15, 15] : [0]) sb(s, c + e - 1, c + e + 1, v0, v1, z + hi - 22, z + hi - 3, M.trim) }
+          const v0 = -7, v1 = -5; /* a window is there as a whole or not at all: without a pane only the opening and its stone frame outside */ if (!nat) { sb(s, c - hw, c + hw, v0, v1, z + hi - 3, z + hi, M.trim); sb(s, c - hw, c - hw + 2, v0, v1, z + lo, z + hi, M.trim); sb(s, c + hw - 2, c + hw, v0, v1, z + lo, z + hi, M.trim); sb(s, c - hw, c + hw, v0, v1, z + hi - 24, z + hi - 22, M.trim); for (const e of k === 4 ? [-15, 15] : [0]) sb(s, c + e - 1, c + e + 1, v0, v1, z + hi - 22, z + hi - 3, M.trim) }
           if (k === 4) sb(s, c - hw - 4, c + hw + 4, 0, 3.5, z + hi + 6, z + hi + 24, M.trim)
           if (k === 7) for (const [a, h] of [[lo + 6, 9], [lo + 26, 8], [hi - 14, 9]]) sb(s, c - hw - 6, c + hw + 6, 0, 1.2, z + a, z + a + h, 'normandy/floors/wood@barnboard1')
           if (bayOf(o, s, f, b, u.pre) !== 5) H.wins.push({ key, p: at(s, c, 0, z + lo), yaw: wyaw, w: 2 * hw, h: hi - lo, hole: 12 })

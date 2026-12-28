@@ -187,6 +187,8 @@ function shrink(p: { w: number; h: number; data: Uint8Array }) { let { w, h, dat
 if (!process.env.FE_DATA && !app.requestSingleInstanceLock()) app.quit()
 /** test runs must not take the focus from whatever is on the screen */
 const quiet = !!process.env.FE_QUIET
+// after a fault of the graphics driver the browser part would refuse to draw 3D until the next start
+app.commandLine.appendSwitch('disable-gpu-process-crash-limit'); app.disableDomainBlockingFor3DAPIs()
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null); for (const [k, f] of Object.entries(H)) ipcMain.handle(k, async (_e, ...a) => f(...a))
   win = new BrowserWindow({ width: 1600, height: 940, minWidth: 1180, minHeight: 700, show: false, backgroundColor: '#14171a', title: 'Frontline Editor', icon: path.join(res, 'build/icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: !quiet }, ...(quiet ? { x: Number(process.env.FE_X ?? -3000), y: 0, skipTaskbar: true, focusable: false } : {}) })

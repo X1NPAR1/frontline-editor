@@ -15,6 +15,7 @@ export function toNormal(n: number[], yaw: number): [number, number] {
 }
 /** b: back, right, front, left; foot: how far the model reaches below its own origin */
 export function lean(g: Ground, o: Obj, b?: number[] | null, foot = 0): { pitch: number; roll: number; up: number } {
+  if (o.t === 'house') return { pitch: 0, roll: 0, up: 0 } // its `pitch` is the slope of the roof
   const same = { pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, up: 0 }; if (!fits(o)) return same
   if (o.d.nrm) { const [pitch, roll] = toNormal(o.d.nrm, o.yaw); return { pitch, roll, up: 0 } }
   if (g.floor) g.from(o.p[2])

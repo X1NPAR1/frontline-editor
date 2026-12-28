@@ -1,6 +1,7 @@
 import { foeOf } from '../src/core/compile.ts'
 import { loadShot } from '../src/core/pipeline.ts'
 import { setEnd } from '../src/core/ending.ts'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
@@ -50,3 +51,4 @@ test('the loading picture gets the name of the map', () => {
   const p = setEnd({ ...newProject('t'), map: 'deneme' }, { load: 'pic:yukle.jpg' }); assert.deepEqual(loadShot(p), { from: 'pic:yukle.jpg', to: 'levelshots/deneme.jpg' })
   assert.deepEqual(loadShot(setEnd(p, { load: 'levelshots/berlin.dds' })), { from: 'levelshots/berlin.dds', to: 'levelshots/deneme.dds' }); assert.equal(loadShot(setEnd(p, { load: undefined })), null)
 })
+test('things to take rest on what they stand on; those of older maps stay where they were put', () => { const n = newObj(newProject(), 'use', [0, 0, 0]); assert.equal(n.d.rest, true); const G = readFileSync(new URL('../src/core/compile.ts', import.meta.url), 'utf8'); assert.ok(G.includes('q && d.rest ?')) })

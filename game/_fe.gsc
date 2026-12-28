@@ -10390,7 +10390,10 @@ use_point (id)
 	}
 	if (u.model != "")
 	{
-		u.ent = spawn ("script_model", u.org);
+		// its lowest point rests on the table or the floor
+		if (!isdefined (u.low))
+			u.low = 0;
+		u.ent = spawn ("script_model", u.org + (0, 0, u.low));
 		u.ent.angles = (0, u.yaw, 0);
 		u.ent setmodel (u.model);
 		use_look (u);
@@ -18605,8 +18608,13 @@ siege_hop (s)
 			best = c;
 		}
 	}
-	if (!isdefined (best))
-		return;
+	if (isdefined (best))
+		self siege_jump (best);
+}
+
+// to the wall and over it
+siege_jump (best)
+{
 	best.fe_wait++;
 	self thread siege_hopleft (best);
 	self.goalradius = 24;
@@ -18637,6 +18645,7 @@ siege_hop (s)
 	self.fe_siegehop = 1;
 	self hop_one (best, "task", "", 0, q, 0);
 	self.fe_siegehop = undefined;
+	self.fe_hopped = 1;
 	self notify ("fe_hopover");
 	println ("FE SIEGE hopped ", self.fe, " ", self.origin);
 }
@@ -18688,10 +18697,80 @@ any_note (q, n)
 	q notify ("done");
 }
 
+// Who came in behind a wall may have no other way to the fight: a yard shut on all sides. When he stands about and sees nobody he goes
+// over it the way the climb is drawn, whatever side the player is on, and tries until he is over
+siege_shut (s)
+{
+	self endon ("death");
+	tries = 0;
+	still = 0;
+	busy = 0;
+	old = self.origin;
+	while (isdefined (s.on) && !isdefined (self.fe_hopped))
+	{
+		wait (1);
+		if (isdefined (self.fe_siegehop))
+		{
+			// an order in the middle of the jump may have left the mark
+			busy++;
+			if (busy > 45)
+				self.fe_siegehop = undefined;
+			continue;
+		}
+		busy = 0;
+		if (distance (self.origin, old) > 40 || (isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy)))
+		{
+			still = 0;
+			old = self.origin;
+			continue;
+		}
+		still++;
+		if (still < 5)
+			continue;
+		still = 0;
+		best = undefined;
+		far = 700;
+		for (i = 0; i < s.hops.size; i++)
+		{
+			c = level.fe_climb[s.hops[i]];
+			if (!isdefined (c))
+				continue;
+			f = anglestoforward ((0, c.yaw, 0));
+			if ((self.origin[0] - c.org[0]) * f[0] + (self.origin[1] - c.org[1]) * f[1] > c.fwd * 0.5)
+				c = climb_side (c, self.origin, level.player.origin);
+			if (!isdefined (c) || distance (self.origin, c.org) >= far)
+				continue;
+			t = bullettrace (self.origin + (0, 0, 40), c.org + (0, 0, 40), false, undefined);
+			if (t["fraction"] < 0.97)
+				continue;
+			far = distance (self.origin, c.org);
+			best = c;
+		}
+		if (!isdefined (best))
+			continue;
+		tries++;
+		println ("FE SIEGE shut in ", self.fe, " ", tries, " ", far);
+		self newtask();
+		// the way to the wall does not work either: as soon as nobody looks he stands at it
+		if (tries > 1 && !isdefined (best.busy) && !man_seen (self.origin) && !man_seen (best.org) && roomy (best.org))
+			self teleport (best.org + (0, 0, 2), (0, best.yaw, 0));
+		if (!isdefined (best.fe_wait))
+			best.fe_wait = 0;
+		self siege_jump (best);
+		self thread siege_man (s);
+		old = self.origin;
+	}
+}
+
 siege_man (s)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
+	if (s.hops.size && !isdefined (self.fe_hoptried) && !isdefined (self.fe_shutwatch))
+	{
+		self.fe_shutwatch = 1;
+		self thread siege_shut (s);
+	}
 	if (s.hops.size && !isdefined (self.fe_hoptried) && randomint (100) < s.hopn)
 	{
 		self.fe_hoptried = 1;

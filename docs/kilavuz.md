@@ -422,7 +422,7 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Sisi değiştir** adımında artık sisin rengi de seçilir.
 
 ## Pencereler ve panjurlar
-Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç: açık, kapalı ya da yok. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
+Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pencere ya bütündür ya da hiç yoktur; olmayan pencerenin yerinde boş açıklık kalır, oradan ateş edilir. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
 **Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
 

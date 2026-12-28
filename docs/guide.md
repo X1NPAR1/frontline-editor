@@ -391,7 +391,7 @@ Your own houses have three settings:
 
 - **Windows**: *As the building needs* gives Soviet flats large broken panes, factories steel frames, British houses white shutters and Norman houses green or brown ones. Any other kind can be chosen from the list.
 - **Front and rooms**: *Dressed as in the original missions* adds bands, pillars, drain pipes and a porch outside, wallpaper, panelling and curtains inside.
-- **Window glass**: all open, some closed or all closed. Nobody shoots through a closed one. In a house with a machine gun they stay open.
+- **Window glass**: none, some or all of the openings get a whole window. Nobody shoots through one. In a house with a machine gun the openings stay empty.
 
 Houses on older maps stay as they are. **Dress them all for their country** on the *Outside* page of **Make a house** renews them in one go.
 
@@ -410,7 +410,7 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 - The step **Change the fog** can change its colour too.
 
 ## Windows and shutters
-Select a building and choose glass and shutters under **Windows**: open, closed or none. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
+Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
 With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
 

@@ -3,19 +3,19 @@
 import type { L, Obj } from './schema.ts'
 
 const NW = 'normandy/windows/', FW = 'industrial/glass_nosight@fwindow', BEAM = 'normandy/trim/wood@trim_beam1', STONE = 'normandy/trim/rock@windowborder_7', TAN = 'normandy/trim/rock@exteriortrim_tan1', CON = 'normandy/floors/concrete@grayconc1', BRK = 'normandy/trim/brick@bricktrim2_altworn', DARK = 'normandy/trim/wood@molding_drk1', PIPE = 'industrial/metal@sewerpipe_lead2'
-export interface WinKind { l: L; /** half the width, lower and upper edge above the floor */ hw: number; lo: number; hi: number; /** the picture the frame is cut from, and how much of it is frame: top light, side, bottom */ tex: string; top: number; side: number; bot: number; /** the pane of a closed one, see PANES */ pane: string; leaf?: string; head: 'stone' | 'cornice' | 'brick' | 'carved' | 'beam' | 'steel'; trim: string }
+export interface WinKind { l: L; /** half the width, lower and upper edge above the floor */ hw: number; lo: number; hi: number; /** the pane of a closed one, see PANES */ pane: string; leaf?: string; head: 'stone' | 'cornice' | 'brick' | 'carved' | 'beam' | 'steel'; trim: string }
 export const WINKINDS: Record<string, WinKind> = {
-  ru_flat: { l: ['Sovyet apartmanı', 'Soviet flats'], hw: 32, lo: 30, hi: 116, tex: 'belgium/windows/glass@brokenwindow', top: .26, side: .08, bot: .05, pane: 'oldbroken', head: 'stone', trim: CON },
-  ru_civic: { l: ['Sovyet resmî binası', 'Soviet public building'], hw: 36, lo: 28, hi: 112, tex: FW + '2', top: .22, side: .05, bot: .05, pane: 'steel', head: 'cornice', trim: TAN },
-  ru_factory: { l: ['Sovyet fabrikası, çelik çerçeve', 'Soviet factory, steel frame'], hw: 42, lo: 34, hi: 118, tex: FW + '130', top: .4, side: .045, bot: .05, pane: 'steelbroken', head: 'steel', trim: CON },
-  ru_izba: { l: ['İzba, oymalı çerçeve', 'Izba, carved frame'], hw: 20, lo: 38, hi: 98, tex: 'belgium/windows/glass@snowywindow1', top: .24, side: .12, bot: .07, pane: 'frost', leaf: 'blue', head: 'carved', trim: 'normandy/trim/wood@trim_strip2' },
-  us_farm: { l: ['Normandiya evi, kahverengi panjur', 'Normandy house, brown shutters'], hw: 24, lo: 34, hi: 106, tex: NW + 'glass_nosight@window1c', top: .25, side: .1, bot: .05, pane: 'curtain', leaf: 'brown', head: 'beam', trim: BEAM },
-  us_town: { l: ['Normandiya kasabası, yeşil panjur', 'Normandy town, green shutters'], hw: 24, lo: 30, hi: 110, tex: NW + 'glass_nosight@window1a', top: .25, side: .1, bot: .05, pane: 'curtain', leaf: 'dkgreen', head: 'stone', trim: STONE },
-  uk_house: { l: ['İngiliz bölgesi, beyaz ızgaralı panjur', 'British sector, white slatted shutters'], hw: 28, lo: 26, hi: 114, tex: NW + 'glass_nosight@window1b', top: .25, side: .08, bot: .05, pane: 'curtain', leaf: 'white', head: 'brick', trim: BRK },
-  uk_sash: { l: ['Sürgülü ahşap pencere', 'Wooden sash window'], hw: 26, lo: 32, hi: 110, tex: NW + 'glass_nosight@window2b', top: .47, side: .12, bot: .07, pane: 'wood', head: 'brick', trim: BRK },
-  uk_dam: { l: ['Yüksek dar pencere', 'Tall narrow window'], hw: 26, lo: 24, hi: 114, tex: 'austria/windows/glass_nosight@window1a_int', top: .26, side: .09, bot: .06, pane: 'dark', head: 'cornice', trim: 'germany/trim/rock@dam_trim2' },
-  de_house: { l: ['Alman evi, mavi gri panjur', 'German house, blue grey shutters'], hw: 26, lo: 32, hi: 114, tex: 'austria/windows/glass_nosight@window1a_int', top: .26, side: .09, bot: .06, pane: 'dark', leaf: 'blue', head: 'stone', trim: STONE },
-  de_camp: { l: ['Kışla, dört camlı', 'Barracks, four panes'], hw: 30, lo: 40, hi: 104, tex: 'austria/windows/glass_nosight@barracks_ext', top: .5, side: .09, bot: .06, pane: 'square', leaf: 'old', head: 'beam', trim: BEAM },
+  ru_flat: { l: ['Sovyet apartmanı', 'Soviet flats'], hw: 32, lo: 30, hi: 116, pane: 'oldbroken', head: 'stone', trim: CON },
+  ru_civic: { l: ['Sovyet resmî binası', 'Soviet public building'], hw: 36, lo: 28, hi: 112, pane: 'steel', head: 'cornice', trim: TAN },
+  ru_factory: { l: ['Sovyet fabrikası, çelik çerçeve', 'Soviet factory, steel frame'], hw: 42, lo: 34, hi: 118, pane: 'steelbroken', head: 'steel', trim: CON },
+  ru_izba: { l: ['İzba, oymalı çerçeve', 'Izba, carved frame'], hw: 20, lo: 38, hi: 98, pane: 'frost', leaf: 'blue', head: 'carved', trim: 'normandy/trim/wood@trim_strip2' },
+  us_farm: { l: ['Normandiya evi, kahverengi panjur', 'Normandy house, brown shutters'], hw: 24, lo: 34, hi: 106, pane: 'curtain', leaf: 'brown', head: 'beam', trim: BEAM },
+  us_town: { l: ['Normandiya kasabası, yeşil panjur', 'Normandy town, green shutters'], hw: 24, lo: 30, hi: 110, pane: 'curtain', leaf: 'dkgreen', head: 'stone', trim: STONE },
+  uk_house: { l: ['İngiliz bölgesi, beyaz ızgaralı panjur', 'British sector, white slatted shutters'], hw: 28, lo: 26, hi: 114, pane: 'curtain', leaf: 'white', head: 'brick', trim: BRK },
+  uk_sash: { l: ['Sürgülü ahşap pencere', 'Wooden sash window'], hw: 26, lo: 32, hi: 110, pane: 'wood', head: 'brick', trim: BRK },
+  uk_dam: { l: ['Yüksek dar pencere', 'Tall narrow window'], hw: 26, lo: 24, hi: 114, pane: 'dark', head: 'cornice', trim: 'germany/trim/rock@dam_trim2' },
+  de_house: { l: ['Alman evi, mavi gri panjur', 'German house, blue grey shutters'], hw: 26, lo: 32, hi: 114, pane: 'dark', leaf: 'blue', head: 'stone', trim: STONE },
+  de_camp: { l: ['Kışla, dört camlı', 'Barracks, four panes'], hw: 30, lo: 40, hi: 104, pane: 'square', leaf: 'old', head: 'beam', trim: BEAM },
 }
 type Fam = 'city' | 'brick' | 'works' | 'wood' | 'plaster'
 /** what goes with a wall: window, kind of front, papers and boards of the rooms */
@@ -41,11 +41,6 @@ export const WINSTS: [string, L][] = [['auto', ['Binaya uygun', 'As the building
 
 /** draws a box on the wall: u along it, v out of it, z above the floor. `crop`: this part of the picture as a whole on the box */
 export type Put = (u0: number, u1: number, v0: number, v1: number, z0: number, z1: number, sh: string, crop?: [number, number, number, number]) => void
-/** frame with the upper light glazed; the lower part stays open so soldiers see and shoot through it */
-export function winFrame(k: WinKind, c: number, hw: number, lo: number, hi: number, put: Put) {
-  const h = hi - lo, t = Math.min(h * k.top, hi - 82), w = 2 * hw * k.side, b = Math.max(2.5, h * k.bot)
-  put(c - hw, c + hw, -7, -4, hi - t, hi, k.tex, [0, 1, 0, k.top]); put(c - hw, c - hw + w, -7, -4, lo + b, hi - t, k.tex, [0, k.side, k.top, 1 - k.bot]); put(c + hw - w, c + hw, -7, -4, lo + b, hi - t, k.tex, [1 - k.side, 1, k.top, 1 - k.bot]); put(c - hw, c + hw, -7, -4, lo, lo + b, k.tex, [0, 1, 1 - k.bot, 1])
-}
 /** sill, sides and head on the outside */
 export function winTrim(k: WinKind, c: number, hw: number, lo: number, hi: number, put: Put) {
   const T = k.trim, side = (w: number, d: number) => { put(c - hw - w, c - hw, 0, d, lo, hi, T); put(c + hw, c + hw + w, 0, d, lo, hi, T) }, sill = (e: number, d: number, sh = T) => put(c - hw - e, c + hw + e, 0, d, lo - 5, lo, sh)
