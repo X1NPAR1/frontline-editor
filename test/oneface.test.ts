@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { Brush, Patch, box, type Prim, type PVert } from '../src/core/mapfile.ts'
+import { common, oneFace, without } from '../src/core/oneface.ts'
+import { toBatches } from '../src/core/tris.ts'
+const W = 'a/walls/stone@one', P = 'a/walls/plaster@two', D = 'a/walls/decal@sign', G = 'a/walls/masked@fence', C = 'common/caulk'
+const alpha = (s: string) => s === D ? 2 : s === G ? 1 : 0, size = (): [number, number] => [256, 256]
+/** a sheet on the front (y = 0, seen from -y) from x0 to x1 and z0 to z1 */
+const sheet = (sh: string, x0: number, x1: number, z0: number, z1: number) => { const v = (x: number, z: number): PVert => [x, 0, z, x / 256, -z / 256, 255, 255, 255, 255]; return new Patch(sh, [[v(x0, z0), v(x0, z1)], [v(x1, z0), v(x1, z1)]]) }
+const wall = (sh: string, x0 = 0, x1 = 100) => { const b = box(x0, 0, 0, x1, 8, 100, C); b.faces[b.planes().findIndex(([n]) => n[1] < -.9)].sh = sh; return b }
+/** drawn area per picture on the front */
+const front = (l: Prim[]) => { const r: Record<string, number> = {}; for (const b of toBatches(l)) for (let i = 0; i < b.pos.length; i += 9) { const p = b.pos; if (b.nrm[i + 1] > -.9) continue; r[b.sh] = (r[b.sh] ?? 0) + Math.abs((p[i + 3] - p[i]) * (p[i + 8] - p[i + 2]) - (p[i + 6] - p[i]) * (p[i + 5] - p[i + 2])) / 2 } return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)])) }
+test('a shape without another one keeps its area', () => { const a: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]], b: [number, number][] = [[4, 4], [20, 4], [20, 20], [4, 20]], A = (p: [number, number][]) => Math.abs(p.reduce((s, q, i) => s + q[0] * p[(i + 1) % p.length][1] - q[1] * p[(i + 1) % p.length][0], 0) / 2); assert.equal(Math.round(A(common(a, b))), 36); assert.equal(Math.round(without(a, b).reduce((s, p) => s + A(p), 0)), 64) })
+test('the sheets of the test look to the front', () => assert.deepEqual(front([sheet(P, 0, 50, 0, 100)]), { [P]: 5000 }))
+test('a face under a sheet of the original map gives way, the rest of it stays', () => { const b = wall(W), l = oneFace([b, sheet(P, 0, 40, 0, 100)], alpha, size); assert.deepEqual(front(l), { [W]: 6000, [P]: 4000 }); assert.equal(b.faces.some(f => f.sh === W), true, 'the given piece is not changed'); assert.ok(l[0] instanceof Brush && l[0].faces.every(f => f.sh === C)) })
+test('the original face wins against one dressed later, whatever their order', () => { for (const turn of [0, 1]) { const a = wall(W), b = wall(P, 50, 150); b.faces.find(f => f.sh === P)!.dressed = true; assert.deepEqual(front(oneFace(turn ? [b, a] : [a, b], alpha, size)), { [W]: 10000, [P]: 5000 }) } })
+test('two equal sheets on one place become one', () => assert.deepEqual(front(oneFace([sheet(P, 0, 40, 0, 100), sheet(P, 0, 40, 0, 100)], alpha, size)), { [P]: 4000 }))
+test('what the original map shows decides between two faces', () => { const st = [{ sh: P, p: [50, 0, 0, 50, 0, 100, 150, 0, 0] }, { sh: P, p: [150, 0, 0, 50, 0, 100, 150, 0, 100] }, { sh: W, p: [0, 0, 0, 0, 0, 100, 50, 0, 0] }, { sh: W, p: [50, 0, 0, 0, 0, 100, 50, 0, 100] }]; assert.deepEqual(front(oneFace([wall(W), wall(P, 50, 150)], alpha, size, st)), { [W]: 5000, [P]: 10000 }) })
+test('decals stay on their wall and gratings stand before it', () => { const d = sheet(D, 10, 30, 10, 60), g = sheet(G, 50, 80, 10, 60), l = oneFace([wall(W), d, g], alpha, size); assert.equal(l[1], d); assert.equal((l[2] as Patch).rows[0][0][1], -.5); assert.deepEqual(front(l), { [W]: 10000, [D]: 1000, [G]: 1500 }) })
+test('what has nothing on its place is left alone', () => { const a = [wall(W), wall(P, 200, 300)]; const l = oneFace(a, alpha, size); assert.equal(l.length, 2); assert.equal(l[0], a[0]); assert.equal(l[1], a[1]) })
+test('what is left lies as high as the sheet beside it', () => { const p = sheet(P, 0, 40, 0, 100), q = new Patch(P, p.rows.map(r => r.map(v => [v[0], -.2, ...v.slice(2)] as PVert))), l = oneFace([wall(W), q], alpha, size), y = l.slice(2).flatMap(q => (q as Patch).rows.flat().map(v => v[1])); assert.ok(y.length > 0 && y.every(v => Math.abs(v + .2) < 1e-6)) })
+test('behind a crack between two sheets the dressed face stays, further back', () => { const b = wall(W); b.faces.find(f => f.sh === W)!.dressed = true; const l = oneFace([b, sheet(P, 0, 40, 0, 100), sheet(P, 40.1, 100, 0, 100)], alpha, size).slice(3) as Patch[]; assert.equal(l.length, 1); assert.ok(l[0].rows.flat().every(v => Math.abs(v[1] - .6) < 1e-6)) })

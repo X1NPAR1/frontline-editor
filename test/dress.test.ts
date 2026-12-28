@@ -13,3 +13,7 @@ test('pieces of a neighbour go, missing walls come', () => {
   assert.equal(l.length, 2); assert.equal(l[0], a); const x = (l[1] as Brush).verts().map(v => v[0]); assert.ok(Math.max(...x) < 40 && Math.min(...x) > -45)
 })
 test('buildings that are no longer offered stay in the list for older maps', () => { const L = JSON.parse(fs.readFileSync(new URL('../catalog/buildings.json', import.meta.url), 'utf8')); assert.equal(L.length, 192); assert.equal(new Set(L.map((d: any) => d.id)).size, 192); assert.equal(L.filter((d: any) => d.old).length, 73) })
+test('a narrow strip that stands out beside the next wall is covered too', () => {
+  const a = box(0, 0, 0, 8, 400, 128, C), b = box(8, 8, 0, 300, 400, 128, C), f = (q: Brush, k: number, z: number) => q.faces[q.planes().findIndex(([n]) => n[k] * z > .9)]; f(a, 1, -1).sh = W; f(b, 1, -1).sh = W
+  dress([a, b], () => [256, 256]); assert.notEqual(f(a, 0, 1).sh, C)
+})

@@ -34,6 +34,8 @@ export class Shell {
   }
 }
 const spots = (c: V3[]): V3[] => { const m = [0, 1, 2].map(k => c.reduce((a, p) => a + p[k], 0) / c.length) as V3; return [m, ...c.map(p => add(p, sub(m, p), .12)), ...c.map(p => add(p, sub(m, p), .5))] }
+/** places just inside each edge: of a long face often only a narrow strip stands out beside the next wall */
+const rim = (c: V3[], n: V3, m: V3): V3[][] => { const a = unit(sub(c[0], m)), w = cross(n, a), g = (p: V3) => { const e = sub(p, m); return Math.atan2(dot(e, w), dot(e, a)) }, o = c.slice().sort((x, y) => g(x) - g(y)); return o.map((p, i) => { const q = o[(i + 1) % o.length], e = sub(q, p), l = Math.hypot(...e); if (l < 24) return []; let h = unit(cross(n, e)); if (dot(h, sub(m, p)) < 0) h = [-h[0], -h[1], -h[2]]; return [.12, .3, .5, .7, .88].map(t => add(add(p, e, t), h, 2.5)) }) }
 const BAD = /window|door|glass|sign|poster|trim|curtain|shutter|shelf|paper|interior|decal|fabric|metal_|crate|barrel|book|paint(ing)?@|floor|ceil/i, ROOF = /roof|shingle|slate|tile/i
 
 /** what was put right by hand after looking at every building; places are measured from its middle and its ground */
@@ -67,7 +69,7 @@ export function dress(prims: Prim[], size: (sh: string) => [number, number]): nu
   for (const s of S.solids) s.q.faces.forEach((f, i) => {
     const [n, d] = s.pl[i], c = cornersOf(s.pl).filter(p => Math.abs(dot(n, p) - d) < .15); if (c.length < 3) return
     const P = spots(c), m = P[0], b = boxOf(c), e = [0, 1, 2].map(k => b[k + 3] - b[k]).sort((x, y) => y - x)
-    if (f.sh === CAULK) { if (b[5] < 2) return; let k = 0; for (const p of P) if (p[2] > 1 && !S.within(add(p, n, .6), s.q) && !S.papered(p, n) && S.seen(p, n)) k++; if (k >= Math.max(1, P.length * .15)) todo.push({ f, n, d, m }) }
+    if (f.sh === CAULK) { if (b[5] < 2) return; let k = 0; for (const p of P) if (p[2] > 1 && !S.within(add(p, n, .6), s.q) && !S.papered(p, n) && S.seen(p, n)) k++; if (k >= Math.max(1, P.length * .15) || rim(c, n, m).some(l => l.filter(p => p[2] > 1 && !S.within(add(p, n, .6), s.q) && !S.papered(p, n) && S.seen(p, n)).length > 1)) todo.push({ f, n, d, m }) }
     else if (!/^(common|sky|sfx)\//.test(f.sh) && e[1] > 20) have.push({ sh: f.sh, t: f.t, n, d, m, a: e[0] * e[1], out: !S.within(add(m, n, .6), s.q) && S.seen(m, n) })
   })
   // sheets of a roof or a wall that is no solid
@@ -86,7 +88,7 @@ export function dress(prims: Prim[], size: (sh: string) => [number, number]): nu
     }
     if (!best) continue
     const [U, V, ou, ov] = uvVectors(best.n, best.t), h: V3 = Math.abs(q.n[2]) > .95 ? [1, 0, 0] : unit(cross([0, 0, 1], q.n)), v = unit(cross(q.n, h)), k = v[2] > 0 || Math.abs(q.n[2]) > .95 ? -1 : 1, su = Math.hypot(...U), sv = Math.hypot(...V)
-    q.f.sh = best.sh; q.f.t = [...uvParams(q.n, q.d, [h[0] * su, h[1] * su, h[2] * su], [v[0] * k * sv, v[1] * k * sv, v[2] * k * sv], ou, ov), 0, 0, 0, 0]
+    q.f.dressed = true; q.f.sh = best.sh; q.f.t = [...uvParams(q.n, q.d, [h[0] * su, h[1] * su, h[2] * su], [v[0] * k * sv, v[1] * k * sv, v[2] * k * sv], ou, ov), 0, 0, 0, 0]
   }
   return todo.length
 }

@@ -11,11 +11,13 @@ import { Bsp, cutBuilding } from './bsp.ts'
 import type { Box6, Piece } from './bsp.ts'
 import { decodeDDS, decodeTGA } from './image.ts'
 import { Brush } from './mapfile.ts'
+import type { Prim } from './mapfile.ts'
 import { findWindows } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { toBatches } from './tris.ts'
 import { WEAPONS } from './compile.ts'
 import { dress, mend, type Mend } from './dress.ts'
+import { oneFace } from './oneface.ts'
 import { parseXAnim, wayOf } from './xanim.ts'
 import type { Assets, ModelInfo } from './compile.ts'
 import { floorOf, keepRaw, solidsOf } from './base.ts'
@@ -94,7 +96,10 @@ export class Game implements Assets {
   private wins = new Map<string, WinSpot[]>()
   /** where the windows of a ready building are */
   windows(id: string): WinSpot[] { let w = this.wins.get(id); if (!w) { const p = this.piece(id); this.wins.set(id, w = p ? findWindows(p.prims, p.ents.filter(e => e.k.targetname === 'fe_stockdoor').map(e => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of toBatches(e.prims)) for (let i = 0; i < q.pos.length; i++) { b[i % 3] = Math.min(b[i % 3], q.pos[i]); b[3 + i % 3] = Math.max(b[3 + i % 3], q.pos[i]) } return b })) : []) } return w }
-  building(id: string) { const p = this.piece(id), d = this.defs.find(q => q.id === id); if (!p || !d) return null; const x = (d.box[3] - d.box[0]) / 2, y = (d.box[4] - d.box[1]) / 2; return { prims: p.prims, ents: p.ents, nodes: p.nodes, box: [-x, -y, x, y] } }
+  /** ready to be drawn and built: one picture on every place */
+  private flat = new Map<string, Prim[]>()
+  settled(id: string): Prim[] { let l = this.flat.get(id); if (!l) { const p = this.piece(id); this.flat.set(id, l = p ? oneFace(p.prims, s => this.image(s)?.alpha ?? 0, s => this.size(s), p.tris) : []) } return l }
+  building(id: string) { const p = this.piece(id), d = this.defs.find(q => q.id === id); if (!p || !d) return null; const x = (d.box[3] - d.box[0]) / 2, y = (d.box[4] - d.box[1]) / 2; return { prims: this.settled(id), ents: p.ents, nodes: p.nodes, box: [-x, -y, x, y] } }
   character(id: string) { return [...(this.fs.text(`aitype/${id}.gsc`) ?? '').matchAll(/character\\(\w+)::main/g)][0]?.[1] ?? null }
   /** the weapon in the hands of a soldier type */
   gunOf(id: string) { const w = this.fs.text(`aitype/${id}.gsc`)?.match(/self\.weapon\s*=\s*"([^"]+)"/)?.[1]; if (!w) return ''; const f = this.fs.text(`weapons/sp/${w.toLowerCase()}`) ?? this.fs.text(`weapons/sp/${w}`); return f?.match(/worldModel\\xmodel\/([^\\]+)/i)?.[1] ?? '' }

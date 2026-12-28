@@ -567,6 +567,13 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Resimler harita dosyasından çizildi. Onarılan binalardan beşine oyunun içinde de iki yandan bakıldı, ötekiler oyunda denenmedi.
 - Birim testleri geçti: 571.
 
+## 0.15.1
+- **Oyundan alınan binalarda kaplama titremesi:** 119 yapının hepsinde aynı düzlemde duran yüzeyler ölçüldü. İki kaplamanın yarıştığı alan 3,4 milyon birimkareden 40 bine indi. Kalanlardan bakılan örnekler, öndekiyle aynı kaplamalı olup onun hemen arkasında duran ince dolgulardı.
+- Düzeltmeden önce kaplı olan yaklaşık 950 bin nokta sonra da kaplı mı diye denetlendi. 216 nokta uymadı; bakılan örnekler düzeltmeden önce de aynı olan kıl inceliğinde üçgenlerdi.
+- Yapıların hepsi ayrı ayrı altı açıda (0, 33, 61, 90, 147, 205 derece) derlendi. Haritadan çizilen resimlere bakıldı. Program içinde Konak'a ve altı yapıya eski sürümle yan yana bakıldı.
+- Oyunun içinde ayrıca denenmedi, derlenmiş harita dosyasından ölçüldü ve çizildi.
+- Birim testleri geçti: 582.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

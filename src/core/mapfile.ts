@@ -1,7 +1,7 @@
 /** Radiant .map primitives. Faces: p1 p2 p3 with cross(p3-p1, p2-p1) pointing outward, shader, nine numbers. */
 import type { V3 } from './xmodel.ts'
 export type { V3 }
-export type Face = { /** the picture is turned left to right */ mir?: boolean; /** only the left (0) or the right (1) half of the picture */ half?: 0 | 1; /** only this part of the picture: left, right, top, bottom, each 0 to 1 */ crop?: [number, number, number, number]; p: [V3, V3, V3]; sh: string; t: number[] }
+export type Face = { /** got its picture later, nothing was drawn here in the original map */ dressed?: boolean; /** the picture is turned left to right */ mir?: boolean; /** only the left (0) or the right (1) half of the picture */ half?: 0 | 1; /** only this part of the picture: left, right, top, bottom, each 0 to 1 */ crop?: [number, number, number, number]; p: [V3, V3, V3]; sh: string; t: number[] }
 export type PVert = [number, number, number, number, number, number, number, number, number] // x y z u v r g b a
 export const T0 = () => [0, 0, 0, .25, .25, 0, 0, 0, 0]
 export const CAULK = 'common/caulk'

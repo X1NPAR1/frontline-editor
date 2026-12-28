@@ -28,7 +28,7 @@
 {"id":"burnville_1","map":"burnville","box":[-10,-17162,-56,274,-16494,376],"ground":58,"name":["İki katlı ev 1","Two-storey house 1"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"burnville_2","map":"burnville","box":[-10,-17162,-56,250,-16803,304],"ground":71,"name":["Tek katlı ev 2","One-storey house 2"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"burnville_3","map":"burnville","box":[-1866,-17642,-50,-1478,-17118,384],"ground":40,"name":["İki katlı ev 3","Two-storey house 3"],"tags":["auto","us"],"enter":true,"fix":[],"old":true},
-{"id":"burnville_4","map":"burnville","box":[46,-16357,-75,338,-15602,420],"ground":15,"name":["İki katlı ev 4","Two-storey house 4"],"tags":["auto","us"],"enter":true,"fix":[[238,7],[238,8]]},
+{"id":"burnville_4","map":"burnville","box":[46,-16357,-75,338,-15602,420],"ground":15,"name":["İki katlı ev 4","Two-storey house 4"],"tags":["auto","us"],"enter":true,"fix":[[238,-1]]},
 {"id":"burnville_5","map":"burnville","box":[1198,-16522,-88,1870,-16180,288],"ground":2,"name":["Tek katlı ev 5","One-storey house 5"],"tags":["auto","us"],"enter":false,"fix":[],"old":true},
 {"id":"burnville_6","map":"burnville","box":[758,-16586,-128,1226,-16236,292],"ground":20,"name":["Tek katlı ev 6","One-storey house 6"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"burnville_7","map":"burnville","box":[-1300,-16334,-116,-1004,-15926,244],"ground":-26,"name":["Tek katlı ev 7","One-storey house 7"],"tags":["auto","us"],"enter":true,"fix":[]},

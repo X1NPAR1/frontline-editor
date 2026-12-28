@@ -27,10 +27,10 @@ export const getTex = memo<Tex | null>(async n => {
 })
 const mats = new Map<string, THREE.MeshLambertMaterial>()
 /** material that shows a plain colour until the picture arrives */
-export function mat(sh: string, texel = false, fade = false, over = 0) {
-  const k = sh + texel + fade + over; let m = mats.get(k); if (m) return m
+export function mat(sh: string, texel = false, fade = false, over = 0, /** seen from its front only, as in the game: two faces back to back on one place would flicker */ front = false) {
+  const k = sh + texel + fade + over + front; let m = mats.get(k); if (m) return m
   mats.set(k, m = new THREE.MeshLambertMaterial({ color: 0x8a8578, side: THREE.DoubleSide })); if (fade) { m.transparent = true; m.vertexColors = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -over; m.polygonOffsetUnits = -over * 2 }
-  getTex(sh).then(x => { if (!x || !m) return; let t = x.t; if (texel) { t = t.clone(); t.repeat.set(1 / x.w, 1 / x.h); t.needsUpdate = true } m.color.set(0xffffff); m.map = t; if (x.alpha === 1) m.alphaTest = .5; if (x.alpha === 2 && !fade) { m.transparent = true; m.alphaTest = .05 } m.needsUpdate = true; changed() }); return m
+  getTex(sh).then(x => { if (!x || !m) return; let t = x.t; if (texel) { t = t.clone(); t.repeat.set(1 / x.w, 1 / x.h); t.needsUpdate = true } m.color.set(0xffffff); m.map = t; if (x.alpha === 1) m.alphaTest = .5; if (x.alpha === 2 && !fade) { m.transparent = true; m.alphaTest = .05; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1 - over; m.polygonOffsetUnits = -4 - over * 2 } if (front && !x.two) m.side = THREE.FrontSide; m.needsUpdate = true; changed() }); return m
 }
 /** picture times the light the original map was built with */
 const lmats = new Map<string, THREE.ShaderMaterial>(), white = new THREE.DataTexture(new Uint8Array([150, 146, 138, 255]), 1, 1); white.needsUpdate = true
@@ -47,7 +47,7 @@ export function lightGroup(l: Mesh[], pages: THREE.Texture[]) {
 }
 export const lightTex = (d: Uint8Array) => { const t = new THREE.DataTexture(d, 512, 512); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t }
 export function batchGeo(b: Batch) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); if (b.col) { const n = b.col.length, c = new Float32Array(n * 4); for (let i = 0; i < n; i++) { c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = 1; c[i * 4 + 3] = b.col[i] } g.setAttribute('color', new THREE.BufferAttribute(c, 4)) } return g }
-export function batchGroup(l: Batch[], fade = false, over = 1) { const g = new THREE.Group(); for (const b of l) { const f = fade && !!b.col && b.col.some(c => c < .99), m = new THREE.Mesh(batchGeo(b), mat(b.sh, b.texel, f, f || over > 1 ? over : 0)); if (over) m.renderOrder = over; g.add(m) } return g }
+export function batchGroup(l: Batch[], fade = false, over = 1, front = false) { const g = new THREE.Group(); for (const b of l) { const f = fade && !!b.col && b.col.some(c => c < .99), m = new THREE.Mesh(batchGeo(b), mat(b.sh, b.texel, f, f || over > 1 ? over : 0, front)); if (over) m.renderOrder = over; g.add(m) } return g }
 export const freeGroup = (g: THREE.Object3D) => g.traverse(o => { const m = o as THREE.Mesh; if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose() })
 const protos = new Map<string, Promise<THREE.Group | null>>()
 function surfGroup(m: XModel, pos?: Float32Array[], nrm?: Float32Array[]) {
@@ -81,7 +81,7 @@ export const thumb = memo<string>(async key => {
   const old = await call('thumb', key); if (old) return old
   const job = chain.then(async () => {
     const i = key.indexOf(':'), k = key.slice(0, i), n = key.slice(i + 1); let g: THREE.Object3D | null = null
-    if (k === 'm' && BUILT[n]) { const b = toBatches(builtBrushes({ model: n, p: [0, 0, 0], ang: [0, 0, 0] } as any, kit('stone').trim)); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'm') g = await modelGroup(n); else if (k === 'a') g = await actorGroup(n.split(',')); else if (k === 'h' || k === 'u') { const h = buildHouse({ id: 't', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: k === 'u' ? houseThumbs.get(key)! : PRESET_HOUSES.find(q => q.id === n)!.d }), b = toBatches([...h.prims, ...h.doors.flatMap(d => d.prims)]); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'b') { const b = await getBuilding(n); if (b) { g = batchGroup(b.batches); await Promise.all(b.batches.map(q => getTex(q.sh))) } } else if (k === 'l') g = await lineGroup(n)
+    if (k === 'm' && BUILT[n]) { const b = toBatches(builtBrushes({ model: n, p: [0, 0, 0], ang: [0, 0, 0] } as any, kit('stone').trim)); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'm') g = await modelGroup(n); else if (k === 'a') g = await actorGroup(n.split(',')); else if (k === 'h' || k === 'u') { const h = buildHouse({ id: 't', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: k === 'u' ? houseThumbs.get(key)! : PRESET_HOUSES.find(q => q.id === n)!.d }), b = toBatches([...h.prims, ...h.doors.flatMap(d => d.prims)]); g = batchGroup(b); await Promise.all(b.map(q => getTex(q.sh))) } else if (k === 'b') { const b = await getBuilding(n); if (b) { g = batchGroup(b.batches, false, 1, true); await Promise.all(b.batches.map(q => getTex(q.sh))) } } else if (k === 'l') g = await lineGroup(n)
     if (!g) return ''
     const names = new Set<string>(); if (k !== 'b' && k !== 'h' && k !== 'u' && k !== 'l' && !BUILT[n]) for (const m of k === 'm' ? [n] : n.split(',')) for (const s of (await getModel(m.replace('gun:', '')))?.lods[0].skins ?? []) names.add('skins/' + s); await Promise.all([...names].map(getTex)); await new Promise(r => setTimeout(r, 0))
     if (!tr) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(); r.setSize(192, 144); s.add(new THREE.HemisphereLight(0xdfe8f0, 0x6a6255, 2.2)); const d = new THREE.DirectionalLight(0xfff2dc, 2.4); d.position.set(-2, -3, 4); s.add(d); const c = new THREE.PerspectiveCamera(28, 4 / 3, 1, 50000); c.up.set(0, 0, 1); tr = { r, s, c } }
