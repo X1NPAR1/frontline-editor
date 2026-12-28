@@ -9804,6 +9804,12 @@ doors()
 				d = level.fe_door[list[i].target].org; // the middle of a wide door
 				k = distance (level.player.origin, d);
 				ok = k < 78 && looks_at (d) > 0.6;
+				// a hatch over the head: whoever stands under it reaches it as well
+				if (!ok && isdefined (level.fe_door[list[i].target].lid))
+				{
+					v = d - level.player.origin;
+					ok = v[2] > 60 && v[2] < 150 && v[0] * v[0] + v[1] * v[1] < 1600;
+				}
 			}
 			if (ok && k < best)
 			{

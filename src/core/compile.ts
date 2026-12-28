@@ -43,7 +43,7 @@ import { behind, leavesOf, readyShutters, sweep, wide } from './shutters.ts'
 import type { Leaf2 } from './shutters.ts'
 import { dress, dropLeaves, freeSpot, freeWindow, pulledSpot, plugDoor, shutTight, winEff, winOf } from './windows.ts'
 import type { WinSpot } from './windows.ts'
-import { bodOf, cellarOf, digsOf } from './cellar.ts'
+import { OWN, bodOf, cellarOf, digsOf } from './cellar.ts'
 import { fillInside, hideInside } from './seal.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
@@ -324,8 +324,10 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     shutL.push({ id, mid, yaw: q.yaw + o.yaw, h: q.h, max: wide(q, wins), house: o.t === 'house', play: (o.t === 'window' ? o.d.move : winOf(o, q.key).move) === 'key', L: l })
     for (const v of l) { const c = v.hinge.map(n => Math.round(n * 10) / 10) as V3; E('script_brushmodel', null, 0, { targetname: 'fe_leaf_' + o.id, target: 'fe_w_' + id, script_noteworthy: v.side, spawnflags: 1 }, [v.b, box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')]) } } }
   const loose = (l: Prim[]): Brush[] => { const R = l.filter((q): q is Brush => q instanceof Brush && !!q.shut); for (const b of R) l.splice(l.indexOf(b), 1); return R }
-  const door = (o: Obj, key: string, tg: string, kind: string, mid: V3, leaf: number, half: number, hinge: V3) => { const s = o.d.dset?.[key.replace(/[lr]$/, '')] ?? {}, deg = Number(s.dturn ?? o.d.dturn ?? 95); leaves.push({ tg, hinge, mid, leaf, max: deg }); const v = (k: string, d: number) => N(Number(s[k] ?? o.d[k] ?? d)), pair = /[lr]$/.test(key) ? tg.slice(0, -1) + (key.endsWith('l') ? 'r' : 'l') : ''; if (kind === 'bomb') for (const m of ['explosivepack', 'explosivepack_objective']) G.models.add(m)
-    doorCode.push('\td = spawnstruct();', `\td.kind = "${kind}";`, `\td.org = (${N(mid[0])}, ${N(mid[1])}, ${N(mid[2])});`, `\td.leaf = ${N(((leaf % 360) + 360) % 360)};`, `\td.half = ${N(half)};`, ...(deg !== 95 ? ['\td.keep = 1;'] : []), `\td.fuse = ${v('dfuse', 8)};`, `\td.hold = ${v('dhold', 2)};`, `\td.hurt = ${v('dhurt', 0)};`, `\td.fall = "${s.dfall ?? o.d.dfall ?? 'fly'}";`, `\td.mate = "${pair}";`, `\td.ref = "${tg.slice(5)}";`, ...(/r$/.test(key) ? ['\td.right = 1;'] : []), `\tlevel.fe_door["${tg}"] = d;`); doorIn(tg, mid, leaf) }
+  const door = (o: Obj, key: string, tg: string, kind: string, mid: V3, leaf: number, half: number, hinge: V3, away = false) => { const s = o.d.dset?.[key.replace(/[lr]$/, '')] ?? {}, deg = Number(s.dturn ?? o.d.dturn ?? 95); leaves.push({ tg, hinge, mid, leaf, max: deg }); const v = (k: string, d: number) => N(Number(s[k] ?? o.d[k] ?? d)), pair = /[lr]$/.test(key) ? tg.slice(0, -1) + (key.endsWith('l') ? 'r' : 'l') : ''; if (kind === 'bomb') for (const m of ['explosivepack', 'explosivepack_objective']) G.models.add(m)
+    doorCode.push('\td = spawnstruct();', `\td.kind = "${kind}";`, `\td.org = (${N(mid[0])}, ${N(mid[1])}, ${N(mid[2])});`, `\td.leaf = ${N(((leaf % 360) + 360) % 360)};`, `\td.half = ${N(half)};`, ...(deg !== 95 ? ['\td.keep = 1;'] : []), `\td.fuse = ${v('dfuse', 8)};`, `\td.hold = ${v('dhold', 2)};`, `\td.hurt = ${v('dhurt', 0)};`, `\td.fall = "${s.dfall ?? o.d.dfall ?? 'fly'}";`, `\td.mate = "${pair}";`, `\td.ref = "${tg.slice(5)}";`, ...(/r$/.test(key) || away ? ['\td.right = 1;'] : []), `\tlevel.fe_door["${tg}"] = d;`); doorIn(tg, mid, leaf) }
+  /** the door at the foot of the stairs swings into the room: on the narrow landing it would be stopped by whoever opens it */
+  const toStairs = (o: Obj, d: { mid: V3; leaf: number }) => { const r = pitOf(o)?.rect, a = d.leaf * Math.PI / 180; return !!r && -Math.sin(a) * ((r[0] + r[2]) / 2 - d.mid[0]) + Math.cos(a) * ((r[1] + r[3]) / 2 - d.mid[1]) > 0 }
   const hitBox = (tg: string, b: Brush) => E('trigger_damage', null, 0, { targetname: 'fe_doorhit', target: tg }, [b])
   for (const o of live) {
     const at = worldPos(g, o); g.from(o.p[2])
@@ -373,7 +375,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
           }
           const c = x.pt(d.hinge).map(Math.round) as V3, tg = `fe_d_${o.id}:${d.key}`; for (const b of d.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces[0].sh))
           E('script_brushmodel', null, 0, { targetname: 'fe_door_' + o.id, target: tg, script_noteworthy: 'fe_door', spawnflags: 1 }, [...d.prims.map(b => b.moved(x)), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')])
-          door(d.deep && low ? { ...low, id: o.id } : o, d.deep ? d.key.slice(1) : d.key, tg, d.kind, x.pt(d.mid), d.leaf + o.yaw, 1.5, x.pt(d.hinge)); if (breaks(d.kind)) { const [p, q] = d.size; hitBox(tg, box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), p[2], Math.max(p[0], q[0]), Math.max(p[1], q[1]), q[2], 'common/trigger').moved(x)) }
+          door(d.deep && low ? { ...low, id: o.id } : o, d.deep ? d.key.slice(1) : d.key, tg, d.kind, x.pt(d.mid), d.leaf + o.yaw, 1.5, x.pt(d.hinge), d.key === 'bi-0-' + OWN && toStairs(o, d)); if (breaks(d.kind)) { const [p, q] = d.size; hitBox(tg, box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), p[2], Math.max(p[0], q[0]), Math.max(p[1], q[1]), q[2], 'common/trigger').moved(x)) }
         }
         for (const m of h.props) model({ ...m, p: x.pt(m.p), ang: [m.ang[0], m.ang[1] + o.yaw, m.ang[2]] }, down ? { ...o, d: {} } : junk.has(junkKey(o, m)) ? { ...o, id: junk.get(junkKey(o, m))!, d: {} } : undefined)
         for (const l of h.lights) E('light', x.pt(l.p), 0, { light: l.power, _color: hex(l.color).join(' '), overbrightShift: 1 })

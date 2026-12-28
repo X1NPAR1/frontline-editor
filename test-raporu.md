@@ -553,6 +553,14 @@ Denenmedi: orijinal bir haritaya konan lambanın oyundaki görüntüsü.
 - Arayüz Türkçe ve İngilizce fareyle denendi. Denenmedi: bombaların, şalterlerin ve tankların oyunda sayılması (yalnız birim testi).
 - Birim testleri geçti: 550.
 
+## 0.14.0
+- **Yaralı taşıma (oyunda):** üç taşıma aynı anda denendi (Amerikan yaralı evin çevresinden, iki yaralı düz yoldan). Hareket baştan sona kesilmedi, ikisi birlikte saniyede 16 birimle ilerledi. Taşıyan vurulunca gruptan bir başkası devraldı ve yolu bitirdi. Yaralı yolda öldürülünce taşıyan "savaşa dönsün" ve "yanında kalsın" seçimlerinde sağ kaldı, "o da ölsün" seçiminde öldü.
+- **Bodrum (oyunda):** oyuncu merdivenden indi, demir kapıyı 6 basışın 6’sında açıp kapattı. Kapağı üstten ve alttan açıp kapattı, el merdiveniyle çıktı. Bir asker dışarıdan bodruma, bir asker bodrumdan dışarıya kendi yürüdü; ikisi merdivende karşılaşıp geçti. Komuta sığınağının ve bodrumlu evin içinde askerin yürüyüşü ayrıca denenmedi.
+- Beş hazır sığınağın içi ve dışı derlenip görüntüsüne bakıldı.
+- Arayüz Türkçe ve İngilizce fareyle denendi.
+- Merdiven korkuluğu ayarı birim testiyle denendi, oyun içinde ayrıca bakılmadı.
+- Birim testleri geçti: 568.
+
 ## Bilinen sınırlar
 - Motor bir duvarı tek taraf için katı yapamaz. Tek taraflı duvarda o tarafın askerleri çizgide geri tutulur.
 - Bir orijinal görevde oyunun kendi betiği seyrek olarak bölüm başında "friendly chain" hatası verebilir; bölümü yeniden başlatmak yeter. Bizim kodumuz çalışmazken de görüldü, bilerek yeniden oluşturulamadı.

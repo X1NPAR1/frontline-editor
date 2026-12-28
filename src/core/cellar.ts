@@ -65,7 +65,7 @@ export function hatchRect(o: Obj, no: Rect[], x?: number, y?: number): Rect {
 }
 /** iron rungs on the side of the hatch that faces the lid's hinges; one climbs looking along +x */
 export function rungs(r: Rect): Brush[] {
-  const x = r[2] - 2.5, y = (r[1] + r[3]) / 2, m = 'industrial/metal@blackpipe', out = [box(x - 1, y - 11, 0, x + 1, y + 11, FLOOR_H, 'common/ladder')]
+  const x = r[2] - 2.5, y = (r[1] + r[3]) / 2, m = 'industrial/metal@blackpipe', out = [/* wider than the rails and before them: whoever climbs beside the middle must not hang on a rail */ box(x - 1.6, y - 15, 0, x + 1, y + 15, FLOOR_H, 'common/ladder')]
   for (const s of [-1, 1]) out.push(box(x - 1, y + s * 11 - 1, 0, x + 1, y + s * 11 + 1, FLOOR_H - 1, m)); for (let z = 10; z < FLOOR_H - 4; z += 12) out.push(box(x - .7, y - 10, z, x + .7, y + 10, z + 1.6, m)); return out
 }
 /** the lid lies in the floor; its hinges are on the side away from the ladder */

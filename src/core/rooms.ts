@@ -124,7 +124,7 @@ export const ROOMS: Record<string, Room> = {
   russtore: { wall: [STACKS('crate_russianrifle'), STACKS('crate_rus_misc1'), BARRELS('barrel_black1', 'barrel_grey'), STACKS('crate_russianrifle'), STACKS('crate_misc2'), STACKS('crate_misc1')], mid: 'crates', crate: ['crate_misc1'] },
 }
 
-export interface Space {
+export interface Space { /** keep a broad way free */ wide?: boolean;
   x0: number; y0: number; x1: number; y1: number; z: number
   /** height of the wall that is free there: 0 for doors and holes, about 47 under a window */
   high(side: number, a: number, b: number): number
@@ -141,10 +141,12 @@ export function furnishRoom(kind: string, q: Space): { props: Placed[]; slabs: S
   const T = ROOMS[kind], props: Placed[] = [], slabs: Slab[] = [], covers: { o: V3; yaw: number; cls: string }[] = [], { x0, y0, x1, y1, z } = q; if (!T) return { props, slabs, covers }
   const used: number[][] = [...q.busy], solid: number[][] = [], stand = q.stand.filter(s => s.p[0] > x0 && s.p[0] < x1 && s.p[1] > y0 && s.p[1] < y1), nx = Math.floor((x1 - x0) / S) + 1, ny = Math.floor((y1 - y0) / S) + 1
   const cell = (p: readonly number[]) => Math.max(0, Math.min(ny - 1, Math.round((p[1] - y0) / S))) * nx + Math.max(0, Math.min(nx - 1, Math.round((p[0] - x0) / S)))
+  /** half of the way that has to stay free. In a cellar men come through one after the other: more room there */
+  const way = q.wide ? 24 : R
   /** the places that can be reached from the first door */
   const reach = (B: number[][]): (p: readonly number[]) => boolean => {
-    const no = new Uint8Array(nx * ny), seen = new Uint8Array(nx * ny), wall = Math.ceil(R / S) - 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (i < wall || j < wall || i >= nx - wall || j >= ny - wall) no[j * nx + i] = 1
-    for (const b of B) for (let j = Math.max(0, Math.ceil((b[1] - R - y0) / S)); j <= Math.min(ny - 1, Math.floor((b[3] + R - y0) / S)); j++) for (let i = Math.max(0, Math.ceil((b[0] - R - x0) / S)); i <= Math.min(nx - 1, Math.floor((b[2] + R - x0) / S)); i++) no[j * nx + i] = 1
+    const no = new Uint8Array(nx * ny), seen = new Uint8Array(nx * ny), wall = Math.ceil(way / S) - 1; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (i < wall || j < wall || i >= nx - wall || j >= ny - wall) no[j * nx + i] = 1
+    for (const b of B) for (let j = Math.max(0, Math.ceil((b[1] - way - y0) / S)); j <= Math.min(ny - 1, Math.floor((b[3] + way - y0) / S)); j++) for (let i = Math.max(0, Math.ceil((b[0] - way - x0) / S)); i <= Math.min(nx - 1, Math.floor((b[2] + way - x0) / S)); i++) no[j * nx + i] = 1
     const near = (p: readonly number[]) => { const c = cell(p), i = c % nx, j = Math.floor(c / nx); let best = -1, d0 = 9; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= nx || y >= ny || no[y * nx + x]) continue; const d = a * a + b * b; if (d < d0) { d0 = d; best = y * nx + x } } return best }
     const s = near(q.ways[0] ?? [(x0 + x1) / 2, (y0 + y1) / 2]); if (s >= 0) { const Q = [s]; seen[s] = 1; for (const c of Q) { const i = c % nx; for (const [d, ok] of [[1, i < nx - 1], [-1, i > 0], [nx, true], [-nx, true]] as [number, boolean][]) { const n = c + d; if (ok && n >= 0 && n < no.length && !no[n] && !seen[n]) { seen[n] = 1; Q.push(n) } } } }
     return p => { const c = near(p); return c >= 0 && !!seen[c] }

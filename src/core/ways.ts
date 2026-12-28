@@ -17,9 +17,13 @@ export function houseNet(o: Obj, h: House): { ways: V3[]; lost: V3[] } {
     if (!f && pit) fill([pit.rect[0], pit.rect[2], pit.rect[1], pit.rect[3]], 0, 0)
     for (const u of U) if (f < u.fl) for (const d of [...h.gaps, ...h.doors]) if (f && Math.abs(d.size[0][2] - z) < 2) fill([Math.min(d.size[0][0], d.size[1][0]), Math.max(d.size[0][0], d.size[1][0]), Math.min(d.size[0][1], d.size[1][1]), Math.max(d.size[0][1], d.size[1][1])], 0, 1)
     for (const b of box) if (b[4] < z + 70 && b[5] > z + 19) fill(b, R, 0)
+    // the grid is coarse: a line for men has to be really wide enough for the game as well
+    const near = box.filter(b => b[4] < z + 70 && b[5] > z + 19), room = (x: number, y: number) => !near.some(b => x > b[0] - WIDE && x < b[1] + WIDE && y > b[2] - WIDE && y < b[3] + WIDE)
+    const broad = (a: V3, b: V3) => { const k = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let i = 0; i <= k; i++) if (!room(a[0] + (b[0] - a[0]) * i / (k || 1), a[1] + (b[1] - a[1]) * i / (k || 1))) return false; return true }, line = (a: V3, b: V3) => Math.hypot(b[0] - a[0], b[1] - a[1]) <= 190 && broad(a, b)
+    const at3 = (c: number): V3 => [x0 + c % nx * S, y0 + Math.floor(c / nx) * S, z]
     const N: V3[] = [], cell: number[] = [], put = (p: V3, r = 2) => { let c = -1, best = 1e9; const a = ci(p[0]), b = cj(p[1]); for (let i = a - r; i <= a + r; i++) for (let j = b - r; j <= b + r; j++) if (i >= 0 && j >= 0 && i < nx && j < ny && free[j * nx + i]) { const d = (i - a) ** 2 + (j - b) ** 2; if (d < best) { best = d; c = j * nx + i } } if (c >= 0) { N.push(p); cell.push(c) } return c >= 0 }
     const see = (a: number, b: number) => { const ax = a % nx, ay = Math.floor(a / nx), bx = b % nx, by = Math.floor(b / nx), k = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); if (Math.hypot(bx - ax, by - ay) * S > FAR) return false; for (let i = 0; i <= k; i++) if (!free[Math.round(ay + (by - ay) * i / (k || 1)) * nx + Math.round(ax + (bx - ax) * i / (k || 1))]) return false; return true }
-    const up: number[] = [], root = (i: number): number => up[i] === i ? i : up[i] = root(up[i]), join = (i: number) => { for (let j = 0; j < N.length; j++) if (j !== i && root(j) !== root(i) && see(cell[i], cell[j])) up[root(j)] = root(i) }
+    const up: number[] = [], root = (i: number): number => up[i] === i ? i : up[i] = root(up[i]), join = (i: number) => { for (let j = 0; j < N.length; j++) if (j !== i && root(j) !== root(i) && see(cell[i], cell[j]) && (broad(N[i], N[j]) || !room(N[i][0], N[i][1]) || !room(N[j][0], N[j][1]))) up[root(j)] = root(i) }
     let doors = 0
     // first doors and stairs. Then what furniture parts off in the middle of a room, and every window to fight from: nobody is sent to a place without a way
     for (const [P, r] of [[h.nodes.filter(n => !h.fill.has(n)), 2], [[...h.fill], 0]] as [V3[], number][]) {
@@ -31,7 +35,7 @@ export function houseNet(o: Obj, h: House): { ways: V3[]; lost: V3[] } {
         let end = -1; for (let q = 0; q < Q.length && end < 0; q++) { const c = Q[q], x = c % nx; for (const [d, ok] of [[1, x < nx - 1], [-1, x > 0], [nx, true], [-nx, true]] as [number, boolean][]) { const n = c + d; if (!ok || n < 0 || n >= free.length || !free[n] || from[n] >= 0) continue; from[n] = c; if (goal.has(n)) { end = n; break } Q.push(n) } }
         if (end < 0) { closed.add(me); continue }
         const path = [end]; while (from[path[path.length - 1]] !== path[path.length - 1]) path.push(from[path[path.length - 1]]); let at = 0
-        while (at < path.length - 1) { let k = path.length - 1; while (k > at + 1 && !see(path[at], path[k])) k--; at = k; if (at < path.length - 1) { const c = path[at], p: V3 = [x0 + c % nx * S, y0 + Math.floor(c / nx) * S, z]; N.push(p); cell.push(c); up.push(up.length); out.push(p); join(N.length - 1) } }
+        while (at < path.length - 1) { let k = path.length - 1; while (k > at + 1 && !(see(path[at], path[k]) && broad(at3(path[at]), at3(path[k])))) k--; if (k === at + 1) { k = path.length - 1; while (k > at + 1 && !see(path[at], path[k])) k-- } at = k; if (at < path.length - 1) { const c = path[at], p = at3(c); N.push(p); cell.push(c); up.push(up.length); out.push(p); join(N.length - 1) } }
         const e = goal.get(end)!; up[root(e)] = root(start); for (let i = N.length - 1; i >= 0 && i >= N.length - path.length; i--) if (out.includes(N[i])) up[root(i)] = root(start)
       }
     }
@@ -41,8 +45,6 @@ export function houseNet(o: Obj, h: House): { ways: V3[]; lost: V3[] } {
     if (doors) {
       const ok = new Set(N.slice(0, doors).map((_, i) => root(i))), other = (c: V3) => Math.abs(c[2] - z) >= 3; N.forEach((n, i) => { if (!ok.has(root(i))) lost.push(n) })
       // the grid is coarse: from every cover a line has to lead on that is really wide enough for the game, otherwise a point is put before it
-      const near = box.filter(b => b[4] < z + 70 && b[5] > z + 19), room = (x: number, y: number) => !near.some(b => x > b[0] - WIDE && x < b[1] + WIDE && y > b[2] - WIDE && y < b[3] + WIDE)
-      const line = (a: V3, b: V3) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.ceil(d / 3); if (d > 190) return false; for (let i = 0; i <= k; i++) if (!room(a[0] + (b[0] - a[0]) * i / (k || 1), a[1] + (b[1] - a[1]) * i / (k || 1))) return false; return true }
       const spots = new Set(h.covers.map(c => c.o)) /* another cover may be left out of the map */; for (const c of h.covers) {
         if (c.out || other(c.o) || lost.includes(c.o)) continue; if (!N.includes(c.o)) { lost.push(c.o); continue }
         const good = N.filter((n, i) => !spots.has(n) && ok.has(root(i)) && !lost.includes(n) && Math.hypot(n[0] - c.o[0], n[1] - c.o[1]) < 380 && room(n[0], n[1])); if (good.some(n => line(n, c.o))) continue

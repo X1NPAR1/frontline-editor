@@ -33,3 +33,7 @@ test('changes in the cellar are kept in the house', () => {
 })
 test('a small house gets the hatch, a drawn one gets its stairs', () => { assert.equal(bodOf(house({ w: 240, l: 200, bod: 'stairs' })), 'hatch'); const o = house({ w: 480, l: 352, fl: 1, bod: 'stairs' }), q = needStair({ ...o, d: { ...o.d, plan: { ...fullPlan(o), stair: null } } }); assert.equal(pitOf(q)!.kind, 'stairs') })
 test('a hatch in a wall is reported', () => { const o = house({ w: 480, l: 352, fl: 1, rooms: 1, bod: 'hatch' }); assert.equal(hatchClash(o), null); let n = 0; for (let x = -200; x <= 200; x += 20) if (hatchClash({ ...o, d: { ...o.d, bodx: x, body: 0 } })) n++; assert.ok(n > 1 && n < 21, String(n)) })
+test('the railing of the stairs can be left out', () => {
+  for (const id of ['us_hotel', 'ru_works', 'bk_under']) { const d = at(id), a = buildHouse(house(d)), b = buildHouse(house({ ...d, srail: false })); assert.ok(b.prims.length < a.prims.length - 5, id); assert.deepEqual(b.nodes, a.nodes, id)
+    assert.equal(buildHouse(house({ ...d, srail: true })).prims.length, a.prims.length, id) }
+})

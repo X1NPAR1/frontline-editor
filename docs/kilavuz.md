@@ -341,7 +341,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katlı ev, büyük ev, boş kutu). Ev haritaya konur ve atölye açılır. Solda adımlar, ortada evin üstten planı, sağda 3B görüntüsü vardır. Bir yeri seçince üçünde birden sarı parlar: soldaki duvar resminde, planda ve 3B'de. 3B görüntüde bir pencereye, kapıya, odaya ya da eşyaya tıklayarak da seçebilirsin; ev o yüzü kendiliğinden sana döndürür. Haritadaki bir evi de seçip **Ev atölyesinde aç** diyebilirsin; duvarları ve odaları olduğu gibi gelir.
 
-1. **Boy ve kat:** genişlik, derinlik, kat sayısı. Merdiveni koy, yerini planda tıklayarak değiştir, ters çevir.
+1. **Boy ve kat:** genişlik, derinlik, kat sayısı. Merdiveni koy, yerini planda tıklayarak değiştir, ters çevir. Korkuluk istemiyorsan **Merdivenlerin korkuluğu** için **Olmasın** seç.
 2. **Dış duvar:** planda dış duvarın bir parçasına tıkla; pencere, kapı, vitrin, geniş kapı ya da düz duvar yap. Kapıyı seçince **Kapı kaç derece açılsın** çubuğu çıkar; yeşil dilim kapının ne kadar açılacağını gösterir. Dış görünüm resimleri ve ek bina da burada.
 3. **İç duvar:** basılı tutup sürükle, duvar çizilir. Sonra kapı, kapısız geçiş, çift kapı, geniş geçiş ya da iç pencere seçip duvara tıkla. **Seç ve kaydır** ile duvarı ve kapıyı sürüklersin, Delete siler. Bir katı ötekine kopyalayabilirsin.
 4. **Odalar:** odaya tıkla, ne odası olduğunu seç; içi kendiliğinden döşenir. Duvar, zemin ve tavan dokusunu, lambasını odaya özel seçersin.
