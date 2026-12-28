@@ -9,7 +9,8 @@ import type { Fix } from './fixes.ts'
 import { bracketFault } from './gsctext.ts'
 /** Finds mistakes before the build, in plain words. */
 import type { Assets, Built } from './compile.ts'
-import { needsPlain } from './compile.ts'
+import { fallsOf, needsPlain } from './compile.ts'
+import { bodOf } from './cellar.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import { squad } from './quick.ts'
 import { riding, SEATS, isTruck, tagsOf, KINDS, VEH, defaults } from './schema.ts'
@@ -18,7 +19,7 @@ import { fitSight, seeFar } from './sight.ts'
 import { NATURAL, OVERS, builtOn, climbOver, edgeLine, edgeOf, groundOf, inLine, Ground, linePts, plantModels, PLANTMAX, thinOut, edgeModels, solidTest, wallBrushes, worldPos } from './world.ts'
 import { badStage, stageText, stagesOf } from './owned.ts'
 import { buildHouse } from './house.ts'
-import { planIssues } from './planedit.ts'
+import { hatchClash, planIssues } from './planedit.ts'
 import { twins, twinText } from './twice.ts'
 import { shutNow, uses } from './shutters.ts'
 import { winOf } from './windows.ts'
@@ -73,6 +74,12 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (['soldier', 'player', 'wp', 'cover'].includes(q.t)) { const a = worldPos(g, q); if (hit(a[0], a[1], a[2], 15)) { const at = free(q.p, q.p[2], q.id); add('error', `${w[0]} duvarın içinde duruyor. Oyunda sıkışır, kıpırdayamaz.`, `${w[1]} stands inside a wall and would be stuck.`, { ...x, ...(at ? { fix: [fix('aside', at)] } : {}) }) } }
     if (built && ['soldier', 'player', 'wp', 'vwp', 'cover', 'vehicle', 'mg', 'flak', 'spawnpt', 'item', 'use'].includes(q.t) && !VEH[q.d.veh]?.air && bare(q.p[0], q.p[1])) { const at = free(q.p, q.p[2], q.id); add(['player', 'soldier', 'vehicle', 'flak'].includes(q.t) ? 'error' : 'warn', `${w[0]} zemini silinmiş yerde duruyor. Altında basacak yer yok.`, `${w[1]} stands where the ground was erased. There is nothing under it.`, { ...x, ...(at ? { fix: [fix('aside', at)] } : {}) }) }
     if (q.t === 'house' && q.d.plan && !q.d.noin) { for (const i of planIssues(q)) add('warn', `${w[0]}, ${i.f ? i.f + '. kat' : 'zemin kat'}: ${i.l[0]}`, `${w[1]}, ${i.f ? 'floor ' + i.f : 'ground floor'}: ${i.l[1]}`, x) }
+    if (q.t === 'house' && q.d.bod && !q.d.noin) {
+      if (p.base) add('warn', `${w[0]}: orijinal haritaya konan binanın altına bodrum yapılamaz.`, `${w[1]}: a building placed on an original map cannot have a cellar.`, x)
+      else if (fallsOf(p).has(q.id)) add('warn', `${w[0]} senaryoda yıkılıyor, bu yüzden bodrumu yapılmaz.`, `${w[1]} collapses in the scenario, so its cellar is left out.`, x)
+      else if (bodOf(q) === 'hatch' && p.objs.some(s => s.t === 'soldier' && s.p[2] < q.p[2] - 60 && Math.hypot(s.p[0] - q.p[0], s.p[1] - q.p[1]) < Math.hypot(q.d.w, q.d.l) / 2)) add('info', `${w[0]}: askerler el merdivenini kullanamaz. Bodrumdakiler orada kalır, yukarıdakiler inemez.`, `${w[1]}: soldiers cannot climb ladders. Those in the cellar stay there, the others cannot go down.`, x)
+      if (!q.d.plan) { const c = hatchClash(q); if (c) add('warn', `${w[0]}: ${c.l[0]}`, `${w[1]}: ${c.l[1]}`, x) }
+    }
     if (q.d.noin && (q.t === 'house' || q.t === 'building')) { const c = Math.cos(q.yaw * Math.PI / 180), s = Math.sin(q.yaw * Math.PI / 180), b = q.t === 'house' ? null : A.building(q.d.b)?.box, bw = b ? (b[2] - b[0]) / 2 * (q.d.sx ?? 1) : q.d.w / 2, bl = b ? (b[3] - b[1]) / 2 * (q.d.sy ?? 1) : q.d.l / 2; const inn = b ? undefined : live.find(z => ['soldier', 'player', 'item', 'use', 'mg'].includes(z.t) && Math.abs((z.p[0] - q.p[0]) * c + (z.p[1] - q.p[1]) * s) < bw - 14 && Math.abs(-(z.p[0] - q.p[0]) * s + (z.p[1] - q.p[1]) * c) < bl - 14 && z.p[2] < q.p[2] + (q.d.fl ?? 1) * 136), door = JSON.stringify(p.events).includes(`"${q.id}:`); if (inn || door) add('error', inn ? `${w[0]} “İçine girilemez” ama içinde ${nm(inn)} var.` : `${w[0]} “İçine girilemez” ama bir sahne onun kapısını kullanıyor.`, inn ? `${w[1]} cannot be entered, but ${nme(inn)} is inside.` : `${w[1]} cannot be entered, but a scene uses its door.`, { ...x, fix: [fix('enter')] }) }
     if (rimL && (q.t === 'player' || q.t === 'soldier' || q.t === 'house' || q.t === 'building') && !inLine(q.p[0], q.p[1], rimL)) add(q.t === 'player' ? 'error' : 'warn', q.t === 'player' ? 'Oyuncu harita sınırının dışında başlıyor. İçeri taşı.' : `${w[0]} harita sınırının dışında. Oyuncu oraya gidemez.`, q.t === 'player' ? 'The player starts outside the border of the map. Move them inside.' : `${w[1]} is outside the border of the map. The player cannot get there.`, x)
     if (k.poly && linePts(q).length < 2) add('error', `${w[0]}: çizgi tek nokta.`, `${w[1]}: the line has only one point.`, x)

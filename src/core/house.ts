@@ -222,7 +222,7 @@ export function planOf(o: Obj): Plan {
   if (o.d.plan) return o.d.plan; const u = units(o)[0], q = innerOf(o, u), L = u.l / 2, t = WALL_T, use = USES[o.d.use ?? 'home'] ?? USES.home, y1 = q.stair ? L - t - 52 : L - t; let id = 100
   const floors = Array.from({ length: u.fl }, (_, f): PFloor => { const row = use.f[Math.min(f, use.f.length - 1)], xs = [-u.w / 2 + t, ...q.cuts, u.w / 2 - t], g = q.stair ? y1 - 4 : Math.min(L - t - 30, 30)
     return { ...emptyFloor(), walls: q.cuts.map((c, j) => ({ id: id++, dir: 'y' as const, c, a: -L + t, b: L - t, holes: [{ n: j, at: g - 28, w: 56, k: 'way' as const }] })), rooms: xs.slice(1).map((x, i) => ({ x: (x + xs[i]) / 2, y: (-L + t + y1) / 2, use: row.length ? row[i % row.length] : 'empty' })) } })
-  return { floors, stair: q.stair && u.fl > 1 && o.d.stairs ? { s: 2, a: q.sx0, run: q.run } : null }
+  return { floors, stair: q.stair && (u.fl > 1 && o.d.stairs || bodOf(o) === 'stairs') ? { s: 2, a: q.sx0, run: q.run } : null }
 }
 /** openings of the outer wall: middle, half width and kind */
 /** a window behind the stairs would show their steps, or lie dark under them: there is wall instead */
@@ -234,9 +234,14 @@ export function behindStairs(o: Obj, u: Unit, s: number, f: number, c: number, h
 export function pitOf(o: Obj): Pit | null {
   const k = bodOf(o); if (!k) return null; const W = o.d.w / 2, D = o.d.l / 2, lay = o.d.plan ? layOf(o) : null, q = innerOf(o, units(o)[0])
   if (k === 'stairs') { const st = lay ? lay.st : { s: 2, a: q.sx0, run: q.run }; if (st) { const len = st.run! * 17; return { kind: k, rect: stairRect(st, W, D, WALL_T, len), st: { ...st, len } } } }
-  const no: Rect[] = [...(lay ? [...lay.floors[0].strips.map(s => [s.x0, s.y0, s.x1, s.y1] as Rect), ...(lay.keep ? [lay.keep] : [])] : [...q.cuts.map(c => [c - 4, -D, c + 4, D] as Rect), ...(q.stair ? [[-W, D - WALL_T - STAIR_D - 50, W, D] as Rect] : [])])]
+  return { kind: 'hatch', rect: hatchRect(o, hatchNo(o), o.d.bodx, o.d.body) }
+}
+/** where a hatch would be in the way: walls, stairs and the places before outer doors */
+export function hatchNo(o: Obj): Rect[] {
+  const W = o.d.w / 2, D = o.d.l / 2, lay = layOf(o.d.plan ? o : { ...o, d: { ...o.d, plan: planOf(o) } }) /* the same place before and after the house is drawn */
+  const no: Rect[] = [...lay.floors[0].strips.map(s => [s.x0, s.y0, s.x1, s.y1] as Rect), ...(lay.keep ? [lay.keep] : [])]
   for (const s of [0, 1, 2, 3]) for (const v of openings(o, s, 0)) if ([2, 3, 6].includes(v.k)) { const a = v.c - v.hw - 6, b = v.c + v.hw + 6; no.push(s % 2 ? [s === 1 ? W - 84 : -W, a, s === 1 ? W : -W + 84, b] : [a, s ? D - 84 : -D, b, s ? D : -D + 84]) }
-  return { kind: 'hatch', rect: hatchRect(o, no, o.d.bodx, o.d.body) }
+  return no
 }
 
 /** half the width of a window in concrete: a field bunker has one long slit */
@@ -268,7 +273,7 @@ function unit(o: Obj, u: Unit, H: House) {
   const busy: number[][] = [] // floor, x0, y0, x1, y1 kept free
   const low = pit?.kind === 'stairs' ? -1 : 0, stairUp = stair && N > 1 && (lay ? !!(o.d.plan as Plan).stair : !!o.d.stairs)
   if (low) flightAt(-1, -FLOOR_H)
-  if (pit?.kind === 'hatch') { const [a, b, c, d] = pit.rect, x = lidOf(pit.rect, o.d.bodsh || 'battleship/metal@grey_rivits'); busy.push([0, X + a - 44, Y + b - 30, X + c + 44, Y + d + 30]); lvl = 0; H.doors.push({ key: LIDKEY, prims: x.prims, hinge: x.hinge, mid: x.mid, leaf: 0, kind: o.d.dset?.[LIDKEY]?.kind || 'open', size: [[a, b, -6], [c, d, 6]], lid: true }); lvl = -1 }
+  if (pit?.kind === 'hatch') { const [a, b, c, d] = pit.rect, x = lidOf(pit.rect, o.d.bodsh || 'battleship/metal@grey_rivits'); busy.push([0, X + a - 44, Y + b - 30, X + c + 44, Y + d + 30]); lvl = 0; H.doors.push({ key: LIDKEY, prims: x.prims, hinge: x.hinge, mid: x.mid, leaf: 0, kind: ['locked', 'break'].includes(o.d.dset?.[LIDKEY]?.kind) ? 'locked' : 'open', size: [[a, b, -6], [c, d, 6]], lid: true }); lvl = -1 }
   if (deep && o.d.cellar.rect) { const [a, b, c, d] = o.d.cellar.rect; if (o.d.cellar.kind === 'hatch') { busy.push([0, a - 40, b - 30, c + 40, d + 30]); for (const q of rungs(o.d.cellar.rect)) put(q) } else busy.push([0, a - 60, b, c, d]) }
   for (let f = 0; f < N; f++) {
     const z = f * FLOOR_H

@@ -4,6 +4,8 @@ import type { L } from './schema.ts'
 export interface Role { ai: string; loop: string[]; /** played once when the scene is disturbed */ out?: string; /** hands stay empty */ bare?: boolean; /** lies there for good */ dead?: boolean; /** a figure without a mind: its animations are not in the list of real soldiers */ fig?: boolean }
 export interface Scene { id: string; l: L; from: string; roles: Role[]; props?: string[]; /** the prop stands on this point of an unseen model */ tag?: [string, string]; mortar?: boolean; chute?: string; snd?: string }
 const G = 'axis_wehrmacht_soldier_kar98k', GM = 'axis_wehrmacht_soldier_mp40', GO = 'axis_wehrmacht_officer_mp40', U = 'ally_airborne_garand_82nd', UO = 'ally_airborne_officer_thompson', R = 'ally_russianarmy_mosin', RP = 'ally_russianarmy_officer_ppsh', M = 'ally_airborne_medic', B = 'ally_britishairborne_enfield'
+/** how a man lies who is dragged later */
+export const LIES = 'wounded_dragged_idle'
 export const SCN: Scene[] = [
   { id: 'mortar', l: ['Havan ekibi (ateş eder)', 'Mortar team (fires)'], from: 'burnville, brecourt', mortar: true, props: ['artillery_german_granatwerfer'], roles: ['load', 'aim'].map(k => ({ ai: G, bare: true, loop: ['waitidle', 'waittwitch', 'waitidle', 'pickup', 'readyidle', 'fire'].map(q => `mortar_${k}guy_${q}`) })) },
   { id: 'chess', l: ['Satranç oynayan nöbetçiler', 'Guards playing chess'], from: 'pathfinder', props: ['chessgame_animrig'], tag: ['chessgame_animnode', 'TAG_crate'], roles: ['sit', 'stand'].map(k => ({ ai: k === 'sit' ? G : GM, bare: true, out: k === 'sit' ? 'chess_sitguy_leapforgun' : 'chess_standguy_paniccover', loop: ['thinkidle', 'move01', 'thinkidle', 'thinktwitch', 'move02', 'thinkidle', 'thinktwitch', 'move03'].map(q => `chess_${k}guy_${q}`) })) },
@@ -26,6 +28,9 @@ export const SCN: Scene[] = [
   { id: 'side', l: ['Böğründen yaralı', 'Wounded in the side'], from: 'stalingrad', roles: [{ ai: R, bare: true, fig: true, loop: ['wounded_sideguy_idle', 'wounded_sideguy_twitch'] }] },
   { id: 'neck', l: ['Boynundan yaralı', 'Wounded in the neck'], from: 'stalingrad', roles: [{ ai: R, bare: true, fig: true, loop: ['wounded_neckguy_idle', 'wounded_neckguy_twitch'] }] },
   { id: 'groin', l: ['Karnından yaralı', 'Wounded in the belly'], from: 'stalingrad', roles: [{ ai: R, bare: true, fig: true, loop: ['wounded_groinguy_idle', 'wounded_groinguy_twitch'] }] },
+  { id: 'carry_us', l: ['Taşınacak yaralı (Amerikan)', 'Wounded man to drag (American)'], from: 'burnville', roles: [{ ai: U, bare: true, loop: [LIES] }] },
+  { id: 'carry_ru', l: ['Taşınacak yaralı (Sovyet)', 'Wounded man to drag (Soviet)'], from: 'stalingrad', roles: [{ ai: R, bare: true, loop: [LIES] }] },
+  { id: 'carry_uk', l: ['Taşınacak yaralı (İngiliz)', 'Wounded man to drag (British)'], from: 'burnville', roles: [{ ai: B, bare: true, loop: [LIES] }] },
   { id: 'lying', l: ['Yerde yatan yaralı', 'Wounded man on the ground'], from: 'brecourt', roles: [{ ai: U, bare: true, loop: ['brecourt_woundedman_idle'] }] },
   { id: 'medic1', l: ['Saklanan sıhhiye', 'Medic hiding'], from: 'brecourt', roles: [{ ai: M, bare: true, loop: ['brecourt_medic_scaredhide'] }] },
   { id: 'medic2', l: ['Dinleyen sıhhiye', 'Medic listening'], from: 'brecourt', roles: [{ ai: M, bare: true, loop: ['brecourt_medic_listening_idle'] }] },

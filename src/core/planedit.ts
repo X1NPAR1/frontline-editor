@@ -1,7 +1,7 @@
 /** What the house workshop does with a drawing: every step gives a new plan, so undo works by itself. */
 import type { L, Obj } from './schema.ts'
 import type { V3 } from './mapfile.ts'
-import { FLOOR_H, WALL_T, buildHouse, layOf, openings, planOf, stairOf, stairRun, stairSpan } from './house.ts'
+import { FLOOR_H, WALL_T, buildHouse, hatchNo, pitOf, layOf, openings, planOf, stairOf, stairRun, stairSpan } from './house.ts'
 import { bodOf } from './cellar.ts'
 import { FURN, GRID, HALF, MINWALL, RUGS, STAIR_D, emptyFloor, nextNo, snap, stairRect } from './plan.ts'
 import type { Hole, PFloor, PItem, PRoom, PStair, PWall, Plan, Rect, Region } from './plan.ts'
@@ -117,12 +117,18 @@ function stairClash(o: Obj): Fail | null {
   const zz = stairZone(o, 0)!; for (let f = 0; f < o.d.fl; f++) for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6].includes(q.k)) { const [iw, il] = inner(o), r: Rect = s === 0 ? [q.c - q.hw, -il, q.c + q.hw, -il + 30] : s === 2 ? [q.c - q.hw, il - 30, q.c + q.hw, il] : s === 1 ? [iw - 30, q.c - q.hw, iw, q.c + q.hw] : [-iw, q.c - q.hw, -iw + 30, q.c + q.hw]; if (hit(zz, r)) return ['Merdiven bir dış kapının önünü kapatıyor.', 'The stairs block an outer door.'] }
   return null
 }
+/** a hatch the user put into a wall, the stairs or before a door */
+export function hatchClash(o: Obj): { x: number; y: number; l: L } | null { if (o.d.bodx === undefined && o.d.body === undefined) return null; const p = pitOf(o); if (p?.kind !== 'hatch' || !hatchNo(o).some(q => hit(p.rect, q))) return null; const r = p.rect; return { x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, l: ['Bodrum kapağı bir duvara, merdivene ya da kapının önüne geliyor. Yerini değiştir.', 'The cellar hatch is in a wall, in the stairs or right before a door. Move it.'] } }
+/** a drawn house whose cellar is reached by stairs gets them at once */
+export function needStair(o: Obj): Obj { if (o.t !== 'house' || !o.d.plan || (o.d.plan as Plan).stair || bodOf(o) !== 'stairs') return o; const s = putStair(o, 0, o.d.l / 2); return Array.isArray(s) ? o : withPlan(o, { ...fullPlan(o), stair: s }) }
 export interface PlanIssue { f: number; x: number; y: number; bad: boolean; l: L; /** a room that needs a door */ room?: boolean }
 /** everything that would go wrong in the game, storey by storey */
 export function planIssues(o: Obj): PlanIssue[] {
   if (!o.d.plan) return []; const Y = layOf(o), out: PlanIssue[] = [], [iw, il] = inner(o), N: number = o.d.fl, cl = stairClash(o), z = stairZone(o, 0)
   if (cl && z) out.push({ f: 0, x: (z[0] + z[2]) / 2, y: (z[1] + z[3]) / 2, bad: true, l: cl })
   if (N > 1 && !(Y.st && (o.d.plan as Plan).stair)) out.push({ f: 0, x: 0, y: 0, bad: true, l: (o.d.plan as Plan).stair ? ['Ev küçüldü, merdiven artık sığmıyor. Evi büyüt ya da merdiveni kaldır.', 'The house became smaller and the stairs no longer fit. Make it larger or take the stairs away.'] : ['Üst kata merdiven yok. Oraya kimse çıkamaz.', 'There are no stairs to the upper storey. Nobody can get there.'] })
+  if (bodOf(o) === 'stairs' && !(o.d.plan as Plan).stair) out.push({ f: 0, x: 0, y: 0, bad: true, l: ['Bodruma inen merdiven yok, yerine kapak kondu. “Merdiven koy” düğmesine bas.', 'There are no stairs to the cellar, a hatch was made instead. Press “Add stairs”.'] })
+  const why = hatchClash(o); if (why) out.push({ f: 0, x: why.x, y: why.y, bad: true, l: why.l })
   Y.floors.forEach((F0, f) => { for (const w of F0.walls) for (const [end, s] of w.dir === 'x' ? [[-iw, 3], [iw, 1]] : [[-il, 0], [il, 2]]) if (Math.abs((end < 0 ? w.a : w.b) - end) < 1 && openings(o, s, f).some(q => Math.abs(q.c - w.c) < q.hw + HALF)) out.push({ f, x: w.dir === 'x' ? end : w.c, y: w.dir === 'x' ? w.c : end, bad: true, l: ['İç duvar bir pencerenin ya da kapının ortasına geliyor.', 'An inner wall ends in the middle of a window or door.'] })
     for (const i of F0.items) { const c = itemClash(o, f, i); if (c && F[i.m]) out.push({ f, x: i.x, y: i.y, bad: false, l: c }) } })
   // who can get where

@@ -32,6 +32,7 @@ import { isWinter, winterModel, winterNames, winterPrims, winterProject } from '
 import { inParts } from './parts.ts'
 import { eulers, turnBy } from './turn.ts'
 import { cutsOf, pointsIn, solidsAt, type Cuts } from './cut.ts'
+import { dragWay, dragsOf } from './dragway.ts'
 import { Ground, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { pitOf, buildHouse, kit, underLeaf, units } from './house.ts'
@@ -227,7 +228,7 @@ const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'l
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
 
 /** what a scenario brings down as a whole */
-function fallsOf(p: Project): Set<string> { const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }; return falls }
+export function fallsOf(p: Project): Set<string> { const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }; return falls }
 export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the plants that stays */ lean?: number } = {}): Built {
   p = holdBack(p); const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = winterProject(seqd.p, id => !!A.hasAi?.(id)); const cold = isWinter(p)
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
@@ -671,6 +672,10 @@ const flak = new Set<string>(); let chutes = false
   for (const n of uncrowd(out, keep.filter(k => /^node_/.test(k.classname) && k.origin).map(k => { const o = k.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] as V3 }))) { E(n.cls, [n.o[0], n.o[1], n.o[2] + 24], n.yaw, { ...(n.name ? { targetname: n.name } : {}), ...(n.fl ? { spawnflags: n.fl } : {}) })
     // while the shutters are closed no way leads to the place behind them, so nobody takes cover there
     const w = n.name && lidless.has(n.name) ? undefined : shutL.find(w => behind(w, n)); if (w) { const c = [n.o[0], n.o[1], n.o[2] + 28].map(Math.round) as V3; E('script_brushmodel', null, 0, { targetname: 'fe_lid_' + w.id, spawnflags: 1 }, [box(c[0] - 10, c[1] - 10, c[2] - 22, c[0] + 10, c[1] + 10, c[2] + 22, 'common/clip'), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')]) } }
+  // ---- a man who drags a wounded friend goes round the walls
+  { const D = dragsOf(p), seen = new Set<string>(), pts: V3[] = D.length ? [...out.map(n => n.o), ...keep.filter(k => /^node_/.test(k.classname) && k.origin).map(k => { const o = k.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] as V3 })] : [], see = !D.length ? hit : solidTest(blocks, B ? [...B.solids(), ...moved] : [])
+    if (D.length) gen.push('\tlevel.fe_dragway = [];')
+    for (const a of D) { const w = by.get(a.a.w), q = by.get(a.a.p), k = `${a.a.w}|${a.a.p}`; if (!w || !q || seen.has(k)) continue; seen.add(k); const way = dragWay(see, pts, worldPos(g, w), worldPos(g, q)); if (way?.length) gen.push('\tl = [];', ...way.map((v, i) => `\tl[${i}] = (${v.map(N).join(', ')});`), `\tlevel.fe_dragway["${k}"] = l;`) } }
   // ---- light and sky
   const e = p.env, sun = hex(e.suncolor), amb = hex(e.ambcolor)
   let helper: Ent[] | undefined

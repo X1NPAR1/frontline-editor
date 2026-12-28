@@ -1,5 +1,6 @@
 /** Doors one by one: what each of them does, doorways that are still empty, and a door of its own that stands anywhere. */
-import { DOORS, buildHouse, doorsOf, hang, kit } from './house.ts'
+import { DOORS, buildHouse, doorsOf, hang, kit, pitOf } from './house.ts'
+import { LIDKEY, cellarOf, setCellar } from './cellar.ts'
 import type { Door, House } from './house.ts'
 import { box, type Brush, type V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
@@ -10,17 +11,19 @@ export const breaks = (k: string) => k === 'break' || k === 'both'
 export const kindFor = (open: boolean, brk: boolean) => open ? brk ? 'both' : 'open' : brk ? 'break' : 'locked'
 /** a double door is set as one: its two leaves share the key without the last letter */
 export const bare = (key: string) => key.replace(/[lr]$/, '')
-export interface DoorInfo { key: string; l: L; kind: string; /** a doorway without a door */ gap: boolean }
+export interface DoorInfo { key: string; l: L; kind: string; /** a doorway without a door */ gap: boolean; /** the hatch of a cellar: it opens or it does not */ lid?: boolean }
 /** every door and every empty doorway of a thing; `n`: how many doors a ready building has */
 export function listDoors(o: Obj, n = 0): DoorInfo[] {
   if (o.t === 'door') return [{ key: '', l: ['Kapı', 'Door'], kind: o.d.dkind ?? 'open', gap: false }]
   if (o.t === 'gate') return (o.d.dkind ?? 'open') === 'none' ? [] : [{ key: '', l: ['Demir kapı', 'Iron gate'], kind: o.d.dkind ?? 'open', gap: false }]
   if (o.t === 'building') return Array.from({ length: n }, (_, i) => { const kind = o.d.dset?.[i]?.kind || o.d.dkind || 'open'; return { key: String(i), l: [`${i + 1}. kapı`, `Door ${i + 1}`] as L, kind, gap: kind === 'none' } })
   if (o.t !== 'house') return []
-  const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap }) } return R
+  const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap, ...(key === LIDKEY ? { lid: true } : {}) }) } return R
 }
 /** the project with one door changed; '' as kind: as the whole building */
 export function putDoor(p: Project, id: string, key: string, kind: string): Project {
+  // a door of the cellar belongs to the cellar
+  if (/^bi-/.test(key)) return { ...p, objs: p.objs.map(o => { if (o.id !== id) return o; const pit = pitOf(o), k = bare(key).slice(1), D = cellarOf(o, pit).d.dset ?? {}; return setCellar(o, pit, { dset: { ...D, [k]: { ...(D[k] ?? {}), kind } } }) }) }
   return { ...p, objs: p.objs.map(o => o.id !== id ? o : o.t === 'door' || o.t === 'gate' ? { ...o, d: { ...o.d, dkind: kind } } : { ...o, d: { ...o.d, dset: { ...(o.d.dset ?? {}), [bare(key)]: { ...(o.d.dset?.[bare(key)] ?? {}), kind } } } }) }
 }
 /** the kind a new door in an empty doorway gets: that of the building, unless the building has none */

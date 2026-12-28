@@ -38,7 +38,7 @@ export function firstPlan(w: number, l: number, pit: Pit | null): PFloor {
   const long = iw >= il, m = long ? iw : il, o = long ? il : iw, busy: [number, number] | null = r ? long ? [r[0] - 80, r[2] + 40] : [r[1] - 80, r[3] + 40] : null, c = [0, m * .3, -m * .3, m * .45, -m * .45].map(v => Math.round(v / 8) * 8).find(v => !busy || pit!.kind === 'hatch' && (v < busy[0] + 30 || v > busy[1]) || pit!.kind === 'stairs' && Math.abs(v) < m - 90)
   if (c === undefined || m < 150) return { ...f, rooms: [{ x: 0, y: 0, use: 'store' }] }
   // with stairs the wall ends at the stairwell
-  let a = -o, b = o; if (pit?.kind === 'stairs') { const s = pit.st!.s, across = long ? s === 0 || s === 2 : s === 1 || s === 3; if (across) { if (s === 2 || s === 1) b = o - STAIR_D - 2 * HALF; else a = -o + STAIR_D + 2 * HALF } else return { ...f, rooms: [{ x: 0, y: 0, use: 'barracks' }] } }
+  let a = -o, b = o; if (pit?.kind === 'stairs') { const s = pit.st!.s, across = long ? s === 0 || s === 2 : s === 1 || s === 3; if (across) { const u = well(pit.st!, w, l)[0]; if (c < u.a - 1 || c > u.b + 1) { /* beside the stairwell: up to the outer wall */ } else if (s === 2 || s === 1) b = o - STAIR_D - 2 * HALF; else a = -o + STAIR_D + 2 * HALF } else return { ...f, rooms: [{ x: 0, y: 0, use: 'barracks' }] } }
   const at = Math.round((a + b) / 2 - (b - a) * .2), room = (e: number, use: string) => ({ x: long ? c + e * 40 : (a + b) / 2, y: long ? (a + b) / 2 : c + e * 40, use })
   return { walls: [{ id: 1, dir: long ? 'y' : 'x', c, a, b, holes: [{ n: 2, at, w: 56, k: 'way' }] }], rooms: [room(-1, 'barracks'), room(1, 'store')], items: [] }
 }

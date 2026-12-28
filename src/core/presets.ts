@@ -4,8 +4,8 @@ import type { Hole, PItem, PRoom, PWall } from './plan.ts'
 import { bays } from './house.ts'
 /** as many windows and doors as fit on a wall */
 const bayCount = (w: number) => bays(w)
-export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de'; l: L; d: Record<string, any> }
-const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...(style === 'concrete' ? {} : { rich: 'y', wglass: 'some', wst: side === 'de' && ['white', 'brick', 'redbrick'].includes(style) ? 'de_house' : 'auto' }), ...x } })
+export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de' | 'bunk'; l: L; d: Record<string, any> }
+const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...(style === 'concrete' || style === 'field' ? {} : { rich: 'y', wglass: 'some', wst: side === 'de' && ['white', 'brick', 'redbrick'].includes(style) ? 'de_house' : 'auto' }), ...x } })
 const front = (n: number, k: number, o: Record<string, number> = {}) => { const b: Record<string, number> = {}; for (let i = 0; i < n; i++) b[`0-0-${i}`] = k; return { bays: { ...b, ...o } } }
 // American campaign: Normandy and the Ardennes
 add('de', 'de_farm', 'Alman çiftlik evi', 'German farmhouse', 'white', 544, 352, 2, 'hip', 'home', { rooms: 2, annex: { side: 1, w: 224, l: 240, fl: 1, roof: 'gable' } })
@@ -108,4 +108,15 @@ add('ru', 'ru_tenement', 'Berlin apartmanı', 'Berlin tenement', 'berlin', 576, 
 add('ru', 'ru_berlinshop', 'Berlin dükkânı', 'Berlin shop', 'berlin', 512, 368, 3, 'gable', 'shop', { rooms: 1, shutters: false, pitch: .7, ...front(4, 4, { '0-0-2': 2 }) })
 add('ru', 'ru_berlinruin', 'Berlin yıkıntısı', 'Berlin ruin', 'berlin', 640, 416, 3, 'gable', 'home', { rub: 3, burn: 'some', hfire: 1, hsmoke: 'heavy', rooms: 2, damage: 3, shutters: false, chimney: false, bays: { '0-0-0': 3, '0-0-4': 7 } })
 add('ru', 'ru_pillbox', 'Beton mevzi', 'Pillbox', 'concrete', 288, 256, 1, 'flat', 'empty', { rooms: 0, shutters: false, chimney: false })
+// bunkers like those of the rocket base: long slits, iron doors, rooms below the ground
+add('bunk', 'bk_look', 'Gözetleme mevzisi', 'Lookout bunker', 'field', 216, 216, 1, 'flat', 'empty', { rooms: 0, shutters: false, chimney: false, dkind: 'open' })
+add('bunk', 'bk_hatch', 'Kapaklı mevzi (altı sığınak)', 'Lookout with a hatch', 'field', 320, 256, 1, 'flat', 'empty', { rooms: 0, shutters: false, chimney: false, dkind: 'open', bod: 'hatch' })
+add('bunk', 'bk_under', 'Yeraltı sığınağı (merdivenli)', 'Underground bunker with stairs', 'field', 544, 416, 1, 'flat', 'store', { rooms: 1, shutters: false, chimney: false, dkind: 'open', bod: 'stairs' })
+{ // the command bunker: a corridor with two rooms on each side
+  const W = 320, D = 264, iw = W - 12, il = D - 12, wall = (id: number, dir: 'x' | 'y', cc: number, a: number, b: number, at: number[] = []): PWall => ({ id, dir, c: cc, a, b, holes: at.map((v, i) => ({ n: id * 10 + i, at: v, w: 56, k: 'way' })) }), bays: Record<string, number> = {}, n = bayCount(2 * D), m = Math.floor(n / 2), y = -il + (m + .5) * 2 * il / n /* the corridor lies behind the entrance */, c = y + 52, e = y - 52
+  for (const s of [1, 3]) for (let i = 0; i < n; i++) bays[`${s}-0-${i}`] = 0; bays[`3-0-${m}`] = 2
+  const px = -W + 2 * W * Math.floor(bayCount(2 * W) / 2) / bayCount(2 * W), walls = [wall(1, 'x', c, -iw, iw, [-150, 150]), wall(2, 'x', e, -iw, iw, [-150, 150]), wall(3, 'y', px, c, il), wall(4, 'y', px, -il, e)], dset = Object.fromEntries([10, 11, 20, 21].map(k => [`i-0-${k}`, { kind: 'open' }]))
+  add('bunk', 'bk_command', 'Komuta sığınağı (4 oda)', 'Command bunker (4 rooms)', 'field', 2 * W, 2 * D, 1, 'flat', 'empty', { rooms: 0, stairs: false, shutters: false, chimney: false, dkind: 'open', bays, dset, plan: { floors: [{ walls, rooms: [{ x: 0, y, use: 'empty' }, { x: -150, y: 190, use: 'radio' }, { x: 150, y: 190, use: 'office' }, { x: -150, y: -160, use: 'barracks' }, { x: 150, y: -160, use: 'store' }], items: [] }], stair: null } })
+}
+add('bunk', 'bk_house', 'Bodrumlu çiftlik evi', 'Farmhouse with a cellar', 'stone', 544, 384, 2, 'gable', 'home', { rooms: 2, bod: 'stairs' })
 export const PRESET_HOUSES = P
