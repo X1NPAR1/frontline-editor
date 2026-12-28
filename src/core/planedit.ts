@@ -2,6 +2,7 @@
 import type { L, Obj } from './schema.ts'
 import type { V3 } from './mapfile.ts'
 import { FLOOR_H, WALL_T, buildHouse, layOf, openings, planOf, stairOf, stairRun, stairSpan } from './house.ts'
+import { bodOf } from './cellar.ts'
 import { FURN, GRID, HALF, MINWALL, RUGS, STAIR_D, emptyFloor, nextNo, snap, stairRect } from './plan.ts'
 import type { Hole, PFloor, PItem, PRoom, PStair, PWall, Plan, Rect, Region } from './plan.ts'
 import { F, TURNED, furnitureBox } from './rooms.ts'
@@ -106,7 +107,7 @@ export const clearItems = (o: Obj, f: number, x: number, y: number): Plan => { c
 
 /** the best place for the stairs near this point: free of walls and outer doors */
 export function putStair(o: Obj, x: number, y: number, flip = false): PStair | Fail {
-  const p = fullPlan(o), [iw, il] = inner(o), T: [number, PStair][] = []; if (o.d.fl < 2) return ['Merdiven için ev en az iki katlı olsun.', 'Stairs need a house of at least two storeys.']
+  const p = fullPlan(o), [iw, il] = inner(o), T: [number, PStair][] = []; if (o.d.fl < 2 && bodOf(o) !== 'stairs') return ['Merdiven için ev en az iki katlı olsun.', 'Stairs need a house of at least two storeys.']
   for (const s of [0, 1, 2, 3]) { const run0 = stairRun(o, s); for (const run of run0 === 9 ? [9] : [run0, 9]) { const c = stairSpan(o, s, run); if (!c) continue; const len = run * 17
     for (let a = c[0]; a <= c[1] + .1; a += 8) for (const fl of [flip, !flip]) { const st: PStair = { s, a, run, ...(fl ? { flip: true } : {}) }, r = stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, len), d = Math.hypot((r[0] + r[2]) / 2 - x, (r[1] + r[3]) / 2 - y); if (!stairClash(withPlan(o, { ...p, stair: st }))) T.push([d + (fl === flip ? 0 : 60) + (run < run0 ? 40 : 0), st]) } } }
   void iw; void il; return T.sort((a, b) => a[0] - b[0])[0]?.[1] ?? ['Merdivene yer yok. Bir iç duvarı kaldır ya da evi büyüt.', 'There is no room for stairs. Take an inner wall away or make the house larger.']
@@ -121,7 +122,7 @@ export interface PlanIssue { f: number; x: number; y: number; bad: boolean; l: L
 export function planIssues(o: Obj): PlanIssue[] {
   if (!o.d.plan) return []; const Y = layOf(o), out: PlanIssue[] = [], [iw, il] = inner(o), N: number = o.d.fl, cl = stairClash(o), z = stairZone(o, 0)
   if (cl && z) out.push({ f: 0, x: (z[0] + z[2]) / 2, y: (z[1] + z[3]) / 2, bad: true, l: cl })
-  if (N > 1 && !Y.st) out.push({ f: 0, x: 0, y: 0, bad: true, l: (o.d.plan as Plan).stair ? ['Ev küçüldü, merdiven artık sığmıyor. Evi büyüt ya da merdiveni kaldır.', 'The house became smaller and the stairs no longer fit. Make it larger or take the stairs away.'] : ['Üst kata merdiven yok. Oraya kimse çıkamaz.', 'There are no stairs to the upper storey. Nobody can get there.'] })
+  if (N > 1 && !(Y.st && (o.d.plan as Plan).stair)) out.push({ f: 0, x: 0, y: 0, bad: true, l: (o.d.plan as Plan).stair ? ['Ev küçüldü, merdiven artık sığmıyor. Evi büyüt ya da merdiveni kaldır.', 'The house became smaller and the stairs no longer fit. Make it larger or take the stairs away.'] : ['Üst kata merdiven yok. Oraya kimse çıkamaz.', 'There are no stairs to the upper storey. Nobody can get there.'] })
   Y.floors.forEach((F0, f) => { for (const w of F0.walls) for (const [end, s] of w.dir === 'x' ? [[-iw, 3], [iw, 1]] : [[-il, 0], [il, 2]]) if (Math.abs((end < 0 ? w.a : w.b) - end) < 1 && openings(o, s, f).some(q => Math.abs(q.c - w.c) < q.hw + HALF)) out.push({ f, x: w.dir === 'x' ? end : w.c, y: w.dir === 'x' ? w.c : end, bad: true, l: ['İç duvar bir pencerenin ya da kapının ortasına geliyor.', 'An inner wall ends in the middle of a window or door.'] })
     for (const i of F0.items) { const c = itemClash(o, f, i); if (c && F[i.m]) out.push({ f, x: i.x, y: i.y, bad: false, l: c }) } })
   // who can get where
@@ -129,6 +130,7 @@ export function planIssues(o: Obj): PlanIssue[] {
   Y.floors.forEach((F0, f) => {
     for (const w of F0.walls) for (const h of w.holes) if (h.k === 'way') { const e = HALF + 3, P = (v: number) => w.dir === 'x' ? F0.at(h.at, w.c + v) : F0.at(w.c + v, h.at); join(key(f, P(-e)), key(f, P(e))) }
     for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6, 3].includes(q.k) && (f === 0 || o.d.annex?.w && o.d.annex.side === s && f < o.d.annex.fl)) join('out', key(f, s === 0 ? F0.at(q.c, -il + 3) : s === 2 ? F0.at(q.c, il - 3) : s === 1 ? F0.at(iw - 3, q.c) : F0.at(-iw + 3, q.c)))
+    if (o.d.cellar?.rect) { const c = o.d.cellar.rect as Rect; join('out', key(f, F0.at((c[0] + c[2]) / 2, (c[1] + c[3]) / 2))) }
     const k = Y.keep; if (k && f + 1 < N) join(key(f, F0.at((k[0] + k[2]) / 2, (k[1] + k[3]) / 2)), key(f + 1, Y.floors[f + 1].at((k[0] + k[2]) / 2, (k[1] + k[3]) / 2)))
   })
   const seen = new Set(['out']), Q = ['out']; for (const a of Q) for (const b of go.get(a) ?? []) if (!seen.has(b)) { seen.add(b); Q.push(b) }

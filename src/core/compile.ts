@@ -4,7 +4,7 @@ import { bridgeBrushes, deckNodes, deckOf } from './bridge.ts'
 import { room as swing, solids } from './swing.ts'
 import type { Leaf } from './swing.ts'
 import { seqCode, sequences } from './owned.ts'
-import { caulkFloors, goneWalls } from './groundcut.ts'
+import { caulkFloors, digGround, goneWalls } from './groundcut.ts'
 import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
@@ -34,7 +34,7 @@ import { eulers, turnBy } from './turn.ts'
 import { cutsOf, pointsIn, solidsAt, type Cuts } from './cut.ts'
 import { Ground, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
-import { buildHouse, kit, underLeaf, units } from './house.ts'
+import { pitOf, buildHouse, kit, underLeaf, units } from './house.ts'
 import { houseNet } from './ways.ts'
 import { bare, breaks, freeDoor } from './doors.ts'
 import { holdBack } from './waits.ts'
@@ -42,6 +42,7 @@ import { behind, leavesOf, readyShutters, sweep, wide } from './shutters.ts'
 import type { Leaf2 } from './shutters.ts'
 import { dress, dropLeaves, freeSpot, freeWindow, pulledSpot, plugDoor, shutTight, winEff, winOf } from './windows.ts'
 import type { WinSpot } from './windows.ts'
+import { bodOf, cellarOf, digsOf } from './cellar.ts'
 import { fillInside, hideInside } from './seal.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
@@ -225,19 +226,21 @@ export function uncrowd<T extends { o: V3; name?: string; cls: string }>(N: T[],
 const BLOCKING = new Set(['wait', 'waitsig', 'unload', 'talk', 'say', 'anim', 'look', 'fire', 'loop', 'pick', 'title', 'intro', 'tankhunt', 'black', 'kick', 'hop', 'picture', 'cam', 'topple', 'until', 'shutman', 'takegun', 'faust', 'followtill', 'mg', 'board', 'siege', 'vwaves'])
 const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\bself\b/.test(a.a.code ?? '') || Object.entries(a.a).some(([k, v]) => v === '@self' || (k === 'acts' && usesSelf(v))))
 
+/** what a scenario brings down as a whole */
+function fallsOf(p: Project): Set<string> { const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }; return falls }
 export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the plants that stays */ lean?: number } = {}): Built {
   p = holdBack(p); const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = winterProject(seqd.p, id => !!A.hasAi?.(id)); const cold = isWinter(p)
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
   const cardCol = cardLight(p.env.sun, hex(p.env.suncolor), p.env.amb, hex(p.env.ambcolor))
-  const B = p.base ? A.base?.(p.base, cutsOf(p.objs).out) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], live = openWalls(p.objs.filter(o => !o.hidden)), by = new Map(p.objs.map(o => [o.id, o]))
+  const B = p.base ? A.base?.(p.base, cutsOf(p.objs).out) ?? null : null, g = new Ground(p, foot, B?.floor), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], fallen = fallsOf(p), live = openWalls(p.objs.filter(o => !o.hidden)).map(o => o.t === 'house' && o.d.bod && (p.base || fallen.has(o.id)) ? { ...o, d: { ...o.d, bod: '' } } : o), by = new Map(p.objs.map(o => [o.id, o]))
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
-  const soil = terrainPatches(p, g), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
+  const digs = digsOf(live), soil = digGround(terrainPatches(p, g), digs), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
   world.push(...soil.filter(q => q.sh !== 'common/caulk'), ...caulkFloors(soil.filter(q => q.sh === 'common/caulk'), (x, y) => busyAt.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - y)), 1e9)))
   const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
   // coarse light is enough out there: fine light would fill the light store of the engine
   for (const q of land) { const n = `fe/far_${q.sh.split('/').pop()!.replace(/\W/g, '_')}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else continue; q.sh = n }
-  world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low)
+  world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low); for (const o of live) if (bodOf(o)) lo = Math.min(lo, worldPos(g, o)[2] - 190)
   const planes = live.filter(o => o.t === 'vehicle' && VEH[o.d.veh]?.air), planned = JSON.stringify([p.events.filter(e => e.enabled), live.map(o => [o.d.acts ?? 0, o.d.bacts ?? 0])]), flying = !p.base && (planes.some(o => o.d.move) || /"t":"(fly|planedo)"/.test(planned))
   const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + (flying ? 4400 : 2600), ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
   const holes = !p.base && !!groundOf(p).gone?.length, stood = holes ? builtOn(live, foot) : null, housed = holes ? builtOn(live, foot, ['house', 'building']) : null
@@ -262,7 +265,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'soldier' && o.d.captive) for (const q of p.objs) if (q.t === 'item' && (!o.d.cgun || o.d.cgun === q.id)) usedBy.add(q.id); if (o.t === 'use') scan(o.d.obj); if (o.t === 'siege') scan(o.d.hops); if (o.d.glow || o.d.shove) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
   const CUT = cutsOf(live, o => usedBy.has(o.id) || !!o.d.hide)
   /** buildings and walls that come down during the mission are made of loose pieces */
-  const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }
+  const falls = fallen
   // shots and blasts: what they take away becomes something the game can hide, what they leave waits unseen
   const junk = new Map<string, string>(); for (const a of blasts(p)) { const q = inSquare(p, a, o => worldPos(g, o)); for (const k of [...a.gone ?? [], ...q.gone]) { junk.set(k, junkName(k)); if (!isJunk(k)) usedBy.add(k) } for (const k of q.guns) usedBy.add(k) }
   const org4 = (c: V3) => box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')
@@ -346,7 +349,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { if (ROW[o.d.line] && !falls.has(o.id)) rowModels(o, g).forEach(m => model(m)); const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
       case 'river': world.push(...riverPrims(o, g)); break
       case 'bridge': { world.push(...bridgeBrushes(o, g)); const d = deckOf(o, g); if (d) for (const v of deckNodes(d)) nodes.push({ cls: 'node_pathnode', o: v, yaw: 0, way: true }); break }
-      case 'road': world.push(...roadPatches(o, g, live)); break
+      case 'road': world.push(...digGround(roadPatches(o, g, live), digs)); break
       case 'border': { const w = borderBrushes(o, g), one = o.d.who === 'axis' || o.d.who === 'allies', bz = borderBase(o, g), low = (q: number[]) => bz ?? g.at(q[0], q[1]); if (one) { const L = linePts(o), Q = o.d.closed && L.length > 2 ? [...L, L[0]] : L, len = Q.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]), 0), D = evenLine(Q, Math.max(1, Math.min(12, Math.round(len / 90)))), E2 = evenLine(Q, Math.max(1, Math.min(32, Math.round(len / 60)))), r = Math.round(Math.max(56, len / 24 + 10)); D.forEach((q, i) => moves.push(`\tmaps\\_fe::ban ("${o.id}", ${i}, (${N(q[0])}, ${N(q[1])}, ${N(low(q) - 20)}), ${r}, ${N(o.d.h ?? 340)}, "${o.d.who}");`)); E2.slice(1).forEach((q, i) => moves.push(`\tmaps\\_fe::ban_line ("${o.id}", ${i}, ${[E2[i], q].map(v => `(${N(v[0])}, ${N(v[1])}, ${N(low(v))})`).join(', ')});`)); moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", ${o.d.off ? 0 : 1});`) } else if (o.d.off || usedBy.has(o.id)) { E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1 }, w); if (o.d.off) moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", 0);`) } else world.push(...w); break }
       case 'block': { if (o.d.shove) shoveIt(o, at, o.yaw, [-o.d.w / 2, -o.d.l / 2], [o.d.w / 2, o.d.l / 2]); const x = new Xf(o.yaw, at), pr = blockPrims(o).map(b => b.moved(x)); if (o.d.live || o.d.glass || usedBy.has(o.id)) { const c = at.map(Math.round) as V3; if (o.d.glass) { E('trigger_damage', null, 0, { targetname: 'fe_glass', target: 'fe_' + o.id }, [box(-o.d.w / 2 - 4, -o.d.l / 2 - 4, 0, o.d.w / 2 + 4, o.d.l / 2 + 4, o.d.h + 2, 'common/trigger').moved(x)]); glass.push(o) } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) }, [...pr, box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')]) } else world.push(...pr); blocks.push(...pr); break }
       case 'water': { const x = new Xf(o.yaw, at); world.push(...waterPrims(o).map(b => b.moved(x))); break }
@@ -358,10 +361,16 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         shutters(o, h.wins, loose(h.prims), x)
         if (o.d.noin) { const q = hideInside(h.prims); h.prims = [...q.prims as Brush[], ...falls.has(o.id) ? [] : fillInside(q.prims, q.sees)] }
         const pr = h.prims.map(b => b.moved(x)), down = falls.has(o.id); if (down) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), o.d.w, o.d.l, o.d.fl * 150) } blocks.push(...pr)
+        const pit = pitOf(o), low = pit ? cellarOf(o, pit) : null
         for (const d of h.doors) {
+          if (d.lid) { // a hatch is made lying straight and turned by the script, so it can swing up whichever way the house looks
+            const c = x.pt(d.hinge).map(Math.round) as V3, tg = `fe_d_${o.id}:${d.key}`, y = new Xf(0, [c[0] - d.hinge[0], c[1] - d.hinge[1], c[2] - d.hinge[2]]), m = x.pt(d.mid)
+            E('script_brushmodel', null, 0, { targetname: 'fe_door_' + o.id, target: tg, script_noteworthy: 'fe_door', spawnflags: 1 }, [...d.prims.map(b => b.moved(y)), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')])
+            doorCode.push('\td = spawnstruct();', `\td.kind = "${d.kind}";`, `\td.org = (${m.map(N).join(', ')});`, '\td.leaf = 0;', '\td.half = 1;', '\td.fuse = 8;', '\td.hold = 0;', '\td.hurt = 0;', '\td.fall = "stay";', '\td.mate = "";', `\td.ref = "${tg.slice(5)}";`, '\td.lid = 1;', `\td.yaw = ${N(o.yaw)};`, `\td.up = ${o.d.bodup ? 1 : 0};`, `\tlevel.fe_door["${tg}"] = d;`); continue
+          }
           const c = x.pt(d.hinge).map(Math.round) as V3, tg = `fe_d_${o.id}:${d.key}`; for (const b of d.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces[0].sh))
           E('script_brushmodel', null, 0, { targetname: 'fe_door_' + o.id, target: tg, script_noteworthy: 'fe_door', spawnflags: 1 }, [...d.prims.map(b => b.moved(x)), box(c[0] - 2, c[1] - 2, c[2] - 2, c[0] + 2, c[1] + 2, c[2] + 2, 'common/origin')])
-          door(o, d.key, tg, d.kind, x.pt(d.mid), d.leaf + o.yaw, 1.5, x.pt(d.hinge)); if (breaks(d.kind)) { const [p, q] = d.size; hitBox(tg, box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), p[2], Math.max(p[0], q[0]), Math.max(p[1], q[1]), q[2], 'common/trigger').moved(x)) }
+          door(d.deep && low ? { ...low, id: o.id } : o, d.deep ? d.key.slice(1) : d.key, tg, d.kind, x.pt(d.mid), d.leaf + o.yaw, 1.5, x.pt(d.hinge)); if (breaks(d.kind)) { const [p, q] = d.size; hitBox(tg, box(Math.min(p[0], q[0]), Math.min(p[1], q[1]), p[2], Math.max(p[0], q[0]), Math.max(p[1], q[1]), q[2], 'common/trigger').moved(x)) }
         }
         for (const m of h.props) model({ ...m, p: x.pt(m.p), ang: [m.ang[0], m.ang[1] + o.yaw, m.ang[2]] }, down ? { ...o, d: {} } : junk.has(junkKey(o, m)) ? { ...o, id: junk.get(junkKey(o, m))!, d: {} } : undefined)
         for (const l of h.lights) E('light', x.pt(l.p), 0, { light: l.power, _color: hex(l.color).join(' '), overbrightShift: 1 })

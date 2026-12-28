@@ -9702,6 +9702,11 @@ door_set (on)
 		self.fe_open = 0;
 	if (self.fe_open == on)
 		return;
+	if (isdefined (self.target) && isdefined (level.fe_door[self.target]) && isdefined (level.fe_door[self.target].lid))
+	{
+		self thread lid_set (on);
+		return;
+	}
 	self.fe_moving = 1;
 	self.fe_open = on;
 	m = self door_mate();
@@ -9732,11 +9737,50 @@ door_set (on)
 	self.fe_moving = undefined;
 }
 
+// a hatch in the floor swings up on its hinges. It waits while somebody is in the opening
+lid_set (on)
+{
+	d = level.fe_door[self.target];
+	self.fe_moving = 1;
+	while (!on && lid_busy (d))
+		wait (0.2);
+	self.fe_open = on;
+	println ("FE LID ", self.target, " ", on);
+	self playsound (self door_sound());
+	if (on)
+		self rotateto ((-104, d.yaw, 0), 0.8, 0.15, 0.3);
+	else
+		self rotateto ((0, d.yaw, 0), 0.8, 0.3, 0.1);
+	wait (0.85);
+	self.fe_moving = undefined;
+}
+
+lid_busy (d)
+{
+	list = getaiarray();
+	list[list.size] = level.player;
+	for (i = 0; i < list.size; i++)
+	{
+		o = list[i].origin;
+		if (isalive (list[i]) && o[2] > d.org[2] - 90 && o[2] < d.org[2] + 30 && distance ((o[0], o[1], 0), (d.org[0], d.org[1], 0)) < 44)
+			return 1;
+	}
+	return 0;
+}
+
 doors()
 {
 	list = getentarray ("fe_door", "script_noteworthy");
 	if (!list.size)
 		return;
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]) || !isdefined (level.fe_door[list[i].target].lid))
+			continue;
+		list[i].angles = (0, level.fe_door[list[i].target].yaw, 0);
+		if (level.fe_door[list[i].target].up)
+			list[i] thread lid_set (1);
+	}
 	door_damage();
 	for (i = 0; i < list.size; i++)
 		if ((list[i] door_kind()) == "bomb")

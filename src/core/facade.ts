@@ -33,7 +33,7 @@ const DRESS: Record<string, Dress> = {
 }
 export const dressOf = (style: string) => DRESS[style]
 /** the kind of window a house has; null: the plain opening of the earlier versions */
-export function winKind(o: Obj): WinKind | null { const w = o.d.wst; if (!w || o.d.style === 'concrete') return null; return WINKINDS[w] ?? WINKINDS[DRESS[o.d.style]?.win ?? 'us_town'] }
+export function winKind(o: Obj): WinKind | null { const w = o.d.wst; if (!w || o.d.style === 'concrete' || o.d.style === 'field') return null; return WINKINDS[w] ?? WINKINDS[DRESS[o.d.style]?.win ?? 'us_town'] }
 /** the opening of a window in a part of a wall `bw` wide */
 export function winDim(o: Obj, bw: number): { hw: number; lo: number; hi: number } { const k = winKind(o); return k ? { hw: Math.min(k.hw, Math.floor(bw / 2 - 12)), lo: k.lo, hi: k.hi } : { hw: 22, lo: 38, hi: 102 } }
 /** the choices for the panel */

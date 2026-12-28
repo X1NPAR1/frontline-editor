@@ -105,7 +105,7 @@ function EmptyMap() {
 /** working inside one building, storey by storey */
 function InsideBar({ sc }: { sc: React.RefObject<Scene | null> }) {
   const t = useT(), id = useS(s => s.inside), fl = useS(s => s.floor), o = useS(s => s.p.objs).find(q => q.id === id); if (!id || !o) return null; const n = Math.max(1, sc.current?.storeys(id).length ?? 1)
-  return <div className="inbar"><b><Icon n="house" s={17} />{objName(o)}</b><div className="seg">{Array.from({ length: n }, (_, i) => <button key={i} className={i === fl ? 'on' : ''} onClick={() => sc.current!.enterB(id, i)}>{i ? t([`${i}. kat`, `Floor ${i}`]) : t(['Zemin kat', 'Ground floor'])}</button>)}</div><button className="btn" onClick={() => set({ inside: '', sel: [] })}><Icon n="x" s={15} />{t(['Dışarı çık', 'Leave'])}</button></div>
+  return <div className="inbar"><b><Icon n="house" s={17} />{objName(o)}</b><div className="seg">{Array.from({ length: n }, (_, i) => <button key={i} className={i === fl ? 'on' : ''} onClick={() => sc.current!.enterB(id, i)}>{(sc.current?.storeys(id)[i] ?? 0) < 0 ? t(['Bodrum', 'Cellar']) : i ? t([`${i}. kat`, `Floor ${i}`]) : t(['Zemin kat', 'Ground floor'])}</button>)}</div><button className="btn" onClick={() => set({ inside: '', sel: [] })}><Icon n="x" s={15} />{t(['Dışarı çık', 'Leave'])}</button></div>
 }
 /** one step for a click, goes on while the button is held */
 function Zoom(q: { k: number; sc: React.RefObject<Scene | null>; title: string; icon: string }) {

@@ -68,6 +68,24 @@ export function caulkFloors(P: Patch[], busy: (x: number, y: number) => number, 
   const near = P.map(q => { const v = q.rows.flat(), X = v.map(a => a[0]), Y = v.map(a => a[1]), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y); return busy((a + b) / 2, (c + d) / 2) - Math.hypot(b - a, d - c) / 2 < 500 }); let out: Brush[] = []
   for (const s of [.02, 1, 3, 8, 16, 32, 64, 128]) { out = P.flatMap((q, i) => caulkFloor(q, near[i] ? Math.min(s, 1) : s)); if (out.reduce((n, b) => n + b.faces.length, 0) <= most) break } return out
 }
+/** Takes the ground away inside turned rectangles, exactly along their sides: a cellar lies there. What is left of a cut square is laid as single triangles. */
+export interface Dig { x: number; y: number; yaw: number; w: number; l: number }
+export function digGround(P: Patch[], digs: Dig[]): Patch[] {
+  if (!digs.length) return P; const D = digs.map(q => { const f = q.yaw * Math.PI / 180, c = Math.cos(f), s = Math.sin(f), r = Math.hypot(q.w, q.l) / 2, e: [number, number, number][] = [[c, s, q.w / 2], [-c, -s, q.w / 2], [-s, c, q.l / 2], [s, -c, q.l / 2]]; return { q, r, side: e.map(([a, b, h]): [number, number, number] => [a, b, a * q.x + b * q.y + h]) } }), out: Patch[] = []
+  const mix = (a: PVert, b: PVert, t: number) => a.map((v, k) => { const n = v + (b[k] - v) * t; return k > 4 ? Math.round(n) : n }) as PVert
+  for (const p of P) {
+    const R = p.rows, nu = R.length - 1, nv = R[0].length - 1, hit = (u: number, v: number) => { const c = [R[u][v], R[u + 1][v], R[u + 1][v + 1], R[u][v + 1]]; return D.filter(d => d.side.every(([a, b, k]) => c.some(q => a * q[0] + b * q[1] < k - .01)) && Math.min(...c.map(q => q[0])) < d.q.x + d.r && Math.max(...c.map(q => q[0])) > d.q.x - d.r && Math.min(...c.map(q => q[1])) < d.q.y + d.r && Math.max(...c.map(q => q[1])) > d.q.y - d.r) }
+    let any = false; for (let u = 0; u < nu && !any; u++) for (let v = 0; v < nv; v++) if (hit(u, v).length) { any = true; break } if (!any) { out.push(p); continue }
+    for (const [a, b, c, d] of rects(nu, nv, (u, v) => !hit(u, v).length)) out.push(new Patch(p.sh, R.slice(a, c + 1).map(r => r.slice(b, d + 1)), p.res))
+    for (let u = 0; u < nu; u++) for (let v = 0; v < nv; v++) { const H = hit(u, v); if (!H.length) continue
+      let L: PVert[][] = [[R[u][v], R[u + 1][v], R[u][v + 1]], [R[u + 1][v], R[u + 1][v + 1], R[u][v + 1]]]
+      for (const d of H) { const next: PVert[][] = []; for (let poly of L) for (const [a, b, k] of d.side) { // what lies outside this side stays, the rest goes on to the next side
+            const s = poly.map(q => a * q[0] + b * q[1] - k), far: PVert[] = [], near: PVert[] = []
+            poly.forEach((q, i) => { const j = (i + 1) % poly.length; if (s[i] >= 0) far.push(q); if (s[i] <= 0) near.push(q); if (s[i] * s[j] < 0) { const m = mix(q, poly[j], s[i] / (s[i] - s[j])); far.push(m); near.push(m) } })
+            if (far.length > 2) next.push(far); poly = near; if (poly.length < 3) break } L = next }
+      for (const l of L) for (let i = 1; i + 1 < l.length; i++) { const [a, b, c] = [l[0], l[i], l[i + 1]]; if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1) continue; out.push(new Patch(p.sh, [[a, c], [b, c]], p.res).up()) } }
+  } return out
+}
 /** is there no ground at a place; also for places outside the map, where the nearest square counts */
 export function goneAt(T: Terrain): (x: number, y: number) => boolean {
   if (!T.gone?.length) return () => false; const S = new Set(T.gone), h = sqSide(T) * SQ / 2 - 1; return (x, y) => S.has(sqAt(T, Math.max(-h, Math.min(h, x)), Math.max(-h, Math.min(h, y))))

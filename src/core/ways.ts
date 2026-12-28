@@ -1,5 +1,5 @@
 /** Path points inside a house: looks where a man can walk between walls and furniture and joins doors, rooms and stairs that no straight line connects. */
-import { FLOOR_H, furnitureBox, units } from './house.ts'
+import { FLOOR_H, furnitureBox, pitOf, units } from './house.ts'
 import type { House } from './house.ts'
 import type { V3 } from './mapfile.ts'
 import type { Obj } from './schema.ts'
@@ -10,10 +10,11 @@ export function houseNet(o: Obj, h: House): { ways: V3[]; lost: V3[] } {
   const U = units(o), out: V3[] = [], lost: V3[] = [], x0 = Math.min(...U.map(u => u.x - u.w / 2)), y0 = Math.min(...U.map(u => u.y - u.l / 2)), nx = Math.ceil((Math.max(...U.map(u => u.x + u.w / 2)) - x0) / S) + 1, ny = Math.ceil((Math.max(...U.map(u => u.y + u.l / 2)) - y0) / S) + 1
   const box = h.prims.map(b => { const v = b.verts(), q = [0, 1, 2].flatMap(k => [Math.min(...v.map(p => p[k])), Math.max(...v.map(p => p[k]))]); if (b.faces[0].sh === 'common/clip') q[0] += 30 /* the foot of a slope */; return q })
   for (const p of h.props) { const b = p.solid ? furnitureBox(p) : null; if (b) box.push(b) }
-  for (let f = 0; f < Math.max(...U.map(u => u.fl)); f++) {
+  const pit = pitOf(o); for (let f = pit ? -1 : 0; f < Math.max(...U.map(u => u.fl)); f++) {
     const z = f * FLOOR_H, free = new Uint8Array(nx * ny), ci = (v: number) => Math.round((v - x0) / S), cj = (v: number) => Math.round((v - y0) / S)
     const fill = (b: number[], e: number, v: number) => { for (let j = Math.max(0, Math.ceil((b[2] - e - y0) / S)); j <= Math.min(ny - 1, Math.floor((b[3] + e - y0) / S)); j++) for (let i = Math.max(0, Math.ceil((b[0] - e - x0) / S)); i <= Math.min(nx - 1, Math.floor((b[1] + e - x0) / S)); i++) free[j * nx + i] = v }
-    if (!f) for (const u of U) fill([u.x - u.w / 2, u.x + u.w / 2, u.y - u.l / 2, u.y + u.l / 2], 0, 1); else for (const b of box) if (Math.abs(b[5] - z) < 1) fill(b, 0, 1)
+    if (f <= 0) for (const u of f < 0 ? U.slice(0, 1) : U) fill([u.x - u.w / 2, u.x + u.w / 2, u.y - u.l / 2, u.y + u.l / 2], 0, 1); else for (const b of box) if (Math.abs(b[5] - z) < 1) fill(b, 0, 1)
+    if (!f && pit) fill([pit.rect[0], pit.rect[2], pit.rect[1], pit.rect[3]], 0, 0)
     for (const u of U) if (f < u.fl) for (const d of [...h.gaps, ...h.doors]) if (f && Math.abs(d.size[0][2] - z) < 2) fill([Math.min(d.size[0][0], d.size[1][0]), Math.max(d.size[0][0], d.size[1][0]), Math.min(d.size[0][1], d.size[1][1]), Math.max(d.size[0][1], d.size[1][1])], 0, 1)
     for (const b of box) if (b[4] < z + 70 && b[5] > z + 19) fill(b, R, 0)
     const N: V3[] = [], cell: number[] = [], put = (p: V3, r = 2) => { let c = -1, best = 1e9; const a = ci(p[0]), b = cj(p[1]); for (let i = a - r; i <= a + r; i++) for (let j = b - r; j <= b + r; j++) if (i >= 0 && j >= 0 && i < nx && j < ny && free[j * nx + i]) { const d = (i - a) ** 2 + (j - b) ** 2; if (d < best) { best = d; c = j * nx + i } } if (c >= 0) { N.push(p); cell.push(c) } return c >= 0 }
@@ -36,7 +37,7 @@ export function houseNet(o: Obj, h: House): { ways: V3[]; lost: V3[] } {
     }
     // a part of the storey without a door or stairs of its own
     // an upper storey without stairs: nobody gets there
-    if (!doors && f) { lost.push(...[...h.fill, ...h.covers.filter(c => !c.out).map(c => c.o)].filter(n => Math.abs(n[2] - z) < 3)); continue }
+    if (!doors && f > 0) { lost.push(...[...h.fill, ...h.covers.filter(c => !c.out).map(c => c.o)].filter(n => Math.abs(n[2] - z) < 3)); continue }
     if (doors) {
       const ok = new Set(N.slice(0, doors).map((_, i) => root(i))), other = (c: V3) => Math.abs(c[2] - z) >= 3; N.forEach((n, i) => { if (!ok.has(root(i))) lost.push(n) })
       // the grid is coarse: from every cover a line has to lead on that is really wide enough for the game, otherwise a point is put before it
