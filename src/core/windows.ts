@@ -1,6 +1,6 @@
 /** Windows: finds them on the ready buildings, and makes painted windows and shutters for every kind of building. */
 import { Brush, Patch, Xf, box, planeOf } from './mapfile.ts'
-import { winKind } from './facade.ts'
+import { winDim, winKind } from './facade.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
 import { toBatches } from './tris.ts'
@@ -11,20 +11,27 @@ export const PANES: { id: string; sh: string; l: L }[] = [
   { id: 'curtain', sh: NW + 'glass_nosight@window1c', l: ['Beyaz, perdeli', 'White, curtains'] }, { id: 'wood', sh: NW + 'glass_nosight@window2b', l: ['Ahşap, perdeli', 'Wooden, curtains'] }, { id: 'dark', sh: 'austria/windows/glass_nosight@window1a_int', l: ['İçi karanlık', 'Dark inside'] }, { id: 'square', sh: 'austria/windows/glass_nosight@barracks_ext', l: ['Kışla camı', 'Barracks window'] },
   { id: 'factory', sh: FW + '5', l: ['Fabrika camı', 'Factory window'] }, { id: 'broken', sh: FW + '5_broken', l: ['Kırık fabrika camı', 'Broken factory window'] }, { id: 'steel', sh: FW + '2', l: ['Çelik çerçeve, çok gözlü', 'Steel frame, many panes'] }, { id: 'steelbroken', sh: FW + '130', l: ['Çelik çerçeve, kırık', 'Steel frame, broken'] }, { id: 'steelsmall', sh: FW + '1', l: ['Çelik çerçeve, ince gözlü', 'Steel frame, narrow panes'] }, { id: 'oldbroken', sh: 'belgium/windows/glass@brokenwindow', l: ['Yeşil ahşap, kırık', 'Green wood, broken'] }, { id: 'frost', sh: 'belgium/windows/glass@snowywindow1', l: ['Buzlu ahşap', 'Frosted, wooden'] }, { id: 'multi', sh: 'global_use/glass@windowmultipaned', l: ['Kirli, küçük gözlü', 'Dirty, small panes'] }, { id: 'boards', sh: NW + 'wood@woodshutter1', l: ['Tahta kapatılmış', 'Boarded up'] }]
 /** a pane one sees through and that falls to pieces when it is shot; the wooden bars stay */
-export const SMASH = 'smash', CLEAR = 'sfx/envwindow_day', CLEARNIGHT = 'sfx/envwindow_night'
+export const SMASH = 'smash', SMASH1 = 'smash1', smashes = (pane?: string): boolean => pane === SMASH || pane === SMASH1
+export const CLEAR = 'sfx/envwindow_day', CLEARNIGHT = 'sfx/envwindow_night'
 /** shutters; `pair`: the picture holds both leaves */
 export const LEAVES: { id: string; sh: string; pair?: boolean; l: L }[] = [
   { id: 'old', sh: NW + 'wood@shutter_old1', l: ['Koyu', 'Dark'] }, { id: 'green', sh: NW + 'wood@shutter_g', l: ['Yeşil', 'Green'] }, { id: 'brown', sh: NW + 'wood@shutter4a', pair: true, l: ['Kahverengi', 'Brown'] }, { id: 'blue', sh: NW + 'wood@shutter4b', pair: true, l: ['Mavi gri', 'Blue grey'] }, { id: 'white', sh: NW + 'wood@shutter_closed', pair: true, l: ['Beyaz', 'White'] }, { id: 'plank', sh: NW + 'wood@woodshutter3b', l: ['Tahta', 'Planks'] },
   { id: 'dkgreen', sh: NW + 'wood@shutter4c', pair: true, l: ['Koyu yeşil, ızgaralı', 'Dark green, slatted'] }, { id: 'greenin', sh: NW + 'wood@shutter_gint', l: ['Haki tahta', 'Khaki planks'] }, { id: 'dirty', sh: NW + 'wood@shutterdirty_closed', pair: true, l: ['Kirli, ızgaralı', 'Dirty, slatted'] }, { id: 'wide', sh: NW + 'wood@woodshutter1', pair: true, l: ['Demir kuşaklı tahta', 'Planks with iron straps'] }, { id: 'cross', sh: NW + 'wood@woodshutter2', pair: true, l: ['Çapraz kirişli', 'Cross-braced'] }, { id: 'camp', sh: 'austria/trim/wood@shutter_camp', l: ['Kamp panjuru', 'Camp shutter'] }]
 /** what the user chose for one window; nothing chosen: as the building has it */
-export interface WinSet { pane?: string; shut?: string; leaf?: string; /** closed shutters that open: 'key' by the player and the scenario, 'ev' by the scenario alone, 'evo' the same but open at first */ move?: string }
+export interface WinSet { pane?: string; shut?: string; leaf?: string; /** closed shutters that open: 'key' by the player and the scenario, 'ev' by the scenario alone, 'evo' the same but open at first */ move?: string; /** a casing round it, see FRAMES */ frame?: string; /** size and place, only in a house of one's own: width, height, sill above the floor, to the side */ ww?: number; wh?: number; wz?: number; wx?: number }
+export const FRAMES: { id: string; sh: string; l: L }[] = [{ id: 'wood', sh: 'normandy/trim/wood@trim_beam1', l: ['Koyu ahşap', 'Dark wood'] }, { id: 'white', sh: 'normandy/trim/wood@trim_strip2', l: ['Açık ahşap', 'Light wood'] }, { id: 'stone', sh: 'normandy/trim/rock@windowborder_7', l: ['Taş', 'Stone'] }, { id: 'brick', sh: 'normandy/trim/brick@bricktrim2_altworn', l: ['Tuğla', 'Brick'] }]
+/** the opening in a part of a wall `bw` wide, `dx` away from its middle */
+export function winBox(o: Obj, bw: number, key: string): { hw: number; lo: number; hi: number; dx: number; own: boolean } {
+  const d = winDim(o, bw), S = o.d.winset; if (!S) return { ...d, dx: 0, own: false }; const s: WinSet = { ...S['*'], ...Object.fromEntries(Object.entries(S[key] ?? {}).filter(q => q[1] !== undefined && q[1] !== null)) }, n = (v: any) => typeof v === 'number' && Number.isFinite(v); if (!n(s.ww) && !n(s.wh) && !n(s.wz) && !n(s.wx)) return { ...d, dx: 0, own: false }
+  const hw = Math.max(10, Math.min(bw / 2 - 10, n(s.ww) ? s.ww! / 2 : d.hw)), h = Math.max(20, Math.min(112, n(s.wh) ? s.wh! : d.hi - d.lo)), lo = Math.max(8, Math.min(122 - h, n(s.wz) ? s.wz! : d.lo)), m = Math.max(0, bw / 2 - 10 - hw); return { hw, lo, hi: lo + h, dx: Math.max(-m, Math.min(m, n(s.wx) ? s.wx! : 0)), own: true }
+}
 export const SHUTS: [string, L][] = [['open', ['Açık', 'Open']], ['none', ['Yok', 'None']], ['closed', ['Kapalı', 'Closed']]]
 /** the setting of one window: its own, else that of the whole building */
-export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf, ...(b.move ?? a.move ? { move: b.move ?? a.move } : {}) } }
+export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf, ...(b.move ?? a.move ? { move: b.move ?? a.move } : {}), ...(b.frame ?? a.frame ? { frame: b.frame ?? a.frame } : {}) } }
 /** some windows, or all of them, are closed with the glass of the country; a house with machine guns inside keeps every opening */
-export const glazed = (o: Obj, key: string): boolean => { const g = o.d.wglass; if (!g || g === 'none' || g === SMASH || o.d.guns?.length) return false; if (g === 'all') return true; let h = 7; for (const c of key + o.d.seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return !/^a?0-0-/.test(key) && h % 5 < 2 }
+export const glazed = (o: Obj, key: string): boolean => { const g = o.d.wglass; if (!g || g === 'none' || smashes(g) || o.d.guns?.length) return false; if (g === 'all') return true; let h = 7; for (const c of key + o.d.seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return !/^a?0-0-/.test(key) && h % 5 < 2 }
 /** the same for a building nobody goes into: there every opening is shut */
-export const winEff = (o: Obj, q: { key: string; hole: number; thru?: boolean }): WinSet => { const s = winOf(o, q.key), k = o.t === 'house' && !s.pane && !s.shut ? winKind(o) : null; if (s.pane === SMASH && o.d.noin) return { ...s, pane: 'curtain' }; if (!s.pane && !s.shut && o.t === 'house' && o.d.wglass === SMASH && !o.d.noin && !o.d.guns?.length && q.hole) return { ...s, pane: SMASH }; if (k && q.hole && (o.d.noin || glazed(o, q.key))) return { ...s, pane: k.pane }; return o.d.noin && (!s.pane || s.pane === 'none') && (q.hole || q.thru) ? { ...s, pane: o.d.style === 'concrete' ? 'dark' : 'curtain' } : s }
+export const winEff = (o: Obj, q: { key: string; hole: number; thru?: boolean }): WinSet => { const s = winOf(o, q.key), k = o.t === 'house' && !s.pane && !s.shut ? winKind(o) : null; if (smashes(s.pane) && o.d.noin) return { ...s, pane: 'curtain' }; if (!s.pane && !s.shut && o.t === 'house' && smashes(o.d.wglass) && !o.d.noin && !o.d.guns?.length && q.hole) return { ...s, pane: o.d.wglass }; if (k && q.hole && (o.d.noin || glazed(o, q.key))) return { ...s, pane: k.pane }; return o.d.noin && (!s.pane || s.pane === 'none') && (q.hole || q.thru) ? { ...s, pane: o.d.style === 'concrete' ? 'dark' : 'curtain' } : s }
 /** a doorway of such a building gets a door that is only a picture */
 export const plugDoor = (q: WinSpot): Brush => { const X = new Xf(q.yaw - 90, q.p), b = box(-q.w / 2, -4, 0, q.w / 2, -2, q.h, 'normandy/doors/wood@' + (q.w > 76 ? 'barndoor1' : 'wooddoor1')); b.fit = [q.w, q.h]; return b.moved(X) }
 /** the project with a window changed; key '*': all of them, which also forgets what single ones had for that question */
@@ -72,20 +79,23 @@ export function findWindows(prims: Prim[], doors: number[][] = [], ground = 0): 
 /** the same window on a building that was pulled larger or smaller */
 export const pulledSpot = (q: WinSpot, k: V3): WinSpot => ({ ...q, p: [q.p[0] * k[0], q.p[1] * k[1], q.p[2] * k[2]], w: q.w * (Math.abs(Math.cos(q.yaw * Math.PI / 180)) > .7 ? k[1] : k[0]), h: q.h * k[2] })
 /** is there something solid in the window, so nobody sees or shoots through */
-export const shutTight = (q: WinSpot, s: WinSet) => q.hole === 0 && !q.thru || !!s.pane && s.pane !== 'none' && s.pane !== SMASH || s.shut === 'closed' && !s.move
+export const shutTight = (q: WinSpot, s: WinSet) => q.hole === 0 && !q.thru || !!s.pane && s.pane !== 'none' && !smashes(s.pane) || s.shut === 'closed' && !s.move
 /** pane and shutters of one window, in the coordinates of its building */
 export function dress(q: WinSpot, s: WinSet, trim = ''): Brush[] {
   const R: Brush[] = [], w = q.w / 2, X = new Xf(q.yaw - 90, q.p), add = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, sh: string, whole = true) => { if (x1 - x0 < .5) return; const b = box(x0, y0, z0, x1, y1, z1, sh); if (whole) b.fit = [x1 - x0, z1 - z0]; R.push(b.moved(X)) }
+  trim ||= FRAMES.find(x => x.id === s.frame)?.sh ?? ''
   const pane = PANES.find(x => x.id === s.pane), leaf = LEAVES.find(x => x.id === s.leaf) ?? LEAVES[0], face = q.hole ? 0 : .8 // a picture on the wall is covered from outside
   // in a real hole the pane goes a little under the frame, or the sky shows through the crack
   const u = q.hole ? 2 : 0; if (pane) add(-w - u, w + u, q.hole ? -3 : -1, q.hole ? -1 : .8, -u, q.h + u, pane.sh)
   // these pictures are of real glass for the engine: soldiers see and shoot through it. Something solid stands inside the pane
   if (pane && /\/glass@/.test(pane.sh)) add(-w - u, w + u, q.hole ? -2.4 : -.4, q.hole ? -1.6 : .4, -u, q.h + u, 'common/blackish', false)
-  if (s.pane === SMASH && q.hole) {
+  if (smashes(s.pane) && q.hole) {
     const wood = 'normandy/trim/wood@trim_beam1', y0 = -5, y1 = -2.6, bar = (a: number, b: number, c: number, d: number) => add(a, b, y0, y1, c, d, wood, false), m = q.h / 2
-    bar(-w - 1, -w + 2.5, 0, q.h); bar(w - 2.5, w + 1, 0, q.h); bar(-w + 2.5, w - 2.5, 0, 2.5); bar(-w + 2.5, w - 2.5, q.h - 2.5, q.h); bar(-1.1, 1.1, 2.5, q.h - 2.5); bar(-w + 2.5, -1.1, m - 1.1, m + 1.1); bar(1.1, w - 2.5, m - 1.1, m + 1.1)
+    // the frame in the wall, thicker than the sash that stands in it, and a sill on both sides
+    const out = (a: number, b: number, c: number, d: number, f = -7.5, g = -1) => add(a, b, f, g, c, d, wood, false); out(-w - 1, -w + 2, 0, q.h); out(w - 2, w + 1, 0, q.h); out(-w + 2, w - 2, q.h - 2, q.h); out(-w + 2, w - 2, 0, 2, -8.5, .5)
+    bar(-w + 2, -w + 4.2, 2, q.h - 2); bar(w - 4.2, w - 2, 2, q.h - 2); bar(-w + 4.2, w - 4.2, 2, 4.6); bar(-w + 4.2, w - 4.2, q.h - 4.2, q.h - 2); if (s.pane === SMASH) { bar(-1.1, 1.1, 4.6, q.h - 4.2); bar(-w + 4.2, -1.1, m - 1.1, m + 1.1); bar(1.1, w - 4.2, m - 1.1, m + 1.1) }
     // only its two large faces are seen, the edges are inside the wood
-    const b = box(-w + 1.5, -4.1, 1.5, w - 1.5, -3.5, q.h - 1.5, CLEAR); for (const f of b.faces) { const [n] = planeOf(f.p); if (Math.abs(n[1]) < .5) f.sh = 'common/caulk' } const v = b.moved(X); v.smash = q.key; R.push(v)
+    const b = box(-w + 3, -4.1, 3, w - 3, -3.5, q.h - 3, CLEAR); for (const f of b.faces) { const [n] = planeOf(f.p); if (Math.abs(n[1]) < .5) f.sh = 'common/caulk' } const v = b.moved(X); v.smash = q.key; R.push(v)
   }
   if (trim) { const o = 3; add(-w - 5, -w, -1, 2, 0, q.h, trim, false); add(w, w + 5, -1, 2, 0, q.h, trim, false); add(-w - 8, w + 8, -1, o, q.h, q.h + 7, trim, false); add(-w - 8, w + 8, -1, o + 1, -5, 0, trim, false) }
   if (s.shut === 'closed' && s.move) for (const e of [-1, 1]) { // two leaves on hinges, each with its half of the picture

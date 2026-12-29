@@ -17,7 +17,7 @@ import { KINDS } from '../core/schema.ts'
 import type { Field, L, Obj, Vec } from '../core/schema.ts'
 import { HouseView } from './houseview.ts'
 import type { Hit, InkMode } from './houseview.ts'
-import { Fields, Modal, Thumb } from './fields.tsx'
+import { Choice, Fields, Modal, Thumb } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { DoorSet, WallTex, Walls } from './panels.tsx'
 import { SIDES, SIDEYAW, arc, bayKey, bayRect, fans, floorOf, glow, partAt, partName, roomPart, same } from '../core/glow.ts'
@@ -170,7 +170,7 @@ function RoomSet({ o, sel, put, edit: ed }: { o: Obj; sel: { f: number; x: numbe
   void K; return <><div className="rchips">{ROOMNAMES.map(([k, l, c]) => <button key={k} className={(kindOf(r) || 'empty') === k ? 'on' : ''} onClick={() => set1({ use: k === 'empty' ? '' : k, was: '' })}><i style={{ background: c }} />{t(l)}</button>)}</div>
     {v.use && v.use !== 'empty' && <><p className="tip">{t(['Eşyayı program yerleştirdi. İstersen tek tek kendin değiştir.', 'The program furnished this room. You can change every thing yourself.'])}</p><button className="btn" onClick={() => { const q = E.takeOver(o, sel.f, sel.x, sel.y); if (q.n) { put(q.plan); ed() } else toast('Bu odada eşya yok.', 'There is no furniture in this room.', true) }}><Icon n="pen" s={16} />{t(['Eşyaları tek tek düzenle', 'Change the things one by one'])}</button></>}
     {own > 0 && <button className="btn" onClick={() => put(E.clearItems(o, sel.f, sel.x, sel.y))}><Icon n="trash" s={16} />{t([`Elle koyduğun ${own} eşyayı kaldır`, `Remove your ${own} things`])}</button>}
-    <h3>{t(['Görünüş', 'Look'])}</h3><Fields fs={[sh('wall', ['Duvar', 'Walls'], ''), sh('floor', ['Zemin', 'Floor'], ''), sh('ceil', ['Tavan', 'Ceiling'], ''), { k: 'lamp', l: ['Tavanda lamba', 'Ceiling lamp'], f: 'bool', def: true }]} d={v} on={(c, k) => set1(c, k)} />
+    <h3>{t(['Görünüş', 'Look'])}</h3><Fields fs={[sh('wall', ['Duvar', 'Walls'], ''), sh('floor', ['Zemin', 'Floor'], ''), sh('ceil', ['Tavan', 'Ceiling'], ''), ...(o.d.fin && !o.d.cellar && v.dado !== 'none' ? [sh('dado', ['Duvarın alt kaplaması', 'Panelling'], '')] : []), { k: 'lamp', l: ['Tavanda lamba', 'Ceiling lamp'], f: 'bool', def: true }]} d={v} on={(c, k) => set1(c, k)} />{!!o.d.fin && !o.d.cellar && <Choice f={{ l: ['Duvarların altında kaplama', 'Panelling along the walls'], w: [['Olsun', 'Yes'], ['Olmasın', 'No']] }} v={v.dado !== 'none'} on={x => set1({ dado: x ? '' : 'none' })} />}
     <button className="btn" onClick={() => put(E.sameEverywhere(o, sel.f, sel.x, sel.y))}><Icon n="copy" s={16} />{t(['Bu görünüşü kattaki her odaya uygula', 'Use this look in every room of this storey'])}</button></>
 }
 function Things({ tl, st, sel, o, put, drop, pick }: { tl: Tl; st: (m: string) => void; sel: Sel; o: Obj; put: (v: Plan) => boolean; drop: () => void; pick: (id: number) => void }) {

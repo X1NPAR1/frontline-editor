@@ -8,7 +8,7 @@ export interface Hole { n: number; at: number; w: number; k: 'way' | 'win' }
 /** runs along x or along y, `c` is where it stands on the other axis */
 export interface PWall { id: number; dir: 'x' | 'y'; c: number; a: number; b: number; holes: Hole[]; /** beside the way down into a cellar: made by the program, its number does not count */ own?: boolean }
 /** settings of the room this point lies in */
-export interface PRoom { x: number; y: number; use?: string; wall?: string; floor?: string; ceil?: string; lamp?: boolean; /** the stairwell of a cellar: made by the program */ own?: boolean; /** what it was before its furniture was taken over by hand */ was?: string }
+export interface PRoom { x: number; y: number; use?: string; wall?: string; floor?: string; ceil?: string; /** panelling along the walls: a texture, or `none` */ dado?: string; lamp?: boolean; /** the stairwell of a cellar: made by the program */ own?: boolean; /** what it was before its furniture was taken over by hand */ was?: string }
 /** `w`, `l`, `h`, `sh`: a board or rug instead of a model */
 export interface PItem { id: number; m: string; x: number; y: number; z: number; yaw: number; w?: number; l?: number; h?: number; sh?: string; tilt?: number }
 export interface PFloor { walls: PWall[]; rooms: PRoom[]; items: PItem[] }

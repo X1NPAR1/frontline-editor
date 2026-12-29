@@ -4,6 +4,7 @@ import { Patch } from './mapfile.ts'
 import type { PVert } from './mapfile.ts'
 import type { Obj, Project } from './schema.ts'
 import { LINES } from './schema.ts'
+import { sinkAt, sinkOf } from './skin.ts'
 import { distToLine, houseRects, linePts } from './world.ts'
 import type { Footprint, Ground } from './world.ts'
 import type { XY } from './lines.ts'
@@ -77,10 +78,19 @@ function wallFill(o: Obj, g: Ground, sites: Site[]): Fill | null {
   for (let i = 0; i + 1 < N.length; i += 8) { const c = N.slice(i, i + 9).map((_, k) => A[i + k][0]), r = c.map(q => [[q[0], q[1], Math.min(q[2], low(q[0], q[1])) - 8], q] as [number, number, number][]); if (c.some(q => q[2] > low(q[0], q[1]) + 2)) mesh.push(Object.assign(side > 0 ? r : r.reverse(), { face: true })) }
   return { box: [Math.min(...F.map(q => q[0])) - 1, Math.min(...F.map(q => q[1])) - 1, Math.max(...F.map(q => q[0])) + 1, Math.max(...F.map(q => q[1])) + 1], at, mesh }
 }
+/** The side of a house that stands in the earth: high at that side, falling along its neighbours, and running out into the land */
+function sinkFill(q: Site, all: Site[], g: Ground): Fill | null {
+  const S = sinkOf(q.o); if (!S) return null; const w = q.o.d.w, l = q.o.d.l, low = (x: number, y: number) => g.sample(g.fine ?? g.h, x, y, g.fine ? g.n2 : g.n, g.fine ? g.cell2 : g.cell), up = (u: number, v: number) => { const cu = Math.max(-w / 2, Math.min(w / 2, u)), cv = Math.max(-l / 2, Math.min(l / 2, v)), d = Math.hypot(u - cu, v - cv); return sinkAt(S, cu, cv, w, l) * (1 - smooth((d - 40) / S.run)) }
+  const lines = (k: 0 | 1) => { const E = q.B.flatMap(b => [b[k], b[k + 2]]), h = (k ? l : w) / 2; return net([...E, -h, h, -h - 40, h + 40, -h - 40 - S.run, h + 40 + S.run], 56) }, U = lines(0), V = lines(1)
+  const W = (u: number, v: number): XY => [q.o.p[0] + u * q.c - v * q.s, q.o.p[1] + u * q.s + v * q.c], H = (u: number, v: number) => { const [x, y] = W(u, v), z = low(x, y), a = up(u, v); return a < .5 ? z - 3 : z + a }
+  const on = (i: number, j: number) => { if (Math.max(up(U[i], V[j]), up(U[i + 1], V[j]), up(U[i], V[j + 1]), up(U[i + 1], V[j + 1])) < .5) return false; const [x, y] = W((U[i] + U[i + 1]) / 2, (V[j] + V[j + 1]) / 2); return !all.some(a => within(a, x, y)) }
+  const P = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([a, b]) => W(U[a ? U.length - 1 : 0], V[b ? V.length - 1 : 0]))
+  return { box: [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))], at: (x, y) => { if (all.some(a => within(a, x, y, -1))) return null; const [u, v] = local(q, x, y), a = up(u, v); return a < .5 ? null : low(x, y) + a }, mesh: pieces(U.length - 1, V.length - 1, on, (i, j) => { const [x, y] = W(U[i], V[j]); return [x, y, H(U[i], V[j])] }) }
+}
 export function fillsOf(p: Project, g: Ground, full: Float64Array | null, foot?: Footprint): Fill[] {
-  const live = p.objs.filter(o => !o.hidden), near = live.filter(keepsEarth), walls = live.filter(o => bankOf(o) > 0); if (!walls.length && (!near.length || !full)) return []
+  const live = p.objs.filter(o => !o.hidden), near = live.filter(keepsEarth), walls = live.filter(o => bankOf(o) > 0), sunk = live.filter(o => sinkOf(o)); if (!walls.length && !sunk.length && (!near.length || !full)) return []
   const all = live.filter(o => o.t === 'house' || o.t === 'building').map(o => siteOf(o, foot)).filter((q): q is Site => !!q)
-  return [...(full ? all.filter(q => keepsEarth(q.o)).map(q => siteFill(q, all, full, g)) : []), ...walls.map(o => wallFill(o, g, all))].filter((q): q is Fill => !!q)
+  return [...(full ? all.filter(q => keepsEarth(q.o)).map(q => siteFill(q, all, full, g)) : []), ...all.map(q => sinkFill(q, all, g)), ...walls.map(o => wallFill(o, g, all))].filter((q): q is Fill => !!q)
 }
 /** the same look as the ground under it: its base and everything painted there */
 export function fillPatches(p: Project, g: Ground): Patch[] {

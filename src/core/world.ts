@@ -16,6 +16,7 @@ import type { Pt, XY } from './lines.ts'
 import { mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
 import type { MountLay } from './mount.ts'
 import { wingFar, wingOf } from './cellarshape.ts'
+import { sinkOf } from './skin.ts'
 import { bankOf, fillPatches, fillsOf, keepsEarth } from './earth.ts'
 import type { Fill } from './earth.ts'
 
@@ -191,7 +192,7 @@ export class Ground {
     this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ P: linePts(o), r: o.d.w / 2 + (o.d.bank ?? 120) })).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((distToLine(x, y, q.P)[0] - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
-    this.dig(p, net); if (near || p.objs.some(o => !o.hidden && bankOf(o) > 0)) this.fills = fillsOf(p, this, full, foot); this.pave(p, foot); this.decks = decksOf(p, this)
+    this.dig(p, net); if (near || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o)))) this.fills = fillsOf(p, this, full, foot); this.pave(p, foot); this.decks = decksOf(p, this)
   }
   /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
   mount: Float64Array | null = null; snowy: Float32Array | null = null

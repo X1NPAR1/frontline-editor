@@ -521,8 +521,14 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 - **Weather of a zone:** place a zone and answer **What is the weather in here?** with **Changes**. Fog, its colour, the background sound and the music change slowly when the player walks in, and go back or stay when he leaves. The sunlight is part of the map and cannot change in the game.
 - The step **Change the fog** can change its colour too.
 
+## Houses on a slope, textures of walls and rooms
+- **One side in the earth?** The back, front, right or left leans on high earth that falls along the sides. Windows and doors under it become wall. When the earth is one storey high (136) a door of the upper storey leads out onto it. If no door is left below, one opens on the opposite side.
+- **Wall textures:** the small pictures are ready mixes such as stone below and timber above. Under them you choose every storey, the extension and the pointed ends. **Set the sides one by one** separates front, right, back and left.
+- **Inside** sets walls, floors and ceilings of all rooms. For one room click it in the house workshop; its panelling is chosen there too.
+- **Look of the rooms** (Expert): with **Every room as its use needs** kitchen and bath are tiled, the living room has paper and panelling, a store bare plaster. Houses of older maps stay as they are until you choose it.
+
 ## Windows and shutters
-Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** puts in a pane with wooden bars: one sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
+Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** comes with its frame: **With cross bars** or **One piece, no bars**. One sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. **Frame outside** puts wood, stone or brick round the window. In a building of your own **Size and place** sets width, height and height above the floor, for all windows or for one; a single window also moves left and right. Windows of buildings from the game keep their size. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
 With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
 

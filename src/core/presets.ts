@@ -2,10 +2,11 @@
 import type { L } from './schema.ts'
 import type { Hole, PItem, PRoom, PWall } from './plan.ts'
 import { bays } from './house.ts'
+import { RUBBLE, TIMBER } from './skin.ts'
 /** as many windows and doors as fit on a wall */
 const bayCount = (w: number) => bays(w)
 export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de' | 'bunk'; l: L; d: Record<string, any> }
-const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...(style === 'concrete' || style === 'field' ? {} : { rich: 'y', wglass: 'some', wst: side === 'de' && ['white', 'brick', 'redbrick'].includes(style) ? 'de_house' : 'auto' }), ...x } })
+const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...(style === 'concrete' || style === 'field' ? {} : { rich: 'y', fin: 'y', wglass: 'some', wst: side === 'de' && ['white', 'brick', 'redbrick'].includes(style) ? 'de_house' : 'auto' }), ...x } })
 const front = (n: number, k: number, o: Record<string, number> = {}) => { const b: Record<string, number> = {}; for (let i = 0; i < n; i++) b[`0-0-${i}`] = k; return { bays: { ...b, ...o } } }
 // American campaign: Normandy and the Ardennes
 add('de', 'de_farm', 'Alman çiftlik evi', 'German farmhouse', 'white', 544, 352, 2, 'hip', 'home', { rooms: 2, annex: { side: 1, w: 224, l: 240, fl: 1, roof: 'gable' } })
@@ -119,4 +120,12 @@ add('bunk', 'bk_under', 'Yeraltı sığınağı (merdivenli)', 'Underground bunk
   add('bunk', 'bk_command', 'Komuta sığınağı (4 oda)', 'Command bunker (4 rooms)', 'field', 2 * W, 2 * D, 1, 'flat', 'empty', { rooms: 0, stairs: false, shutters: false, chimney: false, dkind: 'open', bays, dset, plan: { floors: [{ walls, rooms: [{ x: 0, y, use: 'empty' }, { x: -150, y: 190, use: 'radio' }, { x: 150, y: 190, use: 'office' }, { x: -150, y: -160, use: 'barracks' }, { x: 150, y: -160, use: 'store' }], items: [] }], stair: null } })
 }
 add('bunk', 'bk_house', 'Bodrumlu çiftlik evi', 'Farmhouse with a cellar', 'stone', 544, 384, 2, 'gable', 'home', { rooms: 2, bod: 'stairs' })
+{ // houses on a slope, as in the first mission: stone below, a timber frame above, one side in the earth
+  const T = TIMBER, S = RUBBLE, skin = (fl: number, x: Record<string, string> = {}) => ({ ...Object.fromEntries(Array.from({ length: fl }, (_, f) => ['f' + f, f ? T : S])), gable: T, ...x })
+  add('us', 'us_hill', 'Yamaç evi, altı taş üstü ahşap', 'House on a slope, stone and timber', 'stone', 576, 400, 2, 'gable', 'family', { rooms: 1, roofsh: 'normandy/roof/wood@shingles1_lrg', sink: '3', dkind: 'open', wst: 'uk_sash', shutters: true, skin: skin(2, { af0: S, af1: S }), pitch: 1 })
+  add('us', 'us_hillfarm', 'Yamaç çiftliği, taş ek binalı', 'Farm on a slope with a stone wing', 'stone', 640, 416, 2, 'gable', 'manor', { rooms: 2, roofsh: 'normandy/roof/wood@shingles1_lrg', sink: '3', dkind: 'open', wst: 'uk_sash', annex: { side: 1, w: 256, l: 320, fl: 1, roof: 'gable' }, skin: skin(2, { af0: S }), pitch: .9 })
+  add('us', 'us_hillmill', 'Yamaç ambarı', 'Barn on a slope', 'stone', 512, 352, 2, 'gable', 'barn', { rooms: 1, sink: '1', dkind: 'open', chimney: false, wst: 'uk_sash', skin: { f0: S, f1: 'russia/walls/wood@shackwall1wtorn', gable: 'russia/walls/wood@shackwall1wtorn' } })
+  add('de', 'de_hill', 'Alman dağ evi', 'German hillside house', 'white', 576, 384, 3, 'gable', 'home', { rooms: 2, sink: '1', dkind: 'open', skin: { f0: S, f1: 'normandy/walls/concrete@dirtywhite_wallwthrd', f2: 'russia/walls/wood@shackwall1wtorn', gable: 'russia/walls/wood@shackwall1wtorn' }, pitch: .6 })
+  add('uk', 'uk_timber', 'Ahşap iskeletli İngiliz evi', 'English timber-framed house', 'brick2', 480, 368, 2, 'gable', 'home', { rooms: 1, dkind: 'open', skin: { f0: 'normandy/walls/brick@redbrick1', f1: T, gable: T }, pitch: 1 })
+}
 export const PRESET_HOUSES = P

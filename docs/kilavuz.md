@@ -534,8 +534,17 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Bölge havası:** bir bölge koy, **İçeride hava nasıl olsun?** sorusunda **Değişsin** de. Oyuncu girince sis, sis rengi, arka plan sesi ve müzik yavaşça değişir; çıkınca eskisine döner ya da böyle kalır. Güneş ışığı haritaya işlendiği için oyunda değişemez.
 - **Sisi değiştir** adımında artık sisin rengi de seçilir.
 
+## Yamaçtaki ev, duvar ve oda dokuları
+- **Bir yanı toprağa gömülsün mü?** Evin arkası, önü, sağı ya da solu toprağa dayanır. Toprak yanlarda alçalır, karşıda düz kalır. Gömülen pencere ve kapıların yerine duvar gelir. Toprak bir kat boyuysa (136) üst kattan kapıyla yamaca çıkılır. Alt katta kapı kalmazsa karşı yana bir kapı açılır.
+- **Duvar dokuları:** üstteki küçük resimler hazır karışımdır, örneğin altı taş, üstü ahşap. Altında her katın, ek binanın ve çatı üçgeninin dokusunu ayrı seçersin. **Yanları tek tek ayarla** ile ön, sağ, arka ve sol da ayrılır.
+- **İçeride** duvar, zemin ve tavan dokusu bütün odalar için seçilir. Tek bir oda için ev atölyesinde odaya tıkla; duvarın alt kaplamasını da orada seçersin.
+- **Odaların görünümü** (Uzman): **Her oda işine göre döşensin** dersen mutfak ve banyo fayanslı, salon kâğıtlı ve lambrili, depo sıvalı olur. Eski haritalardaki evler sen bunu seçene kadar değişmez.
+- Hazırları: **Yamaç evi**, **Yamaç çiftliği**, **Yamaç ambarı**, **Alman dağ evi**, **Ahşap iskeletli İngiliz evi**.
+
 ## Pencereler ve panjurlar
-Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pencere ya bütündür ya da hiç yoktur; olmayan pencerenin yerinde boş açıklık kalır, oradan ateş edilir. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. **Ateş edince kırılan cam** tahta çıtalı bir cam koyar: içerisi görünür, vurulunca üçgen parçalara ayrılır ve oradan ateş edilir. Yalnız içine girilen binalarda olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
+Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pencere ya bütündür ya da hiç yoktur; olmayan pencerenin yerinde boş açıklık kalır, oradan ateş edilir. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. **Ateş edince kırılan cam** çerçevesiyle gelir: **Artı çıtalı** ya da **Tek parça, çıtasız**. İçerisi görünür, vurulunca üçgen parçalara ayrılır ve oradan ateş edilir. Yalnız içine girilen binalarda olur. **Dış çerçevesi** pencerenin çevresine ahşap, taş ya da tuğla pervaz koyar.
+
+Kendi binanda **Boyu ve yeri** ile pencerenin genişliğini, yüksekliğini ve yerden yüksekliğini seçersin. Üstteki ayar bütün pencereler içindir; tek bir pencereyi ayrıca sola ve sağa da kaydırabilirsin. Oyundan gelen hazır binalarda pencerenin boyu değişmez. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
 **Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
 

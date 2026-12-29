@@ -1,5 +1,6 @@
 /** Buildings of every country: windows in the size and with the frames the missions of that country use, dressed fronts and rooms.
  *  A house without `wst` and `rich` stays the plain one of the earlier versions. */
+import type { Finish } from './finish.ts'
 import type { L, Obj } from './schema.ts'
 
 const NW = 'normandy/windows/', FW = 'industrial/glass_nosight@fwindow', BEAM = 'normandy/trim/wood@trim_beam1', STONE = 'normandy/trim/rock@windowborder_7', TAN = 'normandy/trim/rock@exteriortrim_tan1', CON = 'normandy/floors/concrete@grayconc1', BRK = 'normandy/trim/brick@bricktrim2_altworn', DARK = 'normandy/trim/wood@molding_drk1', PIPE = 'industrial/metal@sewerpipe_lead2'
@@ -53,10 +54,10 @@ export function winTrim(k: WinKind, c: number, hw: number, lo: number, hi: numbe
     case 'steel': sill(4, 3); put(c - hw - 8, c + hw + 8, 0, 1.6, hi, hi + 8, T); break
   }
 }
-export interface Bay { u0: number; u1: number; c: number; /** half of what is open or covered by shutters */ clear: number; hw: number; lo: number; hi: number; open: boolean; first: boolean; last: boolean; f: number; top: boolean; /** ends of the wall that go round a corner */ side: number; key: string; wall: string; trim: string; door: boolean; sill: boolean; roof: boolean; pipe: boolean; kind: WinKind | null }
+export interface Bay { u0: number; u1: number; c: number; /** half of what is open or covered by shutters */ clear: number; hw: number; lo: number; hi: number; open: boolean; first: boolean; last: boolean; f: number; top: boolean; /** ends of the wall that go round a corner */ side: number; key: string; wall: string; trim: string; door: boolean; sill: boolean; roof: boolean; pipe: boolean; kind: WinKind | null; /** a storey with a wall of its own is dressed like that wall */ fam?: 'brick' | 'wood' | 'plaster' }
 /** the front of a part of a wall, on one floor `H` high */
 export function front(o: Obj, b: Bay, H: number, put: Put) {
-  const D = DRESS[o.d.style]; if (!D) return; const z0 = b.f ? 0 : 15, z1 = b.top && b.roof ? H - 8 : H - 7, free = b.c - b.clear - b.u0, pier = (w: number, d: number, sh: string, cap = '') => { if (b.first || free < w / 2 + 3) return; put(b.u0 - w / 2, b.u0 + w / 2, 0, d, z0, z1, sh); if (cap) { put(b.u0 - w / 2 - 2, b.u0 + w / 2 + 2, 0, d + 1.6, z1 - 6, z1, cap); if (!b.f) put(b.u0 - w / 2 - 2, b.u0 + w / 2 + 2, 0, d + 1.6, z0, z0 + 7, cap) } }
+  const D0 = DRESS[o.d.style]; if (!D0) return; const D = b.fam ? { ...D0, fam: b.fam as Fam } : D0; const z0 = b.f ? 0 : 15, z1 = b.top && b.roof ? H - 8 : H - 7, free = b.c - b.clear - b.u0, pier = (w: number, d: number, sh: string, cap = '') => { if (b.first || free < w / 2 + 3) return; put(b.u0 - w / 2, b.u0 + w / 2, 0, d, z0, z1, sh); if (cap) { put(b.u0 - w / 2 - 2, b.u0 + w / 2 + 2, 0, d + 1.6, z1 - 6, z1, cap); if (!b.f) put(b.u0 - w / 2 - 2, b.u0 + w / 2 + 2, 0, d + 1.6, z0, z0 + 7, cap) } }
   const band = (lo: number, hi: number, d: number, sh: string) => { if (b.open && !(b.lo >= hi || b.hi <= lo)) { put(b.u0, b.c - b.hw - 1, 0, d, lo, hi, sh); put(b.c + b.hw + 1, b.u1, 0, d, lo, hi, sh) } else put(b.u0, b.u1, 0, d, lo, hi, sh) }
   if (D.fam === 'city') { pier(12, 2.4, TAN, TAN); if (b.top && b.roof) { put(b.u0, b.u1, 0, 3, H - 14, H - 8, 'global_use/concrete@fancy_trim1'); put(b.u0, b.u1, 0, 6, H - 8, H - 3, TAN) } else if (!b.top) put(b.u0, b.u1, 0, 3.6, H - 5, H - 1, TAN) }
   if (D.fam === 'brick') { const ru = o.d.style === 'stalinbrick', T = ru ? CON : BRK; if (b.kind && !b.door) band(b.lo - 5, b.lo - .5, 1.6, ru ? CON : STONE); if (ru) { pier(14, 2.2, CON); if (b.top && b.roof) put(b.u0, b.u1, 0, 5, H - 8, H - 2, CON) } else if (b.top && b.roof) for (let i = 0, n = Math.round((b.u1 - b.u0) / 28), w = (b.u1 - b.u0) / n; i < n; i++) put(b.u0 + w * (i + .25), b.u0 + w * (i + .75), 0, 2.4, H - 13, H - 8, T) }
@@ -73,3 +74,15 @@ export function room(o: Obj, b: Bay, a: number, e: number, H: number, put: Put) 
   if (D.crown) put(a, e, 0, 2.4, H - 16, H - 10, D.crown)
   if (b.open && !b.door && b.kind) { if (b.lo > 20) put(b.c - b.hw - 4, b.c + b.hw + 4, 0, 4, b.lo - 2.5, b.lo, D.fam === 'city' ? TAN : BEAM); if (D.curtain) { const w = Math.min(14, b.hw * .5); put(b.c - b.hw - 5, b.c - b.hw - 5 + w, .6, 1.4, b.lo + 2, b.hi + 5, 'normandy/windows/cloth_blend@curtains2', [.02, .4, 0, 1]); put(b.c + b.hw + 5 - w, b.c + b.hw + 5, .6, 1.4, b.lo + 2, b.hi + 5, 'normandy/windows/cloth_blend@curtains2', [.6, .98, 0, 1]); put(b.c - b.hw - 9, b.c + b.hw + 9, .4, 1.8, b.hi + 4.5, b.hi + 6.5, DARK) } }
 }
+/** a wall of a room with its panelling and cornice, between x0 and x1; `top` is the height of the ceiling */
+export function roomFin(b: Bay, F: Finish, x0: number, x1: number, top: number, put: Put, curtain = true) {
+  const cut = (lo: number, hi: number, d: number, sh: string, fit?: number) => { const e = b.door ? 6 : 1, S = b.open && b.lo < hi && b.hi > lo ? [[x0, Math.min(x1, b.c - b.hw - e)], [Math.max(x0, b.c + b.hw + e), x1]] : [[x0, x1]]; for (const [x, y] of S) if (y - x > 2) put(x, y, 0, d, lo, hi, sh, fit ? [0, Math.max(.25, Math.round((y - x) / fit * 4) / 4), 0, 1] : undefined) }
+  if (F.dado) { const h = Math.min(F.dh ?? 30, b.open && !b.door && b.lo > 22 && b.lo < 60 ? b.lo - 3 : 99); cut(6, h, .8, F.dado, F.fit); cut(h, h + 2.5, 1.6, F.rail!) }
+  if (F.crown) put(x0, x1, 0, 3, top - 7, top, F.crown, [0, Math.max(1, Math.round((x1 - x0) / 32)), 0, 1])
+  if (b.open && !b.door && b.kind && b.c > x0 && b.c < x1) {
+    if (b.lo > 20) put(b.c - b.hw - 4, b.c + b.hw + 4, 0, 4, b.lo - 2.5, b.lo, F.rail ?? BEAM)
+    if (F.curtain && curtain) { const w = Math.min(14, b.hw * .5), C = 'normandy/windows/cloth_blend@curtains2'; put(b.c - b.hw - 5, b.c - b.hw - 5 + w, 2.6, 3.4, b.lo + 2, b.hi + 5, C, [.02, .4, 0, 1]); put(b.c + b.hw + 5 - w, b.c + b.hw + 5, 2.6, 3.4, b.lo + 2, b.hi + 5, C, [.6, .98, 0, 1]); put(b.c - b.hw - 9, b.c + b.hw + 9, 2.4, 3.8, b.hi + 4.5, b.hi + 6.5, DARK) }
+  }
+}
+/** boards round a window on the inside */
+export function casing(c: number, hw: number, lo: number, hi: number, put: Put, sh: string) { put(c - hw - 4.5, c - hw, 0, 1.8, lo, hi, sh); put(c + hw, c + hw + 4.5, 0, 1.8, lo, hi, sh); put(c - hw - 6, c + hw + 6, 0, 2.3, hi, hi + 5, sh); put(c - hw - 6, c + hw + 6, 0, 4.4, lo - 2.5, lo, sh) }
