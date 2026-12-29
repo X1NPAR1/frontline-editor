@@ -17,7 +17,7 @@ import { squad } from './quick.ts'
 import { riding, SEATS, isTruck, tagsOf, KINDS, VEH, defaults } from './schema.ts'
 import type { Cond, Act, Field, L, Obj, Project, Vec } from './schema.ts'
 import { fitSight, seeFar } from './sight.ts'
-import { NATURAL, OVERS, houseRects, builtOn, climbOver, edgeLine, edgeOf, groundOf, inLine, Ground, linePts, plantModels, PLANTMAX, thinOut, edgeModels, solidTest, wallBrushes, worldPos } from './world.ts'
+import { NATURAL, OVERS, houseRects, builtOn, climbOver, edgeLine, edgeOf, groundOf, inLine, Ground, linePts, fillModels, plantModels, PLANTMAX, thinOut, edgeModels, solidTest, wallBrushes, worldPos } from './world.ts'
 import { badStage, stageText, stagesOf } from './owned.ts'
 import { buildHouse } from './house.ts'
 import { hatchClash, planIssues } from './planedit.ts'
@@ -99,7 +99,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
     if (q.t === 'wp' && !(q.d.links?.length) && !live.some(z => (z.d.links ?? []).some((l: any) => l.to === q.id)) && !JSON.stringify([p.events, p.objs.map(z => ({ ...z.d, pts: 0 }))]).includes(`"${q.id}"`)) add('info', `${w[0]} hiçbir yere bağlı değil.`, `${w[1]} is not connected to anything.`, x)
     if ((q.t === 'wp' || q.t === 'vwp') && (q.d.links ?? []).some((l: any) => !ids.has(l.to))) add('warn', `${w[0]} silinmiş bir noktaya bağlı.`, `${w[1]} links to a deleted point.`, { ...x, fix: [fix('links')] })
   }
-  if (!p.whole) { const L = live.filter(q => q.t === 'plants').flatMap(q => plantModels(q, g, live, z => stretchBox(A.building(z.d.b)?.box, z.d) as any)), rim = edgeOf(p), n = L.length > 900 ? fitSight(thinOut([['', L]], PLANTMAX).get('')!, (rim ? edgeModels(rim, g) : []).map(m => [m.p[0], m.p[1]] as [number, number]), g.half, { far: seeFar(p), rim: rim ? edgeLine(rim) as [number, number][] : null }).filter(Boolean).length : L.length
+  if (!p.whole) { const L = live.filter(q => q.t === 'plants' || q.t === 'wall' && q.d.fill).flatMap(q => (q.t === 'wall' ? fillModels : plantModels)(q, g, live, z => stretchBox(A.building(z.d.b)?.box, z.d) as any)), rim = edgeOf(p), n = L.length > 900 ? fitSight(thinOut([['', L]], PLANTMAX).get('')!, (rim ? edgeModels(rim, g) : []).map(m => [m.p[0], m.p[1]] as [number, number]), g.half, { far: seeFar(p), rim: rim ? edgeLine(rim) as [number, number][] : null }).filter(Boolean).length : L.length
     if (n < L.length) add('info', `Haritada ${L.length} bitki var. Oyun aynı anda en çok 2045 model gösterebilir, bu yüzden oynarken yaklaşık ${L.length - n} bitki çıkarılır; önce iç içe duranlar gider. Haritadaki çizimin değişmez.`, `There are ${L.length} plants on the map. The game can show 2045 models at a time, so about ${L.length - n} plants are left out when you play, those standing in one another first. Your drawing stays as it is.`) }
   if (men > 28) add('warn', `Başlangıçta ${men} asker var. Oyun, dostlarla birlikte aynı anda en çok 29 asker çıkarır; kalanı biri ölünce gelir.`, `${men} soldiers at the start. The game brings at most 29 at a time, your side included; the rest come when one falls.`)
   // a signal somebody waits for and nobody sends: what hangs on it never happens

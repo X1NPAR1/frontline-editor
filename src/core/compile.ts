@@ -34,7 +34,7 @@ import { eulers, turnBy } from './turn.ts'
 import { cutsOf, pointsIn, solidsAt, type Cuts } from './cut.ts'
 import { dragWay, dragsOf } from './dragway.ts'
 import { farPeaks } from './mount.ts'
-import { Ground, copyName, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
+import { Ground, copyName, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, fillModels, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { pitOf, buildHouse, kit, underLeaf, units } from './house.ts'
 import { houseNet } from './ways.ts'
@@ -278,7 +278,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   /** places in the houses that furniture shuts in */
   const lost: V3[] = []
   // woods together stay below what the tools and the game can hold
-  const sown = thinOut(live.filter(o => o.t === 'plants').map(o => [o.id, plantModels(o, g, live, foot)] as [string, ReturnType<typeof plantModels>]), Math.round(PLANTMAX * (opt.lean ?? 1)))
+  const sown = thinOut(live.filter(o => o.t === 'plants' || o.t === 'wall' && o.d.fill).map(o => [o.id, (o.t === 'wall' ? fillModels : plantModels)(o, g, live, foot)] as [string, ReturnType<typeof plantModels>]), Math.round(PLANTMAX * (opt.lean ?? 1)))
   const moves: string[] = [], racks: string[] = [], glass: Obj[] = []; const usedBy = new Set<string>(); const scan = (v: any) => { if (typeof v === 'string') usedBy.add(v); else if (Array.isArray(v)) v.forEach(scan); else if (v && typeof v === 'object') Object.values(v).forEach(scan) }; scan(p.events); for (const o of p.objs) { scan(o.d.acts); scan(o.d.kills); if (o.t === 'soldier' && o.d.captive) for (const q of p.objs) if (q.t === 'item' && (!o.d.cgun || o.d.cgun === q.id)) usedBy.add(q.id); if (o.t === 'use') scan(o.d.obj); if (o.t === 'siege') scan(o.d.hops); if (o.d.glow || o.d.shove) usedBy.add(o.id); if (o.d.keys?.length) { usedBy.add(o.id); const c = worldPos(g, o), Q = [{ p: [0, 0, 0], yaw: o.yaw, pitch: o.d.pitch ?? 0, roll: o.d.roll ?? 0, sec: 1 }, ...o.d.keys]; moves.push(...Q.map((q: any, i: number) => `\tmaps\\_fe::key ("${o.id}", ${i}, (${[0, 1, 2].map(k => N(c[k] + q.p[k])).join(', ')}), (${N(q.pitch)}, ${N(q.yaw)}, ${N(q.roll)}), ${N(Math.max(.05, q.sec))});`), `\tlevel.fe_keyway["${o.id}"] = "${o.d.kloop ?? 'once'}";`, `\tlevel.fe_keysoft["${o.id}"] = ${o.d.ksoft === false ? 0 : 1};`, ...(o.d.kstart === 'begin' ? [`\tthread maps\\_fe::play_keys ("${o.id}");`] : [])) } }
   const CUT = cutsOf(live, o => usedBy.has(o.id) || !!o.d.hide)
   /** buildings and walls that come down during the mission are made of loose pieces */

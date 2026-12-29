@@ -22,6 +22,7 @@ const LIST: Record<string, [string, string, string, string?, string?, string?]> 
   'Bu yasağı senaryo başlatsın': ['Yasak ne zaman başlasın', 'Senaryo söyleyince', 'Oyun başında', 'The ban begins', 'When the scenario says so', 'At the start'],
   'Önüne mayın levhaları koy': ['Önüne mayın levhası', 'Konsun', 'Konmasın', 'Mine signs around it', 'Put up', 'None'],
   'Aç / kapa olarak çalışsın': ['F’ye her basışta', 'Bir açılsın bir kapansın', 'Hep aynı işi yapsın', 'Each press of F', 'Switches over', 'Does the same'],
+  'Çizdiğin şeklin içini de doldur': ['Çizdiğin şeklin içi', 'Dolsun', 'Boş kalsın', 'Inside the shape', 'Filled', 'Left empty'],
   'Kapalı başla': ['Oyun başında', 'Çalışmasın', 'Çalışsın', 'At the start', 'Not working', 'Working'],
   'Kapalı başla (senaryo açınca gelir)': ['Oyun başında', 'Olmasın, senaryo getirsin', 'Olsun', 'At the start', 'Not there, the scenario brings it', 'There'],
   'Gizli başla': ['Oyun başında', 'Görünmesin', 'Görünsün', 'At the start', 'Hidden', 'Visible'],

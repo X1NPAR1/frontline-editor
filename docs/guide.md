@@ -625,6 +625,8 @@ For a ready shape choose one in **Ground › Map outline** (square, long, round,
 
 ## Trees, bushes and flat woods
 - **Plants › Sow an area:** place one of the ready mixes. However dense you make it, every kind of tree keeps its share.
+- **Density of a row of trees or bushes:** select the row and choose Sparse, Medium or Dense under **How dense is the row?** Expert mode has it in per cent.
+- **Fill the shape you drew:** draw at least three corners with **Tree row** or **Bush row** (Build page, walls and blocks), then choose **Inside the shape: Filled**. The open side closes by itself. The inside has a density of its own. Plants keep off houses, roads and water. One shape holds up to 2000 plants.
 - **Your own mix:** select the area and mark trees, bushes and grass under **Which ones?** Rows of trees and bushes and the border of the map have the same choice.
 - **Flat trees and bushes:** choose one on the *Plants* page, click along the map, double click to end. Put them where they are seen from afar; close up they are plainly flat, and one can walk through them.
 

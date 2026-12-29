@@ -4,7 +4,7 @@ import { CARDS, PLANTS, SPECIES } from './plants.ts'
 import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfile.ts'
 import { goneAt, keepGround, cutGround, SQ, sqPos, sqSide } from './groundcut.ts'
 import type { Prim, PVert, V3 } from './mapfile.ts'
-import { LINES } from './schema.ts'
+import { GROWS, LINES } from './schema.ts'
 import type { Obj, Project, Terrain, Vec } from './schema.ts'
 import { OWNROAD, ROADS, roadLook, roadUV } from './roadtex.ts'
 import { frames, halfRoad, RISE, walkGrid, walkOf, walkPatches, walkRuns } from './walks.ts'
@@ -437,8 +437,10 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
 }
 
 export interface Placed { model: string; p: V3; ang: [number, number, number]; scale: number; solid: boolean }
+/** a row whose inside is sown as well closes by itself */
+const shut = (o: Obj): Obj => o.d.fill && GROWS(o.d) && o.d.pts?.length > 2 && !o.d.closed ? { ...o, d: { ...o.d, closed: true } } : o
 export function rowModels(o: Obj, g: Ground, /** wider steps when there would be too many */ wide = 1): Placed[] {
-  const r0 = ROW[o.d.line]; if (!r0) return []; const r = wide > 1 ? { ...r0, step: r0.step * wide } : r0
+  const r0 = ROW[o.d.line]; if (!r0) return []; const thick = GROWS(o.d) ? clamp(o.d.dens ?? 100, 20, 400) / 100 : 1, r = wide > 1 || thick !== 1 ? { ...r0, step: r0.step * wide / thick, jit: r0.jit * Math.min(1, 1 / thick) } : r0; o = shut(o)
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
   if (o.d.line === 'sandbag') return sandbags(P, !!o.d.closed).map(q => ({ model: q.model, p: [q.x, q.y, g.at(q.x, q.y)], ang: [0, q.yaw, 0], scale: 1, solid: true }))
@@ -483,21 +485,29 @@ export function thinOut(L: [string, Placed[]][], max: number): Map<string, Place
   const grass = count(low), trees = all - grass, kt = Math.min(1, max * .8 / Math.max(1, trees)), kg = Math.min(1, Math.max(0, max - trees * kt) / Math.max(1, grass)); let a = 0, b = 0
   return new Map(L.map(([id, l]) => [id, l.filter(m => { if (low(m)) { b += kg; if (b >= 1) { b--; return true } return false } a += kt; if (a >= 1 - 1e-9) { a--; return true } return false })]))
 }
-export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): Placed[] {
+/** the plants inside a closed row; the row itself comes from rowModels */
+export function fillModels(o0: Obj, g: Ground, objs: Obj[], foot?: Footprint): Placed[] {
+  if (o0.t !== 'wall' || !o0.d.fill || !GROWS(o0.d) || !(o0.d.pts?.length > 2)) return []
+  const o = shut(o0), P = linePts(o), xs = P.map(q => q[0]), ys = P.map(q => q[1]), [a, b, c, d] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], mine = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]?.r)
+  return plantModels({ ...o, t: 'plants', p: [(a + c) / 2, (b + d) / 2, o.p[2]], yaw: 0, d: { own: mine.length ? mine : ROW[o.d.line].models.filter(n => n !== 'fulltreea' /* looks almost white in numbers */), w: c - a, l: d - b, dens: o.d.fdens ?? 100, seed: hash(o.id) % 997 + 1 } } as Obj, g, objs, foot, [...P, P[0]])
+}
+/** how many plants one filled shape may have */
+export const FILLMAX = 2000
+export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint, /** only inside of this outline */ ring?: XY[]): Placed[] {
   const mix = PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
   const gap = own.length ? Math.max(44, Math.min(210, Math.max(...M.map(q => q[2])) * 1.6)) : mix.gap, dens = Math.max(10, o.d.dens ?? 100), R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = gap * 100 / dens, reach = Math.hypot(W2, D) + 900, sum = M.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
-  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 + (q.t === 'river' ? 20 : walkOf(q)) })).filter(q => q.P.length > 1)
+  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 + (q.t === 'river' ? 20 : walkOf(q)) })).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12 })
   // a dense wood lets its crowns grow into each other
   const near = .8 * Math.max(.45, Math.min(1, 100 / dens)), C: [number, number][] = [], taken = new Set<number>()
-  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); C.push([q[0], q[1]]) }
+  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); if (!ring || inLine(q[0], q[1], ring)) C.push([q[0], q[1]]) }
   for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [C[i], C[j]] = [C[j], C[i]] }
   const free = (i: number, r: number) => { const [px, py] = C[i], pad = r ? Math.max(24, r * .55) : 10; if (g.gone(px, py)) return false
     if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) return false
     return !lines.some(l => distToLine(px, py, l.P)[0] < l.w + pad) && (!r || !big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + r) * near)) }
   // everybody gets his share: the one furthest behind picks the next place. A kind that finds no room any more holds the small ones back too, or they would fill the whole wood
-  const all = Math.min(900, C.length), K = M.map(q => ({ m: q[0], r: q[2], want: all * q[1] / sum, n: 0, at: 0, full: false })).sort((a, b) => b.r - a.r), T = K.filter(q => q.r), W = K.filter(q => !q.r)
+  const top = ring ? FILLMAX : 900, all = Math.min(top, C.length), K = M.map(q => ({ m: q[0], r: q[2], want: all * q[1] / sum, n: 0, at: 0, full: false })).sort((a, b) => b.r - a.r), T = K.filter(q => q.r), W = K.filter(q => !q.r)
   for (const L of [T, W]) for (;;) {
-    const open = L.filter(q => !q.full && q.n < Math.round(q.want)); if (!open.length || out.length >= 900) break; const stuck = L.filter(q => q.full), low = stuck.length ? Math.min(...stuck.map(q => q.n / q.want)) : 1
+    const open = L.filter(q => !q.full && q.n < Math.round(q.want)); if (!open.length || out.length >= top) break; const stuck = L.filter(q => q.full), low = stuck.length ? Math.min(...stuck.map(q => q.n / q.want)) : 1
     const k = open.reduce((a, b) => b.n / b.want < a.n / a.want ? b : a); if (L === T && k.n / k.want > low * 1.35 + 2 / k.want) break
     while (k.at < C.length && (taken.has(k.at) || !free(k.at, k.r))) k.at++; if (k.at >= C.length) { k.full = true; continue }
     const [px, py] = C[k.at]; taken.add(k.at); k.n++; if (k.r) big.push([px, py, k.r]); out.push({ model: k.m, p: [px, py, g.at(px, py) - (k.r > 60 ? 5 : 2)], ang: [0, R() * 360, 0], scale: .8 + R() * .45, solid: k.r > 60 })

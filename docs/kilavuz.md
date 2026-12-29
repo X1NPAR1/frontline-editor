@@ -657,6 +657,8 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 
 ## Ağaç, çalı ve 2D orman
 - **Bitki › Alana serp:** hazır karışımlardan birini koy. Sıklığı artırsan da her ağaç türü payını korur.
+- **Ağaç ve çalı sırasının sıklığı:** sırayı seç, **Sıra ne kadar sık olsun?** altından Seyrek, Orta ya da Sık de. Uzman modda yüzde olarak verirsin.
+- **Çizdiğin şeklin içini doldur:** Yapı sayfasında **Duvar, blok** altından **Ağaç sırası** ya da **Çalı sırası** ile en az üç köşe çiz, sonra **Çizdiğin şeklin içi: Dolsun** de. Açık kalan kenar kendiliğinden kapanır. İçinin sıklığı ayrı ayarlanır. Bitkiler evlerin, yolların ve suyun üstüne taşmaz. Bir şeklin içine en çok 2000 bitki konur.
 - **Kendi karışımın:** alanı seç, **Hangileri olsun?** altından ağaç, çalı ve çimen işaretle. Ağaç ve çalı sırasında, harita sınırında da aynı seçim vardır.
 - **2D ağaç ve çalı görselleri:** *Bitki* sayfasından birini seç, haritada tıklayarak çiz, çift tıkla bitir. Uzaktan bakılacak yerlere koy; yakından düz bir resim olduğu anlaşılır ve içinden geçilir.
 
