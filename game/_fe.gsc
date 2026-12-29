@@ -1092,6 +1092,12 @@ take_over (q)
 		self a_defend ("@self", q.a, q.b);
 	else if (q.kind == "follow")
 		self a_follow ("@self", q.a, q.b, q.c, q.d);
+	else if (q.kind == "roam")
+	{
+		self newtask();
+		self.fe_did = q;
+		self thread roam_life (q.a);
+	}
 	else if (q.kind == "near")
 	{
 		self newtask();
@@ -1352,6 +1358,8 @@ task (u)
 		self thread relief_man (level.fe_relief[u.id]);
 	else if (u.task == "squad")
 		self thread follow_player();
+	else if (u.task == "roam" && isdefined (u.roam))
+		self thread roam_life (u.roam);
 	else if (u.task == "guard")
 		self setgoalpos (self place (u.post));
 	else if (u.task == "siege" && isdefined (level.fe_siege[u.id]))
@@ -2021,10 +2029,11 @@ follow_covers (dist, how, num, side)
 
 // From the place where he stands into the nearest cover. He leaves it when the enemy is behind it, when he is hit there,
 // or after a while without anybody in sight, then a little nearer to the enemy
-near_cover (zone)
+near_cover (zone, press, far)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
+	self endon ("fe_act");
 	home = self.origin;
 	yaw = self.angles[1];
 	reach = 1100;
@@ -2042,6 +2051,8 @@ near_cover (zone)
 	}
 	else
 		zone = undefined;
+	if (isdefined (far))
+		reach = far;
 	n = undefined;
 	bad = [];
 	tried = 0;
@@ -2065,6 +2076,11 @@ near_cover (zone)
 		if (isdefined (foe))
 		{
 			a = vectortoangles (foe.origin - self.origin);
+			yaw = a[1];
+		}
+		else if (isdefined (self.fe_threat))
+		{
+			a = vectortoangles (self.fe_threat - self.origin);
 			yaw = a[1];
 		}
 		if (isdefined (n) && why == "")
@@ -2091,6 +2107,11 @@ near_cover (zone)
 					why = "hit";
 				else if (isdefined (foe) && gettime() > due && gettime() > quiet + 7000)
 					why = "nearer";
+				else if (isdefined (press) && isdefined (foe) && gettime() > came + press && distance (self.origin, foe.origin) > 380)
+				{
+					why = "nearer";
+					press = 4000 + randomint (4000);
+				}
 			}
 			if (tried > 5)
 			{
@@ -2105,7 +2126,7 @@ near_cover (zone)
 		if (why != "")
 		{
 			to = self.origin;
-			if (isdefined (zone) && why == "first")
+			if (isdefined (zone) && why == "first" && !isdefined (self.fe_roaming))
 				to = home + (randomfloat (z.w * 2) - z.w, randomfloat (z.l * 2) - z.l, 0);
 			if (why == "nearer")
 			{
@@ -2152,6 +2173,11 @@ cover_take (n)
 	self.fe_covrun = 1;
 	self.goalradius = 24;
 	self setgoalnode (n);
+	if (isdefined (self.fe_roaming))
+	{
+		self thread push_on();
+		self thread roam_way (n);
+	}
 }
 
 // he is not there and does not get on, and it is not because he shoots at somebody
@@ -2182,6 +2208,42 @@ cover_shut (n)
 }
 
 // the best free cover near "to", not further than "far" from "mid"; one that looks the way "yaw" comes first
+// "win" behind a window, "open" "shut" "leaf" beside a door, "" for all other covers
+cover_room (n)
+{
+	if (!isdefined (level.fe_covroom))
+	{
+		level.fe_covroom = [];
+		level.fe_covdoor = [];
+	}
+	key = n.origin[0] + "," + n.origin[1] + "," + n.origin[2];
+	if (!isdefined (level.fe_covroom[key]))
+	{
+		level.fe_covroom[key] = "";
+		t = bullettrace (n.origin + (0, 0, 40), n.origin + (0, 0, 260), false, undefined);
+		if (t["fraction"] < 1)
+		{
+			if (n.type == "Cover Left" || n.type == "Cover Right")
+			{
+				p = spawnstruct();
+				p.kind = "door";
+				p.org = n.origin;
+				post_side (p);
+				if (p.leaves.size)
+				{
+					level.fe_covroom[key] = "door";
+					level.fe_covdoor[key] = p.leaves;
+				}
+			}
+			else if (n.type == "Cover Stand" || n.type == "Cover Crouch" || n.type == "Cover Crouch Window")
+				level.fe_covroom[key] = "win";
+		}
+	}
+	if (level.fe_covroom[key] != "door")
+		return level.fe_covroom[key];
+	return leaves_side (level.fe_covdoor[key], n.origin);
+}
+
 cover_pick (to, yaw, mid, far, old, bad)
 {
 	all = all_covers();
@@ -2200,10 +2262,21 @@ cover_pick (to, yaw, mid, far, old, bad)
 		d = distance (o, to) + distance (o, self.origin) * 0.15;
 		g = anglestoforward ((0, all[i].angles[1], 0));
 		k = f[0] * g[0] + f[1] * g[1];
+		// in a house the windows come first, then the open doors; behind an open leaf nobody hides
+		h = cover_room (all[i]);
+		if (h == "leaf")
+			continue;
+		if (h == "win")
+			d = d - 160;
+		else if (h == "open")
+			d = d - 60;
 		if (k < 0.2)
 			d = d + 120;
 		if (k < 0 - 0.4)
 			d = d + 240;
+		// under fire a cover that is open to the enemy is no cover
+		if (k < 0 && isdefined (self.fe_threat))
+			d = d + 600;
 		mark[list.size] = d;
 		list[list.size] = all[i];
 	}
@@ -2952,6 +3025,444 @@ cap_running (mark, but)
 	return n;
 }
 
+// ---- free men: they decide for themselves. Nobody near: they wander, wait in cover or stand; an enemy: what was chosen for that;
+// and when he is lost for a while they go back to what they did before
+a_roam (u, z, idle, see, out, look, lost, pace)
+{
+	self till_born (u);
+	q = roam_set (z, idle, see, out, look, lost, pace);
+	list = self order_men (u);
+	println ("FE ROAM ", u, " men ", list.size, " ", z, " ", idle, " ", see);
+	for (i = 0; i < list.size; i++)
+	{
+		list[i] newtask();
+		list[i] did ("roam", q);
+		list[i] thread roam_life (q);
+	}
+}
+
+roam_set (z, idle, see, out, look, lost, pace)
+{
+	q = spawnstruct();
+	q.z = z;
+	q.idle = idle;
+	q.see = see;
+	q.out = out;
+	q.look = look;
+	q.lost = lost;
+	q.pace = pace;
+	return q;
+}
+
+roam_life (q)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	zone = undefined;
+	home = self.origin;
+	if (q.z != "" && isdefined (level.fe_zone[q.z]))
+	{
+		zone = level.fe_zone[q.z];
+		home = level.fe_org[q.z];
+	}
+	self.fe_roaming = 1;
+	self thread roam_over();
+	start = self.origin;
+	mode = "";
+	seen = 0 - 1000000;
+	last = undefined;
+	hp = self.health;
+	wait (randomfloat (0.4));
+	while (1)
+	{
+		foe = undefined;
+		if (isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy))
+			foe = self.enemy;
+		else
+		{
+			foe = self foe_near (3500);
+			if (isdefined (foe) && !(self cansee (foe)))
+			{
+				// he does not see him, but he feels him
+				if (self.health < hp)
+				{
+					seen = gettime();
+					last = foe.origin;
+				}
+				foe = undefined;
+			}
+		}
+		hp = self.health;
+		self.fe_sees = undefined;
+		if (isdefined (foe) && !self.pacifist)
+		{
+			self.fe_sees = foe.origin;
+			seen = gettime();
+			last = foe.origin;
+		}
+		else if (gettime() - seen > 2000)
+		{
+			// somebody of his own beside him sees one
+			all = getaiarray (self.team);
+			for (i = 0; i < all.size; i++)
+				if (all[i] != self && isdefined (all[i].fe_sees) && distance (all[i].origin, self.origin) < 700)
+				{
+					seen = gettime();
+					last = all[i].fe_sees;
+				}
+		}
+		want = "calm";
+		if (gettime() - seen < q.lost * 1000)
+			want = "fight";
+		else if (mode == "fight" && q.look == "look" && isdefined (last))
+			want = "look";
+		else if (mode == "look" && isdefined (self.fe_looks))
+			want = "look";
+		if (want != mode)
+		{
+			mode = want;
+			self notify ("fe_act");
+			self notify ("fe_push");
+			self fled();
+			self.fe_covmine = undefined;
+			self.fe_covrun = undefined;
+			self.fe_looks = undefined;
+			self.pacifist = self.fe_unit.calm;
+			self gait ("run");
+			println ("FE ROAM ", self.fe, " ", mode, " ", self.origin);
+			self.fe_threat = undefined;
+			if (mode == "fight")
+				self.fe_threat = last;
+			if (mode == "fight")
+				self thread roam_fight (q, zone, home, last);
+			else if (mode == "look")
+			{
+				self.fe_looks = 1;
+				self thread roam_look (q, zone, last);
+			}
+			else
+				self thread roam_calm (q, zone, home, start);
+		}
+		wait (0.35);
+	}
+}
+
+roam_over()
+{
+	self endon ("death");
+	self waittill ("fe_newtask");
+	self.fe_roaming = undefined;
+	self.fe_threat = undefined;
+	self.fe_sees = undefined;
+	self.fe_looks = undefined;
+}
+
+roam_fight (q, zone, home, last)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self endon ("fe_act");
+	z = undefined;
+	if (isdefined (zone))
+		z = q.z;
+	free = !isdefined (zone) || q.out == "free";
+	if (q.see == "hold")
+	{
+		self.goalradius = 40;
+		self setgoalpos (self.origin);
+		return;
+	}
+	if (q.see == "charge")
+	{
+		while (1)
+		{
+			foe = self foe_near (6000);
+			self.goalradius = 260;
+			if (isdefined (foe) && (free || inside (foe.origin, zone)))
+				self setgoalpos (foe.origin);
+			else if (isdefined (foe))
+			{
+				// as far as the edge of his zone
+				p = self roam_spot (q, zone, foe.origin);
+				if (isdefined (p))
+					self setgoalpos (p);
+			}
+			wait (3 + randomfloat (2));
+		}
+	}
+	if (q.see == "back")
+	{
+		v = vectornormalize ((self.origin[0] - last[0], self.origin[1] - last[1], 0));
+		a = vectortoangles (last - self.origin);
+		reach = 1500;
+		mid = self.origin;
+		if (!free)
+		{
+			mid = home;
+			reach = roam_reach (zone);
+		}
+		none = [];
+		n = cover_pick (self.origin + (v[0] * 700, v[1] * 700, 0), a[1], mid, reach, undefined, none);
+		if (isdefined (n))
+		{
+			println ("FE ROAM back ", self.fe, " ", n.origin);
+			self cover_take (n);
+			for (i = 0; i < 40 && distance (self.origin, n.origin) > 60; i++)
+				wait (0.4);
+		}
+	}
+	if (free)
+	{
+		if (q.see == "advance")
+			self near_cover (undefined, 3500, 5000);
+		else
+			self near_cover();
+	}
+	else if (q.see == "advance")
+		self near_cover (z, 3500);
+	else
+		self near_cover (z);
+}
+
+roam_reach (zone)
+{
+	if (zone.l > zone.w)
+		return zone.l + 90;
+	return zone.w + 90;
+}
+
+// to the place where he saw the enemy last, weapon ready
+roam_look (q, zone, last)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self endon ("fe_act");
+	to = last;
+	if (isdefined (zone) && q.out != "free" && !inside (last, zone))
+		to = self roam_spot (q, zone, last);
+	if (isdefined (to))
+	{
+		self.goalradius = 90;
+		self setgoalpos (to);
+		for (i = 0; i < 40 && distance (self.origin, to) > 130; i++)
+			wait (0.5);
+		wait (2 + randomfloat (2));
+	}
+	self.fe_looks = undefined;
+}
+
+roam_calm (q, zone, home, start)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self endon ("fe_act");
+	if (q.idle == "hop")
+	{
+		self roam_hop (q, zone, home);
+		return;
+	}
+	if (q.idle == "cover")
+	{
+		if (isdefined (zone))
+			self near_cover (q.z);
+		else
+			self near_cover();
+		return;
+	}
+	if (q.idle == "hold")
+	{
+		self.goalradius = 40;
+		self setgoalpos (self.origin);
+		return;
+	}
+	if (q.idle == "home")
+	{
+		self gait (q.pace);
+		self.goalradius = 40;
+		self setgoalpos (start);
+		return;
+	}
+	while (1)
+	{
+		p = self roam_spot (q, zone, undefined);
+		if (isdefined (p))
+		{
+			self gait (q.pace);
+			self.goalradius = 48;
+			self setgoalpos (p);
+			self arrive (p);
+			println ("FE ROAM at ", self.fe, " ", distance (self.origin, p));
+		}
+		wait (2 + randomfloat (6));
+	}
+}
+
+// a point somebody can walk to: anywhere in his zone, or around him; `near`: the one of the zone nearest to that place
+// the shut doors around the cover he goes to and around himself: he opens them on his way, as the men who take position do
+roam_way (n)
+{
+	self notify ("fe_roamway");
+	self endon ("fe_roamway");
+	self endon ("death");
+	self endon ("fe_newtask");
+	near = [];
+	list = getentarray ("fe_door", "script_noteworthy");
+	for (i = 0; i < list.size; i++)
+	{
+		e = list[i];
+		if (isdefined (e.fe_gone) || isdefined (e.fe_open) && e.fe_open || !isdefined (e.target) || !isdefined (level.fe_door[e.target]))
+			continue;
+		d = level.fe_door[e.target];
+		if (isdefined (d.lid) || distance (d.org, n.origin) > 420 && distance (d.org, self.origin) > 420)
+			continue;
+		near[near.size] = e;
+	}
+	if (!near.size)
+		return;
+	one = [];
+	one[0] = self;
+	self.fe_way = 1;
+	level thread post_doors ("", one, undefined, near);
+	for (i = 0; i < 100 && distance (self.origin, n.origin) > 60; i++)
+		wait (0.3);
+	self.fe_way = undefined;
+}
+
+// from cover to cover through his area, a while behind each
+roam_hop (q, zone, home)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	self endon ("fe_act");
+	n = undefined;
+	goal = undefined;
+	hops = 0;
+	bad = [];
+	b = 0;
+	while (1)
+	{
+		if (!isdefined (goal) || hops > 5 || distance (self.origin, goal) < 350)
+		{
+			goal = self roam_spot (q, zone, undefined);
+			hops = 0;
+		}
+		hops++;
+		if (!isdefined (goal))
+		{
+			wait (3);
+			continue;
+		}
+		// far places are reached over the covers on the way
+		to = goal;
+		if (distance (self.origin, goal) > 500)
+		{
+			v = vectornormalize (goal - self.origin);
+			to = self.origin + (v[0] * 450, v[1] * 450, v[2] * 450);
+		}
+		a = vectortoangles (to - self.origin);
+		mid = self.origin;
+		reach = 1100;
+		if (isdefined (zone))
+		{
+			mid = home;
+			reach = roam_reach (zone);
+		}
+		c = undefined;
+		for (t = 0; t < 4 && !isdefined (c); t++)
+		{
+			c = cover_pick (to, a[1], mid, reach, n, bad);
+			if (isdefined (c) && isdefined (zone) && !inside (c.origin, zone))
+			{
+				bad[b % 12] = c;
+				b++;
+				c = undefined;
+				wait (0.05);
+			}
+		}
+		self gait (q.pace);
+		if (!isdefined (c))
+		{
+			// no free cover: a walk to the place itself
+			self.fe_covmine = undefined;
+			self.goalradius = 48;
+			self setgoalpos (goal);
+			self arrive (goal);
+			wait (2 + randomfloat (4));
+			continue;
+		}
+		n = c;
+		self.fe_covmine = n;
+		self.fe_covrun = 1;
+		self.goalradius = 24;
+		self setgoalnode (n);
+		self thread roam_way (n);
+		self arrive (n.origin);
+		self.fe_covrun = undefined;
+		println ("FE ROAM hop ", self.fe, " ", n.type, " ", n.origin, " ", distance (self.origin, n.origin));
+		if (distance (self.origin, n.origin) > 70)
+		{
+			bad[b % 12] = n;
+			b++;
+			wait (0.5);
+			continue;
+		}
+		wait (4 + randomfloat (7));
+	}
+}
+
+roam_spot (q, zone, near)
+{
+	if (!isdefined (level.fe_roam))
+		level.fe_roam = [];
+	if (!isdefined (level.fe_roam[q.z]))
+	{
+		g = spawnstruct();
+		g.list = [];
+		level.fe_roam[q.z] = g;
+		all = all_nodes();
+		for (i = 0; i < all.size; i++)
+		{
+			if (i % 250 == 249)
+				wait (0.05);
+			if (isdefined (all[i].type) && all[i].type != "Path" && !isdefined (cover_type (all[i])))
+				continue;
+			if (!isdefined (zone) || inside (all[i].origin, zone))
+				g.list[g.list.size] = all[i].origin;
+		}
+		g.done = 1;
+		println ("FE ROAM places ", q.z, " ", g.list.size);
+	}
+	g = level.fe_roam[q.z];
+	while (!isdefined (g.done))
+		wait (0.05);
+	if (!g.list.size)
+		return undefined;
+	if (isdefined (near))
+	{
+		best = g.list[0];
+		for (i = 1; i < g.list.size; i++)
+			if (distance (g.list[i], near) < distance (best, near))
+				best = g.list[i];
+		return best;
+	}
+	for (t = 0; t < 80; t++)
+	{
+		p = g.list[randomint (g.list.size)];
+		d = distance (p, self.origin);
+		if (d < 160 || !isdefined (zone) && d > 1500 || positive (p[2] - self.origin[2]) > 200)
+			continue;
+		return p;
+	}
+	return undefined;
+}
+
+cover_type (n)
+{
+	if (n.type == "Cover Left" || n.type == "Cover Right" || n.type == "Cover Stand" || n.type == "Cover Crouch" || n.type == "Cover Crouch Window")
+		return true;
+	return undefined;
+}
+
 a_defend (u, p, r)
 {
 	self till_born (u);
@@ -3517,12 +4028,15 @@ post_best (g, home)
 		// he could not get there a moment ago
 		if (isdefined (p.shut) && gettime() - p.shut < 20000)
 			continue;
+		side = post_side (p);
+		if (side == "leaf")
+			continue;
 		w = 0 - distance (self.origin, p.org) / 150;
 		if (p.org[2] - self.origin[2] > 60 || self.origin[2] - p.org[2] > 60)
 			w = w - 2;
 		if (p.kind == "win")
-			w = w + 3;
-		else if (p.kind == "door")
+			w = w + 4;
+		else if (p.kind == "door" && side != "shut")
 			w = w + 2;
 		else if (p.kind == "near")
 			w = w + 1;
@@ -3612,7 +4126,12 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn)
 	}
 	list = [];
 	if (isdefined (level.fe_posts) && isdefined (level.fe_posts[id]))
+	{
+		// nothing was asked for: the open windows first, then beside the open doors
+		if (!isdefined (level.fe_posts[id].asked) && !isdefined (level.fe_zone[o]))
+			level.fe_posts[id].list = post_order (level.fe_posts[id].list);
 		list = level.fe_posts[id].list;
+	}
 	// first the men with a place of their own: they go there and stay
 	given = [];
 	for (i = 0; i < list.size && men.size; i++)
@@ -3634,7 +4153,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn)
 	for (i = 0; i < list.size && men.size; i++)
 	{
 		// a place held by a man who came earlier stays his
-		if (isdefined (given[i]) || !post_free (list[i], men[0]))
+		if (isdefined (given[i]) || !post_free (list[i], men[0]) || post_side (list[i]) == "leaf")
 			continue;
 		k = near_man (men, list[i].org);
 		men[k].fe_way = 1;
@@ -3991,6 +4510,7 @@ post_hold (p, stay, list, o)
 {
 	self endon ("death");
 	self endon ("fe_newtask");
+	self thread push_on();
 	self.fe_post = p;
 	self.fe_stays = stay;
 	p.man = self;
@@ -4079,7 +4599,12 @@ post_other (list, p)
 	{
 		if (all[i] == p || !post_free (all[i], self) || isdefined (all[i].shut) && gettime() - all[i].shut < 60000)
 			continue;
+		side = post_side (all[i]);
+		if (side == "leaf")
+			continue;
 		d = distance (self.origin, all[i].org);
+		if (side == "shut")
+			d = d + 250;
 		if (all[i].kind == "room")
 			d = d + 300;
 		// the planned places before those that are only for a change
@@ -4127,6 +4652,90 @@ foe_near (range)
 		}
 	}
 	return best;
+}
+
+// Where a place beside a door stands: "leaf" is behind the open leaf, where nobody sees or shoots through the door,
+// "shut" beside a closed door, "open" beside an open or broken one, "" when no door is near it
+post_side (p)
+{
+	if (p.kind != "door")
+		return "";
+	if (!isdefined (p.leaves))
+	{
+		p.leaves = [];
+		list = getentarray ("fe_door", "script_noteworthy");
+		for (i = 0; i < list.size; i++)
+		{
+			if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]))
+				continue;
+			d = level.fe_door[list[i].target];
+			if (isdefined (d.lid) || !isdefined (d.leaf) || positive (d.org[2] - p.org[2]) > 60 || distance ((d.org[0], d.org[1], 0), (p.org[0], p.org[1], 0)) > 110)
+				continue;
+			p.leaves[p.leaves.size] = list[i];
+		}
+	}
+	return leaves_side (p.leaves, p.org);
+}
+
+leaves_side (list, org)
+{
+	how = "";
+	for (i = 0; i < list.size; i++)
+	{
+		e = list[i];
+		if (!isdefined (e))
+			continue;
+		if (isdefined (e.fe_gone))
+		{
+			how = "open";
+			continue;
+		}
+		if (!isdefined (e.fe_open) || !e.fe_open)
+		{
+			if (how == "")
+				how = "shut";
+			continue;
+		}
+		how = "open";
+		d = level.fe_door[e.target];
+		turn = 95;
+		if (isdefined (d.right))
+			turn = -95;
+		if (isdefined (e.fe_turned))
+			turn = e.fe_turned;
+		// the hinge, along the closed leaf and across it
+		v = org - e.origin;
+		along = v[0] * cos (d.leaf) + v[1] * sin (d.leaf);
+		across = v[1] * cos (d.leaf) - v[0] * sin (d.leaf);
+		if (along < 14 && across * sin (turn) > 0)
+			return "leaf";
+	}
+	return how;
+}
+
+// the same list with the best places in front; what stands behind an open leaf goes last
+post_order (list)
+{
+	out = [];
+	for (k = 0; k < 5; k++)
+		for (i = 0; i < list.size; i++)
+		{
+			r = 3;
+			if (list[i].kind == "win")
+				r = 0;
+			else if (list[i].kind == "door")
+			{
+				side = post_side (list[i]);
+				r = 1;
+				if (side == "shut")
+					r = 2;
+				else if (side == "leaf")
+					r = 4;
+			}
+			if (r == k)
+				out[out.size] = list[i];
+		}
+	return out;
 }
 
 post_free (p, me)
@@ -4184,8 +4793,8 @@ post_rove (list, o)
 			came = since;
 			continue;
 		}
-		// somebody closed the shutters before him: he looks for another place
-		if (isdefined (home.dark))
+		// somebody closed the shutters before him or opened a door onto him: he looks for another place
+		if (isdefined (home.dark) || post_side (home) == "leaf")
 		{
 			best = undefined;
 			far = 1000000;
@@ -4193,7 +4802,7 @@ post_rove (list, o)
 			if (isdefined (g))
 				all = g.all;
 			for (i = 0; i < all.size; i++)
-				if (post_free (all[i], self) && distance (self.origin, all[i].org) + 300 * (all[i].kind == "room") < far)
+				if (all[i] != home && post_free (all[i], self) && distance (self.origin, all[i].org) + 300 * (all[i].kind == "room") < far && post_side (all[i]) != "leaf")
 				{
 					far = distance (self.origin, all[i].org) + 300 * (all[i].kind == "room");
 					best = all[i];
@@ -4280,7 +4889,11 @@ post_rove (list, o)
 		{
 			if (list[i] == home || !post_free (list[i], self))
 				continue;
+			if (post_side (list[i]) == "leaf")
+				continue;
 			w = self post_worth (list[i], foe);
+			if (list[i].kind == "win")
+				w = w + 0.5;
 			if (w > top)
 			{
 				top = w;
@@ -4325,8 +4938,65 @@ post_rove (list, o)
 	}
 }
 
+// Whoever sees an enemy stops and shoots, also when he has been sent somewhere. On his way he then holds his fire for a moment and runs on
+push_on()
+{
+	self notify ("fe_push");
+	self endon ("fe_push");
+	self endon ("death");
+	self endon ("fe_newtask");
+	if (!isdefined (self.fe_fled))
+	{
+		self.fe_washid = self.ignoreme;
+		self.fe_fled = 1;
+	}
+	self.suppressionwait = 0;
+	since = gettime();
+	old = self.origin;
+	still = 0;
+	calm = 0;
+	while (gettime() - since < 40000)
+	{
+		wait (0.4);
+		if (!isdefined (self.fe_post) && !isdefined (self.fe_covmine))
+			break;
+		if (isdefined (self.fe_covmine))
+			to = self.fe_covmine.origin;
+		else
+			to = self.fe_post.org;
+		if (distance (self.origin, to) < 64)
+			break;
+		if (distance (self.origin, old) < 8)
+			still++;
+		else
+			still = 0;
+		old = self.origin;
+		if (still >= 2)
+		{
+			if (!calm)
+				println ("FE PUSH ", self.fe, " ", distance (self.origin, to));
+			self.pacifist = true;
+			calm = gettime() + 3500;
+			if (still >= 6)
+				self.ignoreme = true;
+			// it is no enemy that holds him
+			if (still >= 14)
+				break;
+		}
+		else if (calm && gettime() > calm)
+		{
+			self.pacifist = self.fe_unit.calm;
+			self.ignoreme = self.fe_washid;
+			calm = 0;
+		}
+	}
+	self.pacifist = self.fe_unit.calm;
+	self fled();
+}
+
 post_go (p)
 {
+	self thread push_on();
 	self.goalradius = 40;
 	n = undefined;
 	if (p.name != "")

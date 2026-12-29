@@ -14,7 +14,7 @@ const SKIP = new Set(['wait', 'until', 'signal', 'waitsig', 'runev', 'setvar', '
 /** what follows has to wait for these */
 const LONG = new Set(['wait', 'until', 'waitsig', 'talk', 'say', 'kick', 'shutman', 'takegun', 'faust', 'followtill', 'capture', 'hop', 'mg', 'board', 'nade', 'tankhunt', 'siege', 'vwaves', 'cam', 'black'])
 /** a man can only do one of these at a time */
-const MOVE = new Set(['takegun', 'followtill', 'go', 'attack', 'capture', 'defend', 'retreat', 'follow', 'stay', 'garrison', 'cover', 'mg', 'kick', 'shutman', 'hop', 'board', 'tankhunt'])
+const MOVE = new Set(['takegun', 'followtill', 'go', 'attack', 'capture', 'defend', 'retreat', 'follow', 'stay', 'garrison', 'cover', 'roam', 'mg', 'kick', 'shutman', 'hop', 'board', 'tankhunt'])
 /** settings that do not make it another thing */
 const LOOSE: Record<string, string[]> = { kick: ['o'], breakdoor: ['o'], spawn: ['u'], tankhunt: ['v'], collapse: ['o'], wreck: ['o'], talk: ['t'], say: ['u', 'text', 'snd'], garrison: ['u', 'o'], obj: ['n', 'text', 'p'] }
 export const actKey = (a: Act) => { const k = LOOSE[a.t] ?? Object.keys(a.a).filter(q => a.a[q] !== undefined && a.a[q] !== '').sort(); return a.t + JSON.stringify(k.map(q => [q, a.a[q] ?? ''])) }
