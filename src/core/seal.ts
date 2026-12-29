@@ -38,7 +38,7 @@ export function hideInside(prims: Prim[]): { prims: Prim[]; sees: (p: V3) => boo
     if (!(b instanceof Brush)) return b; const P = b.planes(), v = b.verts(); let any = false
     const face = (i: number) => { const [n, d] = P[i]; return v.filter(q => Math.abs(dot(n, q) - d) < .15) }, open = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return false; const w = face(i), n = P[i][0]; return w.length < 3 || drawn(b, i) || spread(w, n).some(q => see(q, n, b)) }), first = open.flatMap((q, i) => q ? [i] : [])
     const F = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return f; const n = P[i][0]; if (open[i] || first.length && rim(face(i), n, P, first).some(q => see(q, n, b))) return f; any = true; hidden++; return { p: f.p, sh: CAULK, t: [...f.t] } })
-    if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; q.shut = b.shut; was.set(q, b); return q
+    if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; q.shut = b.shut; q.smash = b.smash; was.set(q, b); return q
   })
   // the last look: what still shows bare gets its own surface back; behind glass there may be more
   for (let k = 0; k < 4; k++) { let n = 0; for (const [q, s] of bareFaces(out, was)) { const b = was.get(q); if (b) for (const i of s) if (b.faces[i].sh !== CAULK) { (q as Brush).faces[i] = b.faces[i]; hidden--; if (THRU.test(b.faces[i].sh)) n++ } } if (!n) break }

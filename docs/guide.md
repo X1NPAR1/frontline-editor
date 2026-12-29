@@ -168,6 +168,8 @@ The action **Capture a place**: choose who does it (a soldier, a group, all frie
 
 **Mission › Compass** sets it for the whole mission. The action **Friends on the compass** changes it during play.
 
+For one soldier or group select him and answer **Shown on the minimap?** His answer goes before the setting of the mission: hide everybody and show only the leader if you like. During play **Change a fine setting of a soldier › On the minimap** changes it.
+
 ## Carrying a wounded man
 
 In **Make a scene** tell a group to **Carry a wounded man**. Then click the wounded man, or place a new one with **American**, **British** or **Soviet**, and show where he is to be brought. A soldier runs to him, takes hold of him and drags him there, round the walls.
@@ -195,6 +197,10 @@ Battle area, Defence, Allied reinforcements, Alarm area and plain Zone are laid 
 - A **red line** names what is missing; a click opens that step.
 - Below are numbered steps: when, who, from where, how many. Click one and answer its question. Details are under fine tuning.
 - A spawn point tells which area uses it.
+
+In **Allied reinforcements › Do they jump walls?** click one or more places on a wall and put the point they come from behind it. When friends fall, new ones climb over and jump down.
+
+**High earth:** when you raise the ground beside a house with **Ground › Raise**, the earth leans on its walls; inside and in front of the doors it stays level. If you do not want that, choose **Is levelled** under **What happens to raised earth beside it?** To raise the earth behind a wall choose the wall and then **High earth behind it?**
 
 **Allied reinforcements › Who comes?** takes several soldier types. Plus and minus set who comes more often.
 
@@ -388,6 +394,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **No door inside?** Pick an empty doorway, marked with **+**. The program puts a door there and the soldier breaks it.
 - The doors of a new house or building are **locked** and the scenario opens them (**Open / close a door**, **Break the door**). For doors the player opens with F, change the door setting of the building. F on a locked door makes no sound. Doors of older maps stay as they were.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
+- **At the start the door: Stands open:** this door is open when the mission begins, for soldiers and the player. A door that opens with F can be shut again. To keep it open for good, switch off both Opens and Breaks for it.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
 - **Double doors:** a wide opening gets two leaves; the left one opens to the left, the right one to the right, both face the middle.
 
@@ -416,11 +423,13 @@ Every building can have a cellar. Click the building and choose the way down und
 | **By stairs** | Stairs between two walls lead down from inside the house. At the bottom is an iron door; open it and you are in the room |
 | **By a hatch** | An iron hatch lies in the floor. Open it and climb down the ladder. It opens and closes from above and from below |
 
+For a cellar with a hatch, **Cellar hatch** says what it does: shut at first, open at first, always shut or always open. **Side of the ladder** and **Side of the hinges** set the directions. They are never on the same side: when you choose one, the other goes across. The ladder is made of wood or iron.
+
 **Make the inside of the cellar** opens the house workshop for the cellar: draw inner walls, divide the rooms, say what each room is, place iron doors and furniture. When you are done choose **Back to the building above**.
 
 The doors of the cellar are in the list of **Doors** too: they can start locked and be opened by an event. Soldiers use the stairs by themselves. Only the player climbs a ladder; put soldiers for such a cellar inside it.
 
-**A larger cellar:** open the step **Shape** in the house workshop. **Add a room** draws a new room beyond the house, **Draw a tunnel** joins rooms, **Enlarge** extends a room and **Select and pull** moves a side. The earth above stays as it is. **Check** tells you when it leaves the map or runs into another house.
+**A larger cellar:** open the step **Shape** in the house workshop. **Add a room** draws a new room beyond the house, **Draw a tunnel** joins rooms, **Make it larger** adds open space. With **Pull one room** click a room and pull a yellow handle: only that room grows or shrinks. **Pull a whole part** changes all rooms in it together. The earth above stays as it is. **Check** tells you when it leaves the map or runs into another house.
 
 A soldier told to leave the cellar opens the doors that open by hand. Locked ones stay shut.
 
@@ -513,7 +522,7 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 - The step **Change the fog** can change its colour too.
 
 ## Windows and shutters
-Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
+Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** puts in a pane with wooden bars: one sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
 With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
 

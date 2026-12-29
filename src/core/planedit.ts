@@ -46,13 +46,24 @@ export function moveWall(o: Obj, f: number, id: number, c: number): Plan | Fail 
 }
 export const dropWall = (o: Obj, f: number, id: number): Plan => onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.filter(w => w.id !== id) }))
 export const HOLEW = { way: 56, door: 56, two: 96, wide: 128, win: 80 }
-export function addHole(o: Obj, f: number, id: number, at: number, w: number, k: Hole['k'] = 'way'): { plan: Plan; n: number } | Fail {
-  const p = fullPlan(o), W = p.floors[f]?.walls.find(q => q.id === id); if (!W) return SHORT; const [iw, il] = inner(o), i = W.dir === 'x' ? iw : il, a = Math.max(W.a, -i), b = Math.min(W.b, i), cross = layOf(withPlan(o, p)).floors[f].walls.filter(q => q.dir !== W.dir && q.a - HALF <= W.c && q.b + HALF >= W.c).map(q => q.c)
+/** the wall as one sees it: pieces in one line are one wall, whichever of them was meant */
+function lineOf(o: Obj, f: number, id: number): PWall | undefined { const p = fullPlan(o), W = p.floors[f]?.walls.find(q => q.id === id), L = layOf(withPlan(o, p)).floors[f]?.walls ?? []; return L.find(q => q.id === id) ?? (W && L.find(q => q.dir === W.dir && Math.abs(q.c - W.c) < 2 * HALF && q.a <= W.b && q.b >= W.a)) ?? W }
+/** where a doorway goes that is wanted here: into the stretch between the walls that meet this one, a little narrower when that is all there is room for */
+export function holeSpot(o: Obj, f: number, id: number, at: number, w: number): { at: number; w: number } | null {
+  const W = lineOf(o, f, id); if (!W) return null; const L = layOf(withPlan(o, fullPlan(o))).floors[f].walls, [iw, il] = inner(o), i = W.dir === 'x' ? iw : il, a = Math.max(W.a, -i), b = Math.min(W.b, i)
+  let S: [number, number][] = (o.d.area ? stretches(o.d.area, W.dir, W.c) : [[a, b] as [number, number]]).map(([p, q]): [number, number] => [Math.max(p, a) + 8, Math.min(q, b) - 8])
   // keep clear of walls that meet here and of the other doorways
-  const no: [number, number][] = [...cross.map((c): [number, number] => [c - HALF - 6, c + HALF + 6]), ...W.holes.map((h): [number, number] => [h.at - h.w / 2 - 12, h.at + h.w / 2 + 12])], ok = (v: number) => v - w / 2 >= a + 8 && v + w / 2 <= b - 8 && no.every(q => v + w / 2 <= q[0] || v - w / 2 >= q[1])
-  let best = NaN; for (let d = 0; d < 400 && isNaN(best); d += 4) for (const v of [snap(at, 4) - d, snap(at, 4) + d]) if (ok(v)) { best = v; break }
-  if (isNaN(best)) return ['Bu duvarda buna yer yok. Daha uzun bir duvar seç ya da dar kapı koy.', 'There is no room for it in this wall. Choose a longer wall or a narrower door.']
-  const n = nextNo(p); return { n, plan: onFloor(p, f, q => ({ ...q, walls: q.walls.map(x => x.id === id ? { ...x, holes: [...x.holes, { n, at: best, w, k }] } : x) })) }
+  const cut = (p: number, q: number) => { S = S.flatMap(([u, v]): [number, number][] => q <= u || p >= v ? [[u, v]] : [[u, p], [q, v]]).filter(q => q[1] > q[0]) }
+  for (const q of L) if (q.dir !== W.dir && q.a - HALF <= W.c && q.b + HALF >= W.c) cut(q.c - HALF - 6, q.c + HALF + 6)
+  const room = S.find(q => at >= q[0] - 16 && at <= q[1] + 16) /* the room that was clicked */, R0: [number, number] = room ?? [a, b]
+  for (const h of W.holes) cut(h.at - h.w / 2 - 12, h.at + h.w / 2 + 12)
+  const least = Math.min(w, w >= 96 ? 72 : 40), far = (q: [number, number]) => Math.max(q[0] - at, at - q[1], 0), put = (q: [number, number], v: number) => ({ w: v, at: Math.max(q[0] + v / 2, Math.min(q[1] - v / 2, snap(at, 4))) }), T = S.sort((p, q) => far(p) - far(q)), own = T.filter(q => q[0] >= R0[0] - .1 && q[1] <= R0[1] + .1)
+  const q = own.find(q => q[1] - q[0] >= w); if (q) return put(q, w); const s = own.filter(q => q[1] - q[0] >= least).sort((p, q) => q[1] - q[0] - p[1] + p[0])[0]; if (s) return put(s, Math.floor(s[1] - s[0])); const n = T.find(q => q[1] - q[0] >= w); return n ? put(n, w) : null
+}
+export function addHole(o: Obj, f: number, id: number, at: number, w: number, k: Hole['k'] = 'way'): { plan: Plan; n: number } | Fail {
+  const p = fullPlan(o), W = p.floors[f]?.walls.find(q => q.id === id); if (!W) return SHORT; const s = holeSpot(o, f, id, at, w)
+  if (!s) return ['Bu duvarda buna yer yok. Daha uzun bir duvar seç ya da dar kapı koy.', 'There is no room for it in this wall. Choose a longer wall or a narrower door.']
+  const n = nextNo(p); return { n, plan: onFloor(p, f, q => ({ ...q, walls: q.walls.map(x => x.id === id ? { ...x, holes: [...x.holes, { n, at: s.at, w: s.w, k }] } : x) })) }
 }
 export const dropHole = (o: Obj, f: number, n: number): Plan => onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.map(w => ({ ...w, holes: w.holes.filter(h => h.n !== n) })) }))
 export const setHole = (o: Obj, f: number, n: number, c: Partial<Hole>): Plan => onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.map(w => ({ ...w, holes: w.holes.map(h => h.n === n ? { ...h, ...c } : h) })) }))

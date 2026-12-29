@@ -7,7 +7,7 @@ export interface FaceRef { pl: [V3, number][]; i: number; n: V3; d: number; /** 
 export function facesIn(prims: Prim[]): FaceRef[] {
   const out: FaceRef[] = []
   for (const b of prims) {
-    if (!(b instanceof Brush) || b.shut) continue; const pl = b.planes() as [V3, number][], V = b.verts()
+    if (!(b instanceof Brush) || b.shut || b.smash) continue; const pl = b.planes() as [V3, number][], V = b.verts()
     b.faces.forEach((f, i) => {
       if (/^(common|sky)\//.test(f.sh)) return; const [n, d] = pl[i], w = V.filter(q => Math.abs(dot(q, n) - d) < .06).filter((q, k, L) => !L.slice(0, k).some(r => Math.hypot(q[0] - r[0], q[1] - r[1], q[2] - r[2]) < .05)); if (w.length < 3) return
       const c = [0, 1, 2].map(k => w.reduce((s, q) => s + q[k], 0) / w.length) as V3, a = w[0].map((x, k) => x - c[k]), l = Math.hypot(...a), u = a.map(x => x / l), e = cross(n, u), ang = (q: V3) => Math.atan2(dot(q, e) - dot(c, e), dot(q, u) - dot(c, u)); w.sort((p, q) => ang(p) - ang(q)); out.push({ pl, i, n, d, v: w, c })

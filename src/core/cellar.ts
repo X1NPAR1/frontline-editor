@@ -1,7 +1,8 @@
 /** The cellar of a house: a small building of its own below the ground floor, with its own rooms. One goes down on stairs between two walls with a door at the bottom, or through a hatch on a ladder. */
-import { Brush, box } from './mapfile.ts'
+import { Brush, Xf, box } from './mapfile.ts'
 import type { V3 } from './mapfile.ts'
 import type { L, Obj } from './schema.ts'
+import { hatchSides } from './hatch.ts'
 import type { Dig } from './groundcut.ts'
 import { HALF, STAIR_D, emptyFloor, frame, tiles } from './plan.ts'
 import type { PFloor, PStair, PWall, Plan, Rect } from './plan.ts'
@@ -14,7 +15,7 @@ export const OWN = 900
 export const LID = 6, CEIL = 124
 /** place in front of the first step, where the door opens */
 export const FOOT = 60
-export const LIDKEY = 'h-0-0'
+export { LIDKEY } from './hatch.ts'
 export type Bod = '' | 'stairs' | 'hatch'
 /** stairs need room to go down and to step off at the top */
 export const stairFits = (w: number, l: number): boolean => w >= 288 && l >= 224
@@ -54,7 +55,7 @@ export function cellarOf(o: Obj, pit: Pit | null): Obj {
   const b: Record<string, any> = o.d.base ?? {}, f0: PFloor = b.plan?.floors?.[0] ?? firstPlan(o.d.w, o.d.l, pit), area = partsOf(b, o.d.w, o.d.l, needOf(pit, o.d.w, o.d.l)), own = pit?.st ? well(pit.st, o.d.w, o.d.l, !!area) : [], F = pit?.st ? frame(pit.st, o.d.w / 2, o.d.l / 2) : null, foot = F ? F.pt(pit!.st!.a - 20, F.L - WALL_T - STAIR_D / 2) : null
   const dset: Record<string, any> = { [`i-0-${2}`]: { kind: 'open' }, ...b.dset }; if (own.length && !dset[`i-0-${OWN}`]?.kind) dset[`i-0-${OWN}`] = { ...dset[`i-0-${OWN}`], kind: 'open' }
   const plan: Plan = { floors: [{ ...f0, walls: [...f0.walls.filter(w => w.id < OWN), ...own], rooms: [...(foot ? [{ x: foot[0], y: foot[1], use: 'empty', own: true }] : []), ...f0.rooms.filter(r => !r.own)] }], stair: null }
-  return { id: o.id + '#b', t: 'house', name: o.name, p: o.p, yaw: o.yaw, d: { style: 'field', seed: o.d.seed, lamps: true, dkind: 'open', dturn: o.d.dturn, ...b, need: needOf(pit, o.d.w, o.d.l), ...(area ? (([a, c]) => ({ area, w: 2 * (a + WALL_T), l: 2 * (c + WALL_T), hw: o.d.w, hl: o.d.l }))(halfOf(area)) : { w: o.d.w, l: o.d.l }), fl: 1, roof: 'flat', use: 'empty', rooms: 0, stairs: false, chimney: false, shutters: false, damage: 0, plan, dset, cellar: pit ? { kind: pit.kind, rect: pit.rect } : { kind: '', rect: null } } }
+  return { id: o.id + '#b', t: 'house', name: o.name, p: o.p, yaw: o.yaw, d: { style: 'field', seed: o.d.seed, lamps: true, dkind: 'open', dturn: o.d.dturn, ...b, need: needOf(pit, o.d.w, o.d.l), ...(area ? (([a, c]) => ({ area, w: 2 * (a + WALL_T), l: 2 * (c + WALL_T), hw: o.d.w, hl: o.d.l }))(halfOf(area)) : { w: o.d.w, l: o.d.l }), fl: 1, roof: 'flat', use: 'empty', rooms: 0, stairs: false, chimney: false, shutters: false, damage: 0, plan, dset, cellar: pit ? { kind: pit.kind, rect: pit.rect, ...(pit.kind === 'hatch' ? { side: hatchSides(o.d).lad, look: o.d.bodlk } : {}) } : { kind: '', rect: null } } }
 }
 /** what is kept of a changed cellar */
 export function keepCellar(d: Record<string, any>): Record<string, any> {
@@ -70,15 +71,17 @@ export function hatchRect(o: Obj, no: Rect[], x?: number, y?: number): Rect {
   for (let a = -W; a <= W + .1; a += Math.max(8, W / 12)) for (let b = -D; b <= D + .1; b += Math.max(8, D / 12)) { const r = R(Math.round(a), Math.round(b)); if (no.some(q => r[0] < q[2] + 6 && r[2] > q[0] - 6 && r[1] < q[3] + 6 && r[3] > q[1] - 6)) continue; const d = Math.hypot(a + W, b - D); if (d < bd) { bd = d; best = r } }
   return best ?? R(0, 0)
 }
-/** iron rungs on the side of the hatch that faces the lid's hinges; one climbs looking along +x */
-export function rungs(r: Rect): Brush[] {
-  const x = r[2] - 2.5, y = (r[1] + r[3]) / 2, m = 'industrial/metal@blackpipe', out = [/* wider than the rails and before them: whoever climbs beside the middle must not hang on a rail */ box(x - 1.6, y - 15, 0, x + 1, y + 15, FLOOR_H, 'common/ladder')]
-  for (const s of [-1, 1]) out.push(box(x - 1, y + s * 11 - 1, 0, x + 1, y + s * 11 + 1, FLOOR_H - 1, m)); for (let z = 10; z < FLOOR_H - 4; z += 12) out.push(box(x - .7, y - 10, z, x + .7, y + 10, z + 1.6, m)); return out
+/** turned round the middle of the hatch by quarters */
+const quarter = (r: Rect, n: number, l: Brush[]): Brush[] => { if (!n) return l; const x = (r[0] + r[2]) / 2, y = (r[1] + r[3]) / 2, a = new Xf(0, [-x, -y, 0]), b = new Xf(n * 90, [x, y, 0]); return l.map(q => q.moved(a).moved(b)) }
+/** the ladder below a hatch: two strong rails with rungs. Without a turn it stands on the right and one climbs looking along +x */
+export function rungs(r: Rect, side = 0, look = ''): Brush[] {
+  const x = r[2] - 1, y = (r[1] + r[3]) / 2, m = look === 'iron' ? 'battleship/metal@grey' : 'normandy/trim/wood@trim_beam1', out = [/* wider than the rails and before them: whoever climbs beside the middle must not hang on a rail */ box(x - 4.6, y - 17, 0, x, y + 17, FLOOR_H, 'common/ladder')]
+  for (const s of [-1, 1]) out.push(box(x - 3.6, y + s * 13 - 1.8, 0, x - .2, y + s * 13 + 1.8, FLOOR_H - 4, m)); for (let z = 9; z < FLOOR_H - 8; z += 12) out.push(box(x - 3, y - 11.2, z, x - .8, y + 11.2, z + 2.4, m)); return quarter(r, side, out)
 }
 /** the lid lies in the floor; its hinges are on the side away from the ladder */
-export function lidOf(r: Rect, sh: string): { prims: Brush[]; hinge: V3; mid: V3 } {
-  const g = .4, m = 'industrial/metal@blackpipe', y = (r[1] + r[3]) / 2, b = box(r[0] + g, r[1] + g, -3, r[2] - g, r[3] - g, .6, { side: m, top: sh, bottom: sh }); b.fit = undefined
-  return { prims: [b, box(r[2] - 12, y - 7, .6, r[2] - 10, y + 7, 2.4, m), box(r[0] + 1, r[1] + 6, .6, r[0] + 4, r[1] + 14, 1.8, m), box(r[0] + 1, r[3] - 14, .6, r[0] + 4, r[3] - 6, 1.8, m)], hinge: [r[0], y, 0], mid: [(r[0] + r[2]) / 2, y, 0] }
+export function lidOf(r: Rect, sh: string, /** the side of the hinges */ side = 2): { /** as it lies in the floor */ prims: Brush[]; /** with the hinges on the left, as the script turns it */ raw: Brush[]; turn: number; hinge: V3; mid: V3 } {
+  const g = .4, m = 'industrial/metal@blackpipe', y = (r[1] + r[3]) / 2, b = box(r[0] + g, r[1] + g, -3, r[2] - g, r[3] - g, .6, { side: m, top: sh, bottom: sh }); b.fit = undefined; const h = (r[2] - r[0]) / 2, mx = (r[0] + r[2]) / 2, n = (side + 2) % 4, A = [[-1, 0], [0, -1], [1, 0], [0, 1]][n]
+  const raw = [b, box(r[2] - 12, y - 7, .6, r[2] - 10, y + 7, 2.4, m), box(r[0] + 1, r[1] + 6, .6, r[0] + 4, r[1] + 14, 1.8, m), box(r[0] + 1, r[3] - 14, .6, r[0] + 4, r[3] - 6, 1.8, m)]; return { prims: quarter(r, n, raw), raw, turn: n * 90, hinge: [mx + A[0] * h, y + A[1] * h, 0], mid: [mx, y, 0] }
 }
 /** something with a hole in it: what is left of a rectangle */
 export const around = (r: Rect, hole: Rect | null): Rect[] => tiles([r, ...(hole ? [hole] : [])], (x, y) => hole && x > hole[0] && x < hole[2] && y > hole[1] && y < hole[3] ? null : 'a').map(q => q.r)

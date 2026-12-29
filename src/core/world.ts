@@ -16,6 +16,8 @@ import type { Pt, XY } from './lines.ts'
 import { mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
 import type { MountLay } from './mount.ts'
 import { wingFar, wingOf } from './cellarshape.ts'
+import { bankOf, fillPatches, fillsOf, keepsEarth } from './earth.ts'
+import type { Fill } from './earth.ts'
 
 export const CELL = 128
 /** ground textures that fade at their edge (vertex alpha) */
@@ -78,6 +80,8 @@ export function distToLine(x: number, y: number, P: [number, number][]) {
   for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < best) { best = d; bi = i; bt = t } }
   return [best, bi, bt] as const
 }
+/** where the outer doors of a house are, around its origin: filled in by house.ts, which itself builds on this file */
+export const houseDoors: { at: (o: Obj) => XY[] } = { at: () => [] }
 export type Footprint = (o: Obj) => [number, number, number, number] | null   // stock building size around its origin
 /** is there something to stand on that somebody built: also where the ground was erased */
 export function builtOn(objs: Obj[], foot?: Footprint, kinds = ['house', 'building', 'block']): (x: number, y: number) => boolean {
@@ -169,21 +173,25 @@ export class Ground {
       if (banks) this.near(P, w + 900, (i, x, y) => { const [d, s, t] = distToLine(x, y, P); banks!.add(i, before![i], hs[s] + (hs[s + 1] - hs[s]) * t, d - w, 900) })
     }
     if (banks) { banks.lay(this.h, before!); before!.set(this.h); banks = new Banks(raw.length) }
-    const own = new Float64Array(T.h.length).fill(1e9), lvl = new Float64Array(T.h.length) // the nearest building decides about the ground under and beside it
+    const near = p.objs.some(o => !o.hidden && keepsEarth(o)); let full: Float64Array | null = null
+    const own = new Float64Array(T.h.length).fill(1e9), lvl = new Float64Array(T.h.length), kept = new Uint8Array(T.h.length) // the nearest building decides about the ground under and beside it
     for (const o of p.objs) if ((o.t === 'house' || o.t === 'building') && !o.hidden) {
       const B = o.t === 'house' ? houseRects(o) : [foot?.(o)].filter(q => !!q); if (!B.length) continue
       const a = -o.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = at(o.p[0], o.p[1]), R = Math.max(...B.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) + 400
-      this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), k = clamp(1 - (d - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if (d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z } })
-      if (banks) this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R + 1250, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))); banks!.add(i, before![i], z, d - 150, 1500) })
+      // earth that was raised stays up to the walls; only the way out of the doors is kept level
+      const keep = keepsEarth(o), D = keep ? houseDoors.at(o) : [], far = (i: number, u: number, v: number, d: number, h: ArrayLike<number>) => !keep || h[i] <= z ? d : Math.min(1e9, ...D.map(q => { const b = B.reduce((m, r) => { const e = [q[0] - r[0], q[1] - r[1], r[2] - q[0], r[3] - q[1]].map(Math.abs), k = e.indexOf(Math.min(...e)); return e[k] < m[0] ? [e[k], k] : m }, [1e9, 0])[1], n = [[-1, 0], [0, -1], [1, 0], [0, 1]][b], t = clamp((u - q[0]) * n[0] + (v - q[1]) * n[1], 0, 110); return Math.hypot(u - q[0] - n[0] * t, v - q[1] - n[1] * t) + 40 }))
+      this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), k = clamp(1 - (far(i, u, v, d, this.h) - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if (d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z; kept[i] = keep ? 1 : 0 } })
+      if (banks) this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R + 1250, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))); banks!.add(i, before![i], z, far(i, u, v, d, before!) - 150, 1500) })
     }
     banks?.lay(this.h, before!)
     // a cellar that reaches out below a hollow: earth lies over it, with an easy slope round it
     for (const o of p.objs) { const w = wingOf(o); if (!w) continue; const z = at(o.p[0], o.p[1]), r = Math.max(...w.parts.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) + 1400; this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], r, (i, x, y) => { if (this.h[i] < z) this.h[i] = Math.max(this.h[i], z - Math.max(0, wingFar(w, x, y) - this.cell * 1.5) * .5) }) }
+    if (near) { full = Float64Array.from(this.h); for (let i = 0; i < own.length; i++) if (own[i] < 1e9 && !kept[i]) full[i] = lvl[i] }
     for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
     this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ P: linePts(o), r: o.d.w / 2 + (o.d.bank ?? 120) })).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((distToLine(x, y, q.P)[0] - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
-    this.dig(p, net); this.pave(p, foot); this.decks = decksOf(p, this)
+    this.dig(p, net); if (near || p.objs.some(o => !o.hidden && bankOf(o) > 0)) this.fills = fillsOf(p, this, full, foot); this.pave(p, foot); this.decks = decksOf(p, this)
   }
   /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
   mount: Float64Array | null = null; snowy: Float32Array | null = null
@@ -236,6 +244,8 @@ export class Ground {
     }
     this.fine = h
   }
+  /** earth that stands against walls and houses */
+  fills: Fill[] = []
   /** how deep the river is here, 0 on dry land */
   deep(x: number, y: number) { if (!this.surf || !this.fine || this.deck(x, y) !== null) return 0; const i = clamp(Math.round((x + this.half) / this.cell2), 0, this.n2 - 1), j = clamp(Math.round((y + this.half) / this.cell2), 0, this.n2 - 1), I = j * this.n2 + i; return Math.max(0, this.surf[I] - this.fine[I]) }
   /** pavements stand on the ground: whatever is put there stands on them */
@@ -248,7 +258,9 @@ export class Ground {
   decks: Deck[] = []
   deck(x: number, y: number, pad = 0) { return this.decks.length ? deckAt(this.decks, x, y, pad) : null }
   at(x: number, y: number) { const z = this.deck(x, y); if (z !== null && (!this.floor || z < this.ref)) return z; return this.bare(x, y) + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
-  bare(x: number, y: number) { return !this.floor && this.fine ? this.sample(this.fine, x, y, this.n2, this.cell2) : this.floor ? this.floor.at(x, y, this.ref) ?? (this.ref < 1e8 ? this.ref - 72 : 0) : this.sample(this.h, x, y) }
+  bare(x: number, y: number) { let z = this.under(x, y); for (const f of this.fills) if (x >= f.box[0] && y >= f.box[1] && x <= f.box[2] && y <= f.box[3]) { const q = f.at(x, y); if (q !== null && q > z) z = q } return z }
+  /** without the earth against walls and houses */
+  private under(x: number, y: number) { return !this.floor && this.fine ? this.sample(this.fine, x, y, this.n2, this.cell2) : this.floor ? this.floor.at(x, y, this.ref) ?? (this.ref < 1e8 ? this.ref - 72 : 0) : this.sample(this.h, x, y) }
   /** look for floors around this height (only matters on original maps) */
   from(z: number) { this.ref = z + 72; return this }
   max(x: number, y: number, r: number) { return Math.max(this.at(x, y), this.at(x - r, y - r), this.at(x + r, y - r), this.at(x - r, y + r), this.at(x + r, y + r)) }
@@ -352,7 +364,7 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
       if (any) patch(sh, a, b, .5 + up + l * .25, k => w[k], 256)
     })
   }
-  return cutGround(out, groundOf(p))
+  return g.fills.length ? [...cutGround(out, groundOf(p)), ...fillPatches(p, g)] : cutGround(out, groundOf(p))
 }
 /** how far the land goes on behind the edge of the playing field: until the fog has closed, as far as the compiler can take */
 export const farReach = (p: Project, half: number) => p.base ? 0 : Math.ceil(clamp((p.env.fog || 9000) - half * .5, 3072, 10240) / 1024) * 1024

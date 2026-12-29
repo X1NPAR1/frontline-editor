@@ -68,7 +68,7 @@ export class Kit {
   // ---- buildings
   look(id: string) { return PRESET_HOUSES.find(q => q.id === id)! }
   /** `face`: the way its front looks, in degrees */
-  house(id: string, x: number, y: number, face: number, d: Record<string, any> = {}, name = '') { const h = this.look(id), o = this.add('house', x, y, face + 90, { ...structuredClone(h.d), seed: 1 + Math.floor(this.rnd() * 199), dkind: 'open', ...d }, name || h.l[this.en ? 1 : 0]), bad = this.fit(o, houseRects(o)), Q = this.quadsOf(o, houseRects(o)); if (bad) this.bad.push(`${id} ${x},${y}: ${bad}`); this.quads.push(...Q.map(q => ({ q, o }))); return o }
+  house(id: string, x: number, y: number, face: number, d: Record<string, any> = {}, name = '') { const h = this.look(id), o = this.add('house', x, y, face + 90, { ...structuredClone(h.d), seed: 1 + Math.floor(this.rnd() * 199), dkind: 'open', earth: 'flat', ...d }, name || h.l[this.en ? 1 : 0]), bad = this.fit(o, houseRects(o)), Q = this.quadsOf(o, houseRects(o)); if (bad) this.bad.push(`${id} ${x},${y}: ${bad}`); this.quads.push(...Q.map(q => ({ q, o }))); return o }
   bad: string[] = []
   /** moves a building aside until it touches nothing */
   fit(o: Obj, R: [number, number, number, number][]) { const [x, y] = o.p; if (!this.clash(this.quadsOf(o, R))) return ''; for (let r = 40; r <= 680; r += 40) for (let k = 0; k < 16; k++) { const a = k / 8 * Math.PI; o.p[0] = Math.round(x + Math.cos(a) * r); o.p[1] = Math.round(y + Math.sin(a) * r); if (!this.clash(this.quadsOf(o, R))) return '' } o.p[0] = x; o.p[1] = y; return this.clash(this.quadsOf(o, R)) }

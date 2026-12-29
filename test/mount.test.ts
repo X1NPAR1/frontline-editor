@@ -10,7 +10,7 @@ const land = (z: (x: number, y: number) => number) => { const p = newProject('t'
 const steepest = (h: ArrayLike<number>) => { let m = 0; for (let j = 6; j < N - 7; j++) for (let i = 6; i < N - 7; i++) m = Math.max(m, Math.abs(h[j * N + i + 1] - h[j * N + i]), Math.abs(h[(j + 1) * N + i] - h[j * N + i])); return deg(m) }
 
 test('a house on a slope stands on level ground and its bank runs out gently', () => {
-  for (const [k, most] of [[.27, 30], [.466, 38], [.6, 47]]) { const p = land(x => x * k); p.objs.push(newObj(p, 'house', [0, 0, 0], 30)); const g = new Ground(p); assert.ok(Math.abs(g.at(100, 100) - g.at(-100, -100)) < 1); assert.ok(steepest(g.h) < most, `${k}: ${steepest(g.h)}`) }
+  for (const [k, most] of [[.27, 30], [.466, 38], [.6, 47]]) { const p = land(x => x * k); p.objs.push(newObj(p, 'house', [0, 0, 0], 30, { earth: 'flat' })); const g = new Ground(p); assert.ok(Math.abs(g.at(100, 100) - g.at(-100, -100)) < 1); assert.ok(steepest(g.h) < most, `${k}: ${steepest(g.h)}`) }
   for (const k of [.27, .5]) { const p = land(x => x * k), o = newObj(p, 'road', [0, -2500, 0]); o.d = { ...o.d, pts: [[0, 0], [0, 5000]] }; p.objs.push(o); assert.ok(steepest(new Ground(p).h) < 42) }
 })
 test('on nearly level ground houses and roads change nothing they did not change before', () => { const p = land((x, y) => 12 * Math.sin(x / 700) + 10 * Math.cos(y / 900)); p.objs.push(newObj(p, 'house', [0, 0, 0])); const g = new Ground(p); for (let i = 0; i < N * N; i++) { const x = (i % N) * 128 - H, y = Math.floor(i / N) * 128 - H; if (Math.hypot(x, y) > 900) assert.equal(g.h[i], p.terrain.h[i]) } })

@@ -1,5 +1,6 @@
 import { needStair } from '../core/planedit.ts'
 import { setCellar } from '../core/cellar.ts'
+import { hatchTurn } from '../core/hatch.ts'
 import { pitOf } from '../core/house.ts'
 import { ownNumbers } from '../core/objn.ts'
 import { sameCut } from '../core/cut.ts'
@@ -64,7 +65,7 @@ export const redo = () => { const s = get(), p = s.redo.at(-1); last = ''; if (p
 export const obj = (id: string) => get().p.objs.find(o => o.id === id)
 export const setObj = (id: string, c: Partial<Obj>, key = '') => (c.p || c.yaw !== undefined) && obj(id)?.locked ? undefined : edit(p => ({ ...p, objs: p.objs.map(o => o.id === id ? { ...o, ...c } : o) }), key && key + id)
 /** `id#b` is the cellar of a house */
-export const setD = (ids: string[], d: Record<string, any>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => ids.includes(o.id + '#b') ? setCellar(o, pitOf(o), d) : ids.includes(o.id) ? d.bod ? needStair({ ...o, d: { ...o.d, ...d } }) : { ...o, d: { ...o.d, ...d } } : o) }), key && key + ids.join())
+export const setD = (ids: string[], d0: Record<string, any>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => { const d = o.t === 'house' ? hatchTurn(o.d, d0) : d0; return ids.includes(o.id + '#b') ? setCellar(o, pitOf(o), d) : ids.includes(o.id) ? d.bod ? needStair({ ...o, d: { ...o.d, ...d } }) : { ...o, d: { ...o.d, ...d } } : o }) }), key && key + ids.join())
 export const addObj = (o0: Obj, next: number) => { let o = o0; if (o.d.jn > 0) { const c = ownNumbers(get().p, { objs: [o] }); if (c.full) { noNumber(); c.x.objs[0].d.jn = 0 } o = c.x.objs[0] } edit(p => ({ ...p, next: Math.max(p.next, next), objs: [...(o.t === 'player' ? p.objs.filter(q => q.t !== 'player') : p.objs), o] })) }
 /** forget every reference to deleted things */
 function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') return gone.has(v) ? '' : v; if (Array.isArray(v)) return v.map(x => cleanse(x, gone)); if (v && typeof v === 'object') { let ch = false; const o: any = {}; for (const [k, x] of Object.entries(v)) { o[k] = k === 'pts' || k === 'id' || k === 'text' ? x : cleanse(x, gone); if (o[k] !== x) ch = true } return ch ? o : v } return v }

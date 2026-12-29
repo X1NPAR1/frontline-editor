@@ -193,7 +193,7 @@ export const ACTS: Record<string, Block> = {
   vgo: { cat: 'veh', l: ['Araç yola çıksın', 'Vehicle drives off'], s: ['{v} yola devam etsin', '{v} drives on'], f: [V()] },
   vstop: { cat: 'veh', l: ['Araç dursun', 'Vehicle stops'], s: ['{v} dursun', '{v} stops'], f: [V()] },
   vtune: { cat: 'veh', l: ['Aracın ince ayarını değiştir', 'Change a fine setting of a vehicle'], s: ['{v}, {k}: {n}', '{v}, {k}: {n}'], f: [V(), ...VTUNE] },
-  vspeed: { cat: 'veh', l: ['Araç hızı', 'Vehicle speed'], s: ['{v} hızı {n} mph', '{v} speed {n} mph'], f: [V(), N('n', ['Hız', 'Speed'], 12, 1, 80, 'mph')] },
+  vspeed: { cat: 'veh', l: ['Araç hızı', 'Vehicle speed'], s: ['{v} hızı {n} mph', '{v} speed {n} mph'], f: [V(), N('n', ['Hız (kara aracı en çok 100)', 'Speed (ground vehicle: 100 at most)'], 12, 1, 175, 'mph')] },
   unload: { cat: 'veh', l: ['Askerleri indir', 'Unload the men'], s: ['{v} askerleri indirsin', '{v} unloads'], f: [V()] },
   vfire: { cat: 'veh', l: ['Top ateş izni', 'Main gun on / off'], s: ['{v} topuyla {on}', '{v} main gun: {on}'], f: [V(), ON(['Ateş etsin', 'fires'], ['Ateş etmesin', 'holds fire'])] },
   vmg: { cat: 'veh', l: ['Makineli ateş izni', 'Machine gun on / off'], s: ['{v} makinelisiyle {on}', '{v} machine gun: {on}'], f: [V(), ON(['Ateş etsin', 'fires'], ['Ateş etmesin', 'holds fire'])] },

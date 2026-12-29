@@ -268,7 +268,9 @@ run_all()
 	for (i = 0; i < level.fe_reliefids.size; i++)
 		thread relief (level.fe_reliefids[i]);
 	if (isdefined (level.fe_nofriends))
-		drawcompassfriendlies (false);
+		a_compass (false);
+	if (isdefined (level.fe_compown))
+		thread compass_men ();
 	if (isdefined (level.fe_shots))
 		thread shots_watch();
 	for (i = 0; i < level.fe_alarmids.size; i++)
@@ -7459,12 +7461,19 @@ go_speed (mph)
 	self.fe_own = mph;
 	if (isdefined (self.fe_area))
 		mph = level.fe_zone[self.fe_area].smph;
+	// on the ground nothing goes faster than this
+	if (!self.fe_v.air && mph > 100)
+		mph = 100;
 	if (isdefined (self.fe_limp))
 		mph = mph * 0.6;
 	self.fe_want = mph;
 	if (isdefined (self.fe_yield))
 		return;
-	self pace (mph, 8);
+	// a fast car has a strong engine: a hundred in about seven seconds
+	if (mph > 50)
+		self pace (mph, mph * 0.15);
+	else
+		self pace (mph, 8);
 }
 
 // every ordinary speed goes through here: near a stop or a sharp bend the way that is left allows only so much
@@ -7481,6 +7490,9 @@ pace (mph, acc)
 		acc = 5;
 	if (mph > 0 && isdefined (self.fe_v) && isdefined (self.fe_v.pull))
 		acc = self.fe_v.pull;
+	// a fast plane comes flying, it does not have to pick up speed first
+	else if (mph > 60 && isdefined (self.fe_v) && self.fe_v.air)
+		acc = 120;
 	self setspeed (mph, acc);
 }
 
@@ -7505,12 +7517,16 @@ look_ahead (v)
 			last = 1000;
 			continue;
 		}
+		// at a high speed the brakes are pressed harder, or a short road never lets him get there
+		hard = 1;
+		if (!v.air && self.fe_want > 50)
+			hard = 1 + (self.fe_want - 50) / 25;
 		cap = 1000;
 		stop = 0;
 		id = self.fe_next;
 		at = self.origin;
 		far = 0;
-		for (k = 0; k < 12 && far < 3600; k++)
+		for (k = 0; k < 12 && (far < 3600 || far < 17000 && self.fe_want > 60); k++)
 		{
 			w = level.fe_wp[id];
 			far = far + distance (at, w.org);
@@ -7520,12 +7536,12 @@ look_ahead (v)
 			if (end)
 			{
 				// down to ten on the way, the last bit at a crawl
-				m = brake_speed (far - 130, 10);
+				m = brake_speed ((far - 130) * hard, 10);
 				if (far < 130)
 					m = 4 + 6 * far / 130;
 			}
 			else if (w.bend && v.bendy)
-				m = brake_speed (far - 60, w.bend);
+				m = brake_speed ((far - 60) * hard, w.bend);
 			if (m < cap)
 			{
 				cap = m;
@@ -11368,7 +11384,11 @@ door_set (on)
 		return;
 	}
 	if (on)
+	{
+		a = self door_angle (a);
+		self.fe_turned = a;
 		self rotateyaw (a, 0.6, 0.1, 0.3);
+	}
 	else
 		self rotateyaw (0 - a, 0.6, 0.1, 0.3);
 	wait (0.65);
@@ -11377,6 +11397,37 @@ door_set (on)
 	else
 		self disconnectpaths();
 	self.fe_moving = undefined;
+}
+
+// how far a door turns when it is opened: as far as its setting says and walls allow
+door_angle (a)
+{
+	if (!isdefined (self.target) || !isdefined (level.fe_door[self.target]))
+		return a;
+	n = door_room (level.fe_door[self.target], a);
+	if (positive (n) < 12)
+		return a;
+	return n;
+}
+
+// a door that stands open from the start; where a wall is in its way it opens to the other side
+door_stand()
+{
+	d = level.fe_door[self.target];
+	a = 95;
+	if (isdefined (d.right))
+		a = -95;
+	n = self door_angle (a);
+	if (positive (door_room (d, a)) < 40 && positive (door_room (d, 0 - a)) > 40)
+		n = door_room (d, 0 - a);
+	self.fe_moving = 1;
+	self.fe_open = 1;
+	self.fe_turned = n;
+	self rotateyaw (n, 0.05);
+	wait (0.1);
+	self connectpaths();
+	self.fe_moving = undefined;
+	println ("FE STAND ", self.target, " ", n);
 }
 
 // a hatch in the floor swings up on its hinges. It waits while somebody is in the opening
@@ -11417,8 +11468,14 @@ doors()
 		return;
 	for (i = 0; i < list.size; i++)
 	{
-		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]) || !isdefined (level.fe_door[list[i].target].lid))
+		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]))
 			continue;
+		if (!isdefined (level.fe_door[list[i].target].lid))
+		{
+			if (isdefined (level.fe_door[list[i].target].up))
+				list[i] thread door_stand();
+			continue;
+		}
 		list[i].angles = (0, level.fe_door[list[i].target].yaw, 0);
 		if (level.fe_door[list[i].target].up)
 			list[i] thread lid_set (1);
@@ -15971,7 +16028,33 @@ a_lean (on)
 
 a_pickup (on) { level.player setautopickup (on); }
 
-a_compass (on) { drawcompassfriendlies (on); }
+a_compass (on)
+{
+	level.fe_compoff = !on;
+	// with a man who is shown on his own account the others are hidden one by one
+	if (!isdefined (level.fe_compown))
+		drawcompassfriendlies (on);
+}
+
+compass_men ()
+{
+	while (1)
+	{
+		off = isdefined (level.fe_compoff) && level.fe_compoff;
+		l = getaiarray ("allies");
+		for (i = 0; i < l.size; i++)
+		{
+			v = !off;
+			if (isdefined (l[i].fe_fine) && isdefined (l[i].fe_fine["comp"]))
+				v = l[i].fe_fine["comp"];
+			else if (!off && !isdefined (l[i].fe_compset))
+				continue;
+			l[i].fe_compset = 1;
+			l[i].drawoncompass = v;
+		}
+		wait (0.25);
+	}
+}
 
 // the view is thrown about as by a hit, without harm
 a_jolt (n, p)
@@ -16349,6 +16432,27 @@ relief_way (r)
 	pace = "run";
 	if (r.run == "walk")
 		pace = "walk";
+	// over the wall first, like the paratroopers in the hedgerow yards: his way goes on when he is down on the other side
+	if (r.hops.size && !isdefined (self.fe_hoptried))
+	{
+		self.fe_hoptried = 1;
+		q = spawnstruct();
+		q.hops = r.hops;
+		q.goal = "player";
+		q.org = level.player.origin;
+		if (r.to.size)
+		{
+			q.goal = "place";
+			w = r.to[r.turn % r.to.size];
+			if (isdefined (level.fe_wp[w]))
+				q.org = level.fe_wp[w].org;
+			else
+				q.org = level place (w);
+		}
+		self siege_hop (q);
+		if (isdefined (self.fe_hopped))
+			return;
+	}
 	goal = "";
 	if (r.to.size)
 	{
@@ -18540,7 +18644,10 @@ a_planedo (v, m, q, h, side, sec, dmg)
 		s = t.fe_sky;
 	else
 	{
-		s = sky_new (u.sky, u.hp, 0);
+		spd = 0;
+		if (u.speed > 60)
+			spd = u.speed * 17.6;
+		s = sky_new (u.sky, u.hp, spd);
 		s.v = u;
 		s.t delete();
 		s.t = t;
@@ -20632,6 +20739,9 @@ glass_pane()
 	list = getentarray (self.target, "targetname");
 	d = level.fe_glass[self.target];
 	self enablegrenadetouchdamage();
+	for (i = 0; i < list.size; i++)
+		if (list[i].classname == "script_brushmodel")
+			list[i] disablegrenadebounce();
 	self thread hit_by ("damage");
 	self waittill ("fe_hit");
 	a = (0, d[1], 0);

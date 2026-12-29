@@ -60,7 +60,7 @@ const leaves = (h: House, k: string): B6[] => h.doors.filter(d => d.key.replace(
 
 /** how far every door swings */
 export function fans(o: Obj, h: House): Fan[] {
-  return h.doors.map(d => {
+  return h.doors.filter(d => !d.lid).map(d => {
     const key = d.key.replace(/[lr]$/, ''), deg = Number(o.d.dset?.[key]?.dturn ?? o.d.dturn ?? 95), m = bayKey(key), a = d.leaf * Math.PI / 180, V = d.prims.flatMap(b => b.verts()), r = Math.max(...V.map(v => (v[0] - d.hinge[0]) * Math.cos(a) + (v[1] - d.hinge[1]) * Math.sin(a)))
     // an outer door is drawn swinging into the house
     const y = m ? SIDEYAW[m.s] * Math.PI / 180 : 0, out = m ? -Math.sin(a) * Math.cos(y) + Math.cos(a) * Math.sin(y) : -1

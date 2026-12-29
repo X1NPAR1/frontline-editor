@@ -2,7 +2,7 @@
 import { Brush, box, convex, prism, planeOf, CAULK, caulked } from './mapfile.ts'
 import type { Sides, V3 } from './mapfile.ts'
 import type { L, Obj } from './schema.ts'
-import { slab } from './world.ts'
+import { houseDoors, houseRects, slab } from './world.ts'
 import { BUILT, builtBrushes } from './built.ts'
 import { furnishRoom, furnitureBox } from './rooms.ts'
 import type { Placed } from './rooms.ts'
@@ -15,11 +15,12 @@ import type { Bay, Put as Lay } from './facade.ts'
 import { LEAVES } from './windows.ts'
 import { BURNT, MARK, addFire, addSmoke, floorMark, noRuin, pile, plug, rng } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
-import { dress, winEff } from './windows.ts'
+import { SMASH, dress, winEff } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { Patch } from './mapfile.ts'
 import { Xf } from './mapfile.ts'
 import { CEIL, FOOT, LID, LIDKEY, bodOf, cellarOf, hatchRect, lidOf, rungs } from './cellar.ts'
+import { hatchSides, lidState } from './hatch.ts'
 import type { Pit } from './cellar.ts'
 import { LOWCEIL, LOWTOP, RING, insideOf } from './cellarshape.ts'
 export interface Kit { l: L; side: 'us' | 'uk' | 'ru'; out: string; base: string; trim: string; corner?: string; inn: string[]; floor: string; ceil: string; roof: string; door: string; shut: string; beams?: boolean; /** what stands around inner doorways */ frame?: string }
@@ -128,7 +129,7 @@ export function bayOf(o: Obj, side: number, fl: number, bay: number, pre = ''): 
   if (side === 2) return bay % 2 ? 0 : 1
   return fl === 0 && side === 3 && bay === 0 && flights(o) ? 2 : bay % 2 ? 1 : 0
 }
-export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3]; /** the leaf does not stay on its hinges: it is blown off */ off?: boolean; /** a hatch in the floor: it turns up */ lid?: boolean; /** belongs to the cellar */ deep?: boolean }
+export interface Door { key: string; prims: Brush[]; hinge: V3; mid: V3; leaf: number; kind: string; size: [V3, V3]; /** the leaf does not stay on its hinges: it is blown off */ off?: boolean; /** a hatch in the floor: it turns up */ lid?: boolean; /** the hatch before its turn, and the turn */ raw?: Brush[]; turn?: number; /** belongs to the cellar */ deep?: boolean }
 export interface House { prims: Brush[]; doors: Door[]; /** doorways without a door */ gaps: { key: string; size: [V3, V3] }[]; nodes: V3[]; /** the nodes that only fill the rooms; the others are doorways and stairs */ fill: Set<V3>; covers: { o: V3; yaw: number; cls: string; out?: boolean }[]; props: Placed[]; /** furniture made of blocks */ built: Placed[]; lights: { p: V3; power: number; color: string }[]; ruin: Ruin; /** windows, also the shut ones */ wins: WinSpot[]; /** what the generator put into a room of a drawn house */ auto?: { f: number; r: number; props: Placed[]; slabs: { b: number[]; sh: string }[] }[] }
 export const USES: Record<string, { l: L; f: string[][] }> = { // rooms per floor, the last row repeats
   home: { l: ['Ev', 'Home'], f: [['living', 'kitchen', 'study'], ['bedroom', 'bath', 'bedroom'], ['bedroom', 'store', 'study']] }, cafe: { l: ['Kafe', 'Café'], f: [['cafe', 'kitchen', 'store'], ['bedroom', 'living', 'bath']] }, shop: { l: ['Dükkân', 'Shop'], f: [['shop', 'store', 'office'], ['living', 'bedroom', 'kitchen']] },
@@ -142,6 +143,9 @@ export const USES: Record<string, { l: L; f: string[][] }> = { // rooms per floo
 const rngOf = (s: number) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
 
 /** Local coordinates: centre of the main floor at 0,0,0. Side 0 faces -y (front), 1 +x, 2 +y, 3 -x. */
+const outDoors = new WeakMap<Obj, [number, number][]>()
+/** outer doors and gates at the level of the ground */
+houseDoors.at = o => { let l = outDoors.get(o); if (l) return l; const h = buildHouse(o), R = houseRects(o), C = [...h.doors.filter(d => !d.deep && !d.lid).map(d => d.mid), ...h.gaps.map(q => q.size[0].map((v, i) => (v + q.size[1][i]) / 2) as V3)]; l = C.filter(c => c[2] > -40 && c[2] < 110 && R.some(r => Math.min(Math.abs(c[0] - r[0]), Math.abs(c[0] - r[2])) < 20 && c[1] > r[1] - 20 && c[1] < r[3] + 20 || Math.min(Math.abs(c[1] - r[1]), Math.abs(c[1] - r[3])) < 20 && c[0] > r[0] - 20 && c[0] < r[2] + 20)).map(c => [c[0], c[1]]); outDoors.set(o, l); return l }
 export function buildHouse(o: Obj, cull = true): House { const h = houseParts(o, cull); return o.d.caulk?.length ? { ...h, prims: caulked(h.prims, o.d.caulk) } : h }
 /** a house nobody goes into: same front, empty inside, doors that never open */
 function shell(o: Obj): Obj {
@@ -172,7 +176,7 @@ function sink(H: House, c: House) {
 }
 /** Faces that lie wholly against another solid piece are never seen. Leaving them out keeps the map light: the engine takes 65536 corners per texture. */
 export function hideInner(l: Brush[]) {
-  const B = l.map(b => { const v = b.verts(); return { P: b.planes(), v, lo: [0, 1, 2].map(k => Math.min(...v.map(q => q[k]))), hi: [0, 1, 2].map(k => Math.max(...v.map(q => q[k]))), see: b.faces.some(f => /glass|window|masked|clip|trigger|water|curtain|lace/.test(f.sh)) } })
+  const B = l.map(b => { const v = b.verts(); return { P: b.planes(), v, lo: [0, 1, 2].map(k => Math.min(...v.map(q => q[k]))), hi: [0, 1, 2].map(k => Math.max(...v.map(q => q[k]))), see: b.faces.some(f => /common\/ladder|glass|window|masked|clip|trigger|water|curtain|lace/.test(f.sh)) } })
   l.forEach((b, i) => { const me = B[i]; b.faces.forEach((f, k) => {
     if (/^common/.test(f.sh)) return; const [n, d] = me.P[k], w = me.v.filter(q => Math.abs(q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - d) < .05).map(q => q.map((c, j) => c + n[j] * .06)); if (w.length < 3) return
     const lo = [0, 1, 2].map(j => Math.min(...w.map(q => q[j]))), hi = [0, 1, 2].map(j => Math.max(...w.map(q => q[j])))
@@ -237,6 +241,8 @@ export function pitOf(o: Obj): Pit | null {
   if (k === 'stairs') { const st = lay ? lay.st : { s: 2, a: q.sx0, run: q.run }; if (st) { const len = st.run! * 17; return { kind: k, rect: stairRect(st, W, D, WALL_T, len), st: { ...st, len } } } }
   return { kind: 'hatch', rect: hatchRect(o, hatchNo(o), o.d.bodx, o.d.body) }
 }
+/** the settings as they are shown: the place the program chose for the hatch stands in its two fields */
+export function shownD(o: Obj): Record<string, any> { if (o.t !== 'house' || o.d.bod !== 'hatch' || o.d.noin || o.d.bodx !== undefined && o.d.body !== undefined) return o.d; const r = pitOf(o)?.rect; return r ? { ...o.d, bodx: Math.round((r[0] + r[2]) / 2), body: Math.round((r[1] + r[3]) / 2) } : o.d }
 /** where a hatch would be in the way: walls, stairs and the places before outer doors */
 export function hatchNo(o: Obj): Rect[] {
   const W = o.d.w / 2, D = o.d.l / 2, lay = layOf(o.d.plan ? o : { ...o, d: { ...o.d, plan: planOf(o) } }) /* the same place before and after the house is drawn */
@@ -275,8 +281,8 @@ function unit(o: Obj, u: Unit, H: House) {
   const busy: number[][] = [] // floor, x0, y0, x1, y1 kept free
   const low = pit?.kind === 'stairs' ? -1 : 0, stairUp = stair && N > 1 && (lay ? !!(o.d.plan as Plan).stair : !!o.d.stairs)
   if (low) flightAt(-1, -FLOOR_H)
-  if (pit?.kind === 'hatch') { const [a, b, c, d] = pit.rect, x = lidOf(pit.rect, o.d.bodsh || 'battleship/metal@grey_rivits'); busy.push([0, X + a - 44, Y + b - 30, X + c + 44, Y + d + 30]); lvl = 0; H.doors.push({ key: LIDKEY, prims: x.prims, hinge: x.hinge, mid: x.mid, leaf: 0, kind: ['locked', 'break'].includes(o.d.dset?.[LIDKEY]?.kind) ? 'locked' : 'open', size: [[a, b, -6], [c, d, 6]], lid: true }); lvl = -1 }
-  if (deep && o.d.cellar.rect) { const [a, b, c, d] = o.d.cellar.rect; if (o.d.cellar.kind === 'hatch') { busy.push([0, a - 40, b - 30, c + 40, d + 30]); for (const q of rungs(o.d.cellar.rect)) put(q) } else busy.push([0, a - 60, b, c, d]) }
+  if (pit?.kind === 'hatch') { const [a, b, c, d] = pit.rect, x = lidOf(pit.rect, o.d.bodsh || 'battleship/metal@grey_rivits', hatchSides(o.d).hin); busy.push([0, X + a - 44, Y + b - 30, X + c + 44, Y + d + 30]); lvl = 0; H.doors.push({ key: LIDKEY, prims: x.prims, hinge: x.hinge, mid: x.mid, leaf: 0, raw: x.raw, turn: x.turn, kind: ['shut', 'wide'].includes(lidState(o.d)) ? 'locked' : 'open', size: [[a, b, -6], [c, d, 6]], lid: true }); lvl = -1 }
+  if (deep && o.d.cellar.rect) { const [a, b, c, d] = o.d.cellar.rect; if (o.d.cellar.kind === 'hatch') { busy.push([0, a - 40, b - 30, c + 40, d + 30]); for (const q of rungs(o.d.cellar.rect, o.d.cellar.side ?? 0, o.d.cellar.look)) put(q) } else busy.push([0, a - 60, b, c, d]) }
   for (let f = 0; f < N; f++) {
     const z = f * FLOOR_H
     if (area) shell2(); else for (let s = 0; s < 4; s++) {
@@ -324,7 +330,7 @@ function unit(o: Obj, u: Unit, H: House) {
         { // men stand beside a door on both sides of the wall, and behind windows
           const face = [270, 0, 90, 180][s], ey = s % 2 ? [0, 1] : [1, 0], side = (yaw: number, e: number) => { const r = yaw * Math.PI / 180; return -Math.sin(r) * ey[0] * -e + Math.cos(r) * ey[1] * -e > 0 ? 'left' : 'right' }
           if (door || gate) for (const e of [-1, 1]) { const far = e < 0 || gate || (o.d.dset?.[key]?.two ?? PAIR.test(o.d.dset?.[key]?.look || M.door)) ? 34 : 17, end = len / 2 - 14, a = Math.max(-end, Math.min(end, c + e * (hw + far))) /* clear of the open leaf */; if (Math.abs(a - c) < hw + (far > 17 ? 26 : 17) || s % 2 === 0 && cuts.some(x => Math.abs(x - a) < 20)) continue; H.covers.push({ o: at(s, a, -t - 18, z), yaw: face, cls: side(face, e) }); if (f === 0 && !shared) H.covers.push({ o: at(s, a, 19, z), yaw: (face + 180) % 360, cls: side((face + 180) % 360, e), out: true }) }
-          else if (k !== 7 && !(ws.pane && ws.pane !== 'none') && (ws.shut !== 'closed' || ws.move)) H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
+          else if (k !== 7 && !(ws.pane && ws.pane !== 'none' && ws.pane !== SMASH) && (ws.shut !== 'closed' || ws.move)) H.covers.push({ o: at(s, c, -t - 18, z), yaw: face, cls: lo < 30 ? 'crouch' : 'stand' })
         }
         if (!door && !gate && !shared) { wins.push(at(s, c, 6, z + hi - 8)); if (burn !== 'none' && !bunker && (burn === 'full' || R2() < .5)) { const q = (a: number, h: number, i: number, j: number) => [...at(s, a, .7, z + h), i, j, 255, 255, 255, 255] as any, w = hw + 16; H.ruin.marks.push(new Patch(MARK, s === 0 || s === 3 ? [[q(c - w, hi + 8, 0, .5), q(c - w, FLOOR_H - 9, 0, 1)], [q(c + w, hi + 8, 1, .5), q(c + w, FLOOR_H - 9, 1, 1)]] : [[q(c + w, hi + 8, 0, .5), q(c + w, FLOOR_H - 9, 0, 1)], [q(c - w, hi + 8, 1, .5), q(c - w, FLOOR_H - 9, 1, 1)]], 8)) } }
         if (!door && !gate && !bunker) { // sash: bars only above eye level so soldiers can shoot out

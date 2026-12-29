@@ -14,6 +14,8 @@ export function bends(objs: Obj[]): Map<string, number> {
   for (const o of by.values()) { let worst = 0; for (const a of before.get(o.id) ?? []) for (const c of next(o)) worst = Math.max(worst, turn(a.p, o.p, c.p)); const m = bendSpeed(worst); if (m) out.set(o.id, m) }
   return out
 }
+/** a plane comes to this waypoint */
+export function flown(objs: Obj[], id: string): boolean { const by = new Map(objs.map(o => [o.id, o])), seen = new Set<string>(), Q = objs.filter(o => o.t === 'vehicle' && VEH[o.d.veh]?.air && o.d.route).map(o => o.d.route as string); for (const q of Q) { if (seen.has(q)) continue; seen.add(q); if (q === id) return true; for (const l of (by.get(q)?.d.links ?? []) as { to: string }[]) Q.push(l.to) } return false }
 export interface Trip { m: number; sec: number; bends: number; stops: number; loop: boolean; end: string }
 /** the way a vehicle drives, told in metres and seconds. Where the way forks the likeliest branch is taken */
 export function trip(objs: Obj[], v: Obj): Trip | null {

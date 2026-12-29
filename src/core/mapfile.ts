@@ -45,7 +45,7 @@ export class Brush {
   faces: Face[]; detail = true
   /** width and height on which one whole picture is stretched */
   fit?: [number, number]
-  /** a leaf of shutters on hinges: window and side */ shut?: string
+  /** a leaf of shutters on hinges: window and side */ shut?: string; /** a pane that breaks when it is shot: the window it is in */ smash?: string
   /** storey it belongs to, 99 is the roof */
   lvl?: number
   constructor(faces: Face[]) { this.faces = faces }
@@ -130,6 +130,6 @@ export function caulked<P extends Prim>(prims: P[], marks?: Mark[]): P[] {
   return prims.map(b => {
     if (!(b instanceof Brush)) return b; const pl = b.planes(), hit = new Set<number>()
     for (const m of marks) pl.forEach(([n, d], i) => { if (!hit.has(i) && dot(n, m.n) > .98 && Math.abs(dot(n, m.p) - d) < 1.2 && pl.every((q, j) => j === i || dot(q[0], m.p) <= q[1] + 1.5)) hit.add(i) })
-    if (!hit.size) return b; const o = new Brush(b.faces.map((f, i) => hit.has(i) && !/^(common|sky)\//.test(f.sh) ? { ...f, sh: 'common/caulk' } : f)); o.detail = b.detail; o.fit = b.fit; o.lvl = b.lvl; o.shut = b.shut; return o as P
+    if (!hit.size) return b; const o = new Brush(b.faces.map((f, i) => hit.has(i) && !/^(common|sky)\//.test(f.sh) ? { ...f, sh: 'common/caulk' } : f)); o.detail = b.detail; o.fit = b.fit; o.lvl = b.lvl; o.shut = b.shut; o.smash = b.smash; return o as P
   })
 }

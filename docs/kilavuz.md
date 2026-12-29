@@ -167,6 +167,8 @@ Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Böl
 
 **Görev › Pusula** bölümünden bütün bölüm için seç. Bölümün ortasında değiştirmek istersen **Pusuladaki dostlar** eylemini kullan.
 
+Tek bir asker ya da grup için askeri seç, **Mini haritada görünsün mü?** sorusuna cevap ver. Onun cevabı bölümün ayarından önce gelir: herkes gizliyken yalnız komutanı gösterebilirsin. Bölümün ortasında **Askerin ince ayarını değiştir › Mini haritada** ile değişir.
+
 ## Yaralı askeri taşıtmak
 
 **Sahne kur** içinde bir gruba **Yaralı askeri taşısın** de. Sonra yaralıya tıkla ya da **Amerikan**, **İngiliz**, **Sovyet** düğmesiyle yeni bir yaralı koy, en son nereye getirileceğini göster. Asker koşar, yaralıyı yakalar, duvarların çevresinden dolaşıp oraya sürükler.
@@ -196,6 +198,10 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 - **Kırmızı satır** eksik olanı söyler; tıklayınca o adım açılır.
 - Altında numaralı adımlar vardır: ne zaman, kim, nereden, kaç kişi. Birine tıkla, sorusunu cevapla. Ayrıntılar **İnce ayar**’dadır.
 - Doğuş noktasına tıklayınca hangi bölgenin onu kullandığı yazar.
+
+**Dost takviyesi › Duvardan atlasınlar mı?** adımında duvarın üstünde bir ya da birkaç yere tıkla, geldikleri noktayı duvarın arkasına koy. Dostların ölünce yenileri duvarı aşıp yere atlar.
+
+**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de. Bir duvarın ardını yükseltmek için duvarı seç ve **Arkasında yüksek toprak olsun mu?** de.
 
 **Dost takviyesi › Kim gelsin?** adımına birden fazla asker tipi ekleyebilirsin. Artı ve eksi hangisinin daha sık geleceğini belirler.
 
@@ -399,6 +405,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **İçeride kapı yoksa:** başında **+** olan boş geçişi seç. Program oraya bir kapı koyar ve asker onu kırar.
 - Yeni koyduğun evin ve binanın kapıları **kilitli** gelir; onları senaryo açar (**Kapıyı aç / kapat**, **Kapıyı kırsın**). Oyuncu F ile açsın istersen binanın kapı ayarını *F ile açılır* yap. Kilitli kapıda F ses çıkarmaz. Eski haritalardaki kapılar olduğu gibi kalır.
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
+- **Oyun başında kapı: Açık dursun:** seçtiğin kapı oyun başlarken açıktır, asker de oyuncu da geçer. F ile açılan kapıyı oyuncu yine kapatabilir. Hep açık kalsın istersen o kapıyı aynı listede Açılmasın ve Kırılmasın yap.
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
 - **Çift kapı:** geniş boşluğa iki kanat takılır; sol kanat sola, sağ kanat sağa açılır, ikisi de ortaya bakar.
 
@@ -429,11 +436,13 @@ Her binanın altına bodrum koyabilirsin. Binaya tıkla, **Bodrum** sorusundan n
 | **Merdivenle** | Evin içinden iki yanı duvarlı bir merdiven iner. Dipte demir kapı vardır, kapıyı açınca odaya girersin |
 | **Kapaktan** | Yerde demir bir kapak vardır. Açınca dik merdivenle inersin. Kapak alttan da üstten de açılıp kapanır |
 
+Kapaklı bodrumda **Bodrum kapağı** ayarı kapağın hâlini belirler: kapalı başlasın, açık başlasın, hep kapalı dursun ya da hep açık dursun. **Merdiven kapağın hangi yanında** ve **Kapağın menteşesi hangi yanda** yönleri belirler. İkisi aynı yanda olamaz: birini seçince öbürü karşıya geçer. Merdiven ahşap ya da demir olur.
+
 **Bodrumun içini yap** ev atölyesini bodrum için açar: iç duvar çek, odaları böl, her odanın ne olduğunu seç, demir kapı koy, eşya ekle. İşin bitince **Üstteki binaya dön**.
 
 Bodrumdaki kapılar da **Kapılar** listesindedir; kilitli başlatabilir, sonradan bir olayla açabilirsin. Askerler merdivenli bodruma kendileri inip çıkar. Dik merdiveni yalnız oyuncu kullanır; o bodruma askeri haritada bodrumun içine koy.
 
-**Bodrumu büyütmek:** ev atölyesinde **Şekil** adımına geç. **Oda ekle** ile evin dışına yeni oda çiz, **Tünel çiz** ile odaları bağla, **Alanı büyüt** ile olan odayı uzat, **Seç ve çek** ile bir kenarı tutup çek. Üstündeki toprak olduğu gibi kalır. Haritanın dışına ya da başka bir evin altına taşarsa **Denetle** söyler.
+**Bodrumu büyütmek:** ev atölyesinde **Şekil** adımına geç. **Oda ekle** ile evin dışına yeni oda çiz, **Tünel çiz** ile odaları bağla, **Alanı büyüt** ile duvarsız yer ekle. **Tek odayı çek** ile bir odaya tıklayıp sarı tutamacından çek: yalnız o oda büyür ya da küçülür. **Bütün bölümü çek** içindeki odaların hepsini birlikte değiştirir. Üstündeki toprak olduğu gibi kalır. Haritanın dışına ya da başka bir evin altına taşarsa **Denetle** söyler.
 
 Bir askere bodrumdan çıkmasını söylersen önündeki elle açılan kapıları kendisi açar. Kilitli kapıyı açmaz.
 
@@ -526,7 +535,7 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Sisi değiştir** adımında artık sisin rengi de seçilir.
 
 ## Pencereler ve panjurlar
-Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pencere ya bütündür ya da hiç yoktur; olmayan pencerenin yerinde boş açıklık kalır, oradan ateş edilir. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
+Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pencere ya bütündür ya da hiç yoktur; olmayan pencerenin yerinde boş açıklık kalır, oradan ateş edilir. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. **Ateş edince kırılan cam** tahta çıtalı bir cam koyar: içerisi görünür, vurulunca üçgen parçalara ayrılır ve oradan ateş edilir. Yalnız içine girilen binalarda olur. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
 **Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
 

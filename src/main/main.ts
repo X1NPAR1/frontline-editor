@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { Game } from '../core/assets.ts'
 import { Vfs } from '../core/vfs.ts'
+import { mend } from '../core/mend.ts'
 import { check } from '../core/check.ts'
 import { build, mapName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
@@ -74,6 +75,7 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 async function startGame(map: string, mod: string, extra: string[], until?: RegExp, limit = 120, sig?: AbortSignal) {
   const log = path.join(S.game, mod, 'console.log'); for (const f of [log, path.join(S.game, '__CoDSP')]) fs.rmSync(f, { force: true })
   const args = ['+set', 'com_introPlayed', '1', '+set', 'r_mode', '-1', '+set', 'r_customwidth', String(S.width), '+set', 'r_customheight', String(S.height), '+set', 'com_maxfps', String(S.fps), '+set', 'developer', '1', '+set', 'con_miniconlines', S.tech ? '5' : '0', '+set', 'con_minicontime', S.tech ? '4' : '0', '+set', 'fe_cheats', '1', '+set', 'sv_cheats', '1', '+set', 'monkeytoy', '0', '+set', 'logfile', '2', ...(mod === 'Main' ? [] : ['+set', 'fs_game', mod]), ...extra, '+devmap', map]
+  mend(S.game, mod)
   play = spawn(path.join(S.game, 'CoDSP.exe'), args, { cwd: S.game }); const me = play; let out = false; me.on('exit', () => out = true); me.on('error', () => out = true); const t0 = Date.now()
   const text = () => { try { return fs.readFileSync(log, 'latin1') } catch { return '' } }
   if (!until) { return text }

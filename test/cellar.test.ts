@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bodOf, cellarOf, setCellar } from '../src/core/cellar.ts'
 import { newObj, newProject } from '../src/core/defaults.ts'
-import { listDoors, putDoor } from '../src/core/doors.ts'
+import { hatchSides, hatchTurn, lidState } from '../src/core/hatch.ts'
+import { listDoors, putDoor, putUp, startsOpen } from '../src/core/doors.ts'
 import { buildHouse, pitOf } from '../src/core/house.ts'
 import { Xf } from '../src/core/mapfile.ts'
 import { fullPlan, hatchClash, needStair, planIssues } from '../src/core/planedit.ts'
@@ -36,4 +37,16 @@ test('a hatch in a wall is reported', () => { const o = house({ w: 480, l: 352, 
 test('the railing of the stairs can be left out', () => {
   for (const id of ['us_hotel', 'ru_works', 'bk_under']) { const d = at(id), a = buildHouse(house(d)), b = buildHouse(house({ ...d, srail: false })); assert.ok(b.prims.length < a.prims.length - 5, id); assert.deepEqual(b.nodes, a.nodes, id)
     assert.equal(buildHouse(house({ ...d, srail: true })).prims.length, a.prims.length, id) }
+})
+test('the ladder and the hinges of a hatch turn to the chosen side, never to the same one', () => {
+  const box2 = (l: any[]) => { const V = l.flatMap(b => b.verts()); return [0, 1].map(k => [Math.min(...V.map(v => v[k])), Math.max(...V.map(v => v[k]))]) }
+  assert.deepEqual(hatchSides({}), { lad: 0, hin: 2 }); assert.deepEqual(hatchTurn({ bodhi: '2' }, { bodls: '2' }), { bodls: '2', bodhi: '0' }); assert.deepEqual(hatchTurn({ bodls: '1' }, { bodhi: '1' }), { bodhi: '1', bodls: '3' }); assert.deepEqual(hatchTurn({}, { bodhi: '3' }), { bodhi: '3' })
+  for (const side of [0, 1, 2, 3]) { const o = house({ w: 480, l: 352, fl: 1, noin: false, bod: 'hatch', bodls: String(side), bodx: 0, body: 0 }), h = buildHouse(o), r = pitOf(o)!.rect, L = h.prims.filter(b => b.faces[0].sh === 'common/ladder'); assert.equal(L.length, 1); const [X, Y] = box2(L), k = side % 2, B = [X, Y][k], out = side < 2 ? r[k + 2] - B[1] : B[0] - r[k]; assert.ok(Math.abs(out - 1) < .1 && B[1] - B[0] < 6, `${side} ${out}`)
+    const lid = h.doors.find(d => d.lid)!; assert.equal(lid.turn, ((side + 2) % 4 + 2) % 4 * 90); assert.ok(Math.abs(lid.hinge[k] - (side < 2 ? r[k] : r[k + 2])) < .1); assert.ok(h.prims.every(b => b.verts().length >= 4)) }
+})
+test('the hatch has four states and older maps keep theirs', () => {
+  assert.equal(lidState({}), 'f'); assert.equal(lidState({ bodup: true }), 'up'); assert.equal(lidState({ dset: { 'h-0-0': { kind: 'locked' } } }), 'shut'); assert.equal(lidState({ bodup: true, bodlid: 'f' }), 'f')
+  let o = house({ w: 480, l: 352, fl: 1, noin: false, bod: 'hatch' }), p = { ...newProject(), objs: [o] }; for (const [k, kind] of [['wide', 'locked'], ['up', 'open'], ['shut', 'locked'], ['f', 'open']]) { p = putDoor(p, o.id, 'h-0-0', k); assert.equal(buildHouse(p.objs[0]).doors.find(d => d.lid)!.kind, kind); assert.equal(listDoors(p.objs[0]).find(d => d.lid)!.lid, k) }
+  p = putUp(p, o.id, '0-0-1', true); assert.equal(startsOpen(p.objs[0], '0-0-1'), true); assert.equal(startsOpen(p.objs[0], '0-0-2'), false); assert.equal(startsOpen({ ...o, d: { ...o.d, dup: true } }, '0-0-2'), true)
+  o = house({ w: 640, l: 416, fl: 1, noin: false, bod: 'stairs' }); p = putUp({ ...newProject(), objs: [o] }, o.id, 'bi-0-900', true); assert.equal(startsOpen(p.objs[0], 'bi-0-900'), true)
 })
