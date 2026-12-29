@@ -7,7 +7,11 @@ import { hang, type Door } from './house.ts'
 type XY = [number, number]
 export const IRON = 'normandy/transparents/metal_masked@fence_rusty', PILLAR = 24, /** of a fence */ POST = 8
 /** half of the wall that is taken out for it */
-export const gateHalf = (o: Obj) => (o.d.w ?? 224) / 2 + (o.d.slim ? POST : PILLAR)
+export const gateHalf = (o: Obj) => (o.d.w ?? 224) / 2 + (o.d.slim ? POST : bare(o) ? 2 : PILLAR)
+/** only the two leaves: no pillars, nothing above */
+const bare = (o: Obj) => o.d.crown === 'none'
+/** how a gate comes to a place somebody pointed at: a lone gate in a high wall is as high as the wall */
+export const gateFor = (d: any, wall?: Obj): any => d.crown === 'none' && wall && !d.h && (wall.d.h ?? 0) >= 96 ? { ...d, h: Math.min(320, wall.d.h) } : d
 export interface OnWall { wall: Obj; p: XY; yaw: number; d: number }
 /** the nearest place on a wall that can carry a gateway */
 export function wallNear(objs: Obj[], x: number, y: number, far = 90): OnWall | null {
@@ -37,7 +41,9 @@ export function wallParts(o: Obj, objs: Obj[]): Obj[] {
   const pt = (v: number): XY => { let i = 0; while (i < L.length - 2 && L[i + 1] < v) i++; const k = (v - L[i]) / (L[i + 1] - L[i] || 1); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k] }
   // a closed wall runs on over its first point
   let Q = keep.map(([a, b]) => [pt(a), ...P.filter((_, i) => L[i] > a + 1 && L[i] < b - 1), pt(b)]); if (o.d.closed && keep.length > 1 && keep[0][0] === 0 && keep.at(-1)![1] === len) Q = [[...Q.at(-1)!, ...Q[0].slice(1)], ...Q.slice(1, -1)]
-  return Q.map(q => ({ ...o, p: [0, 0, o.p[2]] as Obj['p'], yaw: 0, d: { ...o.d, closed: false, shape: '', bend: 0, joined: (o.d.bend ?? 0) > 0, pts: q.map(v => [v[0], v[1]]) } }))
+  // beside a lone gate the wall simply ends: its corner stone would stand in the leaf
+  const N = G.filter(bare), ends = (q: XY[]) => [q[0], q.at(-1)!].flatMap((v, i) => N.some(g => Math.abs(Math.hypot(v[0] - g.p[0], v[1] - g.p[1]) - gateHalf(g)) < 24) ? [i ? q.length - 1 : 0] : [])
+  return Q.map(q => ({ ...o, p: [0, 0, o.p[2]] as Obj['p'], yaw: 0, d: { ...o.d, closed: false, shape: '', bend: 0, joined: (o.d.bend ?? 0) > 0, ...(N.length ? { plain: ends(q) } : {}), pts: q.map(v => [v[0], v[1]]) } }))
 }
 /** all things of a map with every wall opened where a gateway stands in it */
 export const openWalls = (L: Obj[]): Obj[] => L.some(o => o.t === 'gate') ? L.flatMap(o => wallParts(o, L)) : L
@@ -52,8 +58,8 @@ export function gateLook(o: Obj, objs: Obj[]): GateLook {
 export function gateParts(o: Obj, look: GateLook): { prims: Brush[]; doors: Door[] } {
   const W = (o.d.w ?? 224) / 2, S = W + (o.d.slim ? POST : PILLAR), H = o.d.h ?? 152, t = look.w / 2 + 5, roof = o.d.slim ? 'open' : String(o.d.crown ?? 'gable'), out: Brush[] = [], m: Sides = { side: look.side, top: look.top, bottom: look.side }
   const base = roof === 'open' ? H + 4 : Math.max(H + 18, look.h + 2)
-  for (const s of [-1, 1]) out.push(box(-t, s < 0 ? -S : W, -40, t, s < 0 ? -W : S, base, m, look.scale))
-  if (o.d.slim) { /* the posts of a fence carry nothing */ } else if (roof === 'open') for (const s of [-1, 1]) { const a = s < 0 ? -S - 3 : W - 3, b = s < 0 ? -W + 3 : S + 3, c = (a + b) / 2; out.push(box(-t - 3, a, base, t + 3, b, base + 5, look.top, look.scale)); out.push(prism([[t, a + 3], [t, c], [-t, c], [-t, a + 3]], base + 4, [base + 5, base + 18, base + 18, base + 5], look.top, look.scale), prism([[t, c], [t, b - 3], [-t, b - 3], [-t, c]], base + 4, [base + 18, base + 5, base + 5, base + 18], look.top, look.scale)) }
+  if (!bare(o)) for (const s of [-1, 1]) out.push(box(-t, s < 0 ? -S : W, -40, t, s < 0 ? -W : S, base, m, look.scale))
+  if (o.d.slim || bare(o)) { /* the posts of a fence carry nothing */ } else if (roof === 'open') for (const s of [-1, 1]) { const a = s < 0 ? -S - 3 : W - 3, b = s < 0 ? -W + 3 : S + 3, c = (a + b) / 2; out.push(box(-t - 3, a, base, t + 3, b, base + 5, look.top, look.scale)); out.push(prism([[t, a + 3], [t, c], [-t, c], [-t, a + 3]], base + 4, [base + 5, base + 18, base + 18, base + 5], look.top, look.scale), prism([[t, c], [t, b - 3], [-t, b - 3], [-t, c]], base + 4, [base + 18, base + 5, base + 5, base + 18], look.top, look.scale)) }
   else {
     out.push(box(-t, -W, H, t, W, base, m, look.scale))
     const R = roof === 'gable' ? Math.max(12, o.d.rise ?? Math.round(S * .36)) : 0, e = S + 6, q = (a: number, b: number, k: number): XY[] => [[k, a], [k, b], [-k, b], [-k, a]]

@@ -6,6 +6,7 @@ import { bodOf } from './cellar.ts'
 import { FURN, GRID, HALF, MINWALL, RUGS, STAIR_D, emptyFloor, nextNo, snap, stairRect } from './plan.ts'
 import type { Hole, PFloor, PItem, PRoom, PStair, PWall, Plan, Rect, Region } from './plan.ts'
 import { F, TURNED, furnitureBox } from './rooms.ts'
+import { insideOf, room4, stretches } from './cellarshape.ts'
 
 export const inner = (o: Obj): [number, number] => [o.d.w / 2 - WALL_T, o.d.l / 2 - WALL_T]
 const hit = (a: Rect, b: Rect) => a[0] < b[2] - .5 && a[2] > b[0] + .5 && a[1] < b[3] - .5 && a[3] > b[1] + .5
@@ -24,7 +25,7 @@ export function clearC(o: Obj, f: number, dir: 'x' | 'y', c: number, a: number, 
 }
 /** ends of a new wall reach the next wall or the outer wall when they are close to it */
 export function pullEnd(o: Obj, f: number, dir: 'x' | 'y', c: number, v: number): number {
-  const [iw, il] = inner(o), i = dir === 'x' ? iw : il, W = layOf(withPlan(o, fullPlan(o))).floors[f]?.walls ?? [], T = [-i, i, ...W.filter(w => w.dir !== dir && w.a - 12 <= c && w.b + 12 >= c).map(w => w.c)], n = T.reduce((m, q) => Math.abs(q - v) < Math.abs(m - v) ? q : m, T[0])
+  const [iw, il] = inner(o), i = dir === 'x' ? iw : il, W = layOf(withPlan(o, fullPlan(o))).floors[f]?.walls ?? [], T = [-i, i, ...((o.d.area ? stretches(o.d.area, dir, c) : []) as [number, number][]).flat(), ...W.filter(w => w.dir !== dir && w.a - 12 <= c && w.b + 12 >= c).map(w => w.c)], n = T.reduce((m, q) => Math.abs(q - v) < Math.abs(m - v) ? q : m, T[0])
   return Math.abs(n - v) <= 20 ? n : Math.max(-i, Math.min(i, snap(v)))
 }
 export type Fail = L
@@ -35,6 +36,7 @@ const wallRect = (dir: 'x' | 'y', c: number, a: number, b: number): Rect => dir 
 const stairHit = (o: Obj, f: number, r: Rect) => { const z = stairZone(o); return !!z && f <= o.d.fl - 1 && hit(z, r) }
 export function addWall(o: Obj, f: number, dir: 'x' | 'y', c: number, a: number, b: number): { plan: Plan; id: number } | Fail {
   const p = fullPlan(o); if (a > b) [a, b] = [b, a]; a = pullEnd(o, f, dir, c, a); b = pullEnd(o, f, dir, c, b); c = clearC(o, f, dir, c, a, b); if (b - a < MINWALL) return SHORT; if (stairHit(o, f, wallRect(dir, c, a, b))) return STAIRWAY
+  if (o.d.area) { /* only as far as the cellar goes */ const S = stretches(o.d.area, dir, c).map(([p, q]): [number, number] => [Math.max(p, a), Math.min(q, b)]).filter(q => q[1] - q[0] >= MINWALL).sort((p, q) => q[1] - q[0] - p[1] + p[0]); if (!S.length) return SHORT; [a, b] = S[0] }
   const id = nextNo(p); return { id, plan: onFloor(p, f, q => ({ ...q, walls: [...q.walls, { id, dir, c, a, b, holes: [] }] })) }
 }
 export function moveWall(o: Obj, f: number, id: number, c: number): Plan | Fail {
@@ -69,10 +71,10 @@ export const boxOf = (i: PItem): Rect => { const sw = Math.round(i.yaw / 90) % 2
 const flatBig = (i: PItem) => i.z < 1 && i.m[0] !== '#' && !!F[i.m]
 /** where a thing really goes: back to the wall when it is close, small things on the table below them, pictures on the wall */
 export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
-  const [iw, il] = inner(o), L0 = layOf(withPlan(o, fullPlan(o))).floors[f], K = FURN.find(q => q.m === i.m), r: PItem = { ...i }, walls: { s: number; v: number }[] = []; if (!L0) return r
-  if (i.m[0] === '#') { const b = boxOf(r), a = (b[2] - b[0]) / 2, c = (b[3] - b[1]) / 2; r.x = Math.max(-iw + a + 2, Math.min(iw - a - 2, r.x)); r.y = Math.max(-il + c + 2, Math.min(il - c - 2, r.y)); return r }
+  const Q = o.d.area ? room4(o.d.area, i.x, i.y) : null, [bw, bl] = inner(o), [wx, wy, iw, il] = Q ?? [-bw, -bl, bw, bl], L0 = layOf(withPlan(o, fullPlan(o))).floors[f], K = FURN.find(q => q.m === i.m), r: PItem = { ...i }, walls: { s: number; v: number }[] = []; if (!L0) return r
+  if (i.m[0] === '#') { const b = boxOf(r), a = (b[2] - b[0]) / 2, c = (b[3] - b[1]) / 2; r.x = Math.max(wx + a + 2, Math.min(iw - a - 2, r.x)); r.y = Math.max(wy + c + 2, Math.min(il - c - 2, r.y)); return r }
   // the wall faces round this point: side 0 is below, 1 right, 2 above, 3 left
-  const S = [...L0.strips.flatMap(q => q.dir === 'y' ? q.y0 < i.y && q.y1 > i.y ? [q.x0 >= i.x ? { s: 1, v: q.x0 } : { s: 3, v: q.x1 }] : [] : q.x0 < i.x && q.x1 > i.x ? [q.y0 >= i.y ? { s: 2, v: q.y0 } : { s: 0, v: q.y1 }] : []), { s: 1, v: iw }, { s: 3, v: -iw }, { s: 2, v: il }, { s: 0, v: -il }]
+  const S = [...L0.strips.flatMap(q => q.dir === 'y' ? q.y0 < i.y && q.y1 > i.y ? [q.x0 >= i.x ? { s: 1, v: q.x0 } : { s: 3, v: q.x1 }] : [] : q.x0 < i.x && q.x1 > i.x ? [q.y0 >= i.y ? { s: 2, v: q.y0 } : { s: 0, v: q.y1 }] : []), { s: 1, v: iw }, { s: 3, v: wx }, { s: 2, v: il }, { s: 0, v: wy }]
   for (const s of [0, 1, 2, 3]) { const l = S.filter(q => q.s === s).sort((a, b) => Math.abs(a.v - (s % 2 ? i.x : i.y)) - Math.abs(b.v - (s % 2 ? i.x : i.y))); if (l[0]) walls.push(l[0]) }
   const far = (q: { s: number; v: number }) => Math.abs(q.v - (q.s % 2 ? i.x : i.y)), near = [...walls].sort((a, b) => far(a) - far(b))[0], YAW = [90, 180, 270, 0]
   if (typeof K?.on === 'number') { const d = /oval/.test(i.m) ? 3.2 : .4; r.z = K.on; r.yaw = YAW[near.s]; if (near.s % 2) r.x = near.v + (near.s === 1 ? -d : d); else r.y = near.v + (near.s === 2 ? -d : d); return r }
@@ -84,6 +86,7 @@ export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
 export function itemClash(o: Obj, f: number, i: PItem): Fail | null {
   if (i.z > 1 || i.m[0] === '#' || FURN.find(q => q.m === i.m)?.on !== undefined) return null; const P = fullPlan(o), F0 = layOf(withPlan(o, P)).floors[f], b = boxOf(i), z = stairZone(o, 10); if (!F0) return null
   if (z && (f < o.d.fl - 1 || f > 0) && hit(b, z)) return ['Merdivenin yolunu kapatıyor.', 'It blocks the stairs.']
+  if (o.d.area && ![[b[0] + 3, b[1] + 3], [b[2] - 3, b[1] + 3], [b[2] - 3, b[3] - 3], [b[0] + 3, b[3] - 3]].every(q => insideOf(o.d.area, q[0], q[1]))) return ['Duvarın içinde kalıyor.', 'It stands in a wall.']
   if (F0.strips.some(s => hit(b, [s.x0, s.y0, s.x1, s.y1]) && !s.wall.holes.some(h => h.k === 'way' && Math.abs(h.at - (s.dir === 'x' ? i.x : i.y)) < h.w / 2))) return ['Duvarın içinde kalıyor.', 'It stands in a wall.']
   if (F0.strips.some(s => s.wall.holes.some(h => h.k === 'way' && hit(b, s.dir === 'x' ? [h.at - h.w / 2, s.c - 34, h.at + h.w / 2, s.c + 34] : [s.c - 34, h.at - h.w / 2, s.c + 34, h.at + h.w / 2])))) return ['Kapının önünü kapatıyor.', 'It blocks a doorway.']
   const [iw, il] = inner(o); for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6, 3].includes(q.k)) { const d = 40, r: Rect = s === 0 ? [q.c - q.hw, -il, q.c + q.hw, -il + d] : s === 2 ? [q.c - q.hw, il - d, q.c + q.hw, il] : s === 1 ? [iw - d, q.c - q.hw, iw, q.c + q.hw] : [-iw, q.c - q.hw, -iw + d, q.c + q.hw]; if (hit(b, r)) return ['Kapının önünü kapatıyor.', 'It blocks a doorway.'] }

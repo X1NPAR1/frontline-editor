@@ -425,6 +425,10 @@ Her binanın altına bodrum koyabilirsin. Binaya tıkla, **Bodrum** sorusundan n
 
 Bodrumdaki kapılar da **Kapılar** listesindedir; kilitli başlatabilir, sonradan bir olayla açabilirsin. Askerler merdivenli bodruma kendileri inip çıkar. Dik merdiveni yalnız oyuncu kullanır; o bodruma askeri haritada bodrumun içine koy.
 
+**Bodrumu büyütmek:** ev atölyesinde **Şekil** adımına geç. **Oda ekle** ile evin dışına yeni oda çiz, **Tünel çiz** ile odaları bağla, **Alanı büyüt** ile olan odayı uzat, **Seç ve çek** ile bir kenarı tutup çek. Üstündeki toprak olduğu gibi kalır. Haritanın dışına ya da başka bir evin altına taşarsa **Denetle** söyler.
+
+Bir askere bodrumdan çıkmasını söylersen önündeki elle açılan kapıları kendisi açar. Kilitli kapıyı açmaz.
+
 **Yapı › Binalar › Sığınak** içinde hazır olanlar durur: gözcü sığınağı, kapaklı sığınak, yeraltı sığınağı, komuta sığınağı ve bodrumunda sığınak olan ev.
 
 Orijinal bir görevin haritasında ve oyunda çöken bir evde bodrum olmaz; **Denetle** bunu söyler.
@@ -668,6 +672,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Kol:** bir ucu başka bir nehrin içine götür, suları aynı yükseklikte birleşir.
 - 44 birime kadar derin suda askerler yürüyerek geçer; daha derin yere kendiliğinden yol noktası konmaz.
 - Orijinal haritalarda zemin değişmediği için su yalnız yüzeye serilir, yatak kazılmaz.
+- Orijinal haritaların duvar arkasındaki yerleri çoğu zaman yalnız resimdir. Oraya asker, araç ya da yol noktası koyarsan program altına görünmez sağlam zemin ve yürüme yolu yapar.
 
 ## Köprü kurmak
 **Zemin › Köprü çiz** içinden birini seç (ahşap, tahta yaya geçidi, taş, çelik), bir kıyıdan öbür kıyıya çiz, çift tıkla bitir. **Çiz › Köprü** de aynısıdır.
@@ -684,6 +689,9 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 1. Önce duvarı çiz. Sonra **Yapı › Duvar, blok › Duvar geçidi** altından bir kapı seç (paslı demir, mızrak uçlu demir, ahşap çit, dikenli tel, tel örgü) ya da **Kapısız geçit** de ve duvarın üstüne tıkla. Duvar orada kendi açılır; iki yana direk, üstüne üçgen tepe gelir. Geçit duvarın dokusunu ve yüksekliğini alır.
 2. Geçidi seçince sağda kapının nasıl açılacağı (F, tekme, bomba, kilitli), üstü (üçgen, düz, yalnız direkler), genişliği, yüksekliği ve dokusu ayarlanır. Tank geçecekse **Tank** genişliğini seç.
 - **Araç çarpınca:** aracın yolunu geçidin içinden çiz. *Yere devrilsin* seçiliyse Dawnville’deki tank gibi iki kanat yere yatar, araç üstünden geçer. *Savrulup açılsın* seçiliyse esir kampındaki kamyon gibi kanatlar iki yana savrulur.
+- **Yalnız kapı:** direk ve beton istemiyorsan listenin üstünden **Yalnız kapı**yı seç. Duvar kapının iki yanında düz biter.
+- **Duvarın bir yerini kapıya çevir:** duvara sağ tıkla, **Burayı kapıya çevir** altından kapıyı seç. Ya da duvarı seç, sağdaki **Bu duvara kapı koy** bölümünden kapıya, sonra duvarda istediğin yere tıkla.
+- **Duvarın dokusu:** duvarı seç. Sağda tuğla, taş, beton, sıva, ahşap ve metal kümeleri çıkar; resme tıkla, duvar hemen değişir.
 - **Asker açsın:** askeri seç, kapıya sağ tıkla, **Bu kapıyı kırsın** de. **Bomba:** kapıyı *bomba* türü yap ya da senaryodaki **Kapıyı kır / patlat / kilitle** eylemini kullan.
 - Duvarı taşırsan geçit onunla gider. Geçidi başka duvara sürüklersen eski yer kapanır, yeni yer açılır.
 - **Tel duvar:** aynı sayfadaki **Tel örgü ve parmaklık** altında orijinal haritalardaki çitler resimleriyle durur: esir kampı teli, baklava tel örgü, Normandiya’nın sivri uçlu tahta çiti, kümes teli ve dikenli teli, Pegasus köprüsünün korkulukları, şatonun mızrak uçlu parmaklığı, kamyon yolculuğundaki yol bariyeri, geminin korkulukları, Rus haritalarının dikenli teli ve parmaklığı. Karlı tahta perde ile eğik kazıklı dikenli tel altta, **Duvar ve çit** içindedir. Beton duvar gibi tıklayarak çizilir. Arkası görünür, siper olmaz. Üstüne kapı da konur: kapı o telin direklerini kullanır.

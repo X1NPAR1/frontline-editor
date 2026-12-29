@@ -21,6 +21,7 @@ import { oneFace } from './oneface.ts'
 import { parseXAnim, wayOf } from './xanim.ts'
 import type { Assets, ModelInfo } from './compile.ts'
 import { floorOf, keepRaw, solidsOf } from './base.ts'
+import { softTris, underTri } from './softfloor.ts'
 import type { Floor } from './base.ts'
 import type { Cuts } from './cut.ts'
 
@@ -89,7 +90,7 @@ export class Game implements Assets {
   pixels(sh: string) { const i = this.image(sh); if (!i) return null; const b = this.fs.read(i.file)!; if (i.file.endsWith('.jpg')) return { jpg: b, ...i }; const p = i.file.endsWith('.dds') ? decodeDDS(b) : decodeTGA(b); if (i.alpha === 1 && /^skins\/.*foliage/.test(i.file)) { /* only the skins of plants keep their picture where alpha is low */ const d = p.data = new Uint8ClampedArray(p.data); for (let k = 3; k < d.length; k += 4) d[k] = 255 - d[k] } return { ...p, ...i } }
   bsp(m: string) { let b = this.bsps.get(m); if (!b) { b = new Bsp(this.fs.read(`maps/${m}.bsp`)!); if (this.bsps.size > 3) this.bsps.delete(this.bsps.keys().next().value!); this.bsps.set(m, b) } return b }
   private floors = new Map<string, Floor>()
-  base(m: string, out: Cuts['out'] = []) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); if (out.length) return { bsp: b, keep: b.ents.filter(keepRaw), floor: floorOf(b, out), solids: () => solidsOf(b, out) }; let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { bsp: b, keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b) } }
+  base(m: string, out: Cuts['out'] = []) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); if (out.length) return { bsp: b, keep: b.ents.filter(keepRaw), floor: floorOf(b, out), solids: () => solidsOf(b, out), under: (u: [number, number, number][]) => softTris(b, out, u).map(underTri) }; let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { bsp: b, keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b), under: (u: [number, number, number][]) => softTris(b, [], u).map(underTri) } }
   text(n: string) { return this.fs.text(n) } hasAlias(n: string) { return !!this.alias(n) } hasAi(id: string) { return this.fs.has(`aitype/${id}.gsc`) } weapon(c: string) { return WEAPONS.find(w => w[2] === c)?.[0] ?? null }
   piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); p.prims = mend(p.prims, d.mend, [(d.box[3] - d.box[0]) / 2, (d.box[4] - d.box[1]) / 2]); if (!d.mend?.plain) dress(p.prims, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
   /** its windows without the open doorways */

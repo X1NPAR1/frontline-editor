@@ -1,11 +1,12 @@
 /** The inside of a house drawn by hand: inner walls with doorways, rooms, stairs and furniture.
  *  Everything is kept in the coordinates of the main building (centre 0,0), so it moves and is saved with the house. */
 import type { L } from './schema.ts'
+import { insideOf } from './cellarshape.ts'
 
 /** a hole in an inner wall; `n` never changes, the door settings of the house are found with it. `win` is a hatch nobody walks through */
 export interface Hole { n: number; at: number; w: number; k: 'way' | 'win' }
 /** runs along x or along y, `c` is where it stands on the other axis */
-export interface PWall { id: number; dir: 'x' | 'y'; c: number; a: number; b: number; holes: Hole[] }
+export interface PWall { id: number; dir: 'x' | 'y'; c: number; a: number; b: number; holes: Hole[]; /** beside the way down into a cellar: made by the program, its number does not count */ own?: boolean }
 /** settings of the room this point lies in */
 export interface PRoom { x: number; y: number; use?: string; wall?: string; floor?: string; ceil?: string; lamp?: boolean; /** the stairwell of a cellar: made by the program */ own?: boolean; /** what it was before its furniture was taken over by hand */ was?: string }
 /** `w`, `l`, `h`, `sh`: a board or rug instead of a model */
@@ -18,7 +19,7 @@ export interface Plan { floors: PFloor[]; stair: PStair | null }
 /** half the thickness of an inner wall, height of a doorway, depth of the stairs */
 export const HALF = 4, WAY_H = 104, STAIR_D = 52, GRID = 8, MINWALL = 32
 export const emptyFloor = (): PFloor => ({ walls: [], rooms: [], items: [] })
-export const nextNo = (p: Plan): number => 1 + Math.max(0, ...p.floors.flatMap(f => [...f.walls.flatMap(w => [w.id, ...w.holes.map(h => h.n)]), ...f.items.map(i => i.id)]))
+export const nextNo = (p: Plan): number => 1 + Math.max(0, ...p.floors.flatMap(f => [...f.walls.filter(w => !w.own).flatMap(w => [w.id, ...w.holes.map(h => h.n)]), ...f.items.map(i => i.id)]))
 export const snap = (v: number, g = GRID) => Math.round(v / g) * g
 
 export type Rect = [number, number, number, number]
@@ -51,11 +52,17 @@ export function strips(W: PWall[]): Strip[] {
   return out
 }
 const uniq = (l: number[]) => l.sort((a, b) => a - b).filter((v, i) => !i || v - l[i - 1] > .05)
+/** only what of the walls stands inside the outline of a cellar */
+function clipped(S: Strip[], P: Rect[]): Strip[] {
+  return S.flatMap(s => { const k = s.dir === 'x' ? 0 : 1, cut = uniq([s.a, s.b, ...P.flatMap(r => [r[k], r[k + 2]]).filter(v => v > s.a && v < s.b)]), out: Strip[] = []
+    for (let i = 0; i + 1 < cut.length; i++) { const m = (cut[i] + cut[i + 1]) / 2; if (!(k ? insideOf(P, s.c, m) : insideOf(P, m, s.c))) continue; const t = out.at(-1); if (t && t.b === cut[i]) t.b = cut[i + 1]; else out.push({ ...s, a: cut[i], b: cut[i + 1] }) }
+    return out.map(q => k ? { ...q, y0: q.a, y1: q.b } : { ...q, x0: q.a, x1: q.b }) })
+}
 /** the walls and rooms of one storey; `keep` is where the stairs are: a room may hold them, its furniture may not stand there */
-export function layFloor(f: PFloor | undefined, iw: number, il: number, keep: Rect | null = null): Floor {
-  const walls = tidyWalls(f?.walls ?? [], iw, il), S = strips(walls), k = keep, xs = uniq([-iw, iw, ...S.flatMap(s => [s.x0, s.x1]), ...(k ? [k[0], k[2]] : [])].map(v => clamp(v, -iw, iw))), ys = uniq([-il, il, ...S.flatMap(s => [s.y0, s.y1]), ...(k ? [k[1], k[3]] : [])].map(v => clamp(v, -il, il)))
+export function layFloor(f: PFloor | undefined, iw: number, il: number, keep: Rect | null = null, /** the outline of a cellar */ P: Rect[] | null = null): Floor {
+  const walls = tidyWalls(f?.walls ?? [], iw, il), S = P ? clipped(strips(walls), P) : strips(walls), k = keep, xs = uniq([-iw, iw, ...(P ?? []).flatMap(r => [r[0], r[2]]), ...S.flatMap(s => [s.x0, s.x1]), ...(k ? [k[0], k[2]] : [])].map(v => clamp(v, -iw, iw))), ys = uniq([-il, il, ...(P ?? []).flatMap(r => [r[1], r[3]]), ...S.flatMap(s => [s.y0, s.y1]), ...(k ? [k[1], k[3]] : [])].map(v => clamp(v, -il, il)))
   const nx = xs.length - 1, ny = ys.length - 1, id = new Int32Array(nx * ny).fill(-1), mid = (l: number[], i: number) => (l[i] + l[i + 1]) / 2
-  const solid = (x: number, y: number) => S.some(s => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1)
+  const solid = (x: number, y: number) => !!P && !insideOf(P, x, y) || S.some(s => x > s.x0 && x < s.x1 && y > s.y0 && y < s.y1)
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (solid(mid(xs, i), mid(ys, j))) id[j * nx + i] = -2
   const regions: Region[] = []
   for (let c = 0; c < id.length; c++) { if (id[c] !== -1) continue; const n = regions.length, Q = [c]; id[c] = n; for (const q of Q) { const i = q % nx; for (const [d, ok] of [[1, i < nx - 1], [-1, i > 0], [nx, true], [-nx, true]] as [number, boolean][]) { const m = q + d; if (ok && m >= 0 && m < id.length && id[m] === -1) { id[m] = n; Q.push(m) } } }

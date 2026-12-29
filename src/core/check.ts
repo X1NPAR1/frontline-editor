@@ -11,12 +11,13 @@ import { bracketFault } from './gsctext.ts'
 import type { Assets, Built } from './compile.ts'
 import { fallsOf, needsPlain } from './compile.ts'
 import { bodOf } from './cellar.ts'
+import { wingFar, wingOf } from './cellarshape.ts'
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import { squad } from './quick.ts'
 import { riding, SEATS, isTruck, tagsOf, KINDS, VEH, defaults } from './schema.ts'
 import type { Cond, Act, Field, L, Obj, Project, Vec } from './schema.ts'
 import { fitSight, seeFar } from './sight.ts'
-import { NATURAL, OVERS, builtOn, climbOver, edgeLine, edgeOf, groundOf, inLine, Ground, linePts, plantModels, PLANTMAX, thinOut, edgeModels, solidTest, wallBrushes, worldPos } from './world.ts'
+import { NATURAL, OVERS, houseRects, builtOn, climbOver, edgeLine, edgeOf, groundOf, inLine, Ground, linePts, plantModels, PLANTMAX, thinOut, edgeModels, solidTest, wallBrushes, worldPos } from './world.ts'
 import { badStage, stageText, stagesOf } from './owned.ts'
 import { buildHouse } from './house.ts'
 import { hatchClash, planIssues } from './planedit.ts'
@@ -79,6 +80,12 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
       if (p.base) add('warn', `${w[0]}: orijinal haritaya konan binanın altına bodrum yapılamaz.`, `${w[1]}: a building placed on an original map cannot have a cellar.`, x)
       else if (fallsOf(p).has(q.id)) add('warn', `${w[0]} senaryoda yıkılıyor, bu yüzden bodrumu yapılmaz.`, `${w[1]} collapses in the scenario, so its cellar is left out.`, x)
       else if (bodOf(q) === 'hatch' && p.objs.some(s => s.t === 'soldier' && s.p[2] < q.p[2] - 60 && Math.hypot(s.p[0] - q.p[0], s.p[1] - q.p[1]) < Math.hypot(q.d.w, q.d.l) / 2)) add('info', `${w[0]}: askerler el merdivenini kullanamaz. Bodrumdakiler orada kalır, yukarıdakiler inemez.`, `${w[1]}: soldiers cannot climb ladders. Those in the cellar stay there, the others cannot go down.`, x)
+      const wg = p.base || fallsOf(p).has(q.id) ? null : wingOf(q); if (wg) { const z0 = worldPos(g, q)[2], put = (v: number, u: number): [number, number] => [wg.x + v * wg.c - u * wg.s, wg.y + v * wg.s + u * wg.c]; let thin = false, out = false, gone = false; const over = new Set<Obj>()
+        for (const r of wg.parts) for (let a = r[0]; a <= r[2]; a += Math.min(48, (r[2] - r[0]) / 2)) for (let b = r[1]; b <= r[3]; b += Math.min(48, (r[3] - r[1]) / 2)) { const [x1, y1] = put(a, b); if (Math.abs(x1) > H - 16 || Math.abs(y1) > H - 16) { out = true; continue } if (bare(x1, y1)) gone = true; else if (g.bare(x1, y1) < z0 - 6) thin = true; for (const h of live) if (h !== q && h.t === 'house' && !over.has(h)) { const f = h.yaw * Math.PI / 180, dx = x1 - h.p[0], dy = y1 - h.p[1], wh = wingOf(h); if (houseRects(h).some(s => { const u = dx * Math.cos(f) + dy * Math.sin(f), v = dy * Math.cos(f) - dx * Math.sin(f); return u > s[0] && u < s[2] && v > s[1] && v < s[3] }) || wh && wingFar(wh, x1, y1) < 1) over.add(h) } }
+        if (out) add('error', `${w[0]}: bodrumu haritanın dışına taşıyor. Kısalt.`, `${w[1]}: its cellar reaches out of the map. Make it shorter.`, x)
+        if (gone || thin) add('warn', `${w[0]}: bodrumunun bir yerinde üstünde toprak yok (${gone ? 'silinmiş zemin' : 'nehir ya da alçak bir yer'}). Bodrumu başka yöne uzat.`, `${w[1]}: a part of its cellar has no earth above it (${gone ? 'erased ground' : 'a river or a low place'}). Let the cellar go another way.`, x)
+        for (const h of over) add('warn', `${w[0]}: bodrumu ${nm(h)} ile aynı yere geliyor. Oyunda duvarlar iç içe geçer.`, `${w[1]}: its cellar runs into ${nme(h)}. Their walls would stand in each other.`, x)
+      }
       if (!q.d.plan) { const c = hatchClash(q); if (c) add('warn', `${w[0]}: ${c.l[0]}`, `${w[1]}: ${c.l[1]}`, x) }
     }
     if (q.d.noin && (q.t === 'house' || q.t === 'building')) { const c = Math.cos(q.yaw * Math.PI / 180), s = Math.sin(q.yaw * Math.PI / 180), b = q.t === 'house' ? null : A.building(q.d.b)?.box, bw = b ? (b[2] - b[0]) / 2 * (q.d.sx ?? 1) : q.d.w / 2, bl = b ? (b[3] - b[1]) / 2 * (q.d.sy ?? 1) : q.d.l / 2; const inn = b ? undefined : live.find(z => ['soldier', 'player', 'item', 'use', 'mg'].includes(z.t) && Math.abs((z.p[0] - q.p[0]) * c + (z.p[1] - q.p[1]) * s) < bw - 14 && Math.abs(-(z.p[0] - q.p[0]) * s + (z.p[1] - q.p[1]) * c) < bl - 14 && z.p[2] < q.p[2] + (q.d.fl ?? 1) * 136), door = JSON.stringify(p.events).includes(`"${q.id}:`); if (inn || door) add('error', inn ? `${w[0]} “İçine girilemez” ama içinde ${nm(inn)} var.` : `${w[0]} “İçine girilemez” ama bir sahne onun kapısını kullanıyor.`, inn ? `${w[1]} cannot be entered, but ${nme(inn)} is inside.` : `${w[1]} cannot be entered, but a scene uses its door.`, { ...x, fix: [fix('enter')] }) }

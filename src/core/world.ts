@@ -1,4 +1,5 @@
 /** Project -> solid geometry. Shared by the 3D view (triangles) and the compiler (.map text). */
+import { sandbags } from './sandbags.ts'
 import { CARDS, PLANTS, SPECIES } from './plants.ts'
 import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfile.ts'
 import { goneAt, keepGround, cutGround, SQ, sqPos, sqSide } from './groundcut.ts'
@@ -14,6 +15,7 @@ import { evenly, isLoop, nearest, simplify, smooth } from './lines.ts'
 import type { Pt, XY } from './lines.ts'
 import { mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
 import type { MountLay } from './mount.ts'
+import { wingFar, wingOf } from './cellarshape.ts'
 
 export const CELL = 128
 /** ground textures that fade at their edge (vertex alpha) */
@@ -174,7 +176,10 @@ export class Ground {
       this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), k = clamp(1 - (d - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if (d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z } })
       if (banks) this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R + 1250, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))); banks!.add(i, before![i], z, d - 150, 1500) })
     }
-    banks?.lay(this.h, before!); for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
+    banks?.lay(this.h, before!)
+    // a cellar that reaches out below a hollow: earth lies over it, with an easy slope round it
+    for (const o of p.objs) { const w = wingOf(o); if (!w) continue; const z = at(o.p[0], o.p[1]), r = Math.max(...w.parts.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) + 1400; this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], r, (i, x, y) => { if (this.h[i] < z) this.h[i] = Math.max(this.h[i], z - Math.max(0, wingFar(w, x, y) - this.cell * 1.5) * .5) }) }
+    for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
     this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ P: linePts(o), r: o.d.w / 2 + (o.d.bank ?? 120) })).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((distToLine(x, y, q.P)[0] - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
@@ -436,6 +441,7 @@ export function rowModels(o: Obj, g: Ground, /** wider steps when there would be
   const r0 = ROW[o.d.line]; if (!r0) return []; const r = wide > 1 ? { ...r0, step: r0.step * wide } : r0
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
+  if (o.d.line === 'sandbag') return sandbags(P, !!o.d.closed).map(q => ({ model: q.model, p: [q.x, q.y, g.at(q.x, q.y)], ang: [0, q.yaw, 0], scale: 1, solid: true }))
   if (curved(o)) P = evenly(P, r.step)
   // the author's own choice, and never the same one twice in a row
   const mine = r.turn ? ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]?.r) : [], models = mine.length ? mine : r.models; let last = ''; const next = () => { const L = models.length > 1 ? models.filter(m => m !== last) : models; return last = L[Math.floor(R() * L.length)] }
@@ -584,7 +590,7 @@ function wallShape(o: Obj, g: Ground): Brush[] {
       else out.push(prism(q(w), z0, [za, zb, zb, za], { side: m.side, top: m.top }, m.scale))
     }
     // posts close the joints at the corners
-    for (const c of i === 0 ? [P[0], P[1]] : [P[i + 1]]) if (o.d.line !== 'hedge' || (c !== P[0] && c !== P[P.length - 1])) { const z = g.at(...c), e = w + (o.d.line === 'fence' ? 2 : 3); out.push(box(c[0] - e, c[1] - e, z - 24, c[0] + e, c[1] + e, z + h + (o.d.line === 'hedge' ? -2 : 6), { side: m.side, top: m.top }, m.scale)) }
+    for (const c of i === 0 ? [P[0], P[1]] : [P[i + 1]]) if (!o.d.plain?.includes(P.indexOf(c)) && (o.d.line !== 'hedge' || (c !== P[0] && c !== P[P.length - 1]))) { const z = g.at(...c), e = w + (o.d.line === 'fence' ? 2 : 3); out.push(box(c[0] - e, c[1] - e, z - 24, c[0] + e, c[1] + e, z + h + (o.d.line === 'hedge' ? -2 : 6), { side: m.side, top: m.top }, m.scale)) }
   }
   return out
 }

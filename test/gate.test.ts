@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
-import { gateHalf, gateLook, gateParts, openWalls, settle, wallParts } from '../src/core/gate.ts'
+import { gateFor, gateHalf, gateLook, gateParts, openWalls, settle, wallParts } from '../src/core/gate.ts'
 import { carryHoles, breach, holeShape } from '../src/core/breach.ts'
 import { coversIn } from '../src/core/covers.ts'
 import { facesIn, ink, inked, side, under, wash } from '../src/core/facepick.ts'
@@ -61,4 +61,9 @@ test('wire fences stand on their ground, take gates and give no cover', () => {
 test('the iron gate is highest where its leaves meet, as in Dawnville; every gate of the game has two leaves', () => {
   for (const gtype of ['iron', 'spear', 'wood', 'camp', 'mesh']) { const { p, q } = map({ pts: [[-600, 0], [600, 0]] }, [0, 0], { gtype }), D = gateParts(q, gateLook(q, p.objs)).doors; assert.equal(D.length, 2); for (const d of D) for (const b of d.prims) for (const v of b.verts()) assert.ok(Math.abs(v[1]) <= 112 && v[2] > 0 && v[2] <= 152, gtype)
     if (gtype === 'iron') { const f = D[0].prims[0].faces.find(f => /rusty/.test(f.sh))!, w = map({ pts: [[-600, 0], [600, 0]] }, [0, 0], { gtype: 'wood' }), h = gateParts(w.q, gateLook(w.q, w.p.objs)).doors[0].prims[0].faces.find(f => /fence2/.test(f.sh))!; assert.notEqual(f.mir, h.mir) } }
+})
+test('only the gate: two leaves, no pillar, the wall ends right beside them', () => {
+  const { p, w, q } = map({ pts: [[-600, 0], [600, 0]] }, [0, 0], { crown: 'none', w: 160 }), r = gateParts(q, gateLook(q, p.objs)); assert.equal(r.prims.length, 0); assert.equal(r.doors.length, 2)
+  const B = wallParts(w, p.objs).flatMap(o => wallBrushes(o, new Ground(p))) as Brush[]; assert.ok(B.some(b => inside(b, [84, 0, 60]))); assert.ok(!B.some(b => inside(b, [78, 0, 60])))
+  assert.equal(gateFor({ crown: 'none' }, w).h, 128); assert.equal(gateFor({ crown: 'open' }, w).h, undefined)
 })

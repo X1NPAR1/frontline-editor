@@ -59,7 +59,7 @@ test('packages are written and read back', () => { const d = fs.mkdtempSync(path
 test('path points the game rejects are taken out, jumps in pairs', () => { const n = (c: string, o: string, x = '') => `{\n"classname" "${c}"\n"origin" "${o}"\n${x}}\n`, t = n('node_pathnode', '0 0 24') + n('node_pathnode', '100 0 24') + n('node_negotiation_begin', '200 0 24', '"target" "j"\n') + n('node_negotiation_end', '300 0 24', '"targetname" "j"\n') + n('light', '0 0 24'), r = dropFromText(t, [{ x: 100, y: 0, z: 24, dup: false }, { x: 200, y: 0, z: 24, dup: false }]); assert.equal(r.n, 3); assert.match(r.text, /light/); assert.match(r.text, /"0 0 24"/) })
 test('sandbags lie along their line and give cover on both sides', () => {
   const p = newProject('t', 33), o = newObj(p, 'wall', [0, 0, 0]); o.d = { ...o.d, line: 'sandbag', pts: [[0, 0], [0, 400]] }; const g = new Ground(p), m = rowModels(o, g)
-  for (const q of m) assert.equal(((q.ang[1] % 180) + 180) % 180, 0); assert.ok(m[0].p[1] >= 90 && m[m.length - 1].p[1] <= 310); const c = coversOf(o, g, { model: () => null, building: () => null }); assert.ok(c.some(q => q.o[0] > 0) && c.some(q => q.o[0] < 0)); for (const q of c) assert.ok(Math.abs(q.o[0]) > 25)
+  for (const q of m) assert.equal(((q.ang[1] % 180) + 180) % 180, 0); assert.ok(m.every(q => q.p[1] >= 20 && q.p[1] <= 380) && m.some(q => q.model === 'sandbags_end01')); const c = coversOf(o, g, { model: () => null, building: () => null }); assert.ok(c.some(q => q.o[0] > 0) && c.some(q => q.o[0] < 0)); for (const q of c) assert.ok(Math.abs(q.o[0]) > 25)
 })
 
 test('two nodes that fall on one spot: the upper one is dropped', () => {

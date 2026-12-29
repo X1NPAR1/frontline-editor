@@ -2685,6 +2685,14 @@ go_there (w, spot)
 		else
 			still = 0;
 		last = self.origin;
+		// no way there: shut doors may be in between. He opens those that open by hand
+		if (still == 6 || still == 48)
+		{
+			println ("FE GO doors ", self.fe);
+			self thread doors_for (org, 1100);
+			wait (0.1);
+			self setgoalpos (org);
+		}
 		if (still == 24 || still == 60)
 			self setgoalpos (org);
 		if (still > 120)
@@ -3319,7 +3327,10 @@ roam_calm (q, zone, home, start)
 
 // a point somebody can walk to: anywhere in his zone, or around him; `near`: the one of the zone nearest to that place
 // the shut doors around the cover he goes to and around himself: he opens them on his way, as the men who take position do
-roam_way (n)
+roam_way (n) { self doors_for (n.origin, 420); }
+
+// shut doors within `reach` of him or of the place he goes to
+doors_for (org, reach)
 {
 	self notify ("fe_roamway");
 	self endon ("fe_roamway");
@@ -3333,7 +3344,7 @@ roam_way (n)
 		if (isdefined (e.fe_gone) || isdefined (e.fe_open) && e.fe_open || !isdefined (e.target) || !isdefined (level.fe_door[e.target]))
 			continue;
 		d = level.fe_door[e.target];
-		if (isdefined (d.lid) || distance (d.org, n.origin) > 420 && distance (d.org, self.origin) > 420)
+		if (isdefined (d.lid) || distance (d.org, org) > reach && distance (d.org, self.origin) > reach)
 			continue;
 		near[near.size] = e;
 	}
@@ -3343,7 +3354,7 @@ roam_way (n)
 	one[0] = self;
 	self.fe_way = 1;
 	level thread post_doors ("", one, undefined, near);
-	for (i = 0; i < 100 && distance (self.origin, n.origin) > 60; i++)
+	for (i = 0; i < 100 && distance (self.origin, org) > 60; i++)
 		wait (0.3);
 	self.fe_way = undefined;
 }
@@ -15509,8 +15520,24 @@ hop_one (c, then, w, new, q, late)
 		near = 40;
 		if (late)
 			near = 110;
+		was = self.origin;
+		back = 0;
 		for (t = 0; t < 150 && distance (self.origin, c.org) > near; t++)
+		{
 			wait (0.1);
+			// right against a wall no way ends: he runs to a place one step before it
+			if (t % 10 == 9)
+			{
+				if (distance (self.origin, was) < 8 && back < 96)
+				{
+					back = back + 24;
+					near = near + 24;
+					self setgoalpos (c.org - (f[0] * back, f[1] * back, 0));
+					println ("FE HOP back ", self.fe, " ", back);
+				}
+				was = self.origin;
+			}
+		}
 	}
 	// everybody gets his moment when he is ready
 	t = gettime();

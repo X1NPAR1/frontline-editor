@@ -45,6 +45,7 @@ import type { Leaf2 } from './shutters.ts'
 import { dress, dropLeaves, freeSpot, freeWindow, pulledSpot, plugDoor, shutTight, winEff, winOf } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { OWN, bodOf, cellarOf, digsOf } from './cellar.ts'
+import { baseNet } from './basenet.ts'
 import { fillInside, hideInside } from './seal.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
@@ -74,7 +75,7 @@ export interface Assets { windows?(id: string): WinSpot[]; /** the body near the
   character?(ai: string): string | null
   /** entities of an original map that stay as they are, and its floors */
   text?(n: string): string | null
-  base?(map: string, out?: Cuts['out']): { bsp: Bsp; keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][] } | null
+  base?(map: string, out?: Cuts['out']): { bsp: Bsp; keep: Record<string, string>[]; floor: Ground['floor']; solids: () => [V3, number][][]; under?: (used: V3[]) => Brush[] } | null
 }
 /** name of our own sound and text tables; an original mission keeps its own next to them */
 export const tableName = (p: Project) => (p.whole ? 'fe' : '') + p.map.replace(/[^a-z0-9]/g, '')
@@ -691,6 +692,16 @@ const flak = new Set<string>(); let chutes = false
   const steep = (x: number, y: number) => Math.max(Math.abs(g.at(x + 40, y) - g.at(x - 40, y)), Math.abs(g.at(x, y + 40) - g.at(x, y - 40))) > 80
   const cand: [number, V3, number][] = []; const lim = p.base ? -1 : Math.min(half - 96, 12000); for (let x = -lim, i = 0; x < lim; x += 104, i++) for (let y = -lim, j = 0; y < lim; y += 104, j++) { if (rimL && !inLine(x, y, rimL)) continue; const d = heat(x, y); if (d > 2600) continue; const far = d > 800 ? 208 : 104; if (far === 208 && (i % 2 || j % 2)) continue; cand.push([d, [x, y, g.at(x, y)], far === 208 ? 150 : 66]) }
   const far: V3[] = []; cand.sort((a, b) => a[0] - b[0]); for (const [, o, r] of cand) { if (out.length >= 1900) { if (far.length < 400 && !close(o, r) && !hit(o[0], o[1], o[2], 18) && !far.some(q => Math.hypot(q[0] - o[0], q[1] - o[1]) < 380)) far.push(o); continue } if (!close(o, r) && !steep(o[0], o[1]) && !hit(o[0], o[1], o[2], 18)) add({ cls: 'node_pathnode', o, yaw: 0 }) }
+  if (B?.floor) { // where somebody was put and the game has no ways, new ones are laid
+    const walls = nodes.length || covers.length ? hit : solidTest(blocks, [...B.solids(), ...moved]), H = new Map<string, V3>(), seed = (o: V3) => H.set(o.map(Math.round).join(), o), cars = live.filter(o => o.t === 'vehicle' && !VEH[o.d.veh]?.air)
+    for (const o of live) if (['soldier', 'wp', 'player', 'spawnpt', 'point', 'relief', 'cover', 'use', 'mg'].includes(o.t) && !o.d.chute) seed(worldPos(g, o))
+    for (const o of live) if (o.t === 'climb') { const c = CLIMBS[o.d.how], q = worldPos(g, o), f = o.yaw * Math.PI / 180; for (const d of [-30, c.fwd + 30]) seed([q[0] + Math.cos(f) * d, q[1] + Math.sin(f) * d, q[2] + (d > 0 ? c.dz : 0)]) }
+    for (const o of cars) { const q = worldPos(g, o); for (const a of [0, 90, 180, 270]) seed([q[0] + Math.cos(a * Math.PI / 180) * 170, q[1] + Math.sin(a * Math.PI / 180) * 170, q[2]]) }
+    const old = [...keep.filter(k => /^node_/.test(k.classname) && k.origin).map(k => { const o = k.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] as V3 }), ...out.map(n => n.o)]
+    const net = baseNet({ floor: (x, y, z) => B.floor!.at(x, y, z), hit: (x, y, z) => walls(x, y, z, 16) }, [...H.values()], old, Math.max(60, Math.min(700, 2040 - old.length)))
+    for (const o of net.add) add({ cls: 'node_pathnode', o, yaw: 0 })
+    world.push(...B.under?.(net.trod) ?? []) // painted ground gets something that holds
+  }
   if (B) { // make room for the new points: plain stock points next to them go first
     let over = keep.filter(k => /^node_/.test(k.classname)).length + out.length - 2040; if (over > 0) { const free = keep.map((k, i) => [k, i] as const).filter(([k]) => k.classname === 'node_pathnode' && !k.targetname && !k.target).map(([k, i]) => { const o = k.origin.split(' ').map(Number); return [Math.min(1e9, ...out.map(n => Math.hypot(n.o[0] - o[0], n.o[1] - o[1], n.o[2] - o[2]))), i] }).sort((a, b) => a[0] - b[0]).slice(0, over).map(q => q[1]), gone = new Set(free); keep = keep.filter((_, i) => !gone.has(i)) }
   }

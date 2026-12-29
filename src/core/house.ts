@@ -21,6 +21,7 @@ import { Patch } from './mapfile.ts'
 import { Xf } from './mapfile.ts'
 import { CEIL, FOOT, LID, LIDKEY, bodOf, cellarOf, hatchRect, lidOf, rungs } from './cellar.ts'
 import type { Pit } from './cellar.ts'
+import { LOWCEIL, LOWTOP, RING, insideOf } from './cellarshape.ts'
 export interface Kit { l: L; side: 'us' | 'uk' | 'ru'; out: string; base: string; trim: string; corner?: string; inn: string[]; floor: string; ceil: string; roof: string; door: string; shut: string; beams?: boolean; /** what stands around inner doorways */ frame?: string }
 const n = 'normandy/', NW = n + 'walls/', NF = n + 'floors/', ND = n + 'doors/wood@', NT = n + 'trim/', BM = NT + 'wood@trim_beam1', ST = NT + 'wood@trim_strip2', COL = NT + 'rock@column1unsat', BT = NT + 'brick@bricktrim2_altworn', PL = NW + 'plaster@basewall_common2', SH = n + 'windows/wood@', GR = NF + 'concrete@grayconc1', BD = NF + 'wood@barnboard1', BR = NF + 'wood@barnboard1rd', PQ = 'austria/floors/wood@chateauflr_parquet', HF = 'denmark/floors/wood@hotel_floor1'
 const P1 = NW + 'paper@fleur_wcoldpapr1', P2 = NW + 'paper@strip_wcoldpapr1tan', P3 = NW + 'paper@fleur_wcoldpapr2', P4 = NW + 'paper@strip_oldpapr1tan'
@@ -216,7 +217,7 @@ function ownStair(o: Obj): NonNullable<Plan['stair']> | null {
 /** the plan as it is built: the stairs only where they fit */
 export function stairOf(o: Obj): (NonNullable<Plan['stair']> & { run: number }) | null { const down = bodOf(o) === 'stairs', st = (o.d.plan as Plan | undefined)?.stair ?? (down ? ownStair(o) : null); if (!st || o.d.fl < 2 && !down) return null; let run = st.run ?? stairRun(o, st.s), c = stairSpan(o, st.s, run); if (!c) c = stairSpan(o, st.s, run = 9); return c ? { ...st, run, a: Math.max(c[0], Math.min(c[1], st.a)) } : null }
 /** the walls, rooms and things of every storey of a drawn house */
-export function layOf(o: Obj) { const P = o.d.plan as Plan, st = stairOf(o), keep: Rect | null = o.d.cellar ? o.d.cellar.rect ?? null : st ? stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, st.run * 17) : null; return { st, keep, floors: Array.from({ length: o.d.fl }, (_, f) => layFloor(P.floors[f], o.d.w / 2 - WALL_T, o.d.l / 2 - WALL_T, keep && (f || o.d.fl > 1 || bodOf(o)) ? keep : null)) } }
+export function layOf(o: Obj) { const P = o.d.plan as Plan, st = stairOf(o), keep: Rect | null = o.d.cellar ? o.d.cellar.rect ?? null : st ? stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, st.run * 17) : null; return { st, keep, floors: Array.from({ length: o.d.fl }, (_, f) => layFloor(P.floors[f], o.d.w / 2 - WALL_T, o.d.l / 2 - WALL_T, keep && (f || o.d.fl > 1 || bodOf(o)) ? keep : null, o.d.area ?? null)) } }
 /** the present automatic inside as a drawing, so it can be changed by hand */
 export function planOf(o: Obj): Plan {
   if (o.d.plan) return o.d.plan; const u = units(o)[0], q = innerOf(o, u), L = u.l / 2, t = WALL_T, use = USES[o.d.use ?? 'home'] ?? USES.home, y1 = q.stair ? L - t - 52 : L - t; let id = 100
@@ -261,8 +262,9 @@ function unit(o: Obj, u: Unit, H: House) {
   const lay = !u.pre && o.d.plan ? layOf(o) : null, inner = lay ? { stair: !!lay.st, steps: Math.round(FLOOR_H / 8), cuts: [] as number[], run: lay.st?.run ?? 11, sx0: lay.st?.a ?? 0, foot: 26 } : innerOf(o, u), { stair, steps, cuts, run, sx0, foot } = inner, rise = 8
   // the stairs are thought of as standing at the back wall and then turned to their own wall
   const SF = lay?.st ? frame(lay.st, W, L) : { W, L, flip: false, pt: (x: number, y: number): [number, number] => [x, y] }, sy0 = SF.L - t - STAIR_D, sy1 = SF.L - t, sl = steps * run, sx1 = sx0 + sl, hole = lay?.keep ?? null
-  if (pit) { // a thin floor with the way down in it
-    lvl = 0; for (const [a, b, c, d] of [[-W - 4, -L - 4, W + 4, -L], [-W - 4, L, W + 4, L + 4], [-W - 4, -L, -W, L], [W, -L, W + 4, L]]) B(a, b, -40, c, d, -LID, { side: M.base, top: M.floor })
+  const area = (o.d.area ?? null) as Rect[] | null
+  if (area) { /* made below */ } else if (pit) { // a thin floor with the way down in it
+    lvl = 0; for (const [a, b, c, d] of [[-W - 4, -L - 4, W + 4, -L], [-W - 4, L, W + 4, L + 4], [-W - 4, -L, -W, L], [W, -L, W + 4, L]]) B(a, b, o.d.base?.main || o.d.base?.more?.length ? LOWCEIL - FLOOR_H : -40, c, d, -LID, { side: M.base, top: M.floor })
     const F = lay?.floors[0], h = pit.rect; for (const q of tiles([[-W - 4, -L - 4, W + 4, L + 4], h, ...(F?.regions.filter(q => q.set.floor).flatMap(q => q.cells) ?? [])], (x, y) => x > h[0] && x < h[2] && y > h[1] && y < h[3] ? null : F?.at(x, y)?.set.floor || '')) B(q.r[0], q.r[1], -LID, q.r[2], q.r[3], 0, { side: M.trim, top: q.key || M.floor, bottom: CAULK }); lvl = -1
   } else if (lay?.floors[0].regions.some(q => q.set.floor)) { // every room its own floor
     B(-W - 4, -L - 4, -40, W + 4, L + 4, -8, { side: M.base, top: CAULK }); for (const [a, b, c, d] of [[-W - 4, -L - 4, W + 4, -L + t], [-W - 4, L - t, W + 4, L + 4], [-W - 4, -L + t, -W + t, L - t], [W - t, -L + t, W + 4, L - t]]) B(a, b, -8, c, d, 0, { side: M.base, top: M.floor })
@@ -277,7 +279,7 @@ function unit(o: Obj, u: Unit, H: House) {
   if (deep && o.d.cellar.rect) { const [a, b, c, d] = o.d.cellar.rect; if (o.d.cellar.kind === 'hatch') { busy.push([0, a - 40, b - 30, c + 40, d + 30]); for (const q of rungs(o.d.cellar.rect)) put(q) } else busy.push([0, a - 60, b, c, d]) }
   for (let f = 0; f < N; f++) {
     const z = f * FLOOR_H
-    for (let s = 0; s < 4; s++) {
+    if (area) shell2(); else for (let s = 0; s < 4; s++) {
       const open = s === u.skip && f < o.d.fl // the wall of the house closes this side
       const len = s % 2 ? u.l - 2 * t : u.w, k0 = bays(lenOf(u, s)), bw = len / k0
       const LF = lay?.floors[f], by = (a: number): Region | null => { const c = flat(s, a, a, -t - 2, -t - 2); return LF!.at(Math.max(-W + t + 1, Math.min(W - t - 1, c[0])), Math.max(-L + t + 1, Math.min(L - t - 1, c[1]))) }
@@ -374,7 +376,7 @@ function unit(o: Obj, u: Unit, H: House) {
     }
     // the floor above and the stairs
     const zz = z + FLOOR_H - 10, m = { side: M.ceil, top: M.floor, bottom: M.ceil }, bare = u.pre && f < o.d.fl ? u.skip : -1, I = [-W + (bare === 3 ? 0 : t), -L + (bare === 0 ? 0 : t), W - (bare === 1 ? 0 : t), L - (bare === 2 ? 0 : t)] // where there is no wall the floor runs on to the house
-    if (deep) { const F = lay!.floors[f], h: Rect | null = o.d.cellar.rect; for (const q of tiles([[-W + t, -L + t, W - t, L - t], ...(h ? [h] : []), ...F.regions.filter(q => q.set.ceil).flatMap(q => q.cells)], (x, y) => h && x > h[0] && x < h[2] && y > h[1] && y < h[3] ? null : F.at(x, y)?.set.ceil || '')) B(q.r[0], q.r[1], CEIL, q.r[2], q.r[3], FLOOR_H - LID, { side: M.trim, bottom: q.key || M.ceil, top: CAULK }) }
+    if (area) { lvl = 1; lid2(); lvl = -1 } else if (deep) { const F = lay!.floors[f], h: Rect | null = o.d.cellar.rect; for (const q of tiles([[-W + t, -L + t, W - t, L - t], ...(h ? [h] : []), ...F.regions.filter(q => q.set.ceil).flatMap(q => q.cells)], (x, y) => h && x > h[0] && x < h[2] && y > h[1] && y < h[3] ? null : F.at(x, y)?.set.ceil || '')) B(q.r[0], q.r[1], CEIL, q.r[2], q.r[3], FLOOR_H - LID, { side: M.trim, bottom: q.key || M.ceil, top: CAULK }) }
     else if (f < N - 1) {
       if (lay) { const up = lay.floors[f + 1], dn = lay.floors[f]; plate(f, zz, z + FLOOR_H, (x, y) => dn.at(x, y)?.set.ceil || '', (x, y) => up.at(x, y)?.set.floor || '') } else if (!stairUp) B(I[0], I[1], zz, I[2], I[3], z + FLOOR_H, m)
       else { B(I[0], I[1], zz, I[2], sy0, z + FLOOR_H, m); B(I[0], sy0, zz, sx0 - 2, I[3], z + FLOOR_H, m); if (sx1 < I[2]) B(sx1, sy0, zz, I[2], I[3], z + FLOOR_H, m) }
@@ -421,6 +423,27 @@ function unit(o: Obj, u: Unit, H: House) {
     const cells: Rect[] = [[-W + t, -L + t, W - t, L - t], ...[f, ...(last ? [] : [f + 1])].flatMap(i => lay!.floors[i].regions.filter(q => q.set.ceil || q.set.floor).flatMap(q => q.cells))]; if (hole && stairUp && !last) cells.push(hole)
     for (const q of tiles(cells, (x, y) => hole && stairUp && !last && x > hole[0] && x < hole[2] && y > hole[1] && y < hole[3] ? null : below(x, y) + '|' + above(x, y))) { const [dn, up] = q.key.split('|'); B(q.r[0], q.r[1], z0, q.r[2], q.r[3], z1, { side: M.ceil, bottom: dn || M.ceil, top: up || M.floor }) }
   }
+  /** a cellar of any shape: its floor and the walls round it. Every room keeps its own wall, also where two of them meet at one side */
+  function shell2() {
+    const F = lay!.floors[0], P = area!, wide = P.map((r): Rect => [r[0] - RING, r[1] - RING, r[2] + RING, r[3] + RING]), all = [...wide, ...P, ...F.strips.map((s): Rect => [s.x0, s.y0, s.x1, s.y1]), home2()]
+    for (const q of tiles([...wide, ...F.regions.filter(q => q.set.floor).flatMap(q => q.cells)], (x, y) => insideOf(wide, x, y) ? F.at(x, y)?.set.floor || '' : null)) B(q.r[0], q.r[1], -16, q.r[2], q.r[3], 0, { side: M.trim, top: q.key || M.floor, bottom: CAULK })
+    const see = (x: number, y: number, a: number, b: number) => { for (const k of [3, 7, 11, 14]) { const r = F.at(x + a * k, y + b * k); if (r) return style(0, r); if (insideOf(P, x + a * k, y + b * k)) break } return CAULK }, H = home2()
+    for (const q of tiles(all, (x, y) => insideOf(wide, x, y) && !insideOf(P, x, y) ? [see(x, y, 0, -1), see(x, y, 1, 0), see(x, y, 0, 1), see(x, y, -1, 0), insideOf([H], x, y) ? FLOOR_H - LID : LOWTOP].join('|') : null)) { const e = q.key.split('|'); B(q.r[0], q.r[1], 0, q.r[2], q.r[3], +e[4], { side: CAULK, ends: [e[0], e[1], e[2], e[3]], top: CAULK, bottom: CAULK }) }
+  }
+  /** the floor of the house above, seen from the cellar: only below it the ceiling may lie high */
+  function home2(): Rect { return [-o.d.hw / 2 - 4, -o.d.hl / 2 - 4, o.d.hw / 2 + 4, o.d.hl / 2 + 4] }
+  /** its ceiling: high below the house, lower below the open ground */
+  function lid2() {
+    const F = lay!.floors[0], P = area!, h: Rect | null = o.d.cellar.rect, H = home2(), K: Rect = [H[0] + 4, H[1] + 4, H[2] - 4, H[3] - 4]
+    for (const q of tiles([...P, H, K, ...(h ? [h] : []), ...F.regions.filter(q => q.set.ceil).flatMap(q => q.cells)], (x, y) => !insideOf(P, x, y) || h && x > h[0] && x < h[2] && y > h[1] && y < h[3] ? null : (insideOf([K], x, y) ? 'h|' : insideOf([H], x, y) ? 'n|' : 'l|') + (F.at(x, y)?.set.ceil || ''))) { const [k, c] = q.key.split('|'); if (k === 'n') continue /* the edge of the floor above lies here */; B(q.r[0], q.r[1], k === 'h' ? CEIL : LOWCEIL, q.r[2], q.r[3], k === 'h' ? FLOOR_H - LID : LOWTOP, { side: M.trim, bottom: c || M.ceil, top: k === 'h' ? CAULK : M.out }) }
+  }
+  function lowAt(x: number, y: number) { return Math.abs(x) > o.d.hw / 2 || Math.abs(y) > o.d.hl / 2 }
+  /** one lamp does not light a long passage or a room with corners: every part of it that is far from the first one gets its own */
+  function moreLamps(g: Region, cx: number, cy: number, z: number) {
+    const F = lay!.floors[0], L: [number, number][] = [[cx, cy]]
+    for (const r of area!) { const w = r[2] - r[0], l = r[3] - r[1], n = Math.max(1, Math.round(w / 420)), m = Math.max(1, Math.round(l / 420)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const x = r[0] + w * (i + .5) / n, y = r[1] + l * (j + .5) / m
+      if (F.at(x, y) !== g || !roomFor(0, [X + x, Y + y, z], 20) || L.some(q => Math.hypot(q[0] - x, q[1] - y) < 230)) continue; L.push([x, y]); H.props.push({ model: 'light_hangingbulb_on', p: [X + x, Y + y, z + FLOOR_H - 28 - (lowAt(x, y) ? CEIL - LOWCEIL : 0)], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + x, Y + y, z + 92], power: Math.min(360, 150 + (w / n + l / m) * .35), color: '#ffdcae' }) } }
+  }
   function drawn(f: number, z: number) {
     const F = lay!.floors[f], top = deep ? CEIL : f < N - 1 ? FLOOR_H - 10 : u.roof === 'flat' || u.roof === 'parapet' || bunker ? FLOOR_H : FLOOR_H - 8, xb = [...new Set(F.regions.flatMap(q => q.cells.flatMap(c => [c[0], c[2]])))], yb = [...new Set(F.regions.flatMap(q => q.cells.flatMap(c => [c[1], c[3]])))]
     for (const q of F.strips) {
@@ -449,7 +472,7 @@ function unit(o: Obj, u: Unit, H: House) {
     H.covers = H.covers.filter(c => c.out || Math.abs(c.o[2] - z) > 4 || roomFor(f, c.o, 14))
   }
   /** a man fits here, clear of walls and stairs */
-  function roomFor(f: number, p: V3, r: number): boolean { const x = p[0] - X, y = p[1] - Y; return x > -W + t + r - 2 && x < W - t - r + 2 && y > -L + t + r - 2 && y < L - t - r + 2 && !lay!.floors[f].strips.some(q => x > q.x0 - r && x < q.x1 + r && y > q.y0 - r && y < q.y1 + r) && !(hole && x > hole[0] - r && x < hole[2] + r && y > hole[1] - r && y < hole[3] + r) }
+  function roomFor(f: number, p: V3, r: number): boolean { const x = p[0] - X, y = p[1] - Y; return (!area || insideOf(area, x, y, r - 2)) && x > -W + t + r - 2 && x < W - t - r + 2 && y > -L + t + r - 2 && y < L - t - r + 2 && !lay!.floors[f].strips.some(q => x > q.x0 - r && x < q.x1 + r && y > q.y0 - r && y < q.y1 + r) && !(hole && x > hole[0] - r && x < hole[2] + r && y > hole[1] - r && y < hole[3] + r) }
   /** path points that only fill the rooms: at least one in every room */
   function rest(f: number, z: number) {
     for (const g of lay!.floors[f].regions) { let n = 0; const add = (x: number, y: number) => { const p: V3 = [X + x, Y + y, z]; if (!roomFor(f, p, 17)) return; n++; H.nodes.push(p); H.fill.add(p) }
@@ -465,7 +488,7 @@ function unit(o: Obj, u: Unit, H: House) {
   function fill(f: number, z: number) {
     const F = lay!.floors[f], mine: Placed[] = []
     for (const q of F.items) {
-      if (Math.abs(q.x) > W - t || Math.abs(q.y) > L - t || hole && (f || low || deep) && q.z < 60 && q.x > hole[0] && q.x < hole[2] && q.y > hole[1] && q.y < hole[3]) continue; const p: V3 = [X + q.x, Y + q.y, z + q.z]
+      if (Math.abs(q.x) > W - t || Math.abs(q.y) > L - t || area && !insideOf(area, q.x, q.y) || hole && (f || low || deep) && q.z < 60 && q.x > hole[0] && q.x < hole[2] && q.y > hole[1] && q.y < hole[3]) continue; const p: V3 = [X + q.x, Y + q.y, z + q.z]
       if (q.m[0] === '#') { const w = (q.w ?? RUGS[q.m]?.w ?? 100) / 2, l = (q.l ?? RUGS[q.m]?.l ?? 60) / 2, sw = Math.round(q.yaw / 90) % 2, a = sw ? l : w, b = sw ? w : l; put(box(p[0] - a, p[1] - b, p[2], p[0] + a, p[1] + b, p[2] + (q.h ?? .5), q.sh || RUGS[q.m]?.sh || M.trim)); continue }
       if (BUILT[q.m]) { const it: Placed = { model: q.m, p, ang: [0, ((Math.round(q.yaw / 90) * 90) % 360 + 360) % 360, 0], scale: 1, solid: q.z < 60 }, b = furnitureBox(it)!; furnished([it], true); if (it.solid) { mine.push(it); busy.push([f, b[0], b[2], b[1], b[3]]) } continue }
       const it: Placed = { model: q.m, p, ang: [q.tilt ?? 0, q.yaw, 0], scale: 1, solid: false }, b = furnitureBox(it); it.solid = !!b && q.z < 60 && b[5] - b[4] > 8 && (q.z < 1 || /crate/.test(q.m)); H.props.push(it); if (it.solid) { mine.push(it); busy.push([f, b![0], b![2], b![1], b![3]]) }
@@ -473,7 +496,7 @@ function unit(o: Obj, u: Unit, H: House) {
     const taken = mine.filter(q => q.p[2] < z + 20).map(q => furnitureBox(q)!); H.covers = H.covers.filter(c => c.out || Math.abs(c.o[2] - z) > 4 || !taken.some(b => c.o[0] > b[0] - 14 && c.o[0] < b[1] + 14 && c.o[1] > b[2] - 14 && c.o[1] < b[3] + 14))
     for (const g of F.regions) {
       if (g.area < 2500) continue; const [x0, y0, x1, y1] = g.best, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, kind = g.set.use ?? 'empty', dark = u.roof === 'none' || (o.d.open || dmg > 1) && f === N - 1
-      if (o.d.lamps !== false && g.set.lamp !== false) { const lz = z + FLOOR_H - (deep ? 28 : 26) - (M.beams && f < N - 1 ? 7 : 0); if (!dark) { H.props.push({ model: 'light_hangingbulb_on', p: [X + cx, Y + cy, lz], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + cx, Y + cy, z + 92], power: Math.min(420, 150 + (x1 - x0 + y1 - y0) * .35), color: '#ffdcae' }) } else H.lights.push({ p: [X + cx, Y + cy, z + 104], power: 190, color: '#d8dce6' }) }
+      if (o.d.lamps !== false && g.set.lamp !== false) { const lz = z + FLOOR_H - (deep ? 28 : 26) - (area && lowAt(cx, cy) ? CEIL - LOWCEIL : 0) - (M.beams && f < N - 1 ? 7 : 0); if (area) moreLamps(g, cx, cy, z); if (!dark) { H.props.push({ model: 'light_hangingbulb_on', p: [X + cx, Y + cy, lz], ang: [0, 0, 0], scale: 1, solid: false }); H.lights.push({ p: [X + cx, Y + cy, z + 92], power: Math.min(420, 150 + (x1 - x0 + y1 - y0) * .35), color: '#ffdcae' }) } else H.lights.push({ p: [X + cx, Y + cy, z + 104], power: 190, color: '#d8dce6' }) }
       if (kind === 'empty' || o.d.furn === false) continue
       const inside = (p: V3) => Math.abs(p[2] - z) < 3 && p[0] > X + x0 && p[0] < X + x1 && p[1] > Y + y0 && p[1] < Y + y1, st = H.covers.filter(c => !c.out && inside(c.o)), win = st.filter(c => /stand|crouch/.test(c.cls))
       const open = [0, 1, 2, 3].map(s => f < u.fl ? [...openings(o, s, f).map(q => [q.c - q.hw, q.c + q.hw, q.k === 2 || q.k === 6 || q.k === 3 ? 0 : q.k === 4 ? 24 : 37]), ...Array.from({ length: bays(lenOf(u, s)) }, (_, b) => { const len = s % 2 ? u.l - 2 * t : u.w, bw = len / bays(lenOf(u, s)), a = -len / 2 + b * bw; return broken(s, a, len, f) > 0 || broken(s, a + bw, len, f) > 0 ? [a, a + bw, 0] : null }).filter(Boolean) as number[][]] : [])

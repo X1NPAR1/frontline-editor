@@ -6,6 +6,7 @@ import type { Dig } from './groundcut.ts'
 import { HALF, STAIR_D, emptyFloor, frame, tiles } from './plan.ts'
 import type { PFloor, PStair, PWall, Plan, Rect } from './plan.ts'
 import { FLOOR_H, WALL_T } from './house.ts'
+import { halfOf, partsOf } from './cellarshape.ts'
 
 /** what the program puts into the plan of a cellar itself; numbers of the user's own things stay below */
 export const OWN = 900
@@ -23,13 +24,19 @@ export function bodOf(o: Obj): Bod { const k = o.t === 'house' && !o.d.noin && !
 export interface Pit { kind: 'stairs' | 'hatch'; rect: Rect; st?: PStair & { len: number } }
 
 /** walls on both sides of the stairs and the door at their foot */
-export function well(st: PStair & { len: number }, w: number, l: number): PWall[] {
+export function well(st: PStair & { len: number }, w: number, l: number, /** the cellar may go on behind the stairs */ shaped = false): PWall[] {
   const F = frame(st, w / 2, l / 2), t = WALL_T, back = F.L - t, side = back - STAIR_D - HALF, x1 = st.a + st.len + HALF + 2, edge = -F.W + t, far = st.a - FOOT - HALF, ahead = far - edge > 84, x0 = ahead ? far : edge; let n = OWN
   const wall = (ax: number, ay: number, bx: number, by: number, hole?: [number, number, number]): PWall => {
     const a = F.pt(ax, ay), b = F.pt(bx, by), dir = Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]) ? 'x' as const : 'y' as const, k = dir === 'x' ? 0 : 1, h = hole && F.pt(hole[0], hole[1])
-    return { id: n++, dir, c: a[1 - k], a: Math.min(a[k], b[k]), b: Math.max(a[k], b[k]), holes: h ? [{ n: OWN, at: h[k], w: hole[2], k: 'way' }] : [] } }
+    return { id: n++, own: true, dir, c: a[1 - k], a: Math.min(a[k], b[k]), b: Math.max(a[k], b[k]), holes: h ? [{ n: OWN, at: h[k], w: hole[2], k: 'way' }] : [] } }
   const mid = back - STAIR_D / 2
-  return [wall(x0, side, x1, side, ahead ? undefined : [(edge + st.a) / 2, side, Math.min(48, st.a - edge - 14)]), ...(ahead ? [wall(x0, side, x0, back, [x0, mid, 42])] : []), wall(x1, side, x1, back)]
+  return [wall(x0, side, x1, side, ahead ? undefined : [(edge + st.a) / 2, side, Math.min(48, st.a - edge - 14)]), ...(ahead ? [wall(x0, side, x0, back, [x0, mid, 42])] : []), wall(x1, side, x1, back), ...(shaped ? [wall(x0 - (ahead ? 0 : HALF), back + HALF, x1, back + HALF), ...(ahead ? [] : [wall(edge - HALF, side, edge - HALF, back + HALF)])] : [])]
+}
+/** where the way down needs its place: this much always belongs to the cellar */
+export function needOf(pit: Pit | null, w: number, l: number): Rect | null {
+  if (!pit) return null; const r = pit.rect; if (!pit.st) return [Math.max(-w / 2 + WALL_T, r[0] - 48), Math.max(-l / 2 + WALL_T, r[1] - 36), Math.min(w / 2 - WALL_T, r[2] + 48), Math.min(l / 2 - WALL_T, r[3] + 36)]
+  const F = frame(pit.st, w / 2, l / 2), a = F.pt(Math.max(-F.W + WALL_T, pit.st.a - FOOT - 2 * HALF - 72), F.L - WALL_T - STAIR_D - 2 * HALF - 72), b = F.pt(Math.min(F.W - WALL_T, pit.st.a + pit.st.len + 2 * HALF + 2), F.L - WALL_T)
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]
 }
 /** rooms and furniture of a new cellar: two or three rooms like those of the bunkers in the game */
 export function firstPlan(w: number, l: number, pit: Pit | null): PFloor {
@@ -44,14 +51,14 @@ export function firstPlan(w: number, l: number, pit: Pit | null): PFloor {
 }
 /** the cellar as a house without windows; everything the workshop can do works on it */
 export function cellarOf(o: Obj, pit: Pit | null): Obj {
-  const b: Record<string, any> = o.d.base ?? {}, f0: PFloor = b.plan?.floors?.[0] ?? firstPlan(o.d.w, o.d.l, pit), own = pit?.st ? well(pit.st, o.d.w, o.d.l) : [], F = pit?.st ? frame(pit.st, o.d.w / 2, o.d.l / 2) : null, foot = F ? F.pt(pit!.st!.a - 20, F.L - WALL_T - STAIR_D / 2) : null
+  const b: Record<string, any> = o.d.base ?? {}, f0: PFloor = b.plan?.floors?.[0] ?? firstPlan(o.d.w, o.d.l, pit), area = partsOf(b, o.d.w, o.d.l, needOf(pit, o.d.w, o.d.l)), own = pit?.st ? well(pit.st, o.d.w, o.d.l, !!area) : [], F = pit?.st ? frame(pit.st, o.d.w / 2, o.d.l / 2) : null, foot = F ? F.pt(pit!.st!.a - 20, F.L - WALL_T - STAIR_D / 2) : null
   const dset: Record<string, any> = { [`i-0-${2}`]: { kind: 'open' }, ...b.dset }; if (own.length && !dset[`i-0-${OWN}`]?.kind) dset[`i-0-${OWN}`] = { ...dset[`i-0-${OWN}`], kind: 'open' }
   const plan: Plan = { floors: [{ ...f0, walls: [...f0.walls.filter(w => w.id < OWN), ...own], rooms: [...(foot ? [{ x: foot[0], y: foot[1], use: 'empty', own: true }] : []), ...f0.rooms.filter(r => !r.own)] }], stair: null }
-  return { id: o.id + '#b', t: 'house', name: o.name, p: o.p, yaw: o.yaw, d: { style: 'field', seed: o.d.seed, lamps: true, dkind: 'open', dturn: o.d.dturn, ...b, w: o.d.w, l: o.d.l, fl: 1, roof: 'flat', use: 'empty', rooms: 0, stairs: false, chimney: false, shutters: false, damage: 0, plan, dset, cellar: pit ? { kind: pit.kind, rect: pit.rect } : { kind: '', rect: null } } }
+  return { id: o.id + '#b', t: 'house', name: o.name, p: o.p, yaw: o.yaw, d: { style: 'field', seed: o.d.seed, lamps: true, dkind: 'open', dturn: o.d.dturn, ...b, need: needOf(pit, o.d.w, o.d.l), ...(area ? (([a, c]) => ({ area, w: 2 * (a + WALL_T), l: 2 * (c + WALL_T), hw: o.d.w, hl: o.d.l }))(halfOf(area)) : { w: o.d.w, l: o.d.l }), fl: 1, roof: 'flat', use: 'empty', rooms: 0, stairs: false, chimney: false, shutters: false, damage: 0, plan, dset, cellar: pit ? { kind: pit.kind, rect: pit.rect } : { kind: '', rect: null } } }
 }
 /** what is kept of a changed cellar */
 export function keepCellar(d: Record<string, any>): Record<string, any> {
-  const { w: _w, l: _l, fl: _f, cellar: _c, roof: _r, bays: _b, ...k } = d, F = d.plan?.floors?.[0] as PFloor | undefined
+  const { w: _w, l: _l, fl: _f, cellar: _c, roof: _r, bays: _b, area: _a, need: _n, hw: _hw, hl: _hl, ...k } = d, F = d.plan?.floors?.[0] as PFloor | undefined
   if (F) { const at = F.walls.filter(w => w.id < OWN); k.plan = { floors: [{ ...F, walls: at, rooms: F.rooms.filter(r => !r.own) }], stair: null } } return k
 }
 /** where the ground has to be taken away: under the whole house, just inside its base */

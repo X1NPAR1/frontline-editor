@@ -412,6 +412,10 @@ Every building can have a cellar. Click the building and choose the way down und
 
 The doors of the cellar are in the list of **Doors** too: they can start locked and be opened by an event. Soldiers use the stairs by themselves. Only the player climbs a ladder; put soldiers for such a cellar inside it.
 
+**A larger cellar:** open the step **Shape** in the house workshop. **Add a room** draws a new room beyond the house, **Draw a tunnel** joins rooms, **Enlarge** extends a room and **Select and pull** moves a side. The earth above stays as it is. **Check** tells you when it leaves the map or runs into another house.
+
+A soldier told to leave the cellar opens the doors that open by hand. Locked ones stay shut.
+
 **Buildings › Bunkers** has ready ones: a lookout, a bunker with a hatch, an underground bunker, a command bunker and a house with a bunker in its cellar.
 
 There is no cellar on the map of an original mission or under a house that collapses in the game; **Check** tells you so.
@@ -547,6 +551,8 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 ## Barricades, wire, tank traps, mines
 **Objects › Barricades**: draw a row of crates and barrels, tank traps, barbed wire, sandbags or wood piles by clicking, double click to end. The pictures below place single ones. Typing “barricade” in the search shows them all.
 
+A line of sandbags uses the piece that fits: long and short ones on the straight, a corner piece at corners, a bowed one in bends, end pieces where it stops.
+
 **Minefield** is in the same place and on the **Zones** tab: hold and drag from corner to corner. For any other shape choose **Minefield, with the pen** and draw its outline. Whoever walks in, the player or a soldier, hears a click and the mine goes off. You choose who is harmed: the zone’s settings have a switch each for the **player**, the **allies** and the **enemies**. Those you switch off set off no mine and are not hurt by one next to them either. Mine signs line up just in front of all four sides by themselves. To leave them out, switch off **Put up mine signs around it** in the zone’s settings.
 
 ## Tank hunters
@@ -634,6 +640,7 @@ Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or
 - **Branch:** bring one end into another river and the water meets at the same height.
 - Soldiers wade through water up to 44 units deep; deeper places get no automatic path points.
 - The ground of original maps cannot change, so there the water only lies on the surface and no bed is dug.
+- Behind the walls of original maps the ground is often only painted. Put a soldier, vehicle or waypoint there and the program lays unseen solid ground and walking paths under it.
 
 ## Building a bridge
 Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, steel), draw it from bank to bank and double click to end. **Draw › Bridge** does the same.
@@ -650,6 +657,9 @@ Place a **Zone** and choose under **May those inside leave?** who stays: allied 
 1. Draw the wall first. Then choose a gate under **Build › Walls, blocks › Gateway in a wall** (rusty iron, iron with spear tips, wooden fence, barbed wire, wire mesh) or **Open passage** and click the wall. It opens there by itself, with a pillar on both sides and a pointed top. The gateway takes the texture and the height of the wall.
 2. Select the gateway to set how the gate opens (F, kick, bomb, locked), its top (pointed, flat, only pillars), width, height and texture. Choose the width **Tank** when a tank has to pass.
 - **When a vehicle hits it:** draw the way of the vehicle through the gateway. With *Falls flat* both leaves go down as with the tank in Dawnville and it drives on over them. With *Is thrown open* they fly to both sides as with the truck in the prison camp.
+- **Only the gate:** choose it above the list when you want no pillars and no concrete. The wall ends flat on both sides.
+- **Turn a part of a wall into a gate:** right-click the wall and choose one under **Make a gate here**. Or select the wall, choose one under **Put a gate into this wall** and click the place.
+- **Look of the wall:** select the wall. On the right are brick, stone, concrete, plaster, wood and metal; one click on a picture changes the wall.
 - **A soldier opens it:** select him, right-click the gate, **Break this door in**. **Bomb:** set the gate to the bomb kind or use the action **Break, blast or lock doors**.
 - The gateway goes along when the wall is moved. Drag it to another wall and the old place closes while the new one opens.
 - **Wire fences:** under **Wire fences and railings** on the same page are the fences of the original maps with their pictures: prison camp fence, chain-link fence, the picket fence, chicken wire and barbed wire of Normandy, the railings of Pegasus Bridge, the spear-tipped railings of the chateau, the road guardrail of the truck ride, the railings of the ship, and the barbed wire and iron railings of the Russian missions. The snowy board fence and the barbed wire on leaning stakes are further down under **Walls and fences**. Draw them like a concrete wall. You see through them and they give no cover. Gates fit into them too and use their posts.

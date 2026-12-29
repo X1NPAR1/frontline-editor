@@ -1,7 +1,7 @@
 /** Settings of a drawn line: how long, how round, a ready shape, its points; and the small bar shown while drawing. */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { followRim } from '../core/groundcut.ts'
-import { BRIDGES, LINES } from '../core/schema.ts'
+import { BRIDGES, GATES, LINES } from '../core/schema.ts'
 import { MOUNTS } from '../core/mount.ts'
 import type { Obj } from '../core/schema.ts'
 import { OUTLINES, isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
@@ -18,6 +18,23 @@ import { Tex } from './panels.tsx'
 /** the game counts in inches */
 export const M = (u: number) => (u / 39.37).toFixed(u < 3937 ? 1 : 0)
 const SH: [Shape, [string, string], string][] = [['line', ['Düz', 'Straight'], 'M3 18L29 6'], ['arc', ['Yay', 'Arc'], 'M3 20Q16 -4 29 20'], ['s', ['S', 'S bend'], 'M3 18C14 18 12 6 16 12S20 4 29 6'], ['corner', ['Köşe', 'Corner'], 'M3 20V6H29'], ['ring', ['Daire', 'Ring'], 'M16 3a9 9 0 1 0 .1 0']]
+/** the wall pictures of the game by what they are made of */
+const WALLG: [string, [string, string], RegExp][] = [['brick', ['Tuğla', 'Brick'], /brick/], ['rock', ['Taş', 'Stone'], /\/rock/], ['concrete', ['Beton', 'Concrete'], /concrete/], ['plaster', ['Sıva', 'Plaster'], /plaster|stucco/], ['wood', ['Ahşap', 'Wood'], /\/wood/], ['paper', ['Duvar kâğıdı', 'Wallpaper'], /paper/], ['metal', ['Metal', 'Metal'], /\/metal/], ['rest', ['Öbürleri', 'Others'], /./]]
+const WALLISH = /\/walls?\/|industrial\/(concrete|metal@(corrugated|rivit))|uniques\/(brick|rock|concrete|plaster)|global_use\/(rock|concrete)@(stonecore|dirty)|floors\/(concrete@grayconc|wood@barnboard)/, FLAWED = /masked|transparent|decal|nonsolid|_fire|fireplace|nodli|beaudin|dupasquet|marcel|bulletin|window|chairrail|columbase|gildedtrim|_arch|2arch|detail1|clifface|cliffwall|ravine|lrg_cliff/
+export const wallTex = (all: string[]) => { const G = new Map<string, string[]>(WALLG.map(q => [q[0], []])); for (const s of all) if (WALLISH.test(s) && !FLAWED.test(s)) G.get(WALLG.find(q => q[2].test(s))![0])!.push(s); return G }
+/** one click on a picture and the wall has it */
+function WallTex({ o }: { o: Obj }) {
+  const t = useT(), ix = useS(s => s.ix), G = useMemo(() => wallTex(ix?.tex ?? []), [ix]), v = o.d.tex ?? '', own = LINEMAT[o.d.line]?.side ?? '', [g, sg] = useState(() => WALLG.find(q => G.get(q[0])!.includes(v || own))?.[0] ?? 'brick')
+  return <><h3>{t(['Duvarın dokusu', 'Look of the wall'])}</h3><div className="chips wrap">{WALLG.filter(q => G.get(q[0])!.length).map(q => <button key={q[0]} className={g === q[0] ? 'on' : ''} onClick={() => sg(q[0])}>{t(q[1])}</button>)}</div>
+    <div className="looks looks2 wallt"><div className="texrow"><button className={'own' + (v ? '' : ' on')} onClick={() => setD([o.id], { tex: '' })}><Icon n="wall" s={18} />{t(['Türün kendi dokusu', 'As its kind has it'])}</button></div><div className="texrow">{G.get(g)!.map(q => <button key={q} className={v === q ? 'on' : ''} title={q.split('@').pop()} aria-label={q.split('@').pop()} onClick={() => setD([o.id], { tex: q })}><Tex sh={q} /></button>)}</div></div></>
+}
+export const CROWNS: [string, [string, string]][] = [['none', ['Yalnız kapı', 'Only the gate']], ['open', ['Direkli', 'With pillars']], ['gable', ['Üstü kapalı', 'With a top']]]
+export const gateD = (type: string, crown: string) => ({ dkind: 'kick', gtype: type, ...(type === 'camp' ? { hit: 'swing' } : {}), ...(crown === 'gable' ? {} : { crown }) })
+/** a gate wherever one clicks on the wall */
+function WallGate() {
+  const t = useT(), tool = useS(s => s.tool), [c, sc] = useState('none'), on = tool.k === 'place' && tool.t === 'gate' ? tool.d?.gtype : '', go = (g: string, k: string) => set({ tool: { k: 'place', t: 'gate', d: gateD(g, k) } as any })
+  return <><h3>{t(['Bu duvara kapı koy', 'Put a gate into this wall'])}</h3><div className="seg">{CROWNS.map(q => <button key={q[0]} className={c === q[0] ? 'on' : ''} onClick={() => { sc(q[0]); if (on) go(on, q[0]) }}>{t(q[1])}</button>)}</div><div className="btns">{GATES.map(q => <button key={q[0]} className={'btn s' + (on === q[0] ? ' on' : '')} title={t(q[2])} onClick={() => on === q[0] ? set({ tool: { k: 'select' } }) : go(q[0], c)}><Icon n="gate" s={16} />{t(q[1])}</button>)}</div><p className="tip">{t(on ? ['Şimdi duvarda kapı istediğin yere tıkla.', 'Now click the place on the wall where the gate goes.'] : ['Kapıyı seç, sonra duvarda istediğin yere tıkla. Duvara sağ tıklayıp da koyabilirsin.', 'Choose a gate, then click the place on the wall. A right click on the wall does it too.'])}</p></>
+}
 export function LineSet({ o }: { o: Obj }) {
   const t = useT(), roads = useS(s => s.p.objs), P = o.d.pts as number[][], road = flows(o.t) || o.t === 'bridge', river = o.t === 'river', L = linePts(o), loop = !!o.d.closed || isLoop(P), len = lineLen(L, !!o.d.closed), [deg, sd] = useState(90), [draft, dr] = useState<string | null>(null)
   const resize = (m: number) => { const k = m * 39.37 / (len || 1); if (!(k > .01 && k < 1000)) return; setD([o.id], { pts: P.map(q => [Math.round(q[0] * k * 10) / 10, Math.round(q[1] * k * 10) / 10, ...q.slice(2)]) }, 'len') }
@@ -26,7 +43,7 @@ export function LineSet({ o }: { o: Obj }) {
   const joint = o.t !== 'road' ? 0 : road ? roadJoints(o, roads).filter(Boolean).length : 0
   if (o.t === 'mount') return <section className="lineset"><div className="btns"><button className="btn" onClick={() => setD([o.id], { seed: 1 + Math.floor(Math.random() * 9999) })}><Icon n="raise" s={16} />{t(['Başka bir şekil dene', 'Try another shape'])}</button></div><p className="tip">{t(['Sarı noktayı çek: dağ oraya uzar. Aradaki küçük noktayı çek: sıradağ kıvrılır. Dik yerleri fırçayla Yumuşat ile yatırabilirsin.', 'Drag a yellow point and the mountain reaches there. Drag a small one between them and the range bends. The Smooth brush eases steep places.'])}</p></section>
   if (o.t === 'edge') return <section className="lineset"><h3>{t(['Hazır biçim', 'Ready shape'])}</h3><Outlines id={o.id} /><p className="tip">{t(['Sarı noktayı çek: sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Noktaya çift tıkla: sivri ya da yuvarlak. Sağ tıkla: sil.', 'Drag a yellow point: the border follows. Drag a small one between them: a new corner. Double click a point: sharp or round. Right click: remove it.'])}</p></section>
-  return <section className="lineset">{o.t === 'road' && <><h3>{t(['Yolun dokusu', 'Look of the road'])}</h3><RoadTex v={o.d.tex ?? ''} on={v => setD([o.id], { tex: v, turn: false })} /><button className={'btn s' + (o.d.turn ? ' on' : '')} onClick={() => setD([o.id], { turn: !o.d.turn })}><Icon n="turn" s={15} />{t(['Dokuyu çevir', 'Turn the texture'])}</button><Walk o={o} /></>}<h3>{t(['Uzunluk ve biçim', 'Length and shape'])}</h3>
+  return <section className="lineset">{o.t === 'wall' && LINES[o.d.line]?.group === 'wall' && <>{!LINES[o.d.line].net && <WallTex key={o.id} o={o} />}<WallGate /></>}{o.t === 'road' && <><h3>{t(['Yolun dokusu', 'Look of the road'])}</h3><RoadTex v={o.d.tex ?? ''} on={v => setD([o.id], { tex: v, turn: false })} /><button className={'btn s' + (o.d.turn ? ' on' : '')} onClick={() => setD([o.id], { turn: !o.d.turn })}><Icon n="turn" s={15} />{t(['Dokuyu çevir', 'Turn the texture'])}</button><Walk o={o} /></>}<h3>{t(['Uzunluk ve biçim', 'Length and shape'])}</h3>
     <label className="f"><span>{t(['Uzunluk', 'Length'])}</span><span className="in rng"><input type="range" min={1} max={150} step={.5} value={Math.min(150, len / 39.37)} onChange={e => resize(+e.target.value)} /><input className="num" type="number" min={1} step={1} aria-label={t(['Uzunluk, metre', 'Length in metres'])} value={draft ?? M(len)} onFocus={e => { dr(M(len)); e.target.select() }} onChange={e => dr(e.target.value)} onBlur={() => { if (draft && draft !== M(len)) resize(+draft); dr(null) }} onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} /><em>m</em></span></label>
     <div className="shapes">{SH.map(q => <button key={q[0]} className={o.d.shape === q[0] ? 'on' : ''} onClick={() => make(q[0])}><svg viewBox="0 0 32 24"><path d={q[2]} /></svg>{t(q[1])}</button>)}</div>
     {['arc', 's', 'corner'].includes(o.d.shape) && <label className="f"><span>{t(['Ne kadar dönsün', 'How far it turns'])}</span><span className="in rng"><input type="range" min={-330} max={330} step={5} value={o.d.sdeg ?? deg} onChange={e => turn(+e.target.value)} /><em>{o.d.sdeg ?? deg}°</em></span></label>}
