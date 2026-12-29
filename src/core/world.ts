@@ -100,6 +100,8 @@ export const edgeBrushes = (o: Obj, g: Ground): Brush[] => borderBrushes({ ...o,
 export function shoreOf(g: Ground, x: number, y: number): { d: number; bank: number; s: number; nx: number; ny: number } | null {
   let r: ReturnType<typeof shoreOf> = null
   for (const q of g.rivers) { const m = nearest(x, y, q.P), d = m.d - q.half; if (r && r.d <= d) continue; const a = q.P[m.i], b = q.P[m.i + 1] ?? a, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0 ? -1 : 1, S = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t; r = { d, bank: q.o.d.bank ?? 120, s: S, nx: -(b[1] - a[1]) / l * side, ny: (b[0] - a[0]) / l * side } }
+  // on the bank that closes a river behind the outline nothing is wet
+  if (r && r.d < r.bank && g.fine && g.bare(x, y) > r.s + 14) return { ...r, d: r.bank }
   return r
 }
 /** nothing grows in the water: what would stand there moves on to the bank, close together like the wood along a river */
@@ -185,6 +187,12 @@ export class Ground {
         const d = D[I], s = Z[I]; let z: number; if (d < half) { const t = Math.min(1, (half - d) / (half * .6)); z = s - o.d.deep * t * (2 - t) + (((Math.imul(I + 7, 2654435761) >>> 16) % 1000) / 1000 - .5) * Math.min(7, o.d.deep * .14) * t /* a bed is never flat; q3map also breaks on long flat strips */; surf[I] = Math.max(surf[I], s) } else { const t = 1 - (d - half) / bank; z = s + (raw[I] - s) * (1 - t * t) }
         h[I] = Math.min(h[I], z); if (raw[I] < s && d < r) h[I] = Math.max(h[I], d < half ? -1e9 : Math.min(z, s + 4)); this.low = Math.min(this.low, h[I]); if (B) B[I] = Math.max(B[I], 255 * clamp(d < half ? 1 : 1 - (d - half) / soft, 0, 1))
         if (Math.abs(h[I] - raw[I]) > .01 || B && B[I] > 4) { const i = I % n, j = (I - i) / n; for (const a of i % 8 ? [i >> 3] : [(i >> 3) - 1, i >> 3]) for (const b of j % 8 ? [j >> 3] : [(j >> 3) - 1, j >> 3]) if (a >= 0 && b >= 0 && a < M && b < M) cut[b * M + a] = 1 }
+      }
+      /* behind the outline of the map the river is gone: it bends away behind a bank on which the trees of the border stand */
+      const E = edgeOf(p), L = E && (E.d.cards?.length || E.d.deco && E.d.deco !== 'none') ? edgeLine(E) : []
+      if (L.length > 3) for (const I of hit) {
+        const i = I % n, x = X(i), y = X((I - i) / n); if (inLine(x, y, L)) continue; const out = distToLine(x, y, L)[0], up = (a: number, b: number) => { const t = clamp((out - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }, a = up(-30, 170), b = up(120, 620), side = D[I] < half ? 1 : 1 - ((D[I] - half) / bank) ** 2, top = Z[I] + 46 * a + (24 + (E!.d.hill ?? 0) * .5) * b
+        const z = h[I] + (Math.max(h[I], top) - h[I]) * a * side; if (z <= h[I]) continue; h[I] = z; if (B) B[I] *= 1 - a; if (z > Z[I] + 2) surf[I] = -1e9
       }
       this.rivers.push(q)
     }

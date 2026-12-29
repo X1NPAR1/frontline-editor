@@ -1,5 +1,5 @@
 /** Blocks, water, ladders, climb-over points, invisible walls and the battle zones that turn into ordinary units and events. */
-import { LIES, SCN } from './scenes.ts'
+import { LIES, SCN, roleAi } from './scenes.ts'
 import type { Role } from './scenes.ts'
 import { dragsOf } from './dragway.ts'
 import { Brush, Patch, box, prism, CAULK, caulked } from './mapfile.ts'
@@ -45,7 +45,7 @@ export function expand(p: Project): Project {
     const boss = counts ? countedBy(p, o) : undefined; if (boss || o.d.jn > 0) { const full = (q: Obj) => ({ ...defaults(KINDS[q.t].fields), ...q.d }), j = boss ? jobMiss({ ...full(boss), jt: '-' }) ? null : countedOf(o, boss, full(boss)) : jobOf(o, full(o), p); if (j) { if (j.o !== o) objs.push(j.o); for (const e of j.evs) ev(e.id, o.name || o.id, e.on, e.acts, e.x) } }
     if (o.t === 'live' && !o.hidden) { // a living scene becomes one soldier for each role
       const d = { ...defaults(KINDS.live.fields), ...o.d }, S = SCN.find(q => q.id === d.scn); if (!S) continue
-      S.roles.map(r => drags.has(o.id) ? { ai: r.ai, bare: true, loop: [LIES] } as Role : r).forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: r.fig ? 'live' : 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: d.ai && d.ai.split('_')[0] === r.ai.split('_')[0] ? d.ai : r.ai, count: 1, task: 'hold', group: o.id, start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, yaw: o.yaw, i, n: S.roles.filter(q => !q.fig || drags.has(o.id)).length, r, near: d.near, tag: S.tag && i === 0 ? [S.props![0], ...S.tag] : null, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
+      S.roles.map(r => drags.has(o.id) ? { ai: r.ai, bare: true, loop: [LIES] } as Role : r).forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: r.fig ? 'live' : 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: roleAi(S, r.ai, d.ai), count: 1, task: 'hold', group: o.id, start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, yaw: o.yaw, i, n: S.roles.filter(q => !q.fig || drags.has(o.id)).length, r, near: d.near, tag: S.tag && i === 0 ? [S.props![0], ...S.tag] : null, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
       for (const m of S.tag ? [] : S.props ?? []) objs.push({ id: `${o.id}_${m}`, t: 'prop', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.prop.fields), model: m, solid: false, live: true } } as Obj)
       continue
     }

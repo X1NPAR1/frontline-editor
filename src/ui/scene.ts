@@ -6,7 +6,7 @@ import { MOSTGROUND, loopSquares, strokeGround } from '../core/shape.ts'
 import { leftOut, takeOutline } from '../core/shape.ts'
 import { Ink } from './ink.ts'
 import { DRIFT, jumpPlan, jumps, sharesPlane } from '../core/chute.ts'
-import { SCN } from '../core/scenes.ts'
+import { SCN, roleAi } from '../core/scenes.ts'
 /** The 3D map view. Reads the store, never owns project data. */
 import { covPose } from '../core/covpose.ts'
 import { gateLook, gateParts, settle, wallNear, wallParts } from '../core/gate.ts'
@@ -325,7 +325,7 @@ export class Scene {
       add(modelGroup(q.model)); if (o.d.bomb !== false) add(modelGroup(k === 'panzer' ? 'bomb_objective_incomplete' : 'explosivepack_objective'), x => { x.position.set(...(q.bomb as [number, number, number])); x.rotation.set(q.bang[2] * rad, q.bang[0] * rad, q.bang[1] * rad, 'ZYX') })
       crewOf(o.d).forEach((a, i) => { if (a) add(actorGroup(this.aiModels(a).filter(m => !m.startsWith('gun:')), an[i]), x => { x.userData.seat = i; if (k === 'vier') x.position.set(-42, 0, 4) }) }); arrow(170); tag(q.box[5] + 40)
     }
-    else if (o.t === 'live') { const S = SCN.find(q => q.id === o.d.scn); dot(); arrow(50); for (const r of S?.roles ?? []) add(actorGroup(this.aiModels(o.d.ai && o.d.ai.split('_')[0] === r.ai.split('_')[0] ? o.d.ai : r.ai).filter(q => !r.bare || !q.startsWith('gun:')), r.loop[0])); for (const m of S?.props ?? []) add(modelGroup(m)); tag(96) }
+    else if (o.t === 'live') { const S = SCN.find(q => q.id === o.d.scn); dot(); arrow(50); for (const r of S?.roles ?? []) add(actorGroup(this.aiModels(roleAi(S!, r.ai, o.d.ai)).filter(q => !r.bare || !q.startsWith('gun:')), r.loop[0])); for (const m of S?.props ?? []) add(modelGroup(m)); tag(96) }
     else if (o.t === 'mg') { add(modelGroup(o.d.gun === 'ptrs' ? 'weapon_antitankrifle' : 'mg42_bipod')); arrow(70); dot() ; if (o.d.manned && o.d.gun !== 'ptrs') add(actorGroup(this.aiModels(o.d.ai ?? 'axis_wehrmacht_soldier_mg42')), x => { x.position.x = -48 }) }
     else if (o.t === 'item') { const k = itemLook(o.d), w = k.box ? boxModel(o.d) : WEAPONS.find(q => q[0] === o.d.item)?.[3] ?? ITEMS.find(q => q[0] === o.d.item)?.[2]; dot(); if (w) add(modelGroup(w), x => { x.rotation.set(k.roll * rad, k.pitch * rad, 0); const b = new THREE.Box3().setFromObject(x); x.position.z = k.roll ? 6 : Number.isFinite(b.min.z) ? -b.min.z : 8 }); if (k.box && o.d.box === 'full') { const F = faustsIn(o.d); for (let i = 1; i < F.boxes; i++) add(modelGroup(w!), x => { x.position.z = i * FAUSTBOX.h }); for (const [sx, d] of FAUSTBOX.slots.slice(0, F.top)) add(modelGroup('prop_panzerfaust'), x => { x.rotation.set(0, 0, d * 90 * rad); x.position.set(sx, -3.6 * d, FAUSTBOX.z + (F.boxes - 1) * FAUSTBOX.h) }) } tag(40) }
     else if (o.t === 'use') { dot(); const m = ['bomb', 'defuse'].includes(o.d.mode) ? o.d.pack ?? 'explosivepack_objective' : o.d.obj ? '' : o.d.model; if (m) add(modelGroup(m), x => { x.position.z = o.d.rest ? restOf(x) : 10 }); tag(56) }

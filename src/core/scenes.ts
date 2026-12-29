@@ -44,3 +44,5 @@ export const SCN: Scene[] = [
   { id: 'float', l: ['Suda yüzen ceset', 'Body floating in the water'], from: 'stalingrad', roles: [{ ai: R, bare: true, dead: true, fig: true, loop: ['deadguys_floaterA_idle'] }] },
   { id: 'fixgun', l: ['Topu onaran asker', 'Man repairing a gun'], from: 'pegasusnight', roles: [{ ai: B, bare: true, loop: ['pegasus_privatemills_fixflak88'] }] },
 ]
+/** who plays a part: the chosen man for the parts of his own side; when the scene has nobody of that side, he takes the parts of the side that leads it */
+export const roleAi = (S: Scene, own: string, ai?: string) => { const side = (a: string) => a.split('_')[0]; return !ai ? own : side(own) === (S.roles.some(r => side(r.ai) === side(ai)) ? side(ai) : side(S.roles[0].ai)) ? ai : own }
