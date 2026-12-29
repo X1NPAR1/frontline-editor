@@ -10,6 +10,7 @@ import { DRIFT, jumpPlan, jumps, sharesPlane } from '../core/chute.ts'
 import { SCN, roleAi } from '../core/scenes.ts'
 /** The 3D map view. Reads the store, never owns project data. */
 import { covPose } from '../core/covpose.ts'
+import { WEIRID } from '../core/ownbuild.ts'
 import { antennaD, bagD, loneBag, seen } from '../core/kit.ts'
 import { freeObjective } from '../core/objn.ts'
 import { gateFor, gateLook, gateParts, settle, wallNear, wallParts } from '../core/gate.ts'
@@ -41,7 +42,7 @@ import type { UV } from '../core/breach.ts'
 import { areaOf, areaPts } from '../core/area.ts'
 import { mineSigns, snowy } from '../core/obstacles.ts'
 import { FLY, levelAt, lift, nextHeight } from '../core/skyway.ts'
-import { gunsIn, withGuns, houseRects, OVERS, climbOver, climbSnap, climbTop, edgeCards, lineCards, edgeModels, edgeOf, farReach, Ground, ROW, borderBase, borderBrushes, flows, linePts, riverPrims, rawPts, roadPatches, fillModels, plantModels, rowModels, terrainPatches, wallBrushes, worldPos } from '../core/world.ts'
+import { gunsIn, withGuns, houseRects, OVERS, climbOver, climbSnap, climbTop, edgeCards, lineCards, edgeModels, edgeOf, farReach, Ground, ROW, borderBase, borderBrushes, flows, linePts, riverPrims, rawPts, roadPatches, fillModels, plantModels, rowModels, shoreOf, terrainPatches, wallBrushes, worldPos } from '../core/world.ts'
 import { stretchBox, stretchOf } from '../core/mapfile.ts'
 import { toBatches as plain } from '../core/tris.ts'
 import { isWinter, winterMan, winterModel, winterObj, winterPrims, winterStock, winterTerrain, warm } from '../core/season.ts'
@@ -83,6 +84,8 @@ function label(t: string, c: string, big = 1) {
   const s = new THREE.Sprite(m); s.scale.set(.026 * m.userData.r * big, .026 * big, 1); s.renderOrder = 50; return s
 }
 const DISC = new THREE.CircleGeometry(16, 20); DISC.userData.keep = true
+/** water comes after the blended ground, or the picture of the bed is painted over it */
+const WET = 5
 const RECT = new Set(['zone', 'battle', 'alarm', 'plants', 'water', 'block', 'coverzone'])
 export interface DoorAt { id: string; key: string; gap: boolean; p: THREE.Vector3; s: number[]; yaw: number }
 export type PaneK = '3d' | 'xy' | 'xz' | 'yz'
@@ -308,7 +311,7 @@ export class Scene {
     else if (o.t === 'door') { g.add(batchGroup(toBatches(freeDoor(o).prims))); tag((o.d.h ?? 100) + 14) }
     else if (o.t === 'rubble') { this.wreck(o, g, rubbleParts(o), true); tag(o.d.h + 24) }
     else if (o.t === 'block') { if (o.d.look !== 'tex' && o.d.look) { for (const b of blockPrims({ ...o, d: { ...o.d, look: 'tex', tex: 'x' } })) for (const q of toBatches([b])) { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.add(new THREE.Mesh(G, glow(o.d.look === 'caulk' ? '#ff4fa3' : '#ef5350', o.d.look === 'caulk' ? .38 : .2))) } } else g.add(batchGroup(toBatches(blockPrims(o)))); tag(o.d.h + 14) }
-    else if (o.t === 'water') { const w = batchGroup(toBatches(waterPrims(o))); w.traverse(q => { q.userData.air = 1 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(o.d.w, o.d.l), glow('#2f7fb0', .35)); m.position.z = 1.5; g.add(w, m); tag(20) }
+    else if (o.t === 'water') { const w = batchGroup(toBatches(waterPrims(o))); w.traverse(q => { q.userData.air = 1; q.renderOrder = WET }); const m = new THREE.Mesh(new THREE.PlaneGeometry(o.d.w, o.d.l), glow('#2f7fb0', .35)); m.position.z = 1.5; m.renderOrder = WET; g.add(w, m); tag(20) }
     else if (o.t === 'horn') { const H = hornParts(o); g.add(batchGroup(toBatches(H.prims))); for (const m of H.props) add(modelGroup(m.model), x => { x.position.set(...m.p); x.scale.setScalar(m.scale); x.rotation.set(m.ang[2] * rad, m.ang[0] * rad, m.ang[1] * rad, 'ZYX') }); tag(o.d.h + 30) }
     else if (o.t === 'ladder') { g.add(batchGroup(toBatches(ladderPrims(o, true)))); arrow(50); tag(o.d.h + 20) }
     else if (o.t === 'climb' && OVERS.includes(o.d.how)) {
@@ -320,7 +323,7 @@ export class Scene {
       this.sow(plantModels(o, this.g, get().p.objs, q => (q.d.box as any) ?? null), new THREE.Matrix4().makeRotationZ(o.yaw * rad).setPosition(...worldPos(this.g, o)).invert(), add); const e = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(o.d.round ? Array.from({ length: 48 }, (_, i) => V(Math.cos(i / 24 * Math.PI) * o.d.w / 2, Math.sin(i / 24 * Math.PI) * o.d.l / 2, 8)) : [V(-o.d.w / 2, -o.d.l / 2, 8), V(o.d.w / 2, -o.d.l / 2, 8), V(o.d.w / 2, o.d.l / 2, 8), V(-o.d.w / 2, o.d.l / 2, 8)]), new THREE.LineBasicMaterial({ color: K.color })); dot(); g.add(e); tag(60) }
     else if (o.t === 'wall') { if (LINES[o.d.line].group === 'card') g.add(batchGroup(toBatches(lineCards(o, this.g)))); else if (LINES[o.d.line].group === 'row') { if (o.d.fill) this.sow(fillModels(o, this.g, get().p.objs, q => (q.d.box as any) ?? null), new THREE.Matrix4(), add); for (const m of rowModels(o, this.g)) add(modelGroup(m.model), x => { x.position.set(...m.p); x.rotation.set(m.ang[2] * rad, m.ang[0] * rad, m.ang[1] * rad, 'ZYX'); x.scale.setScalar(m.scale) }); } else { const L = wallParts(o, get().p.objs); g.add(batchGroup(toBatches(L.flatMap(q => wallBrushes(q, this.g))))); if (ROW[o.d.line]) for (const m of L.flatMap(q => rowModels(q, this.g))) add(modelGroup(m.model), x => { x.position.set(...m.p); x.rotation.z = m.ang[1] * rad }) } }
     else if (o.t === 'brk') { const P = (o.d.pts ?? holeShape('rough', 112, 96)) as UV[], b = outlineBox(P), mb = outlineBox(panels({ ...o, d: { ...o.d, pts: P } })[0].pts), C: THREE.Vector3[] = []; for (const a of [.4, 1.7, 2.9, 4.1, 5.4]) { const r = Math.min(mb[2] - mb[0], mb[3] - mb[1]) / 2; for (let k = 0; k < 3; k++) C.push(...[k, k + 1].map(j => V(.2, Math.cos(a + (j % 2) * .35) * r * j * .27, Math.sin(a + (j % 2) * .35) * r * j * .27))) } const K2 = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(C), lineMat('#fff2e0', .9)); K2.raycast = () => { }; K2.position.set(1.6, (mb[0] + mb[2]) / 2, (mb[1] + mb[3]) / 2); g.add(K2, holeFaces({ ...o, yaw: 0, d: { ...o.d, pts: P } }, .38, '#ffb27a')); tag(b[3] + 16) }
-    else if (o.t === 'river') { const l = riverPrims(o, this.g, true), w = batchGroup(toBatches(l)), b = batchGroup(toBatches(l)); w.traverse(q => { q.userData.air = 1 }); b.traverse(q => { const m = q as THREE.Mesh; if (m.isMesh) m.material = glow('#2f7fb0', .35) }); b.position.z = 1; g.add(w, b) }
+    else if (o.t === 'river') { const l = riverPrims(o, this.g, true), w = batchGroup(toBatches(l)), b = batchGroup(toBatches(l)); w.traverse(q => { q.userData.air = 1; q.renderOrder = WET }); b.traverse(q => { const m = q as THREE.Mesh; q.renderOrder = WET; if (m.isMesh) m.material = glow('#2f7fb0', .35) }); b.position.z = 1; g.add(w, b) }
     else if (o.t === 'mount') g.add(this.massif(o))
     else if (o.t === 'bridge') g.add(batchGroup(toBatches(bridgeBrushes(o, this.g))))
     else if (o.t === 'road') g.add(batchGroup(toBatches(roadPatches(o, this.g, get().p.objs)), true, 8))
@@ -744,6 +747,10 @@ export class Scene {
     return best && { p: [Math.round(best.x * 10) / 10, Math.round(best.y * 10) / 10, z], yaw: Math.round(best.yaw), w: Math.round(best.w), h: Math.round(best.h) }
   }
   placeAt(t: any, at: number[], more: boolean) {
+    if (t.t === 'building' && t.d?.b === WEIRID && !get().p.base) { // it stands across the river it is put on, its arch at the height of the water
+      const w = shoreOf(this.g, at[0], at[1]); if (w && w.d < 40) {
+        const c = this.g.rivers.map(q => ({ q, m: nearest(at[0], at[1], q.P) })).sort((a, b) => a.m.d - b.m.d)[0], i = c.m.i, a = c.q.P[i], b = c.q.P[i + 1] ?? a, x = Math.round(a[0] + (b[0] - a[0]) * c.m.t), y = Math.round(a[1] + (b[1] - a[1]) * c.m.t), q = { ...get().p }, o = newObj(q, 'building', [x, y, Math.round(w.s + 20 - this.g.at(x, y))], Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI), t.d, t.name)
+        addObj(o, q.next); set({ tool: { k: 'select' }, sel: [o.id] }); toast('Dereye enine oturdu', 'It stands across the stream'); return } }
     if (t.d?.kit) { // the bag of Pathfinder and the antenna that belongs to it
       const n = freeObjective(get().p), first = t.d.kit === 'bag', L = get().p.objs, bag = first ? undefined : L.find(o => o.id === t.d.bag) ?? loneBag(L); if (!n) noNumber()
       this.placeAt({ ...t, name: T(first ? ['Çanta', 'Bag'] : ['Anten', 'Antenna']), d: first ? bagD(T, n) : antennaD(T, n, bag) }, at, false); const made = get().sel[0]

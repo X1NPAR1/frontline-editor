@@ -24,7 +24,7 @@
 {"id":"pathfinder_6","map":"pathfinder","box":[-1662,8226,-90,-946,8638,328],"ground":0,"name":["İki katlı ev 6","Two-storey house 6"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"pathfinder_7","map":"pathfinder","box":[6,-128,-90,1116,512,384],"ground":0,"name":["İki katlı ev 7","Two-storey house 7"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"pathfinder_8","map":"pathfinder","box":[206,210,46,910,426,396],"ground":136,"name":["Tek katlı ev 8","One-storey house 8"],"tags":["auto","us"],"enter":false,"fix":[],"old":true},
-{"id":"pathfinder_9","map":"pathfinder","box":[-6502,4782,130,-6090,5258,484],"ground":220,"name":["Değirmen evi","Mill house"],"tags":["auto","us"],"enter":false,"fix":[]},
+{"id":"pathfinder_9","map":"pathfinder","box":[-6502,4782,130,-6090,5258,484],"ground":220,"name":["Uzun ahır","Long barn"],"tags":["auto","us"],"enter":false,"fix":[]},
 {"id":"burnville_1","map":"burnville","box":[-10,-17162,-56,274,-16494,376],"ground":58,"name":["İki katlı ev 1","Two-storey house 1"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"burnville_2","map":"burnville","box":[-10,-17162,-56,250,-16803,304],"ground":71,"name":["Tek katlı ev 2","One-storey house 2"],"tags":["auto","us"],"enter":true,"fix":[]},
 {"id":"burnville_3","map":"burnville","box":[-1866,-17642,-50,-1478,-17118,384],"ground":40,"name":["İki katlı ev 3","Two-storey house 3"],"tags":["auto","us"],"enter":true,"fix":[],"old":true},

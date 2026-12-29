@@ -1,3 +1,4 @@
+import { OWNBUILD, ownPiece } from './ownbuild.ts'
 import { OWNROAD } from './roadtex.ts'
 import { OWNCARD, OWNDECAL, OWNMAT, ownShaders } from './world.ts'
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
@@ -37,7 +38,7 @@ export const modelCat = (n: string) => MCAT.find(c => c[0].test(n))?.[1] ?? 'oth
 export class Game implements Assets {
   fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); private bodies = new Map<string, string>(); defs: BuildingDef[]; idx?: Index
   /** package of a map from outside (guest.ts) */ guest: string
-  constructor(dir: string, defs: BuildingDef[] = [], guest = '') { this.dir = dir; this.guest = guest; this.fs = new Vfs(dir, { stockOnly: true, guest }); this.defs = defs; this.readShaders(); this.readSounds() }
+  constructor(dir: string, defs: BuildingDef[] = [], guest = '') { this.dir = dir; this.guest = guest; this.fs = new Vfs(dir, { stockOnly: true, guest }); this.defs = [...defs, ...OWNBUILD.map(q => q.d)]; this.readShaders(); this.readSounds() }
   private readShaders() {
     for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL, ...Object.fromEntries(Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])) })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
     for (const [n, m] of Object.entries(OWNCARD)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: true, blend: false, add: false, two: false, env: undefined } as any)
@@ -92,7 +93,7 @@ export class Game implements Assets {
   private floors = new Map<string, Floor>()
   base(m: string, out: Cuts['out'] = []) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); if (out.length) return { bsp: b, keep: b.ents.filter(keepRaw), floor: floorOf(b, out), solids: () => solidsOf(b, out), under: (u: [number, number, number][]) => softTris(b, out, u).map(underTri) }; let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { bsp: b, keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b), under: (u: [number, number, number][]) => softTris(b, [], u).map(underTri) } }
   text(n: string) { return this.fs.text(n) } hasAlias(n: string) { return !!this.alias(n) } hasAi(id: string) { return this.fs.has(`aitype/${id}.gsc`) } weapon(c: string) { return WEAPONS.find(w => w[2] === c)?.[0] ?? null }
-  piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); p.prims = mend(p.prims, d.mend, [(d.box[3] - d.box[0]) / 2, (d.box[4] - d.box[1]) / 2]); if (!d.mend?.plain) dress(p.prims, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
+  piece(id: string): Piece | null { let p = this.pieces.get(id); if (!p) { const d = this.defs.find(q => q.id === id); if (!d) return null; if (d.map === 'own') { p = ownPiece(id)!; repair(p); this.pieces.set(id, p); return p } p = cutBuilding(this.bsp(d.map), d.box, d.ground, s => this.size(s)); p.prims = mend(p.prims, d.mend, [(d.box[3] - d.box[0]) / 2, (d.box[4] - d.box[1]) / 2]); if (!d.mend?.plain) dress(p.prims, s => this.size(s)); repair(p, d.fix); this.pieces.set(id, p) } return p }
   /** its windows without the open doorways */
   private wins = new Map<string, WinSpot[]>()
   /** where the windows of a ready building are */

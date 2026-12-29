@@ -521,6 +521,19 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 - **Weather of a zone:** place a zone and answer **What is the weather in here?** with **Changes**. Fog, its colour, the background sound and the music change slowly when the player walks in, and go back or stay when he leaves. The sunlight is part of the map and cannot change in the game.
 - The step **Change the fog** can change its colour too.
 
+## Ideas: when you do not know what to build
+
+The page **Ideas** at the top has four parts:
+
+- **How to design a map:** short lessons with pictures about the beginning, the middle and the end, cover, sizes, light and testing.
+- **Find an idea:** a place, a beginning, a job, a trouble and an end. Keep a line with **Hold this** and change the others with **Another idea**. **Place it** puts the ready scene of that line on the map.
+- **My plan:** your own notes for beginning, middle and end. They are saved with the mission and never go into the game.
+- **Look at my map:** what the map lacks and what is done. The button beside a line takes you to the place where you can add it. This is advice; the mission works without it.
+
+## Mills and the stone arch
+
+**Buildings > Buildings > Mills, streams** has a stone windmill, a wooden windmill and a water mill with a wheel. You can go into all three. **Start and end of a stream: stone arch** is clicked onto a stream you have drawn: it stands across it at the height of the water. Put one at the start of the stream and one at its end. Place the water mill on the bank with its wheel towards the water.
+
 ## Houses on a slope, textures of walls and rooms
 - **One side in the earth?** The back, front, right or left leans on high earth that falls along the sides. Windows and doors under it become wall. When the earth is one storey high (136) a door of the upper storey leads out onto it. If no door is left below, one opens on the opposite side.
 - **Wall textures:** the small pictures are ready mixes such as stone below and timber above. Under them you choose every storey, the extension and the pointed ends. **Set the sides one by one** separates front, right, back and left.

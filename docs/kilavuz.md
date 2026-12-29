@@ -534,6 +534,19 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Bölge havası:** bir bölge koy, **İçeride hava nasıl olsun?** sorusunda **Değişsin** de. Oyuncu girince sis, sis rengi, arka plan sesi ve müzik yavaşça değişir; çıkınca eskisine döner ya da böyle kalır. Güneş ışığı haritaya işlendiği için oyunda değişemez.
 - **Sisi değiştir** adımında artık sisin rengi de seçilir.
 
+## Fikirler: ne yapacağını bilmiyorsan
+
+Üstteki **Fikirler** sayfasında dört bölüm var:
+
+- **Harita nasıl tasarlanır?** Kısa ve resimli dersler: giriş, gelişme, sonuç, siperler, ölçüler, ışık ve deneme.
+- **Fikir bul:** Yer, başlangıç, iş, terslik ve bitişten oluşan bir görev fikri verir. Beğendiğin satırı **Bunu tut** ile tut, **Başka fikir ver** ile ötekileri değiştir. **Haritaya koy** o satırın hazır sahnesini haritaya getirir.
+- **Görev planım:** Giriş, gelişme ve sonuç için kendi notların. Görevle birlikte kaydedilir, oyuna girmez.
+- **Haritama bak:** Haritanda ne eksik, ne tamam? Yanındaki düğme seni eksiği tamamlayacağın yere götürür. Bunlar öneridir, uymasan da görev çalışır.
+
+## Değirmen ve taş kemer
+
+**Yapı > Binalar > Değirmen, dere** bölümünde taş yel değirmeni, ahşap yel değirmeni ve çarklı su değirmeni var. Üçünün de içine girilir. **Dere başı ve sonu: taş kemer** ise çizdiğin derenin üstüne tıklanarak konur: enine ve su yüksekliğinde oturur. Derenin başına bir tane, sonuna bir tane koy. Su değirmenini çarkı suya bakacak şekilde kıyıya koy.
+
 ## Yamaçtaki ev, duvar ve oda dokuları
 - **Bir yanı toprağa gömülsün mü?** Evin arkası, önü, sağı ya da solu toprağa dayanır. Toprak yanlarda alçalır, karşıda düz kalır. Gömülen pencere ve kapıların yerine duvar gelir. Toprak bir kat boyuysa (136) üst kattan kapıyla yamaca çıkılır. Alt katta kapı kalmazsa karşı yana bir kapı açılır.
 - **Duvar dokuları:** üstteki küçük resimler hazır karışımdır, örneğin altı taş, üstü ahşap. Altında her katın, ek binanın ve çatı üçgeninin dokusunu ayrı seçersin. **Yanları tek tek ayarla** ile ön, sağ, arka ve sol da ayrılır.
