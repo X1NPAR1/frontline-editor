@@ -77,6 +77,8 @@ export function dress(q: WinSpot, s: WinSet, trim = ''): Brush[] {
   const pane = PANES.find(x => x.id === s.pane), leaf = LEAVES.find(x => x.id === s.leaf) ?? LEAVES[0], face = q.hole ? 0 : .8 // a picture on the wall is covered from outside
   // in a real hole the pane goes a little under the frame, or the sky shows through the crack
   const u = q.hole ? 2 : 0; if (pane) add(-w - u, w + u, q.hole ? -3 : -1, q.hole ? -1 : .8, -u, q.h + u, pane.sh)
+  // these pictures are of real glass for the engine: soldiers see and shoot through it. Something solid stands inside the pane
+  if (pane && /\/glass@/.test(pane.sh)) add(-w - u, w + u, q.hole ? -2.4 : -.4, q.hole ? -1.6 : .4, -u, q.h + u, 'common/blackish', false)
   if (trim) { const o = 3; add(-w - 5, -w, -1, 2, 0, q.h, trim, false); add(w, w + 5, -1, 2, 0, q.h, trim, false); add(-w - 8, w + 8, -1, o, q.h, q.h + 7, trim, false); add(-w - 8, w + 8, -1, o + 1, -5, 0, trim, false) }
   if (s.shut === 'closed' && s.move) for (const e of [-1, 1]) { // two leaves on hinges, each with its half of the picture
     const b = box(e < 0 ? -w + .2 : .1, face + .1, .2, e < 0 ? -.1 : w - .2, face + 1.5, q.h - .2, leaf.sh); b.fit = [w, q.h]; if (leaf.pair) for (const f of b.faces) { const [n] = planeOf(f.p); if (Math.abs(n[2]) < .5) f.half = -n[1] * e > 0 ? 1 : 0 }
