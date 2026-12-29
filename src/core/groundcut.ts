@@ -108,7 +108,30 @@ export function goneWalls(T: Terrain, z0: number, z1: number, free: (x: number, 
   return out
 }
 /** The line of the border: a square inside the map, or, where ground was erased, the shape of what is left. */
-export function rimPoints(T: Terrain): [number, number][] {
+const rims = new WeakMap<object, [number, number][][]>()
+export function rimPoints(T: Terrain, /** the way up to 0.20.1: strips beside the large part were left out */ old = false): [number, number][] {
+  const w = rims.get(T) ?? []; if (!rims.has(T)) rims.set(T, w); return (w[+old] ??= rimOf(T, old)).map(q => [...q])
+}
+/** The squares of land the one large outline leaves out although a man can walk there, such as a road drawn beside the field: a narrow place gets its border closer to the edge. A way joins every such part to the rest. */
+function strips(A: Set<number>, D: Float32Array, m: number, r0: number): Set<number> {
+  const far = (S: Iterable<number>) => { const E = new Float32Array(m * m).fill(1e6); for (const k of S) E[k] = 0; const see = (i: number, j: number, k: number, a: number, b: number, c: number) => { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < m && v < m && E[v * m + u] + c < E[k]) E[k] = E[v * m + u] + c }
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = j * m + i; see(i, j, k, -1, 0, 1); see(i, j, k, 0, -1, 1); see(i, j, k, -1, -1, 1.414); see(i, j, k, 1, -1, 1.414) } for (let j = m - 1; j >= 0; j--) for (let i = m - 1; i >= 0; i--) { const k = j * m + i; see(i, j, k, 1, 0, 1); see(i, j, k, 0, 1, 1); see(i, j, k, 1, 1, 1.414); see(i, j, k, -1, 1, 1.414) } return E }
+  // half the width of the land around every square: the largest circle on land that covers it
+  const W = new Float32Array(m * m); for (const h of [2.5, 3.5, 4.5, 6, 8, 10, 13, 17, 22, 28]) { const C: number[] = []; for (let k = 0; k < m * m; k++) if (D[k] >= h) C.push(k); if (!C.length) break; const E = far(C); for (let k = 0; k < m * m; k++) if (D[k] && E[k] < h) W[k] = h }
+  const inside = (k: number) => W[k] > 0 && D[k] * SQ - 32 >= Math.max(60, Math.min(700, W[k] * SQ * .5)), E = far(A), left = (k: number) => E[k] * SQ > r0 * 1.6 + 100, done = new Uint8Array(m * m), parts: number[][] = []
+  const beside = (k: number): number[] => { const i = k % m, o: number[] = []; if (i) o.push(k - 1); if (i < m - 1) o.push(k + 1); if (k >= m) o.push(k - m); if (k < m * m - m) o.push(k + m); return o }
+  for (let s = 0; s < m * m; s++) { if (done[s] || !inside(s)) continue; const Q = [s]; done[s] = 1; let n = 0; for (let q = 0; q < Q.length; q++) { if (left(Q[q])) n++; for (const k of beside(Q[q])) if (!done[k] && inside(k)) { done[k] = 1; Q.push(k) } } if (n >= 12) parts.push(Q) }
+  if (!parts.length) return A
+  const R = new Set(A); let open = parts.map(Q => ({ Q, half: Math.max(1.5, [...Q.map(k => D[k])].sort((a, b) => a - b)[Q.length >> 1] * .55) }))
+  while (open.length) { // the nearest part first: the others may hang on it
+    const C = new Float32Array(m * m).fill(1e9), from = new Int32Array(m * m).fill(-1), of = new Map<number, typeof open[0]>(); for (const o of open) for (const k of o.Q) of.set(k, o); const B: number[][] = [[]]; for (const k of R) { C[k] = 0; B[0].push(k) }
+    let hit = -1; for (let c = 0; c < B.length && hit < 0; c++) for (const k of B[c] ?? []) { if (Math.floor(C[k]) !== c) continue; if (of.has(k)) { hit = k; break } for (const q of beside(k)) { if (D[q] < 1.5) continue; const n = C[k] + 1 + Math.floor(12 / D[q]); if (n < C[q]) { C[q] = n; from[q] = k; (B[n] ??= []).push(q) } } }
+    if (hit < 0) break; const o = of.get(hit)!; o.Q.forEach(k => R.add(k))
+    for (let k = hit; k >= 0; k = from[k]) { const r = Math.max(1, Math.min(o.half, D[k] * .5)), i = k % m, j = (k - i) / m; for (let b = -Math.ceil(r); b <= r; b++) for (let a = -Math.ceil(r); a <= r; a++) { const u = i + a, v = j + b; if (Math.hypot(a, b) <= r && u >= 0 && v >= 0 && u < m && v < m && D[v * m + u] > 1.2) R.add(v * m + u) } }
+    open = open.filter(q => q !== o)
+  } return R
+}
+function rimOf(T: Terrain, old: boolean): [number, number][] {
   const m = sqSide(T), h = m * SQ / 2, H = h - 700, plain: [number, number][] = [[-H, -H], [H, -H], [H, H], [-H, H]]; if (!T.gone?.length) return plain
   const D = new Float32Array(m * m).fill(1e6); for (const k of T.gone) D[k] = 0
   // how far every square is from nothing
@@ -116,7 +139,8 @@ export function rimPoints(T: Terrain): [number, number][] {
   for (let r = 0; r < 2; r++) { for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = j * m + i; if (!D[k]) continue; see(i, j, k, -1, 0, 1); see(i, j, k, 0, -1, 1); see(i, j, k, -1, -1, 1.414); see(i, j, k, 1, -1, 1.414) } for (let j = m - 1; j >= 0; j--) for (let i = m - 1; i >= 0; i--) { const k = j * m + i; if (!D[k]) continue; see(i, j, k, 1, 0, 1); see(i, j, k, 0, 1, 1); see(i, j, k, 1, 1, 1.414); see(i, j, k, -1, 1, 1.414) } }
   const left = m * m - T.gone.length, part = (r: number): Set<number> => { let best = new Set<number>(); const done = new Uint8Array(m * m); for (let s = 0; s < m * m; s++) { if (done[s] || D[s] * SQ - 32 < r) continue; const c = new Set([s]), Q = [s]; done[s] = 1; while (Q.length) { const k = Q.pop()!, i = k % m, j = (k - i) / m; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = i + a, v = j + b, q = v * m + u; if (u < 0 || v < 0 || u >= m || v >= m || done[q] || D[q] * SQ - 32 < r) continue; done[q] = 1; c.add(q); Q.push(q) } } if (c.size > best.size) best = c } return best }
   // a narrow shape gets a border closer to its edge
-  let A = new Set<number>(); for (const r of [700, 560, 440, 320, 220, 130, 60]) { A = part(r); if (A.size > left * .45) break } if (A.size < 9) return plain
+  let A = new Set<number>(), r0 = 0; for (const r of [700, 560, 440, 320, 220, 130, 60]) { A = part(r); r0 = r; if (A.size > left * .45) break } if (A.size < 9) return plain
+  const big = A; if (!old) A = strips(A, D, m, r0); const narrow = A !== big
   // once round the outside of it, with the land on the left
   const next = new Map<string, [number, number][]>(), put = (a: [number, number], b: [number, number]) => { const k = a.join(); (next.get(k) ?? next.set(k, []).get(k)!).push(b) }
   for (const k of A) { const i = k % m, j = (k - i) / m, on = (u: number, v: number) => u >= 0 && v >= 0 && u < m && v < m && A.has(v * m + u); if (!on(i, j - 1)) put([i, j], [i + 1, j]); if (!on(i + 1, j)) put([i + 1, j], [i + 1, j + 1]); if (!on(i, j + 1)) put([i + 1, j + 1], [i, j + 1]); if (!on(i - 1, j)) put([i, j + 1], [i, j]) }
@@ -124,9 +148,10 @@ export function rimPoints(T: Terrain): [number, number][] {
   const P = ring.slice(0, -1).map(q => [q[0] * SQ - h, q[1] * SQ - h] as [number, number]); if (P.length < 4) return plain
   // start at a corner: the point farthest from the middle, and the one farthest from that
   const far = (x: number, y: number) => P.reduce((b, q, i) => Math.hypot(q[0] - x, q[1] - y) > Math.hypot(P[b][0] - x, P[b][1] - y) ? i : b, 0), mid = [0, 1].map(i => P.reduce((s, q) => s + q[i], 0) / P.length), a = far(mid[0], mid[1]), Q = [...P.slice(a), ...P.slice(0, a)], b = Q.reduce((b, q, i) => Math.hypot(q[0] - Q[0][0], q[1] - Q[0][1]) > Math.hypot(Q[b][0] - Q[0][0], Q[b][1] - Q[0][1]) ? i : b, 0)
+  if (narrow) for (const tol of [58, 76, 100]) { const R = [...simplify(Q.slice(0, b + 1), tol).slice(0, -1), ...simplify([...Q.slice(b), Q[0]], tol).slice(0, -1)] as [number, number][]; if (R.length > 2 && (R.length <= 110 || tol === 100)) return R.map(q => [Math.round(q[0]), Math.round(q[1])]) }
   for (const tol of [76, 100, 140, 200, 320]) { const R = [...simplify(Q.slice(0, b + 1), tol).slice(0, -1), ...simplify([...Q.slice(b), Q[0]], tol).slice(0, -1)] as [number, number][]; if (R.length > 2 && (R.length <= 48 || tol === 320)) return R.map(q => [Math.round(q[0]), Math.round(q[1])]) } return plain
 }
 /** a border that still has the shape the program gave it goes along when the ground changes */
 export function followRim<T extends { t: string; p: number[]; yaw: number; locked?: boolean; d: Record<string, any> }>(objs: T[], a: Terrain, b: Terrain): T[] {
-  let was: string | null = null; return objs.map(o => { if (o.t !== 'edge' || o.locked || o.yaw || o.p[0] || o.p[1] || o.d.bend) return o; was ??= JSON.stringify(rimPoints(a)); return JSON.stringify(o.d.pts) === was ? { ...o, d: { ...o.d, pts: rimPoints(b) } } : o })
+  let was: string[] | null = null; return objs.map(o => { if (o.t !== 'edge' || o.locked || o.yaw || o.p[0] || o.p[1] || o.d.bend) return o; was ??= [JSON.stringify(rimPoints(a)), JSON.stringify(rimPoints(a, true))]; return was.includes(JSON.stringify(o.d.pts)) ? { ...o, d: { ...o.d, pts: rimPoints(b) } } : o })
 }
