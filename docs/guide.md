@@ -614,6 +614,20 @@ For a ready shape choose one in **Ground › Map outline** (square, long, round,
 - **Your own mix:** select the area and mark trees, bushes and grass under **Which ones?** Rows of trees and bushes and the border of the map have the same choice.
 - **Flat trees and bushes:** choose one on the *Plants* page, click along the map, double click to end. Put them where they are seen from afar; close up they are plainly flat, and one can walk through them.
 
+## Mountains
+
+Choose a kind in **Ground › Make mountains**: green hill, rocky mountain, cliff or snowy mountain.
+
+- **Click** for one mountain. **Hold and draw** for a range.
+- Select it to change its height, the width at its foot and how rugged it is. **Try another shape** makes a different mountain in the same place.
+- Rock on steep parts, earth on gentle ones and snow on a snowy top come by themselves. In winter the foot is snowy too.
+- Houses and roads can stand on it: their place is levelled and its edge runs out in a natural bank. No rock grows over a road or over what you painted.
+- Nobody can climb more than 45 degrees.
+
+**Mountains far away** puts mountains round the map as in the game. Nobody gets there. If the fog is short the program thins it so they can be seen.
+
+The **Smooth** brush takes edges and steps away and keeps the height of the hill. It leaves the ground right under a house alone.
+
 ## Drawing rivers, streams and canals
 Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or like with a pen, straight or curved. It digs its bed and banks into the ground by itself. On the right you set the width, the depth, how gentle the bank is, how far the water lies below it and the look of the bed.
 - **Water surface:** runs downhill, or stays at the same height all along.

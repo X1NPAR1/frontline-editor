@@ -33,6 +33,7 @@ import { inParts } from './parts.ts'
 import { eulers, turnBy } from './turn.ts'
 import { cutsOf, pointsIn, solidsAt, type Cuts } from './cut.ts'
 import { dragWay, dragsOf } from './dragway.ts'
+import { farPeaks } from './mount.ts'
 import { Ground, copyName, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { pitOf, buildHouse, kit, underLeaf, units } from './house.ts'
@@ -253,9 +254,10 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
   // coarse light is enough out there: fine light would fill the light store of the engine
   for (const q of land) { const n = `fe/far_${copyName(q.sh)}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else continue; q.sh = n }
+  let hill = -Infinity; { const F = farPeaks(p, half, farReach(p, half), g.rimZ()); for (const q of F) { for (const r of q.rows) for (const v of r) hill = Math.max(hill, v[2]); const n = `fe/far_${copyName(q.sh)}`, file = A.twin?.(q.sh); if (file) { again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/grass/.test(n) ? 'grass' : /snow/.test(n) ? 'snow' : 'rock'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; q.sh = n } } land.push(...F) }
   world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low); for (const o of live) if (bodOf(o)) lo = Math.min(lo, worldPos(g, o)[2] - 190)
   const planes = live.filter(o => o.t === 'vehicle' && VEH[o.d.veh]?.air), planned = JSON.stringify([p.events.filter(e => e.enabled), live.map(o => [o.d.acts ?? 0, o.d.bacts ?? 0])]), flying = !p.base && (planes.some(o => o.d.move) || /"t":"(fly|planedo)"/.test(planned))
-  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + (flying ? 4400 : 2600), ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
+  const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + (flying ? 4400 : 2600), hill + 400, ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
   const holes = !p.base && !!groundOf(p).gone?.length, stood = holes ? builtOn(live, foot) : null, housed = holes ? builtOn(live, foot, ['house', 'building']) : null
   // erased ground: nobody walks into it, and whoever gets there all the same does not fall for ever
   if (holes) { world.push(...goneWalls(groundOf(p), zb, zt, stood!)); E('trigger_hurt', null, 0, { dmg: 10000 }, [box(-half, -half, zb + 4, half, half, zb + 44, 'common/trigger')]) }
@@ -362,6 +364,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
           doorCode.push(`\tlevel.fe_org["${o.id}"] = (${at.map(N).join(', ')});`); break
         }
         const w = wallBrushes(o, g), L = LINES[o.d.line]; if (L.group === 'row') { const r = rowModels(o, g); r.forEach(m => model(m)); } else { if (ROW[o.d.line] && !falls.has(o.id)) rowModels(o, g).forEach(m => model(m)); const q = linePts(o), xs = q.map(z => z[0]), ys = q.map(z => z[1]), ma = q.length > 1 ? Math.atan2(q[q.length - 1][1] - q[0][1], q[q.length - 1][0] - q[0][0]) * 180 / Math.PI : 0, m = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2] as [number, number], ct: V3 = [m[0], m[1], g.at(...m)]; if (falls.has(o.id)) loosen(o, w, ct, ma); else { world.push(...w); sizeOnly({ ...o, yaw: ma }, ct, Math.hypot(xs[0] - xs[xs.length - 1], ys[0] - ys[ys.length - 1]), 16, o.d.h ?? 100) } blocks.push(...w) } break }
+      case 'mount': break // it is in the ground already
       case 'river': world.push(...riverPrims(o, g)); break
       case 'bridge': { world.push(...bridgeBrushes(o, g)); const d = deckOf(o, g); if (d) for (const v of deckNodes(d)) nodes.push({ cls: 'node_pathnode', o: v, yaw: 0, way: true }); break }
       case 'road': world.push(...digGround(roadPatches(o, g, live), digs)); break

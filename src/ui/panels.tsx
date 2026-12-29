@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { newObj } from '../core/defaults.ts'
 import { CARDS, PLANTCATS, PLANTS, SPECIES } from '../core/plants.ts'
-import { GATES, GUNS, doorBomb, DTURN, HERONAMES, HEROES, KINDS, LINES, PRESETS, VEH, defaults } from '../core/schema.ts'
+import { GATES, GUNS, doorBomb, DTURN, ENV, HERONAMES, HEROES, KINDS, LINES, PRESETS, VEH, defaults } from '../core/schema.ts'
 import type { Obj, Project, Vec } from '../core/schema.ts'
 import { BASES, LAYERS, edgeOf, linePts } from '../core/world.ts'
 import { BAYS, DOORLOOKS, DOORS, PAIR, bayOf, bays, kit, units } from '../core/house.ts'
@@ -34,6 +34,7 @@ import { PRESET_HOUSES } from '../core/presets.ts'
 import { getBuilding, getModel } from './assets3d.ts'
 import { SpeakSet } from './speech.tsx'
 import { LineSet, Outlines } from './lineset.tsx'
+import { MOUNTS } from '../core/mount.ts'
 import { bridgesFor } from '../core/bridge.ts'
 import { BRIDGES } from '../core/schema.ts'
 import { LAMPS, lampNew } from '../core/lamps.ts'
@@ -97,6 +98,7 @@ function GroundTab() {
   if (base) return <div className="scroll"><Season /><p className="tip">{t(['Bu orijinal bir harita: zeminin şekli sabittir. Üstüne yol, su, blok ve rampa ekleyebilirsin.', 'This is an original map: the shape of the ground is fixed. You can add roads, water, blocks and ramps on it.'])}</p><h3>{t(['Yol çiz', 'Draw a road'])}</h3>{Object.entries(LINES).filter(x => x[1].group === 'road').map(([k, l]) => <Kind key={k} t="road" name={l.l} sub={['Tıklayarak çiz, çift tıkla bitir', 'Click to draw, double click to end']} d={{ line: k, w: l.w, ...(k === 'kerbroad' ? { walk: 64 } : {}) }} />)}<h3>{t(['Nehir çiz', 'Draw a river'])}</h3>{([[['Nehir', 'River'], { tex: 'sfx/stalingradwater', w: 480, deep: 96, bank: 180, bend: 100 }], [['Dere', 'Stream'], { tex: 'sfx/fastwater', w: 160, deep: 32, bank: 90, drop: 14, bend: 100 }], [['Düz kanal', 'Straight canal'], { tex: 'sfx/pegasuswater', w: 384, deep: 120, bank: 40, drop: 32, bend: 0, level: 'flat' }]] as [[string, string], any][]).map(([l, d]) => <Kind key={l[1]} t="river" name={l} icon="river" sub={['Tıkla ya da basılı tutup çiz', 'Click, or hold and draw']} d={d} />)}<Bridges /><h3>{t(['Göl, deniz', 'Pond, sea'])}</h3>{([['sfx/pondwater', ['Gölet', 'Pond'], 512, 512], ['sfx/pegasuswater', ['Kanal', 'Canal'], 512, 2048], ['sfx/fastwater', ['Dere', 'Stream'], 256, 1536], ['sfx/ship_ocean', ['Deniz', 'Sea'], 4096, 4096]] as [string, [string, string], number, number][]).map(x => <Kind key={x[0]} t="water" name={x[1]} sub={['Çukurun üstüne koy', 'Place it over a hollow']} d={{ tex: x[0], w: x[2], l: x[3], z: -16 }} />)}</div>
   return <div className="scroll"><Season /><WholeGround /><ShapeOf /><h3>{t(['Yükselt, alçalt', 'Raise and lower'])}</h3><div className="four">{S.map(([m, l, i]) => <button key={m} className={'tile' + (tool.k === 'sculpt' && tool.m === m ? ' on' : '')} onClick={() => pick({ k: 'sculpt', m })}><Icon n={i} s={22} />{t(l)}</button>)}</div>
     <Fields fs={[{ k: 'r', l: ['Fırça boyu', 'Brush size'], f: 'range', def: 400, min: 150, max: 2000, step: 50 }, { k: 's', l: ['Güç', 'Strength'], f: 'range', def: 40, min: 5, max: 100, step: 5, unit: '%' }]} d={b} on={c => set({ brush: { ...b, ...c } })} />
+    <Mountains />
     <h3>{t(['Harita boyu', 'Map size'])}</h3><div className="seg full">{([[41, ['Küçük', 'Small']], [65, ['Orta', 'Medium']], [97, ['Büyük', 'Large']]] as [number, [string, string]][]).map(([n, l]) => <button key={n} className={T0.n === n && !T0.gone?.length ? 'on' : ''} onClick={() => size(n)}>{t(l)}</button>)}</div>
     <div className="btns"><button className="btn s" disabled={T0.n <= 25} onClick={() => size(T0.n - 8)}>{t(['Biraz küçült', 'A little smaller'])}</button><button className="btn s" disabled={T0.n >= MOSTGROUND} onClick={() => size(T0.n + 8)}>{t(['Biraz büyüt', 'A little larger'])}</button></div>
     <h3>{t(['Zemini çizerek büyüt, silerek küçült', 'Draw more ground, erase what you do not want'])}</h3><p className="tip">{t(['Ekle: haritanın dışına çiz, zemin oraya uzar. Sil: üstünden geç, orası hiç var olmamış gibi olur. Harita istediğin biçimi alır.', 'Add: draw outside the map and the ground reaches there. Erase: brush over it and it is as if it had never been there. The map takes any shape you like.'])}</p><div className="btns">{([[true, ['Zemin ekle', 'Add ground'], 'plus'], [false, ['Zemini sil', 'Erase ground'], 'trash']] as [boolean, [string, string], string][]).map(([off, l, ic]) => { const on = tool.k === 'caulk' && tool.hole && !!tool.off === off; return <button key={ic} className={'btn' + (on ? ' go' : '')} onClick={() => set({ tool: on ? { k: 'select' } : { k: 'caulk', hole: true, off, r: 72, pen: tool.k === 'caulk' && tool.pen }, sel: [] })}><Icon n={ic} s={16} />{t(l)}</button> })}</div>
@@ -105,6 +107,12 @@ function GroundTab() {
     <h3>{t(['Zemin boya', 'Paint'])}</h3><div className="cards c2"><button className={'card' + (tool.k === 'paint' && tool.layer === 0 ? ' on' : '')} onClick={() => pick({ k: 'paint', layer: 0 })}><Swatch sh={T0.paint[0]} /><span>{t(['Boyayı sil', 'Erase paint'])}</span></button>{LAYERS.map(([sh, l]) => <button key={sh} className={'card' + (tool.k === 'paint' && T0.paint[tool.layer] === sh && tool.layer ? ' on' : '')} onClick={() => layer(sh)}><Swatch sh={sh} /><span>{t(l)}</span></button>)}</div>
     <h3>{t(['Hazır harita biçimleri', 'Ready map shapes'])}</h3><p className="tip">{t(['Birini seç, sonra sarı noktalarını çekip istediğin biçime sok.', 'Pick one, then drag its yellow points into any shape you like.'])}</p><Outlines id={edgeId} />{edgeId && <button className="btn s" onClick={() => set({ sel: [edgeId], tool: { k: 'select' } })}><Icon n="zone" s={15} />{t(['Sınırı düzenle', 'Edit the border'])}</button>}
     <h3>{t(['Harita sınırını kapat', 'Close the border'])}</h3><Around /></div>
+}
+/** mountains: one click for one, a drawn line for a range, and those far behind the map */
+function Mountains() {
+  const t = useT(), env = useS(s => s.p.env)
+  return <><h3>{t(['Dağ yap', 'Make mountains'])}</h3><p className="tip">{t(['Bir tür seç. Haritaya tıkla: dağ olur. Basılı tutup çiz: sıradağ olur. Üstüne ev ve yol koyabilirsin.', 'Choose a kind. Click the map for a mountain, hold and draw for a range. Houses and roads can stand on it.'])}</p>{Object.entries(MOUNTS).map(([k, q]) => <Kind key={k} t="mount" name={q.l} icon="raise" sub={q.s} d={{ look: k, h: q.h, w: q.w, rough: q.rough }} />)}
+    <h3>{t(['Uzaktaki dağlar', 'Mountains far away'])}</h3><p className="tip">{t(['Haritanın çevresini uzaktan sarar, oraya gidilmez. Sis mesafesi kısaysa az görünür.', 'They stand round the map and nobody gets there. With a short fog distance they are hard to see.'])}</p><Fields fs={ENV.filter(f => f.k === 'farm' || f.k === 'farmh')} d={{ ...env, farm: env.farm ?? '', farmh: env.farmh ?? 3200 }} on={(c: any) => { const f = get().p.env.fog, thin = c.farm && f > 0 && f < 14000; edit(p => ({ ...p, env: { ...p.env, ...c, ...(thin ? { fog: 16000 } : {}) } }), 'far'); if (thin) toast('Dağlar görünsün diye sis açıldı. Görev sayfasından değiştirebilirsin.', 'The fog was thinned so the mountains can be seen. Change it on the Mission page.') }} /></>
 }
 /** the shape of the whole map: drawn by hand, or round the roads */
 function ShapeOf() {

@@ -648,6 +648,20 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Kendi karışımın:** alanı seç, **Hangileri olsun?** altından ağaç, çalı ve çimen işaretle. Ağaç ve çalı sırasında, harita sınırında da aynı seçim vardır.
 - **2D ağaç ve çalı görselleri:** *Bitki* sayfasından birini seç, haritada tıklayarak çiz, çift tıkla bitir. Uzaktan bakılacak yerlere koy; yakından düz bir resim olduğu anlaşılır ve içinden geçilir.
 
+## Dağ
+
+**Zemin › Dağ yap** içinden bir tür seç: yeşil tepe, kayalık dağ, uçurum, karlı dağ.
+
+- **Tıkla:** tek dağ olur. **Basılı tutup çiz:** sıradağ olur.
+- Seçince sağdan yüksekliğini, eteğinin genişliğini, girinti çıkıntısını değiştirirsin. **Başka bir şekil dene** aynı yere başka bir dağ yapar.
+- Dik yere kaya, yumuşak yere toprak, karlı dağın tepesine kar kendiliğinden gelir. Kış haritasında etekler de karlı olur.
+- Üstüne ev ve yol koyabilirsin: yeri kendiliğinden düzlenir, kenarı doğal bir bayırla biter. Yolun ve boyadığın yerin üstüne kaya gelmez.
+- 45 dereceden dik yere oyuncu da asker de çıkamaz.
+
+**Uzaktaki dağlar** haritanın çevresini oyundaki gibi dağlarla sarar. Oraya gidilmez. Sis kısaysa program onu açar ki dağlar görünsün.
+
+**Yumuşat** fırçası keskin kenarı ve basamağı alır, tepenin yüksekliğini korur. Evin tam altına dokunmaz.
+
 ## Nehir, dere, kanal çizmek
 **Zemin › Nehir çiz** içinden birini seç, yol gibi çiz: tıklayarak, basılı tutup kalemle, dümdüz ya da kıvrımlı. Yatağını ve kıyısını araziye kendisi kazar; sağdan genişlik, derinlik, kıyının yumuşaklığı, suyun kıyıdan ne kadar aşağıda duracağı ve yatağın dokusu ayarlanır.
 - **Su yüzeyi:** yokuş aşağı akar ya da baştan sona aynı yükseklikte durur.

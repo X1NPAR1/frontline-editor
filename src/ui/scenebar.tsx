@@ -287,6 +287,7 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Yol', 'Road'], s: ['Tıkla tıkla ilerle ya da kalem gibi çiz', 'Click along, or draw like with a pen'], icon: 'road', tool: { k: 'line', t: 'road', d: { line: 'dirtroad', w: 220 }, pts: [] } },
   { l: ['Duvar', 'Wall'], s: ['Tıkla tıkla ilerle, çift tık bitirir', 'Click along, double click ends it'], icon: 'wall', tool: { k: 'line', t: 'wall', d: { line: 'stone' }, pts: [] } },
   { l: ['Nehir', 'River'], s: ['Yatağı kendiliğinden kazılır', 'Its bed is dug by itself'], icon: 'river', tool: { k: 'line', t: 'river', d: { tex: 'sfx/stalingradwater', w: 480, deep: 96, bank: 180, bend: 100 }, pts: [] } },
+  { l: ['Dağ', 'Mountain'], s: ['Tıkla: dağ. Basılı tutup çiz: sıradağ', 'Click for one, hold and draw for a range'], icon: 'raise', tool: { k: 'line', t: 'mount', d: { look: 'rock', h: 1700, w: 3000, rough: 60 }, pts: [] } },
   { l: ['Köprü', 'Bridge'], s: ['Nehrin bir yanından öbür yanına çiz', 'Draw it from one bank to the other'], icon: 'bridge', tool: { k: 'line', t: 'bridge', d: { line: 'wood', w: 240, arch: 10, rail: 'wood' }, pts: [] } },
   { l: ['Harita biçimi', 'Map outline'], s: ['Haritanın sınırını elle çiz, dışı tepe olur', 'Draw the border of the map, outside becomes hills'], icon: 'zone', tool: { k: 'line', t: 'edge', d: { closed: true }, pts: [] } },
   { l: ['Görünmez duvar', 'Invisible wall'], s: ['Oyuncu ya da askerler geçemez', 'Stops the player or the soldiers'], icon: 'border', tool: { k: 'line', t: 'border', d: {}, pts: [] } },

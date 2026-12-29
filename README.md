@@ -185,6 +185,7 @@ Name, army, weapons at the start, weather and light, automatic saves.
 
 - Ready buildings of the original maps and 60 furnished houses
 - House workshop with inner walls, stairs, rooms, wallpaper and furniture
+- Mountains and ranges with one click or stroke, and far mountains round the map
 - Walls, fences and roads from a few points, with smooth bends and junctions that build themselves
 - Pavements, and every road texture of the game
 - Hills, painted ground, rivers and canals that dig their own bed, bridges

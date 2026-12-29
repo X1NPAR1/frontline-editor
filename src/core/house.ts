@@ -381,8 +381,8 @@ function unit(o: Obj, u: Unit, H: House) {
       if (stairUp) flightAt(f, z)
       if (M.beams && lay) for (let y = -L + 60; y < L - 30; y += 84) for (const [x0, x1] of hole && y + 6 > hole[1] && y - 6 < hole[3] ? [[-W + t, hole[0] - 4], [hole[2] + 4, W - t]] : [[-W + t, W - t]]) { if (x1 - x0 > 20) B(x0, y - 4, zz - 7, x1, y + 4, zz, M.trim) }
       else if (M.beams) for (let y = -L + 60; y < (stair ? sy0 : L) - 30; y += 84) B(-W + t, y - 4, zz - 7, W - t, y + 4, zz, M.trim)
-    } else if (lay && lay.floors[f].regions.some(q => q.set.ceil) && u.roof !== 'none' && !o.d.open && dmg < 2) plate(f, z + FLOOR_H - 8, z + FLOOR_H, (x, y) => lay.floors[f].at(x, y)?.set.ceil || '', () => CAULK, true)
-    else if (u.roof !== 'none' && u.roof !== 'flat' && !o.d.open && dmg < 2) B(I[0], I[1], z + FLOOR_H - 8, I[2], I[3], z + FLOOR_H, { side: M.ceil, bottom: M.ceil, top: CAULK })
+    } else if (lay && lay.floors[f].regions.some(q => q.set.ceil) && u.roof !== 'none' && !o.d.open && dmg < (['flat', 'parapet'].includes(u.roof) ? 1 : 2)) plate(f, z + FLOOR_H - 8, z + FLOOR_H, (x, y) => lay.floors[f].at(x, y)?.set.ceil || '', () => CAULK, true)
+    else if (u.roof !== 'none' && u.roof !== 'flat' && !o.d.open && dmg < (u.roof === 'gable' ? 2 : 1)) B(I[0], I[1], z + FLOOR_H - 8, I[2], I[3], z + FLOOR_H, { side: M.ceil, bottom: M.ceil, top: CAULK })
     if (lay) rest(f, z); else for (let x = -W + 60; x <= W - 60; x += 84) for (let y = -L + 60; y <= (stair ? sy0 - 34 : L - 60); y += 84) { const n: V3 = [X + x, Y + y, z]; H.nodes.push(n); H.fill.add(n) }
     if (f === N - 1 && dmg > 1) { const a = (corner[0] ? 1 : -1) * (W - 70), b = (corner[1] ? 1 : -1) * (L - 60); if (lay ? !hole || a + 50 < hole[0] || a - 50 > hole[2] || b + 50 < hole[1] || b - 50 > hole[3] : !stair || b < 0) { heap(X + a, Y + b, 44, z); busy.push([f, X + a - 50, Y + b - 50, X + a + 50, Y + b + 50]) } }
     const y1 = stair ? sy0 - 6 : L - t, xs = [-W + t, ...cuts, W - t]; wreck(f, z, lay ? lay.floors[f].regions.filter(q => q.area > 8000).map(q => q.best) : xs.slice(1).map((x, i): Rect => [xs[i], -L + t, x, y1])); if (lay) fill(f, z); else furnish(f, z, y1)
@@ -500,26 +500,37 @@ function unit(o: Obj, u: Unit, H: House) {
     if (!small && o.d.hsmoke && o.d.hsmoke !== 'none') { const top = u.roof === 'none' || dmg > 1; if (top) addSmoke(H.ruin, [X + (corner[0] ? 1 : -1) * W * .5, Y + (corner[1] ? 1 : -1) * L * .5, N * FLOOR_H - 20], o.d.hsmoke); const l = wins.filter(w => w[2] > (N - 1) * FLOOR_H); for (let i = 0; i < (top ? 1 : 2) && l.length; i++) { const [w] = l.splice(Math.floor(R2() * l.length), 1); H.ruin.fires.push({ p: w, fx: 'smoke/windowsmoke_col1', every: .3 }) } }
   }
   function heap(x: number, y: number, r: number, z = 0) { pile(H.ruin, x, y, z, r * 1.1, r * .95, r * .55, rmat, R2, { burnt: burn !== 'none', base: z ? 0 : 14 }) }
+  /** the corner that was hit has no roof any more: its edge runs as far as the broken wall below it, in uneven steps */
+  function tear() { const r = rng((o.d.seed ?? 1) * 31 + 7), A = dmg * 96, n = Math.max(3, dmg * 4), sx = corner[0] ? 1 : -1, sy = corner[1] ? 1 : -1; return { A, sx, sy, step: A / n, ext: Array.from({ length: n }, (_, i) => i ? Math.max(10, A * Math.pow(1 - i / n, .62) * (.84 + r() * .26)) : A) } }
+  function torn(q: [number, number][], z: number[]) {
+    const T = tear(), out: { p: [number, number][]; z: number[] }[] = [], [a, b, c] = ((): [number, number, number] => { let i = 2; const x = (k: number) => q[k][0] - q[0][0], y = (k: number) => q[k][1] - q[0][1]; while (i < q.length - 1 && Math.abs(x(1) * y(i) - x(i) * y(1)) < 1) i++; const D = x(1) * y(i) - x(i) * y(1), u = ((z[1] - z[0]) * y(i) - (z[i] - z[0]) * y(1)) / D, v = (x(1) * (z[i] - z[0]) - x(i) * (z[1] - z[0])) / D; return [u, v, z[0] - u * q[0][0] - v * q[0][1]] })(); type P2 = [number, number][]
+    const cut = (p: P2, ax: 0 | 1, at: number, keep: 1 | -1): P2 => { const r: P2 = []; p.forEach((v, i) => { const w = p[(i + 1) % p.length], d = (v[ax] - at) * keep, e = (w[ax] - at) * keep; if (d >= 0) r.push(v); if (d * e < 0) { const k = d / (d - e); r.push([v[0] + (w[0] - v[0]) * k, v[1] + (w[1] - v[1]) * k]) } }); return r }
+    const add = (p: P2) => { const r = p.filter((v, i) => { const w = p[(i + 1) % p.length]; return Math.hypot(v[0] - w[0], v[1] - w[1]) > .5 }); let s = 0; r.forEach((v, i) => { const w = r[(i + 1) % r.length]; s += v[0] * w[1] - w[0] * v[1] }); if (r.length > 2 && s > 60) out.push({ p: r, z: r.map(v => a * v[0] + b * v[1] + c) }) }
+    const Y1 = (i: number) => T.sy * (L - T.step * i), keep = (v: number): 1 | -1 => v > 0 ? 1 : -1; add(cut(q, 1, Y1(T.ext.length), keep(-T.sy)))
+    T.ext.forEach((e, i) => { let p = cut(q, 1, Y1(i + 1), keep(T.sy)); if (i) p = cut(p, 1, Y1(i), keep(-T.sy)); add(cut(p, 0, T.sx * (W - e), keep(-T.sx))) }); return out
+  }
+  /** beams that stick out under the broken edge */
+  function spars(z: number) { const T = tear(), r = rng((o.d.seed ?? 1) * 17 + 3); T.ext.forEach((e, i) => { if (i % 2 === 0 || e < 40) return; const y = T.sy * (L - T.step * (i + .5)), x = T.sx * (W - e), to = x + T.sx * Math.min(e - 14, 18 + r() * 40); B(Math.min(x - T.sx * 30, to), y - 3, z, Math.max(x - T.sx * 30, to), y + 3, z + 7, M.trim) }) }
   function roofs() {
     if (deep) return
     const top = N * FLOOR_H, m0 = u.skip, over = !!u.pre && N > o.d.fl, level = !!u.pre && N >= o.d.fl
     if (u.roof === 'none') return
     if (u.roof === 'flat' || u.roof === 'parapet' || bunker) {
-      const e = field ? 12 : bunker ? 6 : 0; B(-W - e, -L - e, top, W + e, L + e, top + (field ? 22 : 12), { side: M.trim, top: roof, bottom: M.ceil })
-      if (u.roof === 'parapet') for (let s = 0; s < 4; s++) { if (s === m0 && !over) continue; const len = lenOf(u, s), k = Math.ceil(len / 64); for (let i = 0; i < k; i++) { const a = -len / 2 + len * i / k, b = a + len / k, g = broken(s, (a + b) / 2, len, N - 1); const h = g > 0 ? 4 + R() * 14 : 34; sb(s, a, b, -10, 0, top + 12, top + 12 + h, M.out); if (!g) sb(s, a, b, -12, 2, top + 46, top + 51, M.trim) } }
+      const e = field ? 12 : bunker ? 6 : 0; const th = field ? 22 : 12; if (!dmg) B(-W - e, -L - e, top, W + e, L + e, top + th, { side: M.trim, top: roof, bottom: M.ceil }); else { for (const q of torn([[-W - e, -L - e], [W + e, -L - e], [W + e, L + e], [-W - e, L + e]], [0, 0, 0, 0])) put(prism(q.p.map(v => [X + v[0], Y + v[1]] as [number, number]), top, top + th, { side: M.trim, top: roof, bottom: M.ceil })); spars(top - 7) }
+      if (u.roof === 'parapet') for (let s = 0; s < 4; s++) { if (s === m0 && !over) continue; const len = lenOf(u, s), k = Math.ceil(len / 64); for (let i = 0; i < k; i++) { const a = -len / 2 + len * i / k, b = a + len / k, g = broken(s, (a + b) / 2, len, N - 1); const h = g > 0 ? 4 + R() * 14 : 34; if (g > .08) continue; sb(s, a, b, -10, 0, top + 12, top + 12 + h, M.out); if (!g) sb(s, a, b, -12, 2, top + 46, top + 51, M.trim) } }
       return
     }
-    const ov = 16, P = (q: [number, number][]) => q.map(p => [X + p[0], Y + p[1]] as [number, number]), sl8 = (q: [number, number][], z: number[]) => { let a = 0; q.forEach((p, i) => { const r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1] }); const Q = a > 0 ? q : [...q].reverse(), Z = a > 0 ? z : [...z].reverse(); put(slab(P(Q), Z, 7, roof)) }
+    const ov = 16, P = (q: [number, number][]) => q.map(p => [X + p[0], Y + p[1]] as [number, number]), sl8 = (q: [number, number][], z: number[]) => { let a = 0; q.forEach((p, i) => { const r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1] }); const Q = a > 0 ? q : [...q].reverse(), Z = a > 0 ? z : [...z].reverse(); for (const v of dmg && u.roof !== 'gable' ? torn(Q, Z) : [{ p: Q, z: Z }]) put(slab(P(v.p), v.z, 7, roof)) }
     if (u.roof === 'hip') {
       const A = Math.max(W, L), S = Math.min(W, L), long = W >= L, rh = S * (o.d.pitch ?? .75) * (u.pre && N > 2 ? 1.6 : 1), e = top - rh * ov / S, r = A - S, m = (a: number, b: number): [number, number] => long ? [a, b] : [b, a]
       for (const s of [-1, 1]) { sl8(r > 1 ? [m(-A - ov, s * (S + ov)), m(A + ov, s * (S + ov)), m(r, 0), m(-r, 0)] : [m(-A - ov, s * (S + ov)), m(A + ov, s * (S + ov)), m(0, 0)], r > 1 ? [e, e, top + rh, top + rh] : [e, e, top + rh]); sl8([m(s * (A + ov), -S - ov), m(s * (A + ov), S + ov), m(s * r, 0)], [e, e, top + rh]) }
-      chimney(top + rh); return
+      if (dmg) spars(top - 7); chimney(top + rh); return
     }
     if (u.roof === 'shed') { // high side at the main house or at the back
       const s = m0 < 0 ? 2 : m0, h = lenOf(u, (s + 1) % 4) * .3, hi = top + h, along = lenOf(u, s) / 2 + 8, dep = lenOf(u, (s + 1) % 4), c = (a: number, v: number): [number, number] => { const q = flat(s, a, a, v, v); return [q[0], q[1]] }, z = top - h * ov / dep
       sl8([c(-along, 0), c(along, 0), c(along, -dep - ov), c(-along, -dep - ov)], [hi, hi, z, z])
       for (const e of [-1, 1]) for (let i = 0; i < 6; i++) { const a = -dep * i / 6, b = -dep * (i + 1) / 6, q = [c(e * (along - 8), a), c(e * (along - 8), b), c(e * (along - 8 - t), b), c(e * (along - 8 - t), a)]; let w = 0; q.forEach((p, j) => { const r = q[(j + 1) % 4]; w += p[0] * r[1] - r[0] * p[1] }); const za = hi - h * i / 6, zb = hi - h * (i + 1) / 6, Z = [za, zb, zb, za]; if (zb - top < 1 && za - top < 1) continue; put(prism(P(w > 0 ? q : [...q].reverse()), top - 1, w > 0 ? Z : [...Z].reverse(), M.out)) }
-      if (m0 < 0 || level) sb(s, -along + 8, along - 8, -t, 0, top, hi - 1, M.out)
+      if (dmg) spars(top - 7); if (m0 < 0 || level) sb(s, -along + 8, along - 8, -t, 0, top, hi - 1, M.out)
       return
     }
     const long = m0 >= 0 ? m0 % 2 === 1 : o.d.turn ? W < L : W >= L, A = long ? W : L, S = long ? L : W, rh = S * (o.d.pitch ?? .8), m = (a: number, b: number): [number, number] => long ? [a, b] : [b, a], e = top - rh * ov / S, k = Math.max(3, Math.round(2 * A / 90)), open = (s: number, i: number) => { if (!dmg) return false; const c = long ? corner[0] : corner[1], v = long ? corner[1] : corner[0], j = c ? k - 1 - i : i; return j < dmg + (s > 0 === !!v ? 0 : -1) }

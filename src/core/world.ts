@@ -12,12 +12,14 @@ import { deckAt, decksOf } from './bridge.ts'
 import type { Deck } from './bridge.ts'
 import { evenly, isLoop, nearest, simplify, smooth } from './lines.ts'
 import type { Pt, XY } from './lines.ts'
+import { mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
+import type { MountLay } from './mount.ts'
 
 export const CELL = 128
 /** ground textures that fade at their edge (vertex alpha) */
 export const BASES: [string, [string, string]][] = [['normandy/ground/dirt@earthbasenoise_lpa', ['Toprak', 'Soil']], ['normandy/ground/grass@lp_brecort1b', ['Çayır', 'Meadow']], ['belgium/ground/snow@1024lightfill', ['Kar', 'Snow']], ['normandy/ground/dirt@ground2', ['Koyu toprak', 'Dark soil']], ['normandy/ground/gravel@gravelfill_tan', ['Çakıl', 'Gravel']], ['belgium/ground/snow@1024rough_1', ['Engebeli kar', 'Rough snow']], ['belgium/ground/snow@lightleaf', ['Yaprak dökülmüş kar', 'Snow with leaves']], ['belgium/ground/rock@rubble_2asnow', ['Karlı moloz', 'Snowy rubble']], ['normandy/road/brick@cobbleroad_dusty', ['Parke taşı', 'Cobbles']], ['normandy/floors/concrete@grayconc1', ['Beton', 'Concrete']], ['russia/ground/dirt@stalinash_dark', ['Stalingrad külü', 'Ash of Stalingrad']], ['global_use/gravel@unpavedroad1_flat', ['İnce çakıl', 'Fine gravel']]]
 /** ground looks the game has no soft-edged material for: our own material over a picture of the user's game */
-export const OWNMAT: Record<string, string> = { 'fe/ground_rock': 'global_use/rock@stonecore', 'fe/ground_stones': 'normandy/ground/rock@rubble_dirty2a', 'fe/ground_gravel': 'normandy/ground/gravel@gravelfill_tan', 'fe/ground_cobble': 'normandy/floors/rock@oldrock', 'fe/ground_trodden': 'belgium/ground/snow@footpath_solid', 'fe/ground_snowleaf': 'belgium/ground/snow@lightleaf', 'fe/ground_snowrough': 'belgium/ground/snow@1024rough_1', 'fe/ground_snowrubble': 'belgium/ground/rock@rubble_2asnow' }
+export const OWNMAT: Record<string, string> = { 'fe/ground_rock': 'global_use/rock@stonecore', 'fe/ground_stones': 'normandy/ground/rock@rubble_dirty2a', 'fe/ground_gravel': 'normandy/ground/gravel@gravelfill_tan', 'fe/ground_cobble': 'normandy/floors/rock@oldrock', 'fe/ground_trodden': 'belgium/ground/snow@footpath_solid', 'fe/ground_snowleaf': 'belgium/ground/snow@lightleaf', 'fe/ground_snowrough': 'belgium/ground/snow@1024rough_1', 'fe/ground_snowrubble': 'belgium/ground/rock@rubble_2asnow', 'fe/mount_rock': 'austria/walls/rock@lrg_cliffacebottom', 'fe/mount_rockb': 'austria/walls/rock@lrg_cliffacebottom', 'fe/mount_snow': 'belgium/ground/snow@1024rough_1', 'fe/mount_white': 'belgium/ground/snow@1024rough_1', 'fe/mount_dirt': 'austria/ground/dirt@ravine_top' }
 export const OWNDECAL: Record<string, string> = { 'fe/burnmark': 'decals/decal@blastmark1' }
 /** flat trees whose own material takes shadows: seen against the sun they would be black walls */
 export const OWNCARD: Record<string, string> = { 'fe/card_leafy': 'normandy/foliage/foliage_clampy@treeline2_cntr', 'fe/card_bocage': 'normandy/foliage/foliage_clampy@treeline3_cntr', 'fe/card_bare': 'russia/background/foliage_masked@russian_treeline', 'fe/card_hedge': 'global_use/foliage_masked@bushwall1agrass', 'fe/card_hedge2': 'global_use/foliage_masked@bushwall1grass' }
@@ -26,7 +28,9 @@ export const cardLight = (sun: number, sunc: number[], amb: number, ambc: number
 /** a name for a second copy of a texture; snow@x and snow_x are two different ones */
 export const copyName = (sh: string) => sh.split('/').pop()!.replace(/@/g, '_at_').replace(/\W/g, '_')
 export const cardShaders = () => Object.entries(OWNCARD).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nomarks\r\n\tsurfaceparm nolightmap\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap clampy textures/${m}.tga\r\n\t\trgbgen vertex\r\n\t\talphaFunc GE128\r\n\t\tdepthWrite\r\n\t}\r\n}\r\n`).join('\r\n')
-export const ownShaders = () => [...Object.entries(OWNMAT), ...Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])].map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm ${n === 'fe/ground_gravel' ? 'gravel' : OWNROAD[n]?.surf ?? (/^fe\/ground_(trodden|snow(leaf|rough))$/.test(n) ? 'snow' : 'rock')}\r\n\tsurfaceparm noncolliding\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\trgbGen exactVertex\r\n\t\talphagen vertex\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n') + '\r\n' + Object.entries(OWNDECAL).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n')
+/** the game draws layers of one kind in any order: those of a mountain say themselves which comes first (whole numbers only, it cuts off the rest) */
+const MOUNTSORT: Record<string, number> = { 'fe/mount_rock': 8, 'fe/mount_rockb': 9, 'fe/mount_snow': 10 }
+export const ownShaders = () => [...Object.entries(OWNMAT), ...Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])].map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm ${n === 'fe/ground_gravel' ? 'gravel' : n === 'fe/mount_dirt' ? 'dirt' : OWNROAD[n]?.surf ?? (/^fe\/(ground_(trodden|snow(leaf|rough))|mount_(snow|white))$/.test(n) ? 'snow' : 'rock')}\r\n\tsurfaceparm noncolliding\r\n\tpolygonOffset\r\n${MOUNTSORT[n] ? `\tsort ${MOUNTSORT[n]}\r\n` : ''}\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\trgbGen exactVertex\r\n\t\talphagen vertex\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n') + '\r\n' + Object.entries(OWNDECAL).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n')
 export const LAYERS: [string, [string, string]][] = [['normandy/ground/a_grass1b', ['Çim', 'Grass']], ['normandy/ground/dirt_oldpacked', ['Sıkışmış toprak', 'Packed dirt']], ['normandy/ground/dirt_earthbase', ['Çıplak toprak', 'Bare earth']], ['russia/ground/brickrubble1_russia', ['Tuğla moloz', 'Brick rubble']], ['belgium/ground/snow_1024lightfill', ['Kar', 'Snow']], ['normandy/road/asphalt_road01', ['Asfalt', 'Asphalt']], ['fe/ground_rock', ['Kaya', 'Rock']], ['fe/ground_stones', ['Taşlı toprak', 'Stony earth']], ['fe/ground_gravel', ['Çakıl', 'Gravel']], ['fe/ground_cobble', ['Eski taş', 'Old stone']], ['fe/ground_snowrough', ['Engebeli kar', 'Rough snow']], ['fe/ground_trodden', ['Ezilmiş kar', 'Trodden snow']], ['fe/ground_snowleaf', ['Yaprak dökülmüş kar', 'Snow with leaves']], ['fe/ground_snowrubble', ['Karlı moloz', 'Snowy rubble']]]
 export const LINEMAT: Record<string, { side: string; top: string; scale: number; /** a second scale: the picture is squeezed in height */ v?: number; /** the posts are part of the picture */ bare?: true; /** the picture hangs from the top edge */ hang?: true }> = {
   picket: { side: 'normandy/transparents/wood_masked@fence1', top: 'normandy/trim/wood@trim_beam1', scale: .25, bare: true }, coop: { side: 'normandy/transparents/metal_fence@wiremesh1', top: 'normandy/trim/wood@trim_beam1', scale: .085, v: .043 }, thorn: { side: 'normandy/transparents/metal_masked@barbedfence#0', top: 'normandy/trim/wood@trim_beam1', scale: .1, v: .08 },
@@ -67,7 +71,7 @@ export function houseRects(o: Obj): [number, number, number, number][] {
   const { w, l, annex: a } = o.d, R: [number, number, number, number][] = [[-w / 2, -l / 2, w / 2, l / 2]]; if (!a?.w) return R
   const s = a.side, k = a.off ?? 0, x = s % 2 ? (s === 1 ? 1 : -1) * (w + a.w) / 2 : k, y = s % 2 ? k : (s === 2 ? 1 : -1) * (l + a.l) / 2; R.push([x - a.w / 2, y - a.l / 2, x + a.w / 2, y + a.l / 2]); return R
 }
-function distToLine(x: number, y: number, P: [number, number][]) {
+export function distToLine(x: number, y: number, P: [number, number][]) {
   let best = 1e9, bi = 0, bt = 0
   for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < best) { best = d; bi = i; bt = t } }
   return [best, bi, bt] as const
@@ -134,6 +138,17 @@ export function edgeModels(o: Obj, g: Ground): Placed[] {
   })
   return ashore(out, P, g, hash(o.id) + 17)
 }
+/** Banks beside level places (houses, roads) on a slope. A bank of fixed width becomes a wall where the ground is much higher or lower; here it runs out as far as it needs to meet the hill. */
+class Banks {
+  sum: Float64Array; wt: Float64Array; dz: Float64Array; best: Float64Array
+  constructor(n: number) { this.sum = new Float64Array(n); this.wt = new Float64Array(n); this.dz = new Float64Array(n); this.best = new Float64Array(n) }
+  /** `raw`: the hill here, `z`: the level place, `e`: how far from it, `span`: where the hill is itself again at the latest */
+  add(i: number, raw: number, z: number, e: number, span: number) {
+    if (e >= span) return; e = Math.max(0, e); const d = Math.abs(raw - z), q = 1 / (e + 20) ** 2, c = .62 * e * e / (e + 90) / (1 - (e / span) ** 2), m = d < 1e-6 || c < 1e-6 ? 0 : 1 / Math.pow(d ** -4 + c ** -4, .25)
+    this.sum[i] += (z + Math.sign(raw - z) * m - raw) * q; this.wt[i] += q; if (q > this.best[i]) { this.best[i] = q; this.dz[i] = d }
+  }
+  lay(h: Float64Array, raw: Float64Array) { for (let i = 0; i < h.length; i++) if (this.wt[i]) { const t = clamp((this.dz[i] - 40) / 80, 0, 1); if (t) h[i] += (raw[i] + this.sum[i] / this.wt[i] - h[i]) * t * t * (3 - 2 * t) } }
+}
 export class Ground {
   n: number; cell: number; h: Float64Array; half: number
   /** original maps: the real floors, and the height from which to look down */
@@ -142,22 +157,40 @@ export class Ground {
   gone: (x: number, y: number) => boolean = () => false
   constructor(p: Project, foot?: Footprint, floor?: Ground['floor'], net = 1) {
     const T = p.terrain; this.n = T.n; this.cell = T.cell; this.half = (T.n - 1) * T.cell / 2; this.h = Float64Array.from(T.h); if (p.base) { this.floor = floor ?? { at: () => null }; this.pave(p, foot); this.decks = decksOf(p, this); return } this.gone = goneAt(groundOf(p))
-    const raw = Float64Array.from(T.h), at = (x: number, y: number) => this.sample(raw, x, y)
+    this.mounts(p); const raw = Float64Array.from(this.h), at = (x: number, y: number) => this.sample(raw, x, y)
+    let bot = Infinity, top = -Infinity; for (const h of raw) { bot = Math.min(bot, h); top = Math.max(top, h) } const bumpy = top - bot > 60, before = bumpy ? Float64Array.from(raw) : null
+    let banks = bumpy ? new Banks(raw.length) : null
     for (const o of p.objs) if (o.t === 'road' && !o.hidden) {
       const P = linePts(o); if (P.length < 2) continue
       const w = halfRoad(o) + 40, R = P.length > 8 ? 4 : 1, hs = P.map((_, i) => { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const q = P[i + k]; if (q) { s += at(...q); c++ } } return s / c })
       this.near(P, w + 220, (i, x, y) => { const [d, s, t] = distToLine(x, y, P), z = hs[s] + (hs[s + 1] - hs[s]) * t, k = clamp(1 - (d - w) / 220, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k) })
+      if (banks) this.near(P, w + 900, (i, x, y) => { const [d, s, t] = distToLine(x, y, P); banks!.add(i, before![i], hs[s] + (hs[s + 1] - hs[s]) * t, d - w, 900) })
     }
+    if (banks) { banks.lay(this.h, before!); before!.set(this.h); banks = new Banks(raw.length) }
     const own = new Float64Array(T.h.length).fill(1e9), lvl = new Float64Array(T.h.length) // the nearest building decides about the ground under and beside it
     for (const o of p.objs) if ((o.t === 'house' || o.t === 'building') && !o.hidden) {
       const B = o.t === 'house' ? houseRects(o) : [foot?.(o)].filter(q => !!q); if (!B.length) continue
       const a = -o.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = at(o.p[0], o.p[1]), R = Math.max(...B.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) + 400
       this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), k = clamp(1 - (d - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if (d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z } })
+      if (banks) this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R + 1250, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))); banks!.add(i, before![i], z, d - 150, 1500) })
     }
-    for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
+    banks?.lay(this.h, before!); for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
+    this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ P: linePts(o), r: o.d.w / 2 + (o.d.bank ?? 120) })).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((distToLine(x, y, q.P)[0] - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
     this.dig(p, net); this.pave(p, foot); this.decks = decksOf(p, this)
+  }
+  /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
+  mount: Float64Array | null = null; snowy: Float32Array | null = null
+  /** the ground with roads and house pads in it, before the hills outside the border; how far each point is from the nearest building (1e9: far) */
+  shaped: Float64Array = new Float64Array(0); pads: Float64Array = new Float64Array(0)
+  /** level of the land far outside: the mean height along the edge of the field */
+  rimZ() { const n = this.n; let s = 0; for (let k = 0; k < n - 1; k++) s += this.h[k] + this.h[k * n + n - 1] + this.h[(n - 1) * n + k + 1] + this.h[(k + 1) * n]; return s / (4 * (n - 1)) }
+  mounts(p: Project) {
+    const L = mountsOf(p); if (!L.length) return; const M = this.mount = new Float64Array(this.h.length), W = this.snowy = new Float32Array(this.h.length)
+    for (const o of L) { const P = linePts(o), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const Q = P.length > 1 ? P : [P[0], [P[0][0] + 1, P[0][1]] as XY]; if (S.length < 2) S.push(1)
+      this.near(Q, (o.d.w ?? 3000) / 2, (i, x, y) => { const [d, s, t] = distToLine(x, y, Q), z = mountAt(o, x, y, d, S[s] + (S[s + 1] - S[s]) * t); if (z <= 0) return; const a = M[i]; M[i] = a > 0 ? Math.pow(a ** 4 + z ** 4, .25) : z; if (o.d.look === 'snow') W[i] = Math.max(W[i], z / (o.d.h || 1)) }) }
+    for (let i = 0; i < M.length; i++) this.h[i] += M[i]
   }
   near(P: [number, number][], r: number, f: (i: number, x: number, y: number) => void) {
     const xs = P.map(p => p[0]), ys = P.map(p => p[1]), g = (v: number) => clamp(Math.round((v + this.half) / this.cell), 0, this.n - 1)
@@ -269,6 +302,13 @@ export function splitGround(P: Patch[], name: (sh: string, k: number) => string 
     cut(L)
   }
 }
+/** Layers of the mountains. They are drawn after everything else on the ground, so they stay away from roads, water and what was painted by hand */
+export function layersOf(p: Project, g: Ground): MountLay[] {
+  if (!g.mount) return []; const T = p.terrain, free = new Float32Array(g.h.length).fill(1)
+  for (const w of T.w) for (let i = 0; i < free.length; i++) if (w[i]) free[i] *= 1 - w[i] / 255
+  for (const o of p.objs) if ((o.t === 'road' || o.t === 'river') && !o.hidden) { const P = linePts(o), r = o.t === 'road' ? halfRoad(o) + 70 : o.d.w / 2 + (o.d.bank ?? 120); if (P.length > 1) g.near(P, r + 200, (i, x, y) => { free[i] = Math.min(free[i], clamp((distToLine(x, y, P)[0] - r) / 200, 0, 1)) }) }
+  return mountLays(g.n, g.cell, g.h, g.mount, g.snowy!, /snow/.test(T.paint[0]), free)
+}
 export function terrainPatches(p: Project, g: Ground): Patch[] {
   if (p.base) return []
   const out: Patch[] = [], T = p.terrain, n = g.n, S = 8, X = (i: number) => i * g.cell - g.half
@@ -279,13 +319,18 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
   }
   // beside and in a river the ground has a finer net; its other squares there only repeat the coarse one
   const F = g.F, f = g.fine, N2 = g.n2, M = f ? Math.ceil((N2 - 1) / 8) : 0, Y = (i: number) => i * g.cell2 - g.half
+  const ML = layersOf(p, g), up = ML.length ? .25 : 0
+  // all at one height: a layer above another would throw a shadow on it
+  const hill = (L: typeof ML, a: number, b: number, lift: number) => L.forEach(l => { let any = false; for (let i = a; i <= Math.min(a + S, n - 1) && !any; i++) for (let j = b; j <= Math.min(b + S, n - 1); j++) if (l.w[j * n + i] > 4) { any = true; break } if (!any) return
+    const rows: PVert[][] = []; for (let i = a; i <= Math.min(a + S, n - 1); i++) { const r: PVert[] = []; for (let j = b; j <= Math.min(b + S, n - 1); j++) { const k = j * n + i; r.push([X(i), X(j), g.h[k] + lift, ...mountUv(l, X(i), X(j), g.h[k]), 255, 255, 255, Math.round(l.w[k])]) } rows.push(r) } out.push(new Patch(l.sh, rows, 8).up()) })
   const small = (u: number, v: number) => {
     const cutHere = !!g.cut![v * M + u], st = cutHere ? 1 : F, I: number[] = [], J: number[] = []; for (let k = 0; k <= 8; k += st) { if (u * 8 + k < N2) I.push(u * 8 + k); if (v * 8 + k < N2) J.push(v * 8 + k) } if (I.length < 2 || J.length < 2) return
-    const lay = (sh: string, lift: number, al: (i: number, j: number) => number, must = false) => { let any = must; const rows = I.map(i => J.map(j => { const a = Math.round(al(i, j)); if (a > 4) any = true; return [Y(i), Y(j), f![j * N2 + i] + lift, Y(i) / 256, -Y(j) / 256, 255, 255, 255, a] as PVert })); if (any) out.push(new Patch(sh, rows, 8).up()) }
+    const lay = (sh: string, lift: number, al: (i: number, j: number) => number, must = false, uv?: (x: number, y: number, z: number) => [number, number]) => { let any = must; const rows = I.map(i => J.map(j => { const a = Math.round(al(i, j)); if (a > 4) any = true; return [Y(i), Y(j), f![j * N2 + i] + lift, ...(uv ? uv(Y(i), Y(j), f![j * N2 + i]) : [Y(i) / 256, -Y(j) / 256]), 255, 255, 255, a] as PVert })); if (any) out.push(new Patch(sh, rows, 8).up()) }
     lay(T.paint[0], 0, () => 255, true)
     if (T.slope) { const lim = T.slopeA ?? 25, h = (i: number, j: number) => f![clamp(j, 0, N2 - 1) * N2 + clamp(i, 0, N2 - 1)]; lay(T.slope, .25, (i, j) => { const c = h(i, j), d = Math.max(Math.abs(h(i + st, j) - c), Math.abs(c - h(i - st, j)), Math.abs(h(i, j + st) - c), Math.abs(c - h(i, j - st))) / (g.cell2 * st); return 255 * clamp((Math.atan(d) * 180 / Math.PI - lim + 7) / 10, 0, 1) }) }
-    T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + l * .25, (i, j) => g.sample(T.w[l], Y(i), Y(j))))
-    let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + l++ * .25, (i, j) => w[j * N2 + i])
+    const on = (L: typeof ML, lift: number) => L.forEach(l => lay(l.sh, lift, (i, j) => g.sample(l.w, Y(i), Y(j)), false, (x, y, z) => mountUv(l, x, y, z)))
+    on(ML, .5); T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + up + l * .25, (i, j) => g.sample(T.w[l], Y(i), Y(j))))
+    let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + up + l++ * .25, (i, j) => w[j * N2 + i])
   }
   for (let a = 0; a < n - 1; a += S) for (let b = 0; b < n - 1; b += S) {
     if (f) { let any = false; for (let u = 0; u < F && !any; u++) for (let v = 0; v < F; v++) if (g.cut![(b * F / 8 + v) * M + a * F / 8 + u]) { any = true; break } if (any) { for (let u = 0; u < F; u++) for (let v = 0; v < F; v++) if (a * F / 8 + u < M && b * F / 8 + v < M) small(a * F / 8 + u, b * F / 8 + v); continue } }
@@ -295,10 +340,11 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
       let any = false; for (let i = a; i <= Math.min(a + S, n - 1) && !any; i++) for (let j = b; j <= Math.min(b + S, n - 1); j++) if (st(j * n + i) > 4) { any = true; break }
       if (any) patch(T.slope, a, b, .25, st, 256)
     }
+    hill(ML, a, b, .5)
     T.paint.slice(1).forEach((sh, l) => {
       const w = T.w[l]; let any = false
       for (let i = a; i <= Math.min(a + S, n - 1) && !any; i++) for (let j = b; j <= Math.min(b + S, n - 1); j++) if (w[j * n + i] > 4) { any = true; break }
-      if (any) patch(sh, a, b, .5 + l * .25, k => w[k], 256)
+      if (any) patch(sh, a, b, .5 + up + l * .25, k => w[k], 256)
     })
   }
   return cutGround(out, groundOf(p))
@@ -313,14 +359,14 @@ export function farGround(p: Project, g: Ground): Patch[] {
   const M = f ? Math.ceil(m / 8) : 0, side = (at: (k: number) => [number, number]) => { for (let k = 0; k < m;) { const [i, j] = at(k + .5), thin = f && g.cut![Math.min(M - 1, Math.floor(j / 8)) * M + Math.min(M - 1, Math.floor(i / 8))]; ring.push(at(k)); k += f && !thin ? g.F : 1 } }
   side(k => [k, 0]); side(k => [m, k]); side(k => [m - k, m]); side(k => [0, m - k])
   const mean = ring.reduce((s, [i, j]) => s + h[j * n + i], 0) / ring.length, D = [0, 640, 1792, far / 2 + 512, far], out: Patch[] = []
-  const lay = (sh: string, lift: number, al: (i: number, j: number) => number, base = false) => {
+  const lay = (sh: string, lift: number, al: (i: number, j: number) => number, base = false, uv?: (x: number, y: number, z: number) => [number, number]) => {
     for (let k = 0; k < ring.length; k += 8) {
       const L = Array.from({ length: 9 }, (_, q) => ring[(k + q) % ring.length]).slice(0, Math.min(9, ring.length - k + 1)), a = L.map(([i, j]) => al(i, j)); if (!base && !a.some(v => v > 4)) continue
-      const R = (base ? D : D.slice(0, 3)).map((d, r) => L.map(([i, j], q) => { const x = (i * c - H) * (1 + d / H), y = (j * c - H) * (1 + d / H), t = clamp(d / 1792, 0, 1), z = h[j * n + i]; return [x, y, z + (mean - z) * t * t * (3 - 2 * t) + lift, x / 256, -y / 256, 255, 255, 255, base ? 255 : Math.round(a[q] * [1, .6, 0][r])] as PVert }))
+      const R = (base ? D : D.slice(0, 3)).map((d, r) => L.map(([i, j], q) => { const x = (i * c - H) * (1 + d / H), y = (j * c - H) * (1 + d / H), t = clamp(d / 1792, 0, 1), z = h[j * n + i], Z = z + (mean - z) * t * t * (3 - 2 * t); return [x, y, Z + lift, ...(uv ? uv(x, y, Z) : [x / 256, -y / 256]), 255, 255, 255, base ? 255 : Math.round(a[q] * [1, .6, 0][r])] as PVert }))
       out.push(new Patch(sh, R, 64).up())
     }
   }
-  lay(T.paint[0], 0, () => 255, true); T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + l * .25, (i, j) => g.sample(T.w[l], i * c - H, j * c - H)))
+  lay(T.paint[0], 0, () => 255, true); layersOf(p, g).forEach(l => lay(l.sh, .5 + (T.paint.length - 1) * .25, (i, j) => g.sample(l.w, i * c - H, j * c - H), false, (x, y, z) => mountUv(l, x, y, z))); T.paint.slice(1).forEach((sh, l) => lay(sh, .5 + l * .25, (i, j) => g.sample(T.w[l], i * c - H, j * c - H)))
   if (f) { let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + l++ * .25, (i, j) => w[j * n + i]) }
   return keepGround(out, g.gone, false)
 }
