@@ -320,6 +320,7 @@ The text, star, number and end of the objective are settings of the thing itself
 
 | Objective | What the player does | It is done when |
 |---|---|---|
+| Take the bag, set up the antenna | takes the bag with F, sets up the antenna with F | two objectives: the bag is taken, the antenna stands |
 | Steal the documents | Takes them with F | they are taken |
 | Destroy the radio | Holds F for 3 seconds | the radio is broken |
 | Report by radio | Presses F | it is used |
@@ -344,6 +345,13 @@ The text, star, number and end of the objective are settings of the thing itself
 | The star is on this thing, but doing it completes another objective | Let it complete this objective |
 | The condition is not met at the moment of the event, so it never runs | Wait until the condition is met |
 | The vehicle appears at the first point of its route, far from where it stands | Start where it stands |
+
+### Take the bag, set up the antenna
+
+As in the mission Pathfinder. Press the card **Take the bag, set up the antenna**, click the place of the bag, then the place of the antenna. The two objectives come linked. The place of the antenna shows, yellow and see-through, when the bag is taken. Once set up it becomes the real antenna with its sound, and its hum is heard near it.
+
+- For an antenna alone use the card **Set up the antenna**. If the map has a bag without an antenna, it belongs to that bag.
+- **Which sound goes on afterwards?** under **How is it done?** changes or removes the lasting sound. Everything used with F has this setting: an engine, a radio, a generator. It stops when the scenario switches the thing off.
 
 ## Objectives, stars and pulsing objects
 

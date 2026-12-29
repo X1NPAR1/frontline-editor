@@ -3,6 +3,7 @@ import type { L } from './schema.ts'
 export interface Look { m: string; l: L; for: string[]; /** what it turns into by itself */ then?: string }
 export const LOOKS: Look[] = [
   { m: 'switch_objective_incomplete', l: ['Büyük şalter', 'Large switch'], for: ['press'], then: 'switch_objective_complete' }, { m: 'shipswitch1', l: ['Gemi şalteri', 'Ship switch'], for: ['press'] },
+  { m: 'eureka_beacon_objective_incomplete', l: ['İşaret anteni (Pathfinder)', 'Signal antenna (Pathfinder)'], for: ['press', 'hold'], then: 'eureka_beacon' }, { m: 'legbag_objective', l: ['Paraşütçü çantası', 'Paratrooper’s bag'], for: ['take'] },
   { m: 'german_field_radio_objective', l: ['Sahra telsizi, parlak', 'Field radio, shining'], for: ['press', 'hold', 'shoot'] }, { m: 'german_field_radio', l: ['Sahra telsizi', 'Field radio'], for: ['press', 'hold', 'shoot'] },
   { m: 'german_radio1', l: ['Büyük telsiz', 'Large radio'], for: ['press', 'hold', 'shoot'] }, { m: 'german_radio2', l: ['Masa telsizi', 'Desk radio'], for: ['press', 'hold', 'shoot'] },
   { m: 'phoneplain', l: ['Telefon', 'Telephone'], for: ['press'] }, { m: 'equipment_russain_fieldphone', l: ['Sahra telefonu', 'Field telephone'], for: ['press'] }, { m: 'microphone', l: ['Mikrofon', 'Microphone'], for: ['press'] },

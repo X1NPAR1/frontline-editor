@@ -331,6 +331,7 @@ Görevin yazısı, yıldızı, numarası ve bitişi o eşyanın kendi ayarındad
 
 | Görev | Oyuncu ne yapar | Ne zaman biter |
 |---|---|---|
+| Çantayı al, anteni kur | çantayı F ile alır, anteni F ile kurar | iki görev: çanta alınınca, anten kurulunca |
 | Belgeleri çal | F ile alır | belgeler alınınca |
 | Telsizi boz | F’yi 3 saniye basılı tutar | telsiz bozulunca |
 | Telsizle haber ver | F’ye basar | telsiz kullanılınca |
@@ -355,6 +356,13 @@ Görevin yazısı, yıldızı, numarası ve bitişi o eşyanın kendi ayarındad
 | Yıldız bu eşyada ama yapılınca başka görev tamamlanıyor | Bu görevi bitirsin |
 | Olay anında şart tutmuyorsa olay bir daha çalışmıyor | Şart tutana kadar beklesin |
 | Araç haritada durduğu yerde değil, yolunun uzaktaki ilk noktasında ortaya çıkıyor | Durduğu yerden başlasın |
+
+### Çantayı al, anteni kur
+
+Pathfinder görevindeki gibi. **Çantayı al, anteni kur** kartına bas, önce çantanın yerine, sonra antenin yerine tıkla. İki görev birbirine bağlı gelir. Antenin yeri, çanta alınınca sarı ve saydam olarak belirir. Kurulunca gerçek anten olur, kurulma sesi çıkar ve uğultusu yakınından duyulur.
+
+- Yalnız anten istersen **Anteni kur** kartını kullan. Haritada anteni olmayan bir çanta varsa ona bağlanır.
+- **Nasıl yapılsın?** bölümünde **Sonra hangi ses sürüp gitsin?** ile süren sesi değiştirir ya da silersin. Bu ayar F ile kullanılan her eşyada vardır: motor, radyo, jeneratör gibi. Senaryoda eşyayı kapatınca ses susar.
 
 ## Görevler, yıldızlar ve yanıp sönen eşyalar
 

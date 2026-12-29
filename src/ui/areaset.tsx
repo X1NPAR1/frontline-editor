@@ -1,4 +1,5 @@
 /** The settings of an area: what it will do in plain words, what is still missing, and its steps one below the other. */
+import { LOOKSET, seen } from '../core/kit.ts'
 import { useState } from 'react'
 import { HARD, asked, missing, partsOf, saysOf, storyOf } from '../core/areas.ts'
 import type { Part, Tell } from '../core/areas.ts'
@@ -27,7 +28,7 @@ function PartSet({ o, x }: { o: Obj; x: Part }) {
 /** pictures of what the player reaches for */
 function LookSet({ o, d }: { o: Obj; d: Record<string, any> }) {
   const t = useT(), ix = useS(s => s.ix), k = ['bomb', 'defuse'].includes(d.mode) ? 'pack' : 'model', L = looksFor(d.mode).filter(q => !ix || ix.models.some(m => m.n.toLowerCase() === q.m.toLowerCase())); if (d.obj || !L.length) return null
-  return <div className="aq"><h4>{t(k === 'pack' ? ['Hangi bomba?', 'Which bomb?'] : ['Görünümünü seç', 'Choose its look'])}</h4><div className="cards c2 looks2">{L.map(q => <button key={q.m} className={'card' + (d[k] === q.m ? ' on' : '')} aria-pressed={d[k] === q.m} onClick={() => setD([o.id], k === 'pack' ? { pack: q.m } : { model: q.m, after: '' })}><Thumb k={'m:' + q.m} /><span>{t(q.l)}</span></button>)}</div></div>
+  return <div className="aq"><h4>{t(k === 'pack' ? ['Hangi bomba?', 'Which bomb?'] : ['Görünümünü seç', 'Choose its look'])}</h4><div className="cards c2 looks2">{L.map(q => <button key={q.m} className={'card' + (d[k] === q.m ? ' on' : '')} aria-pressed={d[k] === q.m} onClick={() => setD([o.id], k === 'pack' ? { pack: q.m } : { model: q.m, after: '', ...(LOOKSET[d.model] ? { snd: '', loop: '', reach: 90 } : {}), ...LOOKSET[q.m] })}><Thumb k={'m:' + seen(q.m)} /><span>{t(q.l)}</span></button>)}</div></div>
 }
 /** an invisible wall that comes and goes: how it starts, and the events that bring or remove it */
 function OnOffSet({ o, d }: { o: Obj; d: Record<string, any> }) {

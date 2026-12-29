@@ -11264,6 +11264,8 @@ a_toggle (o, on)
 	{
 		level.fe_use[o].on = on;
 		use_look (level.fe_use[o]);
+		if (!on)
+			use_hum (level.fe_use[o], 0);
 		return;
 	}
 	list = things_of (o);
@@ -12286,6 +12288,7 @@ use_done (u)
 		u.down = undefined;
 		println ("FE SWITCH ", id, " off");
 		use_look_as (u, u.base);
+		use_hum (u, 0);
 		if (isdefined (u.back))
 			level thread [[u.back]] ();
 		return;
@@ -12296,11 +12299,37 @@ use_done (u)
 		println ("FE SWITCH ", id, " on");
 	}
 	use_change (u);
+	use_hum (u, 1);
 	use_end (u);
 	if (!u.flip && !u.again)
 		a_glow (id, 0); // used up: nothing calls the player to it any more
 	if (isdefined (u.acts))
 		level thread [[u.acts]] ();
+}
+
+// a sound that goes on where it was done: the antenna hums, the engine runs
+use_hum (u, on)
+{
+	u notify ("fe_hum");
+	if (isdefined (u.hum))
+	{
+		u.hum stoploopsound();
+		u.hum delete();
+		u.hum = undefined;
+	}
+	if (on && isdefined (u.loop) && u.loop != "")
+		u thread use_hums();
+}
+
+use_hums()
+{
+	self endon ("fe_hum");
+	// the sound of setting it up is heard out first
+	if (self.snd != "")
+		wait (1.25);
+	self.hum = spawn ("script_origin", self.at);
+	self.hum playloopsound (self.loop);
+	println ("FE HUM ", self.id, " ", self.loop);
 }
 
 // the objective this was for, and the game saved
