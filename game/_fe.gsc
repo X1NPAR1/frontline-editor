@@ -10497,6 +10497,12 @@ rack (id)
 			use_hint (q, 0);
 			continue;
 		}
+		// a second one is not possible while he holds one
+		if (!isdefined (q.gave) && level.player getcurrentweapon() == q.gun)
+		{
+			use_hint (q, 0);
+			continue;
+		}
 		use_say (q, "take");
 		if (!pressing())
 			continue;

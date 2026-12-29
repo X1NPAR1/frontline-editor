@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
-import { setGround, setSeason, winterFace, winterMan, winterModel, winterObj, winterPrims, winterProject, SNOW } from '../src/core/season.ts'
+import { setGround, setSeason, winterFace, winterMan, winterModel, winterObj, winterPrims, winterProject, winterTerrain, SNOW } from '../src/core/season.ts'
 import { NATIONS, byNation, nationOf } from '../src/core/nations.ts'
 import { box } from '../src/core/mapfile.ts'
+import { Ground, copyName, splitGround, terrainPatches } from '../src/core/world.ts'
+import { ownFile } from '../src/core/pipeline.ts'
 
 test('winter is only a look: summer brings everything back', () => {
   const p = newProject('t'); p.objs.push(newObj(p, 'road', [0, 0, 0], 0, { line: 'dirtroad', pts: [[0, 0], [500, 0]] })); const a = JSON.stringify(p), w = setSeason(p, 'winter')
@@ -27,3 +29,8 @@ test('men get the uniform with the same weapon only when the game has it', () =>
 test('every soldier type is in exactly one group', () => {
   const l = ['ally_airborne_garand', 'ally_airborne_snow_garand', 'ally_british_officer_sten', 'ally_britishairborne_sten', 'ally_disguised_mp40', 'ally_russian_tankcrew_mosin', 'ally_russianarmy_mosin', 'ally_something'].map(id => ({ id })), G = byNation(l, 'allies'); assert.equal(G.flatMap(g => g.l).length, l.length); assert.deepEqual(G.map(g => g.n.id), ['us', 'uk', 'su', 'other']); assert.equal(nationOf('axis_snow_waffen_soldier_mp40'), 'waffen'); assert.equal(new Set(NATIONS.map(n => n.id)).size, NATIONS.length)
 })
+test('two kinds of snow keep names of their own when the ground is split', () => {
+  const p = newProject('t', 97); p.season = 'winter'; p.terrain.h = p.terrain.h.map((_, i) => 30 * Math.sin(i)); p.terrain.paint = [p.terrain.paint[0], 'normandy/ground/a_grass1b']; p.terrain.w = [p.terrain.h.map(() => 120)]
+  const asked = new Set<string>(); splitGround(terrainPatches({ ...p, terrain: winterTerrain(p.terrain) }, new Ground(p)), (sh, k) => { asked.add(sh); return 'fe/' + copyName(sh) + '_g' + k }); assert.notEqual(copyName('belgium/ground/snow@1024lightfill'), copyName('belgium/ground/snow_1024lightfill')); assert.equal(new Set([...asked].map(copyName)).size, asked.size)
+})
+test('the file with the looks of the ground changes its name with its content', () => { const a = ownFile('fe_ground', 'a'), b = ownFile('fe_ground', 'b'); assert.notEqual(a.name, b.name); assert.equal(ownFile('fe_ground', 'a').name, a.name); assert.match(a.name, /^scripts\/fe_ground_[0-9a-f]{8}\.shader$/) })

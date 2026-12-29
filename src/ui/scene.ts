@@ -1,7 +1,8 @@
 import { answer } from '../core/quick.ts'
 import { bridgeBrushes } from '../core/bridge.ts'
 import { bodOf, digsOf } from '../core/cellar.ts'
-import { CAULK as CUT, digGround, followRim, squaresAt } from '../core/groundcut.ts'
+import { CAULK as CUT, SQ as SOIL, digGround, sqAt, sqPos, squaresAt } from '../core/groundcut.ts'
+import { MOSTGROUND, loopSquares, strokeGround } from '../core/shape.ts'
 import { leftOut, takeOutline } from '../core/shape.ts'
 import { Ink } from './ink.ts'
 import { DRIFT, jumpPlan, jumps, sharesPlane } from '../core/chute.ts'
@@ -369,7 +370,7 @@ export class Scene {
       sc.steps.forEach((q, i) => { if (q.t === 'hunt') { const a = T3(q.a.u), b = T3(q.a.v), c = T3(q.a.w); if (vis(a) && vis(b)) conn(a, b, '#5ff08a', true); if (vis(b) && vis(c)) conn(b, c, '#5ff08a', true); if (vis(a)) told.set(a.id, { o: a, s: `${i + 1} · ${T(['Tank ekibi', 'Tank hunters'])}` }); if (vis(b)) told.set(b.id, { o: b, s: `${i + 1} · ${T(['Bu tank patlasın', 'This tank blows up'])}` }); if (vis(c)) told.set(c.id, { o: c, s: `${i + 1} · ${T(['Sonra buraya', 'Then here'])}` }); if (a && c) from.set(a.id, c); return }
         const u = T3(q.a.u), g = T3(q.a.o ?? q.a.m ?? q.a.w ?? q.a.p ?? q.a.v), o = g ?? u; if (!vis(o)) return; const k = told.get(o.id); told.set(o.id, { o, s: (k ? k.s + '  →  ' : '') + `${i + 1} · ${T(STEPS[q.t]?.l)}` }); const f = u && from.get(u.id) || u; if (g && vis(f) && f !== g) conn(f, g, '#5ff08a', true); if (u && g) from.set(u.id, g) }); for (const x of told.values()) put(x.o, x.s, '#5ff08a', 34) }
     const nm = new Map<string, Obj[]>(), tg = new Map<string, Obj[]>(); if (p.whole) for (const o of p.objs) if (o.t === 'ent') { const k = o.d.keys0; if (k.targetname) (nm.get(k.targetname) ?? nm.set(k.targetname, []).get(k.targetname)!).push(o); if (k.target) (tg.get(k.target) ?? tg.set(k.target, []).get(k.target)!).push(o) }
-    this.ink = null; if (s.tool.k === 'caulk' && !p.base) { this.ink = new Ink(p.terrain, (x, y) => this.g.at(x, y), s.tool.hole); this.over.add(this.ink.mesh) }
+    this.ink = this.more = null; if (s.tool.k === 'caulk' && !p.base) { this.ink = new Ink(p.terrain, (x, y) => this.g.at(x, y), s.tool.hole, '', !!s.tool.off); this.over.add(this.ink.mesh); if (s.tool.hole) { this.more = new Ink({ ...p.terrain, n: Math.max(MOSTGROUND, p.terrain.n), gone: [] }, (x, y) => this.g.at(x, y), true, '#8fd18a'); this.over.add(this.more.mesh) } }
     if (s.tool.k === 'caulk' && !s.tool.hole) for (const o of p.objs) if (vis(o) && o.d.caulk?.length) { const l = this.live.get(o.id); if (!l) continue; const k = stretchOf(o.t === 'building' ? o.d : {}); for (const c of o.d.caulk) { this.over.add(this.dab(l.g, c, k)) } }
     for (const o of p.objs) { if (!vis(o)) continue; const L = o.d.links as any[] | undefined, sum = L?.reduce((x, l) => x + (l.w ?? 1), 0) || 1; if (L) for (const l of L) { const b = by.get(l.to); if (vis(b)) conn(o, b, KINDS[o.t].color, false, L.length > 1 && o.d.pick === 'weight' ? '%' + Math.round((l.w ?? 1) / sum * 100) : '') }
       const f = o.t === 'soldier' && ['route', 'patrol'].includes(o.d.task) ? o.d.wp : o.t === 'soldier' && o.d.task === 'guard' ? o.d.post : o.t === 'vehicle' ? o.d.route : ''; if (f && vis(by.get(f))) conn(o, by.get(f)!, KINDS[o.t].color, true); if (o.t === 'vehicle' && o.d.crewwp && sel.has(o.id) && vis(by.get(o.d.crewwp))) conn(o, by.get(o.d.crewwp)!, '#5b9cf5', true)
@@ -417,7 +418,7 @@ export class Scene {
     const k = this.act.k; if (k === 'xz' || k === 'yz') { const f = this.flat(); return [f[0], f[1], this.g.from(this.tgt.z + 40).at(f[0], f[1])] }
     if (this.g.floor) { const h = this.hits(this.terr.children)[0]; if (!h) return null; const q = h.point.addScaledVector(this.ray.ray.direction, -1), z = this.g.from(q.z - 40).at(q.x, q.y); return [q.x, q.y, Math.abs(z - q.z) < 400 ? z : q.z] } return this.march()
   }
-  march(): V3n { const o = this.ray.ray.origin, d = this.ray.ray.direction; let t = 0; const tl = get().tool, h = tl.k === 'line' && tl.d.trim ? Math.max(this.g.half, 5440) : this.g.half; for (let i = 0; i < 900; i++) { const z = o.z + d.z * t - this.g.at(o.x + d.x * t, o.y + d.y * t); if (z < .5) { let a = Math.max(0, t - 200), b = t; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (o.z + d.z * m - this.g.at(o.x + d.x * m, o.y + d.y * m) > 0) a = m; else b = m } const x = o.x + d.x * b, y = o.y + d.y * b; return Math.abs(x) <= h && Math.abs(y) <= h ? [x, y, this.g.at(x, y)] : null } t += Math.max(6, Math.min(400, z * .5)); if (t > 60000) break } return null }
+  march(): V3n { const o = this.ray.ray.origin, d = this.ray.ray.direction; let t = 0; const tl = get().tool, h = tl.k === 'caulk' && tl.hole ? Math.max(this.g.half, (MOSTGROUND - 1) * 64 - 40) : tl.k === 'line' && tl.d.trim ? Math.max(this.g.half, 5440) : this.g.half; for (let i = 0; i < 900; i++) { const z = o.z + d.z * t - this.g.at(o.x + d.x * t, o.y + d.y * t); if (z < .5) { let a = Math.max(0, t - 200), b = t; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (o.z + d.z * m - this.g.at(o.x + d.x * m, o.y + d.y * m) > 0) a = m; else b = m } const x = o.x + d.x * b, y = o.y + d.y * b; return Math.abs(x) <= h && Math.abs(y) <= h ? [x, y, this.g.at(x, y)] : null } t += Math.max(6, Math.min(400, z * .5)); if (t > 60000) break } return null }
   /** world units one pixel covers at a distance */
   px(d: number) { return this.act.k === '3d' ? 2 * d * Math.tan(this.c.fov * rad / 2) / this.act.h : this.oz }
   /** everything under the pointer, sorted by the rules in pick.ts */
@@ -808,11 +809,21 @@ export class Scene {
     const d = this.drag; if (d?.on === 'face' || !this.aim(e)) return false; const a = this.ground(); if (!a) return d?.on === 'ground'
     const far = this.act.k === '3d' ? Math.hypot(a[0] - this.ray.ray.origin.x, a[1] - this.ray.ray.origin.y, a[2] - this.ray.ray.origin.z) : this.ray.ray.origin.z - a[2]
     if (!d?.on) { const h = this.hits(this.inkable()).find(i => i.face && !i.object.userData.air), tl = get().tool, on = !h || h.distance > far + 1 || tl.k === 'caulk' && tl.hole ? 'ground' : 'face'; if (d) d.on = on; if (on === 'face') return false; if (get().p.base) toast('Orijinal haritanın kendi zemini değiştirilemez.', 'The ground of an original map cannot be changed.', true) }
-    if (get().p.base) return true; const r = R * this.px(far), b = d?.last ?? a, n = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 48)); const TR = get().p.terrain; if (!this.ink) return true
+    if (get().p.base) return true; const r = R * this.px(far), b = d?.last ?? a, n = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 48)); const TR = get().p.terrain, tool0 = get().tool; if (!this.ink) return true
+    if (tool0.k === 'caulk' && tool0.hole) {
+      if (tool0.pen) { const L = d.pts ??= []; if (!L.length || Math.hypot(L.at(-1)[0] - a[0], L.at(-1)[1] - a[1]) > 24) L.push([a[0], a[1]]); if (this.loop) { this.over.remove(this.loop); this.loop.geometry.dispose() } this.loop = new THREE.Line(new THREE.BufferGeometry().setFromPoints([...L, L[0]].map((q: number[]) => V(q[0], q[1], this.g.at(q[0], q[1]) + 8))), lineMat(off ? '#8fd18a' : '#ef5350')); this.loop.raycast = () => { }; this.loop.renderOrder = 90; this.over.add(this.loop) }
+      else for (let i = 1; i <= n; i++) this.soil(squaresAt(this.more!.T, b[0] + (a[0] - b[0]) * i / n, b[1] + (a[1] - b[1]) * i / n, r).map(k => sqPos(this.more!.T, k).map(v => v + SOIL / 2)), off)
+      if (d) d.last = a; d.off = off; return true
+    }
     for (let i = 1; i <= n; i++) for (const k of squaresAt(TR, b[0] + (a[0] - b[0]) * i / n, b[1] + (a[1] - b[1]) * i / n, r)) if (this.ink.put(k, off) && d) d.cut = true
     if (d) d.last = a; return true
   }
   ink: Ink | null = null
+  /** new ground outside the old one, while it is being drawn */
+  more: Ink | null = null
+  loop: THREE.Line | null = null
+  /** erases ground or lays new ground on these places */
+  soil(L: number[][], off: boolean) { const T = get().p.terrain, d = this.drag; for (const [x, y] of L) { const k = sqAt(T, x, y); if (k >= 0 && !(off && !this.ink?.at.has(k) && this.g.gone(x, y))) { if (this.ink?.put(k, off) && d) d.cut = true; if (!off) this.more?.put(sqAt(this.more.T, x, y), true) } else if (this.more && this.more.put(sqAt(this.more.T, x, y), !off) && d) d.cut = true } }
   /** a pink disc on a painted face */
   dab(g: THREE.Group, c: any, k: number[]) { const m = new THREE.Mesh(DISC, glow('#ff4fa3', .7)); m.position.set(c.p[0] * k[0] + c.n[0], c.p[1] * k[1] + c.n[1], c.p[2] * k[2] + c.n[2]); m.quaternion.setFromUnitVectors(V(0, 0, 1), V(c.n[0], c.n[1], c.n[2])); m.updateMatrix(); g.updateMatrixWorld(); m.applyMatrix4(g.matrixWorld); m.userData.spot = c; return m }
   /** all that can carry caulk */
@@ -820,12 +831,13 @@ export class Scene {
   /** what the hand did since the last picture; between two places of the mouse the brush goes over everything */
   inkStep() {
     const d = this.drag; if (d?.k !== 'caulk' || !d.e) return; const e = d.e, b = d.on === 'face' && d.was || e, t = get().tool, n = Math.min(8, Math.max(1, Math.ceil(Math.hypot(e.clientX - b.clientX, e.clientY - b.clientY) / Math.max(12, (t.k === 'caulk' ? t.r ?? 0 : 0) * .8)))); d.e = null; d.was = e
-    for (let i = 1; i <= n; i++) this.caulkAt({ clientX: b.clientX + (e.clientX - b.clientX) * i / n, clientY: b.clientY + (e.clientY - b.clientY) * i / n, ctrlKey: e.ctrlKey }); this.ink?.show(); this.dirty = true
+    for (let i = 1; i <= n; i++) this.caulkAt({ clientX: b.clientX + (e.clientX - b.clientX) * i / n, clientY: b.clientY + (e.clientY - b.clientY) * i / n, ctrlKey: e.ctrlKey }); this.ink?.show(); this.more?.show(); this.dirty = true
   }
   /** the whole stroke becomes one change of the project: only now is the ground built again */
   inkEnd(d: any) {
+    if (d.pts) { if (this.loop) { this.over.remove(this.loop); this.loop.geometry.dispose(); this.loop = null } this.dirty = true; this.drag = d; if (d.pts.length > 2) this.soil(loopSquares(d.pts), !!d.off); this.drag = null }
     const now: Map<string, any[]> = d.now, cut = d.cut ? this.ink?.list() : null; if (!now.size && !d.cut) return
-    const tool = get().tool; if (tool.k === 'caulk' && tool.hole) { edit(p => { const terrain = { ...p.terrain, gone: cut ?? undefined }; return { ...p, terrain, objs: followRim(p.objs, p.terrain, terrain) } }); return }
+    const tool = get().tool; if (tool.k === 'caulk' && tool.hole) { const M = this.more, add = (M?.own ?? []).map(k => sqPos(M!.T, k).map(v => v + SOIL / 2) as [number, number]); if ((cut?.length ?? 0) >= Math.round((get().p.terrain.n - 1) * get().p.terrain.cell / SOIL) ** 2 && !add.length) { toast('Zeminin tamamı silinemez, bir parça kalsın.', 'Not all of the ground can go, leave a piece.', true); this.marks(); return } edit(p => strokeGround(p, cut ?? undefined, add)); return }
     edit(p => ({ ...p, ...(d.cut ? { terrain: { ...p.terrain, cut: cut ?? undefined } } : {}), objs: now.size ? p.objs.map(o => now.has(o.id) ? { ...o, d: { ...o.d, caulk: now.get(o.id) } } : o) : p.objs }))
   }
   /** the brush of the caulk tool: every face under the round spot gets caulk, or loses it again */

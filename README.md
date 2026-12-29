@@ -60,7 +60,7 @@ From here you start a new mission, open a file, look at the sample mission, or o
 
 The program offers five short tasks on the first start and ticks each line when you have done it. The same way by hand:
 
-1. **New mission.** You get an empty field with the player on it.
+1. **New mission.** You get an empty field with the player on it, or choose one of 16 ready maps: American, Soviet or British, summer or winter.
 2. **Build › Buildings.** Click a farmhouse, then click the ground. It is furnished already.
 3. **Soldiers.** Choose a German and click behind the house. Right click the ground to send him somewhere.
 4. **Make a scene.** Choose *The player gets somewhere* and draw the area. Choose *Soldiers come* and click where they come from. Choose *Breaks a door in* and click the shining door. Press **Done**.
@@ -373,7 +373,7 @@ Buradan yeni görev başlatır, dosya açar, örnek göreve bakar ya da **27 ori
 
 İlk açılışta program beş kısa görev verir, yaptıkça her satıra tik koyar. Aynı yol elle şöyle:
 
-1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır.
+1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan, Sovyet ya da İngiliz, yaz ya da kış.
 2. **Yapı › Binalar.** Bir çiftlik evine, sonra zemine tıkla. İçi döşenmiş gelir.
 3. **Asker.** Bir Alman seç, evin arkasına tıkla. Bir yere göndermek için zemine sağ tıkla.
 4. **Sahne kur.** *Oyuncu bir yere gelince*yi seç, bölgeyi çiz. *Asker gelsin*i seç, nereden geleceğine tıkla. *Kapıyı kırsın*ı seç, parlayan kapıya tıkla. **Bitti**'ye bas.

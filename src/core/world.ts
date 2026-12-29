@@ -23,6 +23,8 @@ export const OWNDECAL: Record<string, string> = { 'fe/burnmark': 'decals/decal@b
 export const OWNCARD: Record<string, string> = { 'fe/card_leafy': 'normandy/foliage/foliage_clampy@treeline2_cntr', 'fe/card_bocage': 'normandy/foliage/foliage_clampy@treeline3_cntr', 'fe/card_bare': 'russia/background/foliage_masked@russian_treeline', 'fe/card_hedge': 'global_use/foliage_masked@bushwall1agrass', 'fe/card_hedge2': 'global_use/foliage_masked@bushwall1grass' }
 /** flat pictures get no light of their own, so they are given the light of the map: bright by day, dark at night */
 export const cardLight = (sun: number, sunc: number[], amb: number, ambc: number[]) => [0, 1, 2].map(i => Math.round(255 * clamp(sun * sunc[i] * .28 + amb * ambc[i] * .9, .06, 1))) as V3
+/** a name for a second copy of a texture; snow@x and snow_x are two different ones */
+export const copyName = (sh: string) => sh.split('/').pop()!.replace(/@/g, '_at_').replace(/\W/g, '_')
 export const cardShaders = () => Object.entries(OWNCARD).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nomarks\r\n\tsurfaceparm nolightmap\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap clampy textures/${m}.tga\r\n\t\trgbgen vertex\r\n\t\talphaFunc GE128\r\n\t\tdepthWrite\r\n\t}\r\n}\r\n`).join('\r\n')
 export const ownShaders = () => [...Object.entries(OWNMAT), ...Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])].map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm ${n === 'fe/ground_gravel' ? 'gravel' : OWNROAD[n]?.surf ?? (/^fe\/ground_(trodden|snow(leaf|rough))$/.test(n) ? 'snow' : 'rock')}\r\n\tsurfaceparm noncolliding\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\trgbGen exactVertex\r\n\t\talphagen vertex\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n') + '\r\n' + Object.entries(OWNDECAL).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tpolygonOffset\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}\r\n\t\tblendFunc blend\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t\tblendFunc filter\r\n\t}\r\n}\r\n`).join('\r\n')
 export const LAYERS: [string, [string, string]][] = [['normandy/ground/a_grass1b', ['Çim', 'Grass']], ['normandy/ground/dirt_oldpacked', ['Sıkışmış toprak', 'Packed dirt']], ['normandy/ground/dirt_earthbase', ['Çıplak toprak', 'Bare earth']], ['russia/ground/brickrubble1_russia', ['Tuğla moloz', 'Brick rubble']], ['belgium/ground/snow_1024lightfill', ['Kar', 'Snow']], ['normandy/road/asphalt_road01', ['Asfalt', 'Asphalt']], ['fe/ground_rock', ['Kaya', 'Rock']], ['fe/ground_stones', ['Taşlı toprak', 'Stony earth']], ['fe/ground_gravel', ['Çakıl', 'Gravel']], ['fe/ground_cobble', ['Eski taş', 'Old stone']], ['fe/ground_snowrough', ['Engebeli kar', 'Rough snow']], ['fe/ground_trodden', ['Ezilmiş kar', 'Trodden snow']], ['fe/ground_snowleaf', ['Yaprak dökülmüş kar', 'Snow with leaves']], ['fe/ground_snowrubble', ['Karlı moloz', 'Snowy rubble']]]
@@ -94,6 +96,23 @@ export function groundOf(p: Project): Terrain {
 export const shaped = (p: Project): Project => { const T = groundOf(p); return T === p.terrain ? p : { ...p, terrain: T } }
 /** the wall nobody sees, all around */
 export const edgeBrushes = (o: Obj, g: Ground): Brush[] => borderBrushes({ ...o, d: { ...o.d, closed: true, who: 'player', h: 1400 } }, g)
+/** where rivers leave the map: the nearest one, how far its water is, and which way the dry land lies */
+export function shoreOf(g: Ground, x: number, y: number): { d: number; bank: number; s: number; nx: number; ny: number } | null {
+  let r: ReturnType<typeof shoreOf> = null
+  for (const q of g.rivers) { const m = nearest(x, y, q.P), d = m.d - q.half; if (r && r.d <= d) continue; const a = q.P[m.i], b = q.P[m.i + 1] ?? a, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0 ? -1 : 1, S = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t; r = { d, bank: q.o.d.bank ?? 120, s: S, nx: -(b[1] - a[1]) / l * side, ny: (b[0] - a[0]) / l * side } }
+  return r
+}
+/** nothing grows in the water: what would stand there moves on to the bank, close together like the wood along a river */
+function ashore(L: Placed[], P: XY[], g: Ground, seed: number): Placed[] {
+  if (!g.rivers.length) return L; const R = rng(seed), out: Placed[] = []
+  for (const m of L) {
+    const q = shoreOf(g, m.p[0], m.p[1]), dry = q ? Math.min(60, q.bank * .5) : 0; if (!q || q.d >= dry) { out.push(m); continue }
+    const go = dry - q.d + R() * 170; if (go > 760) continue; const x = m.p[0] + q.nx * go, y = m.p[1] + q.ny * go
+    if (inLine(x, y, P) || distToLine(x, y, P)[0] < 26 || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20 || g.gone(x, y) || (shoreOf(g, x, y)?.d ?? 1e9) < dry * .8) continue
+    out.push({ ...m, p: [x, y, g.at(x, y) - 4] })
+  }
+  return out
+}
 /** rows of plants outside the outline, by look and density: what grows there and how far out */
 const RIM: Record<string, Record<string, [string, number][]>> = {
   trees: { '': [['trees', 90], ['trees', 260]], mid: [['trees', 90], ['trees', 200], ['trees', 320]], full: [['trees', 90], ['trees', 180], ['trees', 290], ['trees', 410]] },
@@ -111,7 +130,7 @@ export function edgeModels(o: Obj, g: Ground): Placed[] {
     const L = out.filter(m => m.model).slice(-40).map(m => m.model), r = rng(hash(o.id) + k), n = P.length - 1; let area = 0; for (let i = 0; i < n; i++) area += P[i][0] * P[i + 1][1] - P[i + 1][0] * P[i][1]; const s = area > 0 ? 1 : -1
     if (L.length) for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[i + 1], u = Math.atan2(s * (a[0] - b[0]), s * (b[1] - a[1])), w = Math.atan2(s * (b[0] - c[0]), s * (c[1] - b[1])); let d = (w - u) * s; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (d < .5) continue; const m = Math.max(1, Math.round(off * d / (ROW[line].step * wide))); for (let j = 0; j < m; j++) { const t = u + s * d * (j + .5) / m, x = b[0] + Math.cos(t) * off, y = b[1] + Math.sin(t) * off; if (inLine(x, y, P) || Math.abs(x) > g.half - 20 || Math.abs(y) > g.half - 20 || g.gone(x, y)) continue; out.push({ model: L[Math.floor(r() * L.length)], p: [x, y, g.at(x, y) - 4], ang: [0, r() * 360, 0], scale: .9 + r() * .3, solid: false }) } }
   })
-  return out
+  return ashore(out, P, g, hash(o.id) + 17)
 }
 export class Ground {
   n: number; cell: number; h: Float64Array; half: number
@@ -119,7 +138,7 @@ export class Ground {
   floor: { at(x: number, y: number, top?: number): number | null } | null = null; ref = 1e9
   /** ground that was erased */
   gone: (x: number, y: number) => boolean = () => false
-  constructor(p: Project, foot?: Footprint, floor?: Ground['floor']) {
+  constructor(p: Project, foot?: Footprint, floor?: Ground['floor'], net = 1) {
     const T = p.terrain; this.n = T.n; this.cell = T.cell; this.half = (T.n - 1) * T.cell / 2; this.h = Float64Array.from(T.h); if (p.base) { this.floor = floor ?? { at: () => null }; this.pave(p, foot); this.decks = decksOf(p, this); return } this.gone = goneAt(groundOf(p))
     const raw = Float64Array.from(T.h), at = (x: number, y: number) => this.sample(raw, x, y)
     for (const o of p.objs) if (o.t === 'road' && !o.hidden) {
@@ -135,8 +154,8 @@ export class Ground {
     }
     for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
     // outside the outline of the map the land rises
-    const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E); if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) } }
-    this.dig(p); this.pave(p, foot); this.decks = decksOf(p, this)
+    const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ P: linePts(o), r: o.d.w / 2 + (o.d.bank ?? 120) })).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((distToLine(x, y, q.P)[0] - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
+    this.dig(p, net); this.pave(p, foot); this.decks = decksOf(p, this)
   }
   near(P: [number, number][], r: number, f: (i: number, x: number, y: number) => void) {
     const xs = P.map(p => p[0]), ys = P.map(p => p[1]), g = (v: number) => clamp(Math.round((v + this.half) / this.cell), 0, this.n - 1)
@@ -149,13 +168,14 @@ export class Ground {
     return a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b)
   }
   // ---- rivers: a finer net (F parts of a cell) where they dig
-  static F = 4
+  F = 4
   rivers: Course[] = []; fine: Float64Array | null = null; n2 = 0; cell2 = 0; low = 0; surf: Float32Array | null = null
   /** squares of 8 fine cells that differ from the coarse ground */
   cut: Uint8Array | null = null; beds = new Map<string, Float32Array>()
-  dig(p: Project) {
+  dig(p: Project, net = 1) {
     this.low = Infinity; for (const h of this.h) this.low = Math.min(this.low, h); const R = p.objs.filter(o => o.t === 'river' && !o.hidden && linePts(o).length > 1); if (!R.length) return
-    const F = Ground.F, n = this.n2 = (this.n - 1) * F + 1, c = this.cell2 = this.cell / F, X = (i: number) => i * c - this.half, h = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = this.sample(this.h, X(i), X(j))
+    /* long wide rivers and many houses together are too many faces for the compiler: then the net is a little coarser */ const wet = R.reduce((s, o) => { const P = linePts(o); let l = 0; for (let i = 0; i + 1 < P.length; i++) l += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return s + l * (o.d.w + 2 * (o.d.bank ?? 120)) }, 0); const built = p.objs.filter(o => o.t === 'house' || o.t === 'building').length; if (wet > 4.5e6 && built >= 12) this.F = wet > 22e6 && built >= 20 ? 1 : 2; this.F = Math.max(1, Math.round(this.F * net))
+    const F = this.F, n = this.n2 = (this.n - 1) * F + 1, c = this.cell2 = this.cell / F, X = (i: number) => i * c - this.half, h = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = this.sample(this.h, X(i), X(j))
     const surf = this.surf = new Float32Array(n * n).fill(-1e9), m = (n - 1) / 8, cut = this.cut = new Uint8Array(Math.ceil(m) ** 2), M = Math.ceil(m), raw = Float64Array.from(h), G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1)
     for (const o of R) {
       const q = course(o, this, this.rivers), { P, S, half } = q, bank = o.d.bank ?? 120, r = half + bank, D = new Float32Array(n * n).fill(1e9), Z = new Float32Array(n * n), hit: number[] = []
@@ -250,7 +270,7 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
     out.push(new Patch(sh, rows, 8).up())
   }
   // beside and in a river the ground has a finer net; its other squares there only repeat the coarse one
-  const F = Ground.F, f = g.fine, N2 = g.n2, M = f ? Math.ceil((N2 - 1) / 8) : 0, Y = (i: number) => i * g.cell2 - g.half
+  const F = g.F, f = g.fine, N2 = g.n2, M = f ? Math.ceil((N2 - 1) / 8) : 0, Y = (i: number) => i * g.cell2 - g.half
   const small = (u: number, v: number) => {
     const cutHere = !!g.cut![v * M + u], st = cutHere ? 1 : F, I: number[] = [], J: number[] = []; for (let k = 0; k <= 8; k += st) { if (u * 8 + k < N2) I.push(u * 8 + k); if (v * 8 + k < N2) J.push(v * 8 + k) } if (I.length < 2 || J.length < 2) return
     const lay = (sh: string, lift: number, al: (i: number, j: number) => number, must = false) => { let any = must; const rows = I.map(i => J.map(j => { const a = Math.round(al(i, j)); if (a > 4) any = true; return [Y(i), Y(j), f![j * N2 + i] + lift, Y(i) / 256, -Y(j) / 256, 255, 255, 255, a] as PVert })); if (any) out.push(new Patch(sh, rows, 8).up()) }
@@ -282,7 +302,7 @@ export function farGround(p: Project, g: Ground): Patch[] {
   const far = farReach(p, g.half); if (!far) return []
   const T = p.terrain, f = g.fine, n = f ? g.n2 : g.n, c = f ? g.cell2 : g.cell, h = f ?? g.h, H = g.half, m = n - 1, ring: [number, number][] = []
   // fine steps only where a river crosses the edge: many thin strips are too much for the compiler
-  const M = f ? Math.ceil(m / 8) : 0, side = (at: (k: number) => [number, number]) => { for (let k = 0; k < m;) { const [i, j] = at(k + .5), thin = f && g.cut![Math.min(M - 1, Math.floor(j / 8)) * M + Math.min(M - 1, Math.floor(i / 8))]; ring.push(at(k)); k += f && !thin ? Ground.F : 1 } }
+  const M = f ? Math.ceil(m / 8) : 0, side = (at: (k: number) => [number, number]) => { for (let k = 0; k < m;) { const [i, j] = at(k + .5), thin = f && g.cut![Math.min(M - 1, Math.floor(j / 8)) * M + Math.min(M - 1, Math.floor(i / 8))]; ring.push(at(k)); k += f && !thin ? g.F : 1 } }
   side(k => [k, 0]); side(k => [m, k]); side(k => [m - k, m]); side(k => [0, m - k])
   const mean = ring.reduce((s, [i, j]) => s + h[j * n + i], 0) / ring.length, D = [0, 640, 1792, far / 2 + 512, far], out: Patch[] = []
   const lay = (sh: string, lift: number, al: (i: number, j: number) => number, base = false) => {
@@ -425,14 +445,14 @@ export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint): P
   return out
 }
 /** flat pictures of trees along a line. Every kind has a row of its own, one behind the other */
-export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: number; gap?: number; both?: boolean; seed?: number; sink?: number; col?: V3; ok?: (x: number, y: number) => boolean } = {}): Patch[] {
+export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: number; gap?: number; both?: boolean; seed?: number; sink?: number; col?: V3; ok?: (x: number, y: number) => boolean; foot?: (x: number, y: number) => number } = {}): Patch[] {
   const out: Patch[] = [], size = (o.size ?? 100) / 100, R = rng((o.seed ?? 7) * 31 + 5), L = [0]; for (let i = 0; i + 1 < P.length; i++) L.push(L[i] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])); const len = L[L.length - 1]; if (!(len > 8)) return out
   const at = (d: number, off: number): XY => { d = clamp(d, 0, len); let i = 0; while (i < P.length - 2 && L[i + 1] < d) i++; const l = L[i + 1] - L[i] || 1, t = (d - L[i]) / l, dx = (P[i + 1][0] - P[i][0]) / l, dy = (P[i + 1][1] - P[i][1]) / l; return [P[i][0] + dx * l * t - dy * off, P[i][1] + dy * l * t + dx * off] }
   kinds.filter(k => CARDS[k]).sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
     const c = CARDS[k], h = c.h * size, w0 = h * c.w, off = row * (o.gap ?? 60), n = Math.max(1, Math.round(len / (c.run ? w0 : w0 * .8))), stepw = len / n, w = c.run ? stepw : Math.min(w0, len)
     for (let i = 0; i < n; i++) {
       const m = (i + .5) * stepw + (c.run ? 0 : (R() - .5) * stepw * .3), s = c.run ? 1 : .8 + R() * .35, flip = !c.run && R() < .5, A = m - w * s / 2, cols = Math.max(2, Math.ceil(w * s / 128) + 1), jog = c.run ? 0 : (R() - .5) * 60, pt = Array.from({ length: cols }, (_, j) => { const t = j / (cols - 1), q = at(A + w * s * t, off + jog); return { q, t: flip ? 1 - t : t } })
-      if (o.ok && pt.some(v => !o.ok!(v.q[0], v.q[1]))) continue; const z = pt.map(v => g.at(v.q[0], v.q[1]) - (o.sink ?? 10))
+      if (o.ok && pt.some(v => !o.ok!(v.q[0], v.q[1]))) continue; const z = pt.map(v => Math.max(g.at(v.q[0], v.q[1]) - (o.sink ?? 10), o.foot?.(v.q[0], v.q[1]) ?? -1e9))
       const rows = [0, 1].map(up => pt.map((v, j) => [v.q[0], v.q[1], z[j] + up * h * s, v.t, 1 - up, ...(o.col ?? [255, 255, 255]), 255] as PVert))
       out.push(new Patch(c.sh, rows, 16)); if (o.both !== false) out.push(new Patch(c.sh, [...rows].reverse(), 16))
     }
@@ -443,12 +463,16 @@ export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: num
 export const lineCards = (o: Obj, g: Ground, col?: V3): Patch[] => { g.from(o.p[2]); let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; return cardPatches(P, o.d.cards?.length ? o.d.cards : ['leafy'], g, { size: o.d.csize, col, seed: hash(o.id) % 997 }) }
 /** flat trees all around the map, outside its border */
 export function edgeCards(o: Obj, g: Ground, col?: V3): Patch[] {
-  if (!o.d.cards?.length) return []; const P = edgeLine(o), out: Patch[] = []; if (P.length < 4) return out; let area = 0; for (let i = 0; i + 1 < P.length; i++) area += P[i][0] * P[i + 1][1] - P[i + 1][0] * P[i][1]
+  const own = ((o.d.cards ?? []) as string[]).filter(k => CARDS[k]), P = edgeLine(o), out: Patch[] = []; if (P.length < 4) return out
+  // where a river leaves, a wood far behind closes the view: low bushes stop at the bank, tall trees go on across with their feet at the water
+  const RV = g.rivers.length > 0, foot = RV ? (x: number, y: number) => { const q = shoreOf(g, x, y); return q && q.d < q.bank ? q.s - 5 : -1e9 } : undefined, dry = RV ? (x: number, y: number) => { const q = shoreOf(g, x, y); return !q || q.d > Math.min(24, q.bank * .3) } : undefined, close = RV && !own.some(k => CARDS[k].h >= 400) && (own.length > 0 || (!!o.d.deco && o.d.deco !== 'none')) ? 'bocage' : ''
+  if (!own.length && !close) return out; let area = 0; for (let i = 0; i + 1 < P.length; i++) area += P[i][0] * P[i + 1][1] - P[i + 1][0] * P[i][1]
   const Q = area > 0 ? P : [...P].reverse(), D = densify(Q, 96);   // left hand side is inside, so the pictures stand to the right
-  ;(o.d.cards as string[]).filter(k => CARDS[k]).sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
+  ;[...own, ...(close ? [close] : [])].sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
     const full = o.d.thick === 'full' && o.d.deco !== 'none', off = (CARDS[k].h < 200 ? full && o.d.deco !== 'trees' ? 118 : 60 : o.d.thick && o.d.deco !== 'bushes' && o.d.deco !== 'none' ? 440 : o.d.deco === 'trees' || o.d.deco === 'both' ? 400 : 180) + row * 130, S: XY[] = []
     for (let i = 0; i < D.length - 1; i++) { const a = D[(i + D.length - 2) % (D.length - 1)], b = D[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, at = (o: number): XY => [D[i][0] + (b[1] - a[1]) / l * o, D[i][1] - (b[0] - a[0]) / l * o]; let e = off; while (e > 24 && g.gone(...at(e))) e *= .85; const [x, y] = at(e); if (g.gone(x, y) || inLine(x, y, P) || distToLine(x, y, P)[0] < e * .94) continue; S.push([x, y]) }
-    if (S.length > 2) out.push(...cardPatches([...S, S[0]], [k], g, { size: o.d.csize, col, both: false, seed: hash(o.id + k) % 997, sink: 24 }))
+    const draw = (L: XY[]) => out.push(...cardPatches(L, [k], g, { size: o.d.csize, col, both: false, seed: hash(o.id + k) % 997, sink: 24, foot: CARDS[k].h >= 400 ? foot : undefined, ok: CARDS[k].h < 400 ? dry : undefined }))
+    if (k === close) { let run: XY[] = []; const C = [...S, S[0]]; for (const v of C) { const q = shoreOf(g, v[0], v[1]); if (q && q.d < q.bank + 260) run.push(v); else { if (run.length > 2) draw(run); run = [] } } if (run.length > 2) draw(run) } else if (S.length > 2) draw([...S, S[0]])
   }); return out
 }
 /** a thin sheet of wire whose texture begins at the top; `tall` draws one picture from the top to the foot */

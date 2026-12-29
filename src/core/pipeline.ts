@@ -3,6 +3,7 @@ import { endOf, inkFile, inkTga, own } from './ending.ts'
 import { textFiles } from './strings.ts'
 import { litShort } from './entlump.ts'
 import { isWinter, winterBsp, winterNames } from './season.ts'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -35,7 +36,7 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 /** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
-export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number } = {}): Built {
+export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number; net?: number } = {}): Built {
   const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...loadFiles(p, A, d)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
@@ -73,8 +74,8 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   for (const n of b.pics ?? []) { const f = d.pics && path.join(d.pics, path.basename(n)); if (f && fs.existsSync(f)) o.push({ name: 'levelshots/fe/' + n.toLowerCase(), data: fs.readFileSync(f) }) }
   { const e = endOf(p); if (!p.whole && e.name?.trim() && e.ink) o.push({ name: inkFile(p.map), data: inkTga(e.ink) }) }
   for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
-  if (p.season === 'winter' || [p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push({ name: 'scripts/fe_ground.shader', data: Buffer.from(ownShaders(), 'latin1') })
-  if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card'))) o.push({ name: 'scripts/fe_cards.shader', data: Buffer.from(cardShaders(), 'latin1') })
+  if (p.season === 'winter' || [p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road') || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push(ownFile('fe_ground', ownShaders()))
+  if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card'))) o.push(ownFile('fe_cards', cardShaders()))
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }
@@ -109,6 +110,8 @@ export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | n
   const r = best as { q: Brush; f: number } | null; if (!r) return null; r.q.faces[r.f].sh = 'common/caulk'; return r
 }
 /** original map: the stock file with our entity list; q3map only runs for things that were added */
+/** Every map brings these along, and of files with one name the tools and the game read only one. So the name follows the content: a map of an older version cannot hide what is new. */
+export const ownFile = (name: string, text: string) => ({ name: `scripts/${name}_${createHash('sha1').update(text).digest('hex').slice(0, 8)}.shader`, data: Buffer.from(text, 'latin1') })
 export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const f = path.join(mapsDir(p, d.game), p.map + '.bsp'), side = p.whole ? { ...p, map: 'fe_w_' + p.map } : p, main = path.join(d.game, 'Main', 'maps', side.map); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
   if (built.helper) { if (p.whole) { fs.mkdirSync(path.dirname(main), { recursive: true }); fs.writeFileSync(main + '.map', built.map, 'latin1') } r = await compileMap(side, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(main + '.bsp')); if (p.whole) for (const x of ['.map', '.bsp', '.prt', '.lin', '.q3map.log']) fs.rmSync(main + x, { force: true }) }

@@ -14,6 +14,10 @@ Programı ilk açtığında **Başlayalım** de. Beş görev yaptırarak öğret
 4. Sahne kur: sen gelince kapı kırılsın
 5. Oyna
 
+## Hazır haritalar
+
+**Yeni görev** deyince **Boş arazi** seçili gelir. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan 3 yaz ve 3 kış, Sovyet 3 yaz ve 3 kış, İngiliz 4 harita. Resimde evler, yollar, nehirler ve ağaçlar üstten görünür. Haritalarda köy ve kasabalar, köprüler, tarlalar, dağlar ve bitki örtüsü vardır; asker, olay ya da görev yoktur. Onları sen kurarsın. Haritadaki her şey senindir: taşınır, silinir, değiştirilir.
+
 ## Öğretici: her sayfa anlatılır
 Üst çubuktaki **?** düğmesine bas. Program örnek bir görev açar ve gerçek düğmeleri tek tek çerçeveleyip anlatır. Senin görevin kenarda bekler, bitince olduğu gibi geri gelir.
 - **Bu sayfayı anlat:** o an baktığın sayfa.
@@ -369,7 +373,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 - **Silahı duvara yaslama:** Silah / sağlık nesnesinde **Nasıl dursun** ayarını “Duvara yaslansın” yap, duvarın dibine koy ve mavi halkayla duvara çevir. Kırmızı ve yeşil halkayla eğimini elle ayarlarsın. Panzerfaust tek ya da kutu olarak konur.
 - **Alınca elimdeki silah yerine konsun:** oyuncu F ile alır, elindeki silah mermisiyle birlikte oraya bırakılır. Panzerfaustu kullanınca dönüp F ile silahını geri alır. Kutuda kaç tane olacağını sen seçersin; 0 hiç bitmez.
-- **Panzerfaust kutusu:** *Askerler › Donanım › Panzerfaust kutusu*. İçinde toplam kaç tane olacağını sağdan seç (1-20, 0 hiç bitmez). Kutuda tam o kadar panzerfaust görünür: bir kutuya 4 tane sığar, fazlası üst üste kutularda durur, aldıkça kutu boşalır.
+- **Panzerfaust kutusu:** *Askerler › Donanım › Panzerfaust kutusu*. İçinde toplam kaç tane olacağını sağdan seç (1-20, 0 hiç bitmez). Kutuda tam o kadar panzerfaust görünür: bir kutuya 4 tane sığar, fazlası üst üste kutularda durur, aldıkça kutu boşalır. Kutuya yaklaşınca oyunun kendi yazısı çıkar: “Bas: [F] Panzerfaust al.”
 - **Askere bir kez panzerfaust attırma:** askeri seç, hedefe (tank, asker, kırılacak yer ya da herhangi bir nokta) sağ tıkla, **Buraya panzerfaustla bir kez ateş etsin…** de. Zamanı gelince eline panzerfaust gelir, siperdeyse bir adım yana çıkar, oradan görmüyorsa hedefi gören en yakın yere geçer; dışarıdaysa eve girmez, ateş edene kadar ölmez ve ıskalamaz. Sonra kendi silahını alıp penceresine, MG'sine ya da yoluna döner. Sahnede bu adımın adı **Panzerfaustla vursun**; Senaryo sayfasında nereden ateş edeceğini de seçebilirsin.
 - **Askeri sipere gönderme:** askeri seç, bir siper noktasına sağ tıkla ve **Bu sipere geçsin…** de. Duvara, sandığa, pencereye ya da boş yere sağ tıklarsan **Burada sipere geçsin…** çıkar; yakındaki siperi kendisi bulur. Ev seçmen gerekmez, kapılara dokunulmaz. Senaryo sayfasında birden çok asker için birkaç siper ekleyebilirsin.
 - **Askerin canını olayla değiştirme:** sahnede **Canı değişsin**, Senaryo sayfasında **Askerin canını değiştir**. Örnek: panzerfaust atmadan önce 2500, attıktan sonra 5. Normal asker 100'dür. Asker o an ölümsüzse yeni can, ölümsüzlük bitince geçerli olur.
@@ -629,7 +633,11 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Sarı noktayı çek:** sınır oradan esner. Aradaki küçük noktayı çek: yeni köşe. Çift tık: sivri ya da yuvarlak. Sağ tık: sil.
 - Oyuncu bu çizginin dışına çıkamaz. Dışarısı tepe olur, sınır boyunca ağaç ya da çalı dizilir; haritanın bittiği yer görünmez. İkisini de sağdan değiştirebilirsin.
 - **Harita sınırını kapat:** *Zemin* ya da *Bitki* sayfasında **Çalı**, **Ağaç** ya da **Çalı ve ağaç** düğmesine bas. Haritanın bütün çevresi kapanır, oyuncu dışarı çıkamaz. Altındaki **Seyrek / Sık / Tam kapalı** ile sıklığı seç, **Bitki türlerini kendin seç** ile bitkileri değiştir. **Boş** hepsini kaldırır. Haritanın bir biçimi yoksa kendiliğinden kare bir sınır konur.
-- **Zemini sil:** *Zemin* sayfasında **Zemini fırçayla sil** (ya da **Çiz › Zemini sil**). Basılı tutup üstünden geç: orada zemin hiç var olmamış gibi olur, oyunda gökyüzü görünür. Yol, su ve bitki de kesilir. **Geri getir** ya da **Ctrl** zemini geri koyar. Kimse boşluğa yürüyemez; üstüne **blok** ya da bina koyarsan köprü gibi geçilir. Orijinal haritalarda kullanılamaz.
+- **Zemini büyüt, küçült:** *Zemin* sayfasında **Harita boyu** Küçük, Orta ya da Büyük olur; **Biraz küçült** ve **Biraz büyüt** ara boylar verir. Harita kare kalmak zorunda değildir:
+  - **Zemin ekle:** haritanın dışına da çiz, zemin oraya uzar. Büyük boydan ileri de gidebilirsin (en çok iki katı).
+  - **Zemini sil:** üstünden geç, orada zemin hiç var olmamış gibi olur ve oyunda gökyüzü görünür. Yol, su ve bitki de kesilir.
+  - Üstteki şeritten **Fırça** ya da **Çevresini çiz** seçilir. Çevresini çizdiğin alanın içi bir seferde eklenir ya da silinir. **Ctrl** tersini yapar, Ctrl+Z geri alır.
+  - Çevredeki ağaçlar ve sınır yeni kenarı kendiliğinden izler. Kimse boşluğa yürüyemez; üstüne **blok** ya da bina koyarsan köprü gibi geçilir. Orijinal haritalarda kullanılamaz.
 - **Sınır şekle uyar:** zemini sildiğinde çevredeki ağaçlar ve görünmez sınır, kalan zeminin kenarını izler. Sınırı elle çizdiysen yerinde kalır; **Sınırı haritanın şekline uydur** düğmesi onu da uydurur. Haritanın ortasındaki küçük boşluklar sınırı değiştirmez.
 - **Arkada görünen 2D resimler:** aynı yerde, bitkilerin arkasına uzak orman resmi ekler ya da değiştirir.
 - **Çok büyük ormanlar:** alana serpilen bitkiler toplam 4500'ü geçerse oyunda kendiliğinden seyreltilir, önce otlar azalır. Denetim bunu söyler.

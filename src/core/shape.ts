@@ -1,8 +1,8 @@
 /** Maps that are not square: the outline follows the roads and houses, or is drawn by hand, and the ground is as big as it has to be. */
-import { edgeOf, inLine, linePts } from './world.ts'
+import { edgeOf, groundOf, inLine, linePts } from './world.ts'
 import { simplify } from './lines.ts'
 import { newObj } from './defaults.ts'
-import { followRim, moveSquares } from './groundcut.ts'
+import { followRim, moveSquares, rimPoints, sqAt, sqPos, sqSide } from './groundcut.ts'
 import { VEH } from './schema.ts'
 import type { Obj, Project } from './schema.ts'
 type XY = [number, number]
@@ -53,6 +53,25 @@ export function resizeGround(p: Project, n: number): Project {
   const q = { ...o, n, h: g(o.h), w: o.w.map(g) }, terrain = { ...q, cut: moveSquares(o, q), gone: moveSquares(o, q, 'gone') }; return { ...p, terrain, objs: followRim(p.objs, o, terrain) }
 }
 export const SIZES = [41, 65, 97]
+/** the ground can be drawn on as far as this: twice as wide as a large map */
+export const MOSTGROUND = 193
+/** a stroke of the ground brush: what is erased now, and places outside the old ground that become ground. The map grows as far as it has to; what nobody drew stays empty. */
+export function strokeGround(p: Project, gone: number[] | undefined, add: XY[]): Project {
+  const put = (q: Project, g: number[] | undefined): Project => { const terrain = { ...q.terrain, gone: g?.length ? g : undefined }; return { ...q, terrain, objs: followRim(q.objs, q.terrain, terrain) } }
+  if (!add.length) return put(p, gone)
+  // a map that ended behind its trees keeps that shape, and the new ground is joined to it
+  const e = edgeOf(p); let q = p; if (e?.d.trim && !e.locked) { const had = new Set(p.terrain.gone ?? []), now = new Set(gone ?? []); gone = [...new Set([...(groundOf(p).gone ?? []).filter(k => !had.has(k) || now.has(k)), ...now])].sort((a, b) => a - b) }
+  const T = p.terrain, far = Math.max(...add.flatMap(v => [Math.abs(v[0]), Math.abs(v[1])])) + S / 2, n = Math.min(MOSTGROUND, Math.max(T.n, 1 + 8 * Math.ceil(far * 2 / T.cell / 8))), H = (T.n - 1) * T.cell / 2
+  q = resizeGround(put(q, gone), n); const m = sqSide(q.terrain), G = new Set(q.terrain.gone ?? []); if (n > T.n) for (let k = 0; k < m * m; k++) { const [x, y] = sqPos(q.terrain, k); if (x < -H || y < -H || x >= H || y >= H) G.add(k) }
+  for (const v of add) { const k = sqAt(q.terrain, v[0], v[1]); if (k >= 0) G.delete(k) }
+  const terrain = { ...q.terrain, gone: G.size ? [...G].sort((a, b) => a - b) : undefined }
+  return { ...q, terrain, objs: e?.d.trim && !e.locked ? q.objs.map(o => o.id === e.id ? { ...o, p: [0, 0, 0] as Obj['p'], yaw: 0, d: { ...o.d, pts: rimPoints(terrain), bend: 0, trim: false } } : o) : followRim(q.objs, q.terrain, terrain) }
+}
+/** the squares inside a drawn loop, by their middles */
+export function loopSquares(P: XY[], most = (MOSTGROUND - 1) * 64): XY[] {
+  if (P.length < 3) return []; const X = P.map(q => q[0]), Y = P.map(q => q[1]), c = (v: number) => Math.max(-most, Math.min(most, v)), g = (v: number) => Math.floor(c(v) / S) * S + S / 2, R = [...P, P[0]], out: XY[] = []
+  for (let y = g(Math.min(...Y)); y <= Math.max(...Y) && y < most; y += S) for (let x = g(Math.min(...X)); x <= Math.max(...X) && x < most; x += S) if (inLine(x, y, R)) out.push([x, y]); return out
+}
 /** The drawn line becomes the ground: big enough for it, with trees all around and nothing behind them. */
 export function takeOutline(p: Project, pts: number[][], bend: number, look: Record<string, any> = {}): { p: Project; id: string } {
   const old = edgeOf(p), far = Math.max(...pts.flatMap(q => [Math.abs(q[0]), Math.abs(q[1])])), n = SIZES.find(k => (k - 1) * p.terrain.cell / 2 - 700 >= far) ?? SIZES[SIZES.length - 1]

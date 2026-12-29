@@ -14,6 +14,10 @@ Press **Start** when the program opens for the first time. Five tasks teach by d
 4. Make a scene: a door is broken in when you arrive
 5. Play
 
+## Ready maps
+
+**New mission** starts with **Empty field** selected. You can choose one of 16 ready maps instead: American 3 summer and 3 winter, Soviet 3 summer and 3 winter, British 4. The picture shows houses, roads, rivers and trees from above. The maps have villages and towns, bridges, fields, mountains and plants, but no soldiers, events or mission: those are yours to make. Everything on the map belongs to you and can be moved, deleted or changed.
+
 ## The guide: every page explained
 Press **?** in the top bar. The program opens a sample mission and frames the real buttons one after the other. Your own mission waits aside and comes back exactly as it was.
 - **Explain this page:** the page you are looking at.
@@ -358,7 +362,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 - **Weapons on a wall:** set **How it lies** of a weapon to “Leaning on a wall”, put it at the foot of the wall and turn it with the blue ring. The red and green rings set the tilt by hand. A panzerfaust can be a single one or a box.
 - **My weapon takes its place:** the player takes it with F and the weapon in hand stays there with its ammunition. After firing the panzerfaust the player goes back and takes it again with F. You choose how many a box holds; 0 never runs out.
-- **Panzerfaust box:** *Soldiers › Gear › Panzerfaust box*. Choose on the right how many it holds in total (1 to 20, 0 never runs out). Exactly that many are seen: four in a box, more of them in boxes stacked on each other, and the box gets emptier with every one that is taken.
+- **Panzerfaust box:** *Soldiers › Gear › Panzerfaust box*. Choose on the right how many it holds in total (1 to 20, 0 never runs out). Exactly that many are seen: four in a box, more of them in boxes stacked on each other, and the box gets emptier with every one that is taken. Close to the box the text of the game itself appears: “Press [F] to take a panzerfaust.”
 - **A soldier fires a panzerfaust once:** select the soldier, right click the target (a tank, a soldier, a breakable part, any place) and choose **Hit this with a panzerfaust…**. When it is time he gets a panzerfaust, steps out of his cover or, if that is not enough, goes to the nearest place that sees the target (from outside he does not enter a house), cannot die until he has fired, and does not miss. Then he has his own weapon again and goes back to his window, machine gun or way. In a scene the step is called **Fires a panzerfaust**; the scenario page also lets you choose the place he fires from.
 - **Send a soldier to a cover point:** select the soldier, right click a cover point and choose **Take this cover…**. On a wall, a crate, a window or an empty place it is **Take cover here…**, and the nearest cover is found for you. No house is needed and no door is touched. On the scenario page you can add several cover points for several men.
 - **Change the health of a soldier with an event:** **His health changes** in a scene, **Change the health of a soldier** on the scenario page. For example 2500 before he fires a panzerfaust and 5 afterwards. A normal soldier has 100. While he cannot die, the new health waits until that ends.
@@ -595,7 +599,11 @@ For a ready shape choose one in **Ground › Map outline** (square, long, round,
 - **Drag a yellow point** to stretch the border. Drag a small point between them for a new corner. Double click: sharp or round. Right click: remove.
 - The player cannot leave this line. The land outside rises and trees or bushes stand along the border, so nobody sees where the map ends. Both can be changed on the right.
 - **Close the border:** on the *Ground* or *Plants* page press **Bushes**, **Trees** or **Bushes and trees**. The whole border is closed and the player cannot leave. Choose **Loose / Dense / Closed** below it, and **Choose the plants yourself** for other kinds. **Nothing** takes them away. A map without an outline gets a square one.
-- **Erase ground:** on the *Ground* page press **Erase ground with a brush** (or **Draw › Erase ground**). Hold and brush over it: the ground is gone as if it had never been there, and the game shows the sky. Roads, water and plants are cut as well. **Bring back** or **Ctrl** puts ground back. Nobody can walk into the hole; a **block** or a building across it works as a bridge. Not available on original maps.
+- **More ground, less ground:** on the *Ground* page **Map size** is Small, Medium or Large; **A little smaller** and **A little larger** give the sizes between. A map does not have to be a square:
+  - **Add ground:** draw outside the map too, the ground reaches there. You can go further than Large (up to twice as far).
+  - **Erase ground:** brush over a part and it is gone as if it had never been there; the game shows the sky. Roads, water and plants are cut as well.
+  - In the bar above choose the **brush** or **draw round an area**: everything inside your line is added or erased at once. **Ctrl** does the opposite, Ctrl+Z takes it back.
+  - The trees and the border around the map follow the new edge by themselves. Nobody can walk into the hole; a **block** or a building across it works as a bridge. Not available on original maps.
 - **The border follows the shape:** when you erase ground, the trees around the map and the invisible border follow the edge of what is left. A border you drew by hand stays; **Fit the border to the shape of the map** moves that one too. Small holes in the middle do not change the border.
 - **Flat pictures behind it:** in the same place, adds or changes the distant woods behind the plants.
 - **Very large woods:** when sown areas hold more than 4500 plants together they are thinned out in the game, grass first. The check tells you.

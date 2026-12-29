@@ -4,8 +4,8 @@ import { SQ, sqPos } from '../core/groundcut.ts'
 import type { Terrain } from '../core/schema.ts'
 export class Ink {
   at = new Map<number, number>(); own: number[] = []; pos = new Float32Array(18 * 256); geo = new THREE.BufferGeometry(); mesh: THREE.Mesh; T: Terrain; z: (x: number, y: number) => number
-  constructor(T: Terrain, z: (x: number, y: number) => number, hole = false) {
-    this.T = T; this.z = z; this.mesh = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color: hole ? '#ef5350' : '#ff4fa3', transparent: true, opacity: hole ? .3 : .55, side: THREE.DoubleSide, depthWrite: false })); this.mesh.raycast = () => { }; this.mesh.frustumCulled = false
+  constructor(T: Terrain, z: (x: number, y: number) => number, hole = false, color = '', soft = false) {
+    this.T = T; this.z = z; this.mesh = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color: color || (hole ? '#ef5350' : '#ff4fa3'), transparent: true, opacity: soft ? .1 : hole ? .3 : .55, side: THREE.DoubleSide, depthWrite: false })); this.mesh.raycast = () => { }; this.mesh.frustumCulled = false
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); for (const k of (hole ? T.gone : T.cut) ?? []) this.put(k, false); this.show()
   }
   /** true if the square was not like that before */

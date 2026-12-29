@@ -20,3 +20,8 @@ test('doors of new buildings are locked, those of older maps stay as they were',
   const p = base(); p.objs.push(newObj(p, 'house', [0, 0, 0])); assert.equal(p.objs[1].d.dkind, 'locked'); assert.match(build(p, A).gsc, /"locked"/); assert.equal(oldDoors(p), p)
   delete p.objs[1].d.dkind; assert.equal(oldDoors(p).objs[1].d.dkind, 'open'); assert.equal(newObj(p, 'door', [0, 0, 0]).d.dkind, 'open')
 })
+test('the text at a box of panzerfausts: on an original map too, and only a box that swaps speaks of swapping', () => {
+  const p = base(), o = newObj(p, 'item', [300, 0, 0], 0, { item: 'panzerfaust', box: 'full', faust: 8 }); p.objs.push(o); let b = build(p, A); assert.match(b.gsc, /s\.stock = "faust"/); assert.match(b.gsc, /fe_usetext\["faust"\] = &"\w+_FAUST"/); assert.match(b.str, /Panzerfaust al\./)
+  o.d.swap = true; assert.match(build(p, A).gsc, /s\.stock = "panzer"/); o.d.swap = false
+  p.base = 'demo'; p.whole = true; p.gsc = {}; p.objs = [o]; b = build(p, { ...A, base: () => ({ bsp: { ents: [], models: [], entText: '' }, keep: [{ classname: 'worldspawn' }], floor: { at: () => 0 }, solids: () => [] }) } as any); assert.ok(b.helper!.some(e => e.k.targetname === 'fe_prompt' && e.prims.length), 'the text is part of what is added to the map')
+})
