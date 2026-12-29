@@ -2512,6 +2512,12 @@ gait (p)
 	self.walk_noncombatanim = undefined;
 	self.walk_noncombatanim2 = undefined;
 	self.run_noncombatanim = undefined;
+	if (isdefined (self.fe_keepwalk))
+	{
+		self.fe_keepwalk = undefined;
+		self.walk_combatanim = undefined;
+		self.walk_combatanim2 = undefined;
+	}
 	if (p == "walk")
 	{
 		if (!isdefined (self.fe_walk))
@@ -2548,6 +2554,13 @@ gait (p)
 	self.walkdist = 9999;
 	self.walk_noncombatanim = level.fe_gait[p];
 	self.walk_noncombatanim2 = level.fe_gait[p];
+	// the game drops the walk as soon as he knows of an enemy; a man who does not fight keeps it
+	if (isdefined (self.fe_unit) && self.fe_unit.calm)
+	{
+		self.fe_keepwalk = 1;
+		self.walk_combatanim = level.fe_gait[p];
+		self.walk_combatanim2 = level.fe_gait[p];
+	}
 }
 
 // place of a man in the formation of his group when it reaches a point
@@ -2609,6 +2622,9 @@ walk (id, pace, quiet)
 		w = level.fe_wp[id];
 		self.fe_to = id;
 		p = pace;
+		// "as he walks himself": his own way of walking comes before that of the point
+		if (p == "" && isdefined (self.fe_unit.gait) && (self.fe_unit.task == "route" || self.fe_unit.task == "patrol"))
+			p = self.fe_unit.gait;
 		if (p == "")
 			p = w.pace;
 		self gait (p);
@@ -6228,6 +6244,12 @@ a_calm (u, on)
 		list[i].pacifist = !on;
 		if (isdefined (list[i].fe_unit))
 			list[i].fe_unit.calm = !on;
+		if (on && isdefined (list[i].fe_keepwalk))
+		{
+			list[i].fe_keepwalk = undefined;
+			list[i].walk_combatanim = undefined;
+			list[i].walk_combatanim2 = undefined;
+		}
 	}
 }
 
@@ -9584,6 +9606,14 @@ spare_player()
 	while (1)
 	{
 		wait (0.1);
+		// a man who must not shoot at anybody does not look for another enemy either
+		if (self.fe_unit.calm)
+		{
+			if (!quiet)
+				self.pacifist = true;
+			quiet = 1;
+			continue;
+		}
 		best = undefined;
 		d = 4000;
 		foe = "allies";
