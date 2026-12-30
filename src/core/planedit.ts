@@ -102,16 +102,17 @@ export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
   r.z = 0; if (!free) { const g = F[i.m]; if (g && far(near) < Math.max(g[1], -g[0], 24) + 30 && !/chair|table1?$|coffee|barrel|crate/.test(i.m) || g && /walltable|desk|preparing/.test(i.m) && far(near) < 60) { r.yaw = (YAW[near.s] + (TURNED.has(i.m) ? 180 : 0)) % 360; const back = near.v + (near.s === 1 || near.s === 2 ? -1 : 1) * (2.5 - g[0]); if (near.s % 2) r.x = back; else r.y = back } }
   const b = boxOf(r); for (const q of walls) { const e = q.s === 0 ? q.v + 2 - b[1] : q.s === 1 ? q.v - 2 - b[2] : q.s === 2 ? q.v - 2 - b[3] : q.v + 2 - b[0]; if (q.s === 0 || q.s === 3 ? e > 0 : e < 0) { if (q.s % 2) r.x += e; else r.y += e } } return r
 }
-/** why a thing cannot stay there, or null */
-export function itemClash(o: Obj, f: number, i: PItem): Fail | null {
+const DOORWAY: Fail = ['Kapının önünü kapatıyor. Kalabilir, ama askerler buradan geçemeyebilir.', 'It blocks a doorway. It may stay, but soldiers may not get past.']
+/** what is wrong with a thing at that place, or null. With `must` only what makes it impossible: a barricade before the stairs or a door is allowed, one is only told */
+export function itemClash(o: Obj, f: number, i: PItem, must = false): Fail | null {
   if (i.z > 1 || i.m[0] === '#' && !isPlat(i) || !isPlat(i) && FURN.find(q => q.m === i.m)?.on !== undefined) return null; const P = fullPlan(o), F0 = layOf(withPlan(o, P)).floors[f], b = boxOf(i); if (!F0) return null
-  if (stairZones(o, f, 10).some(z => hit(b, z))) return ['Merdivenin yolunu kapatıyor.', 'It blocks the stairs.']
+  if (!must && stairZones(o, f, 10).some(z => hit(b, z))) return ['Merdivenin yolunu kapatıyor. Kalabilir, ama askerler buradan geçemeyebilir.', 'It blocks the stairs. It may stay, but soldiers may not get past.']
   if (o.d.area && ![[b[0] + 3, b[1] + 3], [b[2] - 3, b[1] + 3], [b[2] - 3, b[3] - 3], [b[0] + 3, b[3] - 3]].every(q => insideOf(o.d.area, q[0], q[1]))) return ['Duvarın içinde kalıyor.', 'It stands in a wall.']
   if (F0.strips.some(s => hit(b, [s.x0, s.y0, s.x1, s.y1]) && !s.wall.holes.some(h => h.k === 'way' && Math.abs(h.at - (s.dir === 'x' ? i.x : i.y)) < h.w / 2))) return ['Duvarın içinde kalıyor.', 'It stands in a wall.']
-  if (F0.strips.some(s => s.wall.holes.some(h => h.k === 'way' && hit(b, s.dir === 'x' ? [h.at - h.w / 2, s.c - 34, h.at + h.w / 2, s.c + 34] : [s.c - 34, h.at - h.w / 2, s.c + 34, h.at + h.w / 2])))) return ['Kapının önünü kapatıyor.', 'It blocks a doorway.']
-  const [iw, il] = inner(o); for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6, 3].includes(q.k)) { const d = 40, r: Rect = s === 0 ? [q.c - q.hw, -il, q.c + q.hw, -il + d] : s === 2 ? [q.c - q.hw, il - d, q.c + q.hw, il] : s === 1 ? [iw - d, q.c - q.hw, iw, q.c + q.hw] : [-iw, q.c - q.hw, -iw + d, q.c + q.hw]; if (hit(b, r)) return ['Kapının önünü kapatıyor.', 'It blocks a doorway.'] }
+  if (!must && F0.strips.some(s => s.wall.holes.some(h => h.k === 'way' && hit(b, s.dir === 'x' ? [h.at - h.w / 2, s.c - 34, h.at + h.w / 2, s.c + 34] : [s.c - 34, h.at - h.w / 2, s.c + 34, h.at + h.w / 2])))) return DOORWAY
+  const [iw, il] = inner(o); if (!must) for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6, 3].includes(q.k)) { const d = 40, r: Rect = s === 0 ? [q.c - q.hw, -il, q.c + q.hw, -il + d] : s === 2 ? [q.c - q.hw, il - d, q.c + q.hw, il] : s === 1 ? [iw - d, q.c - q.hw, iw, q.c + q.hw] : [-iw, q.c - q.hw, -iw + d, q.c + q.hw]; if (hit(b, r)) return DOORWAY }
   if (isPlat(i)) return P.floors[f].items.some(q => q.id !== i.id && isPlat(q) && deep(b, boxOf(q)) > 1) ? ['Başka bir yükseltinin içine giriyor.', 'It stands in another raised floor.'] : null
-  if (P.floors[f].items.some(q => q.id !== i.id && flatBig(q) && i.m !== 'cage' && q.m !== 'cage' && deep(b, boxOf(q)) > 9)) return ['Başka bir eşyanın içine giriyor.', 'It stands in another thing.']
+  if (!must && P.floors[f].items.some(q => q.id !== i.id && flatBig(q) && i.m !== 'cage' && q.m !== 'cage' && deep(b, boxOf(q)) > 9)) return ['Başka bir eşyanın içine giriyor.', 'It stands in another thing.']
   return null
 }
 export function addItem(o: Obj, f: number, m: string, x: number, y: number, yaw = 0): { plan: Plan; id: number } { const p = fullPlan(o), id = nextNo(p), i = settle(o, f, { id, m, x, y, z: 0, yaw, ...(RUGS[m] ?? PLATS[m] ?? {}) }); return { id, plan: onFloor(p, f, q => ({ ...q, items: [...q.items, i] })) } }
@@ -121,7 +122,7 @@ function carry(p: Plan, f: number, i: PItem, n: PItem): Plan { const b = boxOf(i
   return onFloor(p, f, q => ({ ...q, items: q.items.map(v => v.id === i.id ? n : up.has(v.id) ? { ...v, x: n.x + (v.x - i.x) * c - (v.y - i.y) * s, y: n.y + (v.x - i.x) * s + (v.y - i.y) * c, yaw: (v.yaw + n.yaw - i.yaw + 360) % 360 } : v) })) }
 export function turnItem(o: Obj, f: number, id: number, by = 90): Plan { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; return carry(p, f, i, settle(o, f, { ...i, yaw: (i.yaw + by + 360) % 360 }, true)) }
 /** another size, height or look of a thing made of blocks; it stays clear of the walls */
-export function shapeItem(o: Obj, f: number, id: number, c: Partial<PItem>): Plan | Fail { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; const n = settle(o, f, { ...i, ...c }), q = onFloor(p, f, v => ({ ...v, items: v.items.map(k => k.id === id ? n : k) })); return (isPlat(n) && itemClash(withPlan(o, q), f, n)) || q }
+export function shapeItem(o: Obj, f: number, id: number, c: Partial<PItem>): Plan | Fail { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; const n = settle(o, f, { ...i, ...c }), q = onFloor(p, f, v => ({ ...v, items: v.items.map(k => k.id === id ? n : k) })); return (isPlat(n) && itemClash(withPlan(o, q), f, n, true)) || q }
 export const dropItem = (o: Obj, f: number, id: number): Plan => onFloor(fullPlan(o), f, q => ({ ...q, items: q.items.filter(i => i.id !== id) }))
 /** the furniture the program chose becomes single things that can be moved */
 export function takeOver(o: Obj, f: number, x: number, y: number): { plan: Plan; n: number } {

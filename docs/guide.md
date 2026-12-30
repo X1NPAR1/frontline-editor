@@ -434,7 +434,8 @@ Limits: walls are straight and at right angles. The inside of an extension is no
 - **The height of every storey** is set apart in step 1: ground floor, floor 1, floor 2 and floor 3. Walls, stairs, lamps, trims and the ways of the soldiers follow by themselves. The lowest value is a common house, 4.5 m has the high ceiling of a mansion or a shop.
 - **Stairs:** click them on the plan to select them. Drag them anywhere, into the middle of the house too; near a wall they stand right at it. **Turn** and **Climb the other way** change the direction. The **Shape** is straight, with a landing or round a corner. **Walls right beside it** puts a wall flush with the left, the right or the back of the stairs, and it moves with them. Width and depth of the steps can be set. The program tells you when there is no room.
 - **A room that is not made:** click a room in step 4 and choose **Is left out** for **Inside of the room**. Nobody gets in: its doors become wall, its windows are curtained and from outside the house looks whole. **Make only this room on this storey** leaves out all others, **Make every room of this storey** brings them back.
-- **Raised floors:** in step 5 choose **Single step**, **Raised floor** or **Platform with steps** from **Raised floor** and click the plan. Close to a wall it lies flush with it. Change its width, depth, height and texture. A high one gets steps at its front; turn it to choose the front. Things you put on it are lifted, and soldiers walk up too. The **raised floor with a railing** is like the one in the raided house of Pathfinder: a railing on its edge and narrow steps in the middle, on the left or on the right.
+- **Raised floors:** in step 5 choose **Single step**, **Raised floor** or **Platform with steps** from **Raised floor** and click the plan. Close to a wall it lies flush with it. Change its width, depth, height and texture. A high one gets steps at its front; turn it to choose the front. Things you put on it are lifted, and soldiers walk up too. The **raised floor with a railing** is like the one in the raided house of Pathfinder: a railing on its edge and narrow steps in the middle, on the left or on the right. Do you not want the steps? Set **Its steps** to **Without**: a wall and a railing take their place and soldiers cannot get up there.
+- **A barricade before the stairs or a door:** put a crate or a cupboard there if you like. The program does not stop you, it only says that soldiers may not get past.
 
 ### The raid house
 **Raid house** on the page **Make a house** is ready to use: the front door is kicked in, and there is a low hall with raised rooms behind railings on both sides, a way out at the back and five rooms above. The ready scene **A soldier kicks the door in** places the same house with a team and Germans: the men line up on both sides of the door, one kicks it open and they rush in.
@@ -560,6 +561,8 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 - **Defeat and victory screen:** change the name at the top, the picture and the words. **Add a picture from this computer** takes a JPG or PNG of your own. The same pictures are there for the step **Full screen picture**.
 - **Weather of a zone:** place a zone and answer **What is the weather in here?** with **Changes**. Fog, its colour, the background sound and the music change slowly when the player walks in, and go back or stay when he leaves. The sunlight is part of the map and cannot change in the game.
 - The step **Change the fog** can change its colour too.
+- The step **Change the daylight** turns the day into night, sunset, a coming storm or your own colour, and back. The game bakes its light into the map, so this is a colour in front of the picture: shadows do not move, and the compass and health bar get darker too.
+- The event **Player points his gun at** starts when the player keeps his gun on a soldier, a vehicle or a place for as long as you say. The game does not tell whether he uses the sights, only the direction counts.
 
 ## Ideas: when you do not know what to build
 
@@ -723,6 +726,7 @@ Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or
 - **Water surface:** runs downhill, or stays at the same height all along.
 - **Fill inside:** draw at least three points and choose **Fill inside** in the bar above. The shape closes and fills with water; its shore is just the line you drew. Later the same setting is on the right.
 - **Close the loop:** the water runs all around and leaves an island.
+- **Deep water:** up to 1 metre soldiers wade through. In a deeper river **Soldiers and its deep part** is set to **keep out**, so nobody walks under water. Build a bridge if they should get across. Rivers of older maps stay as they were.
 - **Branch:** bring one end into another river and the water meets at the same height.
 - Soldiers wade through water up to 44 units deep; deeper places get no automatic path points.
 - The ground of original maps cannot change, so there the water only lies on the surface and no bed is dug.

@@ -273,6 +273,9 @@ export class Ground {
   fills: Fill[] = []
   /** how deep the river is here, 0 on dry land */
   deep(x: number, y: number) { if (!this.surf || !this.fine || this.deck(x, y) !== null) return 0; const i = clamp(Math.round((x + this.half) / this.cell2), 0, this.n2 - 1), j = clamp(Math.round((y + this.half) / this.cell2), 0, this.n2 - 1), I = j * this.n2 + i; return Math.max(0, this.surf[I] - this.fine[I]) }
+  private dryR: { far: (x: number, y: number) => number }[] | null = null
+  /** too deep for soldiers, in a river that keeps them out */
+  drown(x: number, y: number) { const R = this.dryR ??= this.rivers.filter(q => q.o.d.dry).map(q => ({ far: wetFar(q.o, q.P) })); return R.length > 0 && this.deep(x, y) > 44 && R.some(q => q.far(x, y) < 48) }
   /** can a soldier wade here: no deeper than his hips, and in a lake not on its steep side */
   wade(x: number, y: number) { const d = this.deep(x, y); if (d > 44) return false; if (d <= 0 && !this.lakes.length) return true; return !this.lakes.some(q => { const f = nearest(x, y, q.P).d; if (f > 40 && !inLake(q.P, x, y)) return false; return [[16, 0], [0, 16]].some(([a, b]) => Math.abs(this.bare(x + a, y + b) - this.bare(x - a, y - b)) > 26) }) }
   /** the filled ones among the rivers */

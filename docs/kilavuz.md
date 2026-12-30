@@ -284,7 +284,7 @@ Bölge sekmesinden **Alarm bölgesi** koy. Çevresini ve kimlerin alarma geçece
 - **Silahsız başlamak** için Görev sayfasında hiçbir silahı seçme; bulunacak silahı haritaya koy.
 
 ## Konuşmalar: Foley, Price ve ötekiler
-Konuşma sayfasında **Oyundaki konuşmalar** düğmesi oyunun bütün repliklerini kişi kişi listeler: Yüzbaşı Foley 1, 2, 3… Repliğe tıklayınca sesi çalar, ne dediği yazar, hareketi 3B görünür. **+** onu konuşmaya ekler. Metin senin oyununun dilinde gelir.
+Konuşma sayfasında **Oyundaki konuşmalar** düğmesi oyunun bütün repliklerini kişi kişi listeler: Yüzbaşı Foley 1, 2, 3… Repliğe tıklayınca sesi çalar, ne dediği yazar, hareketi 3B görünür. **+** onu konuşmaya ekler. Metin senin oyununun dilinde gelir. Yazısı olmayan seslerin yanında ne anlattığı Türkçe yazar; oyunun İngilizceyse İngilizce satırların altında Türkçe konusu görünür.
 Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal görevlerle aynıdır. Oyuncu oyunun ayarlarından altyazıyı kapatırsa seninkiler de kapanır; mutlaka görülmesi gereken yazıyı **Ortada yazı** ya da **Görev** ile ver.
 
 - Haritadaki asker, araç, telsiz ya da eşyayı seçip **Konuştur** dersen, yanına gelince seçtiğin replikleri söyler. Ne zaman söyleyeceğini Senaryo sayfasından değiştirirsin.
@@ -447,7 +447,8 @@ Sınırlar: duvarlar yalnız düz ve dik çizilir, çapraz olmaz. Ek binanın i�
 - **Her katın yüksekliği** 1. adımda ayrı seçilir: zemin kat, 1. kat, 2. kat ve 3. kat. Duvar, merdiven, lamba, dış süsler ve askerlerin yürüdüğü yollar kendiliğinden uyar. Az değer olağan evdir, 4,5 m konak ya da dükkân gibi yüksek tavanlı durur.
 - **Merdiven:** planda tıkla, seçilir. Tutup sürükle, evin ortasına da koyabilirsin; duvara yaklaşınca dibine oturur. **Döndür** ve **Ters çevir** yönünü değiştirir. **Biçimi** düz, sahanlıklı ya da köşeden dönen olur. **Yanına sıfır duvar** soluna, sağına ya da arkasına merdivene bitişik duvar koyar, duvar merdivenle birlikte taşınır. Basamağın genişliği ve derinliği de ayarlanır. Yer yoksa program söyler.
 - **Yapılmayan oda:** 4. adımda odaya tıkla, **Odanın içi** için **Yapılmasın** seç. O odaya girilmez: kapısı duvar olur, pencereleri perdeli durur, dışarıdan ev sağlam görünür. **Bu katta yalnız bu oda yapılsın** öbürlerini kapatır, **Kattaki bütün odalar yapılsın** geri alır.
-- **Yükselti:** 5. adımda **Yükselti** kümesinden **Tek basamak**, **Yüksek döşeme** ya da **Merdivenli yükselti** seç, plana tıkla. Duvara yaklaşınca tam yaslanır. Enini, derinliğini, yüksekliğini ve dokusunu değiştir. Yüksek olanın basamakları önüne kendiliğinden gelir; önünü değiştirmek için döndür. Üstüne koyduğun eşya onunla yükselir, askerler de üstüne çıkar. **Korkuluklu yükselti** Pathfinder'daki baskın evindeki gibidir: kenarında korkuluk durur, dar basamağı ortada, solda ya da sağda olur.
+- **Yükselti:** 5. adımda **Yükselti** kümesinden **Tek basamak**, **Yüksek döşeme** ya da **Merdivenli yükselti** seç, plana tıkla. Duvara yaklaşınca tam yaslanır. Enini, derinliğini, yüksekliğini ve dokusunu değiştir. Yüksek olanın basamakları önüne kendiliğinden gelir; önünü değiştirmek için döndür. Üstüne koyduğun eşya onunla yükselir, askerler de üstüne çıkar. **Korkuluklu yükselti** Pathfinder'daki baskın evindeki gibidir: kenarında korkuluk durur, dar basamağı ortada, solda ya da sağda olur. Merdiveni istemiyorsan **Merdiveni: Olmasın** de: yerine duvarla korkuluk gelir, askerler oradan çıkamaz. **Olsun** deyince geri gelir.
+- **Merdivenin ya da kapının ağzına engel:** sandığı, dolabı oraya koyabilirsin. Program durdurmaz, yalnız askerlerin oradan geçemeyebileceğini söyler.
 
 ### Baskın evi
 **Ev yap** sayfasındaki **Baskın evi** hazır gelir: ön kapısı tekmeyle açılır, alçak holün iki yanında korkuluklu yüksek odalar, arkada çıkış ve üst katta beş oda vardır. **Hazır sahneler** içindeki **Asker kapıyı tekmeler, eve gireriz** aynı evi ekibi ve Almanlarıyla birlikte koyar: ekip kapının iki yanına dizilir, biri tekmeler, içeri dalarlar.
@@ -573,6 +574,8 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Ölüm ve zafer ekranı:** üstte yazan adı, resmi ve sözü değiştir. **Bilgisayardan resim ekle** ile kendi JPG ya da PNG resmini kullanırsın. Aynı resimler **Tam ekran resim** adımında da çıkar.
 - **Bölge havası:** bir bölge koy, **İçeride hava nasıl olsun?** sorusunda **Değişsin** de. Oyuncu girince sis, sis rengi, arka plan sesi ve müzik yavaşça değişir; çıkınca eskisine döner ya da böyle kalır. Güneş ışığı haritaya işlendiği için oyunda değişemez.
 - **Sisi değiştir** adımında artık sisin rengi de seçilir.
+- **Havayı karart / aydınlat** adımı görev sürerken havayı geceye, gün batımına, fırtınaya ya da kendi rengine çevirir, sonra eski hâline döndürür. Oyun ışığı haritaya işlediği için bu, görüntünün önüne inen bir renktir: gölgeler yer değiştirmez, pusula ve can çubuğu da kararır.
+- **Oyuncu silahını doğrultunca** olayı, oyuncu silahını bir askerin, aracın ya da yerin üstünde istediğin kadar tutunca başlar. Oyun nişangâhtan bakıp bakmadığını bildirmez, silahın yönüne bakılır.
 
 ## Fikirler: ne yapacağını bilmiyorsan
 
@@ -757,7 +760,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 **Zemin › Nehir çiz** içinden birini seç, yol gibi çiz: tıklayarak, basılı tutup kalemle, dümdüz ya da kıvrımlı. Yatağını ve kıyısını araziye kendisi kazar; sağdan genişlik, derinlik, kıyının yumuşaklığı, suyun kıyıdan ne kadar aşağıda duracağı ve yatağın dokusu ayarlanır.
 - **Su yüzeyi:** yokuş aşağı akar ya da baştan sona aynı yükseklikte durur.
 - **Kol:** bir ucu başka bir nehrin içine götür, suları aynı yükseklikte birleşir.
-- 44 birime kadar derin suda askerler yürüyerek geçer; daha derin yere kendiliğinden yol noktası konmaz.
+- 1 metreye kadar derin suda askerler yürüyerek geçer. Daha derin nehirde **Askerler derin yerine: girmesin** seçilidir; suyun altından yürümezler. Karşıya geçsinler istiyorsan köprü koy. Eski haritalarındaki nehirler olduğu gibi kalır.
 - **İçini doldur:** en az üç nokta çiz, üstteki şeritte **İçini doldur** de. Şekil kapanır, içi suyla dolar; kıyısı tam çizdiğin çizgidir. Çizdikten sonra sağdaki **Çizdiğin şeklin içi: Dolsun** ile de olur.
 - **Uçları birleştir:** su çepeçevre döner, ortası ada kalır.
 - Orijinal haritalarda zemin değişmediği için su yalnız yüzeye serilir, yatak kazılmaz.

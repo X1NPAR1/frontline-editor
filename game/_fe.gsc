@@ -11959,6 +11959,45 @@ fog_sight()
 	}
 }
 
+// the baked light cannot change: a veil of colour lies in front of the picture, behind the words on the screen
+a_daylight (c, much, sec)
+{
+	level notify ("fe_daylight");
+	level thread daylight_run (c, much, sec);
+}
+
+daylight_run (c, much, sec)
+{
+	level endon ("fe_daylight");
+	h = level.fe_day;
+	if (!isdefined (h))
+	{
+		if (much <= 0)
+			return;
+		h = newhudelem();
+		h.x = 0;
+		h.y = 0;
+		h.sort = -20;
+		h.alpha = 0;
+		h.color = c;
+		h setshader ("white", 640, 480);
+		level.fe_day = h;
+		wait (0.05);
+	}
+	if (sec < 0.05)
+		sec = 0.05;
+	h fadeovertime (sec);
+	if (much > 0)
+		h.color = c;
+	h.alpha = much;
+	println ("FE DAYLIGHT ", much);
+	if (much > 0)
+		return;
+	wait (sec);
+	h destroy();
+	level.fe_day = undefined;
+}
+
 a_fog (n, sec, c)
 {
 	level.fe_fog = n;
@@ -13001,6 +13040,57 @@ e_near (ev, u, p, d)
 		}
 	}
 	return false;
+}
+
+// the script never learns whether he uses the sights; what the middle of his view rests on it does
+e_aimat (ev, p, sec, d)
+{
+	k = ev + "aimat";
+	if (!level aims_on (p, d))
+	{
+		level.fe_seen[k] = undefined;
+		return false;
+	}
+	if (!isdefined (level.fe_seen[k]))
+		level.fe_seen[k] = gettime();
+	return (gettime() - level.fe_seen[k] >= sec * 1000);
+}
+
+aims_on (p, d)
+{
+	if (level.player getcurrentweapon() == "none")
+		return false;
+	list = self ents (p);
+	for (i = 0; i < list.size; i++)
+	{
+		e = list[i];
+		if (!isdefined (e) || e == level.player || distance (e.origin, level.player.origin) > d)
+			continue;
+		if (issentient (e) && !isalive (e))
+			continue;
+		if (level.player islookingat (e))
+			return true;
+	}
+	// a car is low: the middle of the view goes over it, so its direction counts
+	if (list.size && list[0].classname == "script_vehicle")
+	{
+		org = list[0].origin + (0, 0, 40);
+		eye = level.player.origin + (0, 0, 60);
+		if (distance (org, eye) > d || looks_at (org) < 0.985)
+			return false;
+		t = bullettrace (eye, org, false, level.player);
+		return (t["fraction"] > 0.9 || isdefined (t["entity"]) && t["entity"] == list[0] || distance (t["position"], org) < 160);
+	}
+	if (list.size && issentient (list[0]))
+		return false;
+	if (isdefined (level.fe_u[p]) && !list.size)
+		return false;
+	org = level place (p);
+	eye = level.player.origin + (0, 0, 60);
+	if (distance (org, eye) > d || looks_at (org) < 0.995)
+		return false;
+	t = bullettrace (eye, org + (0, 0, 20), false, level.player);
+	return (t["fraction"] > 0.9);
 }
 
 e_look (ev, p, d)

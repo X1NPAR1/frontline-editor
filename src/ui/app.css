@@ -333,3 +333,4 @@ nav.views .paneb{margin-left:10px;border-left:1px solid var(--ln);font-size:16px
 .surr .seg{flex-wrap:wrap}.surr label.f{align-items:flex-start}
 .inbar{flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px)}.inev{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 6px 2px;border-top:1px solid var(--ln);margin-top:4px}.inev small{color:var(--dim);font-size:13px}
 .strip li.lp{border-color:var(--ac)}.strip li.lp small{display:flex;align-items:center;gap:6px;color:var(--ac2)}.strip li.do.inlp{border-top:3px solid var(--ac)}
+.subj{display:block;font-style:normal;font-size:14px;color:var(--dim)}

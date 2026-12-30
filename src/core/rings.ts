@@ -38,6 +38,7 @@ export const OBJRINGS: Record<string, Rule[]> = {
 const NEARP = (l: L, c = NEAR): Rule => ({ k: 'd', l, c, of: 'p' })
 export const EVRINGS: Record<string, Rule[]> = {
   near: [NEARP(['bu halkaya girince başlar', 'starts when he enters this ring'])], far: [NEARP(['bu halkadan çıkınca başlar', 'starts when he leaves this ring'])],
+  aimat: [NEARP(['bu halkadan doğrultursa sayılır', 'counts when he aims from inside this ring'], EYES)],
   look: [NEARP(['bu halkadan bakarsa sayılır', 'counts when he looks from inside this ring'], EYES)], unlook: [NEARP(['bu halkadan bakarsa sayılır', 'counts when he looks from inside this ring'], EYES)],
   shot: [NEARP(['bu halkada ateş edince başlar', 'starts when he shoots inside this ring'], DANGER)], idle: [{ k: 'r', l: ['bu kadar kıpırdaması sayılmaz', 'moving about this much does not count'], c: NEAR, of: PLAYER }],
 }

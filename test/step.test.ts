@@ -18,5 +18,5 @@ test('men walk on it: their places are lifted and nobody is cut off', () => {
 })
 test('things stand on it, doors stay free', () => {
   const { o } = put(room(), '#dais', -120, 90), q = E.withPlan(o, E.addItem(o, 0, 'crate_misc1', -120, 80).plan); assert.ok(buildHouse(q).props.some(p => p.model === 'crate_misc1' && p.p[2] === 16)); const r = E.addItem(room(), 0, '#dais', 0, -100); assert.match((E.itemClash(E.withPlan(room(), r.plan), 0, r.plan.floors[0].items[0]) as string[])[1], /doorway/)
-  const c = put(room(), '#step', 0, 40); assert.ok(isPlat(c.i)); assert.ok(Array.isArray(E.shapeItem(c.o, 0, c.id, { l: 640 })))
+  const c = put(room(), '#step', 0, 40); assert.ok(isPlat(c.i)); const big = E.shapeItem(c.o, 0, c.id, { l: 640 }); assert.ok(!Array.isArray(big) && E.planIssues(E.withPlan(c.o, big as any)).some(q => !q.bad), 'it may, one is told')
 })
