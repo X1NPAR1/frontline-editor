@@ -16,7 +16,10 @@ import { newProject } from '../core/defaults.ts'
 import { LINES, type Obj } from '../core/schema.ts'
 import { call } from './store.ts'
 import { gameLight } from './livelight.ts'
-const memo = <T,>(f: (k: string) => Promise<T>) => { const m = new Map<string, Promise<T>>(); return (k: string) => { let p = m.get(k); if (!p) m.set(k, p = f(k)); return p } }
+const memo = <T,>(f: (k: string) => Promise<T>) => { const m = new Map<string, Promise<T>>(); return (k: string) => { let p = m.get(k); if (!p) { m.set(k, p = f(k)); going++; const end = () => { going-- }; p.then(end, end) } return p } }
+let going = 0
+/** waits until every model and picture asked for is there */
+export async function quiet(most = 8000) { for (let t = 0, still = 0; t < most && still < 4; t += 50) { await new Promise(r => setTimeout(r, 50)); still = going ? 0 : still + 1 } }
 export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = memo<XAnim | null>(n => call('anim', n)), getBuilding = memo<{ batches: Batch[]; box: number[]; models: { m: string; o: number[]; a: number[]; s: number }[]; nodes: number[][]; doors: number; doorAt: number[][]; covers: any[] } | null>(n => call('building', n))
 /** what is needed to find the places for men in a building of the game */
 export const stockData = memo<any>(n => call('stock', n))

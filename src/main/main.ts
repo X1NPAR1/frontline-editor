@@ -35,6 +35,7 @@ import type { L, Project } from '../core/schema.ts'
 import { readKept } from '../core/planedit.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
+import { Mcp, newKey } from './mcp.ts'
 
 const packed = app.isPackaged, res = packed ? process.resourcesPath : path.join(__dirname, '..')
 const data = process.env.FE_DATA ?? (packed ? path.join(path.dirname(process.execPath), 'data') : path.join(__dirname, '../../_gecici/fe/data'))
@@ -45,7 +46,7 @@ const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileS
 /** a house the user made, kept as an own file; gives its name on disk */
 const keepHouse = (h: { id?: string; name: string; d: any }): string => { const k = readKept(h); if (!k) return ''; const id = h.id && /^[\w-]+$/.test(h.id) ? h.id : mapName(k.name) + '-' + Date.now().toString(36); try { saveSafe(P('houses', id + '.fehouse'), JSON.stringify({ format: 'fehouse', v: 1, at: Date.now(), ...k })); return id } catch { return '' } }
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
-interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** lines of the game for developers at the top left */ tech?: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean }
+interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** lines of the game for developers at the top left */ tech?: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean; /** a helper with artificial intelligence may connect (mcp.ts) */ ai?: boolean }
 /** the language chosen in the installer */
 const firstLang = (): 'tr' | 'en' => { try { return fs.readFileSync(path.join(path.dirname(process.execPath), 'lang.txt'), 'utf8').trim() === 'en' ? 'en' : 'tr' } catch { return 'tr' } }
 let S: Settings = { lang: firstLang(), game: '', recent: [], width: 1920, height: 1080, fps: 125, hints: true, done: false, ...readJ(P('settings.json'), {}) }
@@ -136,7 +137,16 @@ const ghAccount = () => new Promise<string>((ok, no) => {
   const c = spawn('git', ['-c', 'credential.interactive=true', 'credential', 'fill'], { windowsHide: true, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'auto' } }), end = setTimeout(() => c.kill(), 300000); let o = ''; c.stdout.on('data', d => o += d); c.stdin.on('error', () => { })
   c.on('error', () => { clearTimeout(end); no(new GhError('nogit')) }); c.on('close', () => { clearTimeout(end); const k = o.match(/^password=(.+)$/m)?.[1]?.trim(); k ? ok(k) : no(new GhError('cancel')) }); c.stdin.end('protocol=https\nhost=github.com\n\n')
 })
+/** the door for a helper with artificial intelligence. Its key and port stand in the data folder; the work itself is done by the interface, like that of a hand */
+const aiFile = () => P('ai.json'), aiJobs = new Map<number, (r: any) => void>(); let aiN = 0, aiSaid = ''
+const aiKey = (anew = false): string => { let k = String(readJ<any>(aiFile(), {}).key ?? ''); if (anew || !/^[0-9a-f]{48}$/.test(k)) k = newKey(); return k }
+const mcp = new Mcp((name, args) => new Promise(done => { if (!win || win.isDestroyed()) return done({ error: 'The window of the editor is closed.' }); const n = ++aiN, t = setTimeout(() => { aiJobs.delete(n); done({ error: 'The editor took too long. A window may be open in it; ask the user.' }) }, 90000); aiJobs.set(n, r => { clearTimeout(t); aiJobs.delete(n); done(r) }); send('ai', { n, name, args }) }), app.getVersion(), '')
+mcp.onCall = () => send('aiSeen', mcp.last)
+async function aiRun(anew = false) { aiSaid = ''; if (!S.ai) { mcp.stop(); return } const key = aiKey(anew); mcp.setKey(key); try { const port = await mcp.start(process.env.FE_AIPORT ? Number(process.env.FE_AIPORT) : undefined); saveSafe(aiFile(), JSON.stringify({ port, key })); fs.rmSync(aiFile() + '.bak', { force: true }) } catch { aiSaid = 'port' } }
+/** what the user pastes into the helper */
+const aiInfo = () => { const url = `http://127.0.0.1:${mcp.port}/mcp`, br = path.join(__dirname, 'bridge.cjs'); return { on: mcp.on, last: mcp.last, error: aiSaid, code: mcp.on ? `claude mcp add --transport http frontline ${url} --header "Authorization: Bearer ${aiKey()}"` : '', desktop: JSON.stringify({ mcpServers: { frontline: { command: process.execPath, args: [br, aiFile()], env: { ELECTRON_RUN_AS_NODE: '1' } } } }, null, 2), url } }
 const H: Record<string, (...a: any[]) => any> = {
+  aiInfo: () => aiInfo(), aiSet: async (on: boolean) => { S = { ...S, ai: !!on }; saveS(); await aiRun(); return aiInfo() }, /** the old key stops working at once */ aiNewKey: async () => { await aiRun(true); return aiInfo() }, aiDone: (n: number, r: any) => { aiJobs.get(n)?.(r) },
   ghWho: async () => { if (!ghLoad()) return { error: 'none' }; try { return { login: (await new GitHub(ghKey, ghApi).user()).login } } catch (e) { return ghFail(e) } },
   ghLogin: async (k: string) => { try { k = String(k || await ghAccount()).trim(); if (!/^[\w-]{20,300}$/.test(k)) throw new GhError('wrong'); const u = await new GitHub(k, ghApi).user(); ghKey = k; const safe = safeStorage.isEncryptionAvailable(); if (safe) fs.writeFileSync(ghFile(), safeStorage.encryptString(k)); return { login: u.login, loose: !safe } } catch (e) { return ghFail(e) } },
   ghLogout: () => { ghKey = ''; fs.rmSync(ghFile(), { force: true }); return true },
@@ -214,7 +224,7 @@ app.whenReady().then(() => {
   win = new BrowserWindow({ width: 1600, height: 940, minWidth: 1180, minHeight: 700, show: false, backgroundColor: '#14171a', title: 'Frontline Editor', icon: path.join(res, 'build/icon.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: !quiet }, ...(quiet ? { x: Number(process.env.FE_X ?? -3000), y: 0, skipTaskbar: true, focusable: false } : {}) })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); win.webContents.on('will-navigate', e => e.preventDefault())
   win.once('ready-to-show', () => { if (quiet) win.showInactive(); else { win.maximize(); win.show() } }); win.loadFile(path.join(__dirname, 'index.html'))
-  let sure = false; win.on('close', e => { if (sure) return; e.preventDefault(); send('closing', 0) }); ipcMain.on('close-ok', () => { sure = true; win.close() })
+  aiRun(); let sure = false; win.on('close', e => { if (sure) return; e.preventDefault(); send('closing', 0) }); ipcMain.on('close-ok', () => { sure = true; win.close() })
   if (!packed) win.webContents.on('before-input-event', (_e, i) => { if (i.key === 'F12' && i.type === 'keyDown') win.webContents.toggleDevTools() })
 })
 app.on('window-all-closed', () => app.quit())
