@@ -1080,6 +1080,7 @@ did (kind, a, b, c, d)
 	q.b = b;
 	q.c = c;
 	q.d = d;
+	q.since = gettime();
 	self.fe_did = q;
 }
 
@@ -2028,7 +2029,7 @@ follow_covers (dist, how, num, side)
 				self cover_take (n);
 				println ("FE FOLCOV ", self.fe, " ", n.type, " ", n.origin, " player ", p);
 			}
-			else if (!isdefined (n) || distance (n.origin, p) > dist * 1.25 + 90 || !roof && (cover_room (n) != "" || cover_apart (n, p)))
+			else if (!isdefined (n) || distance (n.origin, p) > dist * 1.25 + 90 || !roof && (cover_roof (n) || cover_apart (n, p)))
 			{
 				// nothing to hide behind here: a place on his own side
 				n = undefined;
@@ -2038,6 +2039,9 @@ follow_covers (dist, how, num, side)
 				self.goalradius = dist * 0.45;
 				if (self.goalradius < 48)
 					self.goalradius = 48;
+				// out in the open with him, not just as far as the doorway
+				if (!roof && self.goalradius > 110)
+					self.goalradius = 110;
 				self setgoalpos (beside (level.player, side, dist * 0.7));
 			}
 			tried = 0;
@@ -2312,7 +2316,7 @@ cover_pick (to, yaw, mid, far, old, bad)
 		if (h == "leaf")
 			continue;
 		// he follows somebody who is out in the open: he does not stay behind in a house
-		if (h != "" && isdefined (self.fe_folout))
+		if (isdefined (self.fe_folout) && cover_roof (all[i]))
 			continue;
 		if (h == "win")
 			d = d - 160;
@@ -2362,12 +2366,24 @@ cover_pick (to, yaw, mid, far, old, bad)
 	return second;
 }
 
+// something is over it, whatever kind of cover it is
+cover_roof (n)
+{
+	if (!isdefined (level.fe_covroof))
+		level.fe_covroof = [];
+	key = n.origin[0] + "," + n.origin[1] + "," + n.origin[2];
+	if (!isdefined (level.fe_covroof[key]))
+		level.fe_covroof[key] = indoors (n.origin);
+	return level.fe_covroof[key];
+}
+
 // the cover lies far from the player with a wall between them
 cover_apart (n, p)
 {
 	if (distance (p, n.origin) <= 360)
 		return false;
-	return !bullettracepassed (p + (0, 0, 60), n.origin + (0, 0, 60), false, undefined);
+	c = bullettrace (p + (0, 0, 60), n.origin + (0, 0, 60), false, undefined);
+	return c["fraction"] <= 0.95;
 }
 
 // goes with somebody else, or with the player on one side of him. When that one is gone he returns to his task
@@ -3059,6 +3075,9 @@ a_capture (u, id, o, then, call, sec, press)
 			if (isdefined (men[i].fe_lame))
 				continue;
 			if (clean && isdefined (men[i].fe_did) && men[i].fe_did.kind != "capture" && men[i].team == "allies")
+				continue;
+			// he was busy at a door when this began and has been told something else since
+			if (isdefined (men[i].fe_did) && men[i].fe_did.kind != "capture" && isdefined (men[i].fe_did.since) && men[i].fe_did.since > begin)
 				continue;
 			// also those who come later; who got another order in the meantime keeps that one, and of two such orders the newer one has him
 			if (!isdefined (men[i].fe_captop) || men[i].fe_captop < mark || men[i].fe_captop == mark && isdefined (men[i].fe_capre))
@@ -16091,7 +16110,11 @@ a_kick (u, o, pick, how, cover, cn, side, w, call, safe)
 			continue;
 		men[i] notify ("fe_unstack");
 		men[i] stopanimscripted();
-		men[i] after_job (w);
+		// told something else while he was at the door: that order counts, not what he did before
+		if (w == "" && isdefined (men[i].fe_did))
+			println ("FE KICK keeps ", men[i].fe, " ", men[i].fe_did.kind);
+		else
+			men[i] after_job (w);
 		wait (0.35);
 	}
 }

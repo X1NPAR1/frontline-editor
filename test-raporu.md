@@ -8,7 +8,9 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 |---|---|
 | 0.40.0: gerçek bir kullanıcı haritası baştan sona, hileli otomatik oyuncuyla: takviye, ev temizleme, son yol | önce dört hata yeniden üretildi, düzeltmelerden sonra takviye ilk denemede atladı, son yolda takılan asker kalmadı, betik hatası 0 |
 | 0.40.0: içinden geçilebilen sık çalılar, üç asker yürütülerek | önce asker geçemiyordu (oyunun kendi engel dosyası), sonra üçü de durmadan geçti |
-| 0.40.0: 197 hazır binaya oyunda dıştan ve içten bakma | sürüyor |
+| 0.40.0: 197 hazır binaya oyunda dıştan ve içten bakma | ilk 24 binaya bakıldı, birinin dış resmi siyah çıktı ve yeniden bakılacak; ötekiler henüz denenmedi |
+| 0.40.0: temizlenmiş evden oyuncunun peşinden çıkma, 6 asker | önce kapıyı kıran asker ve iç siperdekiler evde kalıyordu; düzeltmelerden sonra altısı da çıktı |
+| 0.40.0: birim testleri | geçti: 901 |
 | 0.35.0: birim testleri, 802 sınama | geçti |
 | 0.36.0: siper hendeği | oyunda bakıldı: örme dal, tahta, taş, kavşak, köşe, tahta zemin, engebe; 3 asker içine girip durdu |
 | 0.36.0: örgülü ve tahtalı siper yolu | tahtalı olan oyunda, örgülü olan editörde bakıldı |
