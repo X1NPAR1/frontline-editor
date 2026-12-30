@@ -45,3 +45,13 @@ test('earth raised by hand stops at the wall', () => {
     for (let j = 0; j < T.n; j++) for (let i = 0; i < T.n; i++) { const x = i * T.cell - H, y = j * T.cell - H; if (Math.hypot(x - m[0], y - m[1]) < 420 && !block(m, x, y)) T.h[j * T.n + i] = 100 }
     const g = new Ground(p); for (let y = 180; y < 310; y += 17) for (const x of [288, 270, 200]) { const a = drawn(p, g, inner ? x : 600 - x, y), b = drawn(p, g, inner ? 600 - x : x, y); assert.ok(a > 80, `high side ${inner} ${x} ${y}: ${a}`); assert.ok(b < 3, `low side ${inner} ${x} ${y}: ${b}`) } }
 })
+
+test('earth behind a wall can be a block with straight edges, sharp or round at the corners', () => {
+  for (const form of ['square', 'round']) for (const side of ['left', 'right']) for (const pts of [[[-300, 0], [300, 0]], [[0, 0], [0, 340], [-700, 340], [-700, -20]]]) {
+    const p = newProject(), o = newObj(p, 'wall', [300, 0, 0], 0, { line: 'concrete', h: 128, pts, bankh: 128, bankside: side, bankform: form, bankw: 160 }); p.objs.push(o); const g = new Ground(p); assert.equal(g.fills.length, 1); let up = 0, off = 0, n = 0
+    for (let x = -900; x <= 1000; x += 27) for (let y = -400; y <= 900; y += 23) { const a = g.at(x, y), z = drawn(p, g, x, y); if (a > 127) up++; assert.ok(a < 129 && z < 130, `${form} ${side} ${a} ${z}`); n++; if (Math.abs(a - z) > 24) off++ } assert.ok(up > 60, `${form} ${side}: ${up}`); assert.ok(off / n < .01, `${form} ${side} ${pts.length}: ${off} of ${n} are not where they are drawn`)
+  }
+  // a straight wall gives a rectangle: the corner is there when sharp and gone when round
+  const at = (form: string, x: number, y: number) => { const p = newProject(); p.objs.push(newObj(p, 'wall', [0, 0, 0], 0, { line: 'concrete', h: 128, pts: [[-300, 0], [300, 0]], bankh: 128, bankside: 'left', bankform: form, bankw: 200 })); return new Ground(p).at(x, y) }
+  assert.ok(at('square', 255, 195) > 120, `${at('square', 255, 195)}`); assert.ok(at('round', 280, 260) < 20); assert.ok(at('square', 0, 195) > 127 && at('square', 0, 245) < 1 && at('round', 0, 100) > 127); assert.ok(at('square', 330, 100) < 1)
+})

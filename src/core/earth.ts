@@ -97,15 +97,43 @@ function cutFace(P: XY[], S: number[], side: (s: number) => number, low: (x: num
   for (let i = 0; i + 1 < K.length;) { const w = side((K[i] + K[i + 1]) / 2); let e = i + 1; while (e + 1 < K.length && e - i < 8 && side((K[e] + K[e + 1]) / 2) === w) e++; if (w) { const r = K.slice(i, e + 1).map((s): P3[] => { const [x, y] = at(s), l = low(x, y), t = top(x, y, s); return [[x, y, Math.min(t, l) - 8], [x, y, t]] }); if (r.some(q => q[1][2] > q[0][2] + 10)) out.push(Object.assign(w > 0 ? r : r.reverse(), { face: true })) } i = e }
   return out
 }
+/** how far the side of such a block leans out */
+export const bankRun = (d: Obj['d'], H: number) => d.bankform ? Math.max(16, +(d.bankedge ?? Math.round(H * (d.bankform === 'square' ? .3 : .7)))) : Math.max(32, +(d.bankrun ?? 256))
+/** Earth like a block: how far a place is from its outer edge. `held` ends stand against something, there the block just stops */
+function block(P: XY[], S: number[], loop: boolean, side: number, R: number, free: [boolean, boolean], rr: number, sharp: boolean) {
+  const n = P.length - 1, len = S[n], D = P.slice(1).map((b, i): XY => { const a = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }), perp = (k: number, x: number, y: number) => ((x - P[k][0]) * -D[k][1] + (y - P[k][1]) * D[k][0]) * side
+  const round = (u: number, v: number) => u < rr && v < rr ? rr - Math.hypot(rr - u, rr - v) : Math.min(u, v)
+  /** the nearest edge as seen from every stretch of the wall; the best of them counts */
+  const edge = (x: number, y: number): [number, XY] => { let best = -1e9, f: XY = P[0]; for (let k = 0; k < n; k++) {
+    const s = (x - P[k][0]) * D[k][0] + (y - P[k][1]) * D[k][1], L = S[k + 1] - S[k], out = s < 0 ? -1 : s > L ? 1 : 0, nb = !out ? -1 : loop ? (k + out + n) % n : k + out < 0 || k + out >= n ? -1 : k + out, c = Math.max(0, Math.min(L, s)); if (out && nb < 0) continue
+    let d = Math.abs(perp(k, x, y)); if (out) d = sharp ? Math.max(d, Math.abs(perp(nb, x, y))) : Math.hypot(d, s - c); const a = S[k] + c, u = R - d, v = Math.min(free[0] ? a : 1e9, free[1] ? len - a : 1e9), e = sharp ? Math.min(u, v) : round(u, v); if (e > best) { best = e; f = [P[k][0] + D[k][0] * c, P[k][1] + D[k][1] * c] } }
+    return [best, f] }
+  /** the line that keeps `e` away from the outer edge */
+  const line = (e: number): XY[] => {
+    const at = (k: number, s: number, d: number): XY => [P[k][0] + D[k][0] * s - D[k][1] * side * d, P[k][1] + D[k][1] * s + D[k][0] * side * d], d = R - e, o: XY[] = [], arc = (k: number, end: boolean) => { const L = S[k + 1] - S[k], q = Math.max(0, rr - e), m = sharp || q < 8 ? 0 : 5; return Array.from({ length: m + 1 }, (_, i): XY => { const w = m ? i / m * Math.PI / 2 : Math.PI / 4, v = m ? rr - q * Math.cos(w) : e, u = m ? rr - q * Math.sin(w) : e; return at(k, end ? L - v : v, R - u) }) }
+    if (!loop) { if (free[0]) { o.push(at(0, e, 0)); o.push(...arc(0, false)) } else o.push(at(0, 0, 0), at(0, 0, d)) }
+    for (let k = loop ? 0 : 1; k < n; k++) { const j = (k - 1 + n) % n, cr = D[j][0] * D[k][1] - D[j][1] * D[k][0], co = D[j][0] * D[k][0] + D[j][1] * D[k][1]; if (sharp || cr * side > 0 || Math.abs(cr) < .05) { const m = Math.min(4, 1 / Math.max(.2, Math.sqrt((1 + co) / 2))), nx = -D[j][1] - D[k][1], ny = D[j][0] + D[k][0], l = Math.hypot(nx, ny) || 1; o.push([P[k][0] + nx / l * side * d * m, P[k][1] + ny / l * side * d * m]) } else { const a0 = Math.atan2(D[j][0] * side, -D[j][1] * side), t = Math.atan2(cr, co), m = Math.max(2, Math.ceil(Math.abs(t) / .3)); for (let i = 0; i <= m; i++) o.push([P[k][0] + Math.cos(a0 + t * i / m) * d, P[k][1] + Math.sin(a0 + t * i / m) * d]) } }
+    if (loop) { if (o.length) o.push(o[0]) } else if (free[1]) { o.push(...arc(n - 1, true).reverse(), at(n - 1, S[n] - S[n - 1] - e, 0)) } else o.push(at(n - 1, S[n] - S[n - 1], d), at(n - 1, S[n] - S[n - 1], 0))
+    return o }
+  return { edge, line }
+}
 /** Earth behind a wall: level at first, then a slope down to the land. It runs out before a free end, and goes right up to a house or another wall */
 export function wallFill(o: Obj, g: Ground, sites: Site[] = [], walls: Obj[] = []): Fill | null {
   const H = bankOf(o), { P, loop } = rounded(o); if (!H || P.length < 2) return null
-  const side = o.d.bankside === 'right' ? -1 : 1, w = +(o.d.bankw ?? 160), run = Math.max(32, +(o.d.bankrun ?? 256)), R = w + run, S = lengths(P), len = S[S.length - 1], tap = Math.min(len / 2, Math.max(64, H * 1.25)), low = lowOf(g)
+  const side = o.d.bankside === 'right' ? -1 : 1, w = +(o.d.bankw ?? 160), run = bankRun(o.d, H), R = w + run, S = lengths(P), len = S[S.length - 1], tap = Math.min(len / 2, Math.max(64, H * 1.25)), low = lowOf(g)
   const held = (e: XY) => sites.some(q => within(q, e[0], e[1], -40)) || walls.some(q => q.id !== o.id && distToLine(e[0], e[1], linePts(q))[0] < 40), ends = loop ? [true, true] : [held(P[0]), held(P[P.length - 1])]
   const up = (s: number) => Math.min(ends[0] ? 1 : smooth(s / tap), ends[1] ? 1 : smooth((len - s) / tap)), top = (x: number, y: number) => { // every stretch of the wall counts, so nothing jumps half way between two of them
     let z = -1e9; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], dx = P[i + 1][0] - a[0], dy = P[i + 1][1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), X = a[0] + dx * t, Y = a[1] + dy * t, d = Math.hypot(x - X, y - Y); if (d < R) z = Math.max(z, low(X, Y) + H * up(S[i] + (S[i + 1] - S[i]) * t) * (d <= w ? 1 : 1 - smooth((d - w) / run))) }
     return z }
   const inside = (x: number, y: number) => { const q = seen(x, y, P, S, loop); return q.d <= R && q.side === side && !q.end && !sites.some(b => within(b, x, y)) }
+  if (o.d.bankform) {
+    const sharp = o.d.bankform === 'square', M = sharp ? R * 1.5 : R, free: [boolean, boolean] = [!ends[0], !ends[1]], B = block(P, S, loop, side, R, free, sharp ? 0 : Math.min(len / 2, Math.max(run + 24, Math.min(200, R * .6))), sharp), rise = (e: number) => sharp ? Math.max(0, Math.min(1, e / run)) : smooth(e / run)
+    const top2 = (x: number, y: number) => { const [e, f] = B.edge(x, y); return e <= 0 ? -1e9 : low(f[0], f[1]) + H * rise(e) }, in2 = (x: number, y: number) => { const q = seen(x, y, P, S, loop); return q.side === side && !q.end && B.edge(x, y)[0] > 0 && !sites.some(b => within(b, x, y)) }
+    const bx: Box = [Math.min(...P.map(q => q[0])) - M, Math.min(...P.map(q => q[1])) - M, Math.max(...P.map(q => q[0])) + M, Math.max(...P.map(q => q[1])) + M], hs = outlines(sites, bx), rim = B.line(0), top0 = B.line(run), seg = (l: XY[]) => l.slice(1).map((q, i): [XY, XY] => [l[i], q]), step = Math.max(16, Math.min(stepFor(g, bx), run > 40 ? 32 : 16)), a2 = (bx[2] - bx[0]) * (bx[3] - bx[1]), st = a2 / (step * step) > 30000 ? stepFor(g, bx) : step
+    const mesh = weave(bx, st, g.half, [...seg(P), ...seg(top0), ...seg(rim), ...hs.L], [...P, ...top0, ...rim, ...hs.C], in2, (x, y) => { const t = top2(x, y), l = low(x, y); return t > l + .5 ? t : l - 3 })
+    mesh.push(...cutFace(P, S, () => side, low, (x, y, s) => low(x, y) + H * rise(Math.min(free[0] ? s : 1e9, free[1] ? len - s : 1e9))))
+    return { box: bx, mesh, at: (x, y) => seen(x, y, P, S, loop).d < .5 || !in2(x, y) ? null : top2(x, y) }
+  }
   const box: Box = [Math.min(...P.map(q => q[0])) - R, Math.min(...P.map(q => q[1])) - R, Math.max(...P.map(q => q[0])) + R, Math.max(...P.map(q => q[1])) + R], house = outlines(sites, box), L: [XY, XY][] = [...P.slice(1).map((q, i): [XY, XY] => [P[i], q]), ...house.L]
   if (!loop) for (const [e, i] of [[0, 0], [P.length - 1, P.length - 2]]) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; L.push([P[e], [P[e][0] - (b[1] - a[1]) / l * side * R, P[e][1] + (b[0] - a[0]) / l * side * R]]) }
   const mesh = weave(box, stepFor(g, box), g.half, L, [...P, ...house.C], (x, y) => inside(x, y) && top(x, y) > low(x, y) + .5, (x, y) => { const t = top(x, y), l = low(x, y); return t > l + .5 ? t : l - 3 })
@@ -154,9 +182,11 @@ function heldFill(q: Held, g: Ground, sites: Site[]): Fill {
   return { box, mesh, at: (x, y) => seen(x, y, P, S, loop).d < .5 || !inside(x, y) ? null : top(x, y) }
 }
 /** what the earth behind this wall would look like on one side, before it is put there */
-export const wallAhead = (p: Project, g: Ground, o: Obj, side: 'left' | 'right', foot?: Footprint) => wallFill({ ...o, d: { ...o.d, bankh: bankOf(o) || fullBank(o), bankside: side } }, g, p.objs.filter(q => !q.hidden && (q.t === 'house' || q.t === 'building')).map(q => siteOf(q, foot)).filter((q): q is Site => !!q), p.objs.filter(q => !q.hidden && q.t === 'wall'))
+export const wallAhead = (p: Project, g: Ground, o: Obj, side: 'left' | 'right', foot?: Footprint, w?: number) => wallFill({ ...o, d: { ...o.d, bankh: bankOf(o) || fullBank(o), bankside: side, ...(w ? { bankw: w } : {}) } }, g, p.objs.filter(q => !q.hidden && (q.t === 'house' || q.t === 'building')).map(q => siteOf(q, foot)).filter((q): q is Site => !!q), p.objs.filter(q => !q.hidden && q.t === 'wall'))
 /** as high as the wall itself, unless something else is asked for */
 export const fullBank = (o: Obj) => Math.max(16, Math.min(320, Math.round(+(o.d.h ?? LINES[o.d.line]?.h ?? 96) / 8) * 8))
+/** how wide the level part gets when the mouse is this far from the wall */
+export const wideOf = (o: Obj, x: number, y: number) => Math.max(32, Math.min(1500, Math.round((distToLine(x, y, rounded(o).P)[0] - bankRun(o.d, bankOf(o) || fullBank(o)) / 2) / 16) * 16))
 /** the side of a wall a place is on */
 export const sideOf = (o: Obj, x: number, y: number): 'left' | 'right' => { const { P, loop } = rounded(o); return P.length > 1 && seen(x, y, P, lengths(P), loop).side < 0 ? 'right' : 'left' }
 /** The side of a house that stands in the earth: high at that side, falling along its neighbours, and running out into the land */

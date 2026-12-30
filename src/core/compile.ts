@@ -1,3 +1,4 @@
+import { sealed } from './shutoff.ts'
 import { stageOf } from './scenes.ts'
 import { fineCode, mgBursts, mgKeys, tuneCall } from './fine.ts'
 import { lampAt, lampModel, lampOf } from './lamps.ts'
@@ -73,6 +74,7 @@ export interface Assets { windows?(id: string): WinSpot[]; /** the body near the
   tableOf?(rig: string, node: string, tag: string): number[][]
   /** list of animations a name belongs to */
   animTree?(name: string): string | null
+  /** the small list a figure plays from */ figTree?(name: string): string | null
   /** picture file of a plain texture that may go under a second name */
   twin?(shader: string): string | null
   /** does the game itself make this model pulse like a mission object */
@@ -251,7 +253,8 @@ const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\
 /** what a scenario brings down as a whole */
 export function fallsOf(p: Project): Set<string> { const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }; return falls }
 export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the fineness of the river beds */ net?: number; /** share of the plants that stays */ lean?: number } = {}): Built {
-  p = holdBack(p); const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = winterProject(seqd.p, id => !!A.hasAi?.(id)); const cold = isWinter(p)
+  p = holdBack(p); { const foot0 = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any; let g0: Ground | null = null; p = sealed(p, A, (o, b) => { if (p.base) return 128; g0 ??= new Ground(p, foot0); const a = worldPos(g0, o), x = new Xf(o.yaw, a); let m = 0; for (const e of [24, 80]) for (let i = 0; i <= 8; i++) for (const q of [[b[0] - e, b[1] + (b[3] - b[1]) * i / 8], [b[2] + e, b[1] + (b[3] - b[1]) * i / 8], [b[0] + (b[2] - b[0]) * i / 8, b[1] - e], [b[0] + (b[2] - b[0]) * i / 8, b[3] + e]]) { const w = x.pt([q[0], q[1], 0]); m = Math.max(m, g0!.at(w[0], w[1]) - a[2]) } return m < 9 ? 0 : m }) }
+  const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = winterProject(seqd.p, id => !!A.hasAi?.(id)); const cold = isWinter(p)
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
   const cardCol = cardLight(p.env.sun, hex(p.env.suncolor), p.env.amb, hex(p.env.ambcolor))
   const B = p.base ? A.base?.(p.base, cutsOf(p.objs).out) ?? null : null, g = new Ground(p, foot, B?.floor, opt.net), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], fallen = fallsOf(p), live = openWalls(p.objs.filter(o => !o.hidden)).map(o => o.t === 'house' && o.d.bod && (p.base || fallen.has(o.id)) ? { ...o, d: { ...o.d, bod: '' } } : o), by = new Map(p.objs.map(o => [o.id, o]))
@@ -530,7 +533,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     gen.push(...fineCode(d, i => i[0] === '#' || i[0] === '@' || by.has(i)))
     if (d.chute) gen.push('\tu.chute = 1;', `\tu.air = "${pl && sharesPlane({ id, t: 'soldier', d } as Obj, pl) ? pl.id : id}";`)
     if (d.scn) { const q = d.scn, r = q.r; r.loop.forEach((a: string, i: number) => { G.anims.add(a); if (!A.hasAnim(a)) G.missing.add('animasyon: ' + a); gen.push(`\tu.sc_loop[${i}] = "${a}";`) }); if (r.out) { G.anims.add(r.out); gen.push(`\tu.sc_out = "${r.out}";`) }
-      gen.push(`\tu.sc = "${q.id}";`, `\tu.sc_n = ${q.n};`, `\tu.sc_i = ${q.i};`, `\tu.sc_near = ${q.near ?? 0};`, `\tu.sc_bare = ${r.bare ? 1 : 0};`, `\tu.sc_dead = ${r.dead ? 1 : 0};`, `\tu.sc_snd = ${G.sound(q.snd ?? '')};`, `\tu.sc_chute = "${q.chute ? 'xmodel/parachute_animrig_' + q.chute + 'guy' : ''}";`, ...stage(q, id)); if (r.loop.includes('pisser_pissidle')) { gen.push('\tu.sc_lean = 1;'); G.models.add('piss_sequence_gunpose') }
+      gen.push(...(q.stay ? ['\tu.sc_stay = 1;'] : []), `\tu.sc = "${q.id}";`, `\tu.sc_n = ${q.n};`, `\tu.sc_i = ${q.i};`, `\tu.sc_near = ${q.near ?? 0};`, `\tu.sc_bare = ${r.bare ? 1 : 0};`, `\tu.sc_dead = ${r.dead ? 1 : 0};`, `\tu.sc_snd = ${G.sound(q.snd ?? '')};`, `\tu.sc_chute = "${q.chute ? 'xmodel/parachute_animrig_' + q.chute + 'guy' : ''}";`, ...stage(q, id)); if (r.loop.includes('pisser_pissidle')) { gen.push('\tu.sc_lean = 1;'); G.models.add('piss_sequence_gunpose') }
       if (q.tag) { const st = stageOf(q.first, q.first.map((a: string) => begins(a)), !!q.chute, q.fixed), o = p.objs.find(z => z.id === id), x = o && new Xf(q.yaw, worldPos(g, o)), y = x && new Xf(q.yaw + st.yaw, x.pt(st.p)), B = y ? A.tableOf?.(q.tag[0], q.tag[1], q.tag[2]) ?? [] : []; if (B.length) E('script_brushmodel', null, 0, { targetname: 'fe_tbl_' + q.id }, B.map((b: number[]) => box(b[0], b[1], Math.max(0, b[2]), b[3], b[4], b[5], 'common/clipplayer').moved(y!))); if (B.length) gen.push(`\tmaps\\_fe::scene_table ("${q.id}", false);`)
         G.models.add(q.tag[0]); G.models.add(q.tag[1]); gen.push(`\tu.sc_prop = "xmodel/${q.tag[0]}";`, `\tu.sc_node = "xmodel/${q.tag[1]}";`, `\tu.sc_tag = "${q.tag[2]}";`) }
       if (q.chute) { G.models.add('parachute_animrig_' + q.chute + 'guy') } if (q.mortar) { gen.push('\tu.sc_mortar = 1;', `\tu.sc_target = "${q.mortar.t ?? ''}";`, `\tu.sc_dmg = ${q.mortar.dmg};`); G.used.add('mortar'); G.models.add('scripted_granatwerfer_shell'); pre.push('\tlevel._effect["fe_mflash"] = loadfx ("fx/muzzleflashes/mortarflash.efx");'); gen.push(`\tlevel.fe_msnd = ${G.sound('mortar_launch')};`) } }
@@ -610,9 +613,10 @@ const flak = new Set<string>(); let chutes = false
     else if (o.t === 'part' || o.t === 'cut') { if (usedBy.has(o.id)) org(o) }
     else if (o.t === 'prop') { if (o.d.live || usedBy.has(o.id)) { org(o); if (o.d.dead) { G.models.add(o.d.dead); gen.push(`\tlevel.fe_dead["${o.id}"] = "xmodel/${o.d.dead}";`) } } }
     else if (o.t === 'live' && typeof o.d.scn !== 'string') { // a figure of an original scene: it has its own list of animations
-      const q = o.d.scn, r = q.r, tr = A.animTree?.(r.loop[0]) ?? ''; if (!tr) { G.missing.add('animasyon: ' + r.loop[0]); continue }
+      const q = o.d.scn, r = q.r, tr = (A.figTree ?? A.animTree)?.call(A, r.loop[0]) ?? ''; if (!tr) { G.missing.add('animasyon: ' + r.loop[0]); continue }
       org(o); G.crowd.add(o.d.ai); (figs.get(tr) ?? figs.set(tr, new Set()).get(tr)!).add(r.loop[0]); for (const x of r.loop) figs.get(tr)!.add(x)
-      gen.push('\tf = spawnstruct();', ...r.loop.map((x: string, i: number) => `\tf.sc_loop[${i}] = "${x}";`), `\tf.id = "${q.id}";`, `\tf.dead = ${r.dead ? 1 : 0};`, `\tf.tree = ::tree_${tr.toLowerCase()};`, `\tf.ai = "${o.d.ai}";`, `\tf.start = "${o.d.start}";`, `\tf.delay = ${o.d.start === 'timer' ? N(o.d.delay ?? 0) : 0};`, ...stage(q, o.id).map(x => x.replace('u.sc_', 'f.sc_')), ...tagsOf(o.d).filter(x => x !== q.id).map((x, i) => `\tf.tag[${i}] = "${plain(x)}";`), `\tlevel thread maps\\_fe::figure (f, level.fe_org["${o.id}"], f.sc_yaw);`)
+      if (q.chute) { G.models.add(`parachute_animrig_${q.chute}guy`); const w = worldPos(g, o); E('script_brushmodel', null, 0, { targetname: 'fe_tbl_' + q.id }, [box(w[0] - 16, w[1] - 16, w[2] + 8, w[0] + 16, w[1] + 16, w[2] + 112, 'common/clipplayer')]); gen.push(`\tmaps\\_fe::scene_table ("${q.id}", false);`) } // nobody walks through him
+      gen.push('\tf = spawnstruct();', ...r.loop.map((x: string, i: number) => `\tf.sc_loop[${i}] = "${x}";`), `\tf.id = "${q.id}";`, `\tf.dead = ${r.dead ? 1 : 0};`, `\tf.tree = ::tree_${tr.toLowerCase()};`, `\tf.ai = "${o.d.ai}";`, `\tf.start = "${o.d.start}";`, `\tf.delay = ${o.d.start === 'timer' ? N(o.d.delay ?? 0) : 0};`, ...stage(q, o.id).map(x => x.replace('u.sc_', 'f.sc_')), ...(q.chute ? [`\tf.sc_chute = "xmodel/parachute_animrig_${q.chute}guy";`] : []), ...tagsOf(o.d).filter(x => x !== q.id).map((x, i) => `\tf.tag[${i}] = "${plain(x)}";`), `\tlevel thread maps\\_fe::figure (f, level.fe_org["${o.id}"], f.sc_yaw);`)
     }
     else if (o.t === 'relief') {
       const some = (l?: Act[]) => !!l?.some(a => !a.off)

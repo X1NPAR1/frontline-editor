@@ -133,7 +133,8 @@ Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: hava
 ### Canlı sahneler
 **Asker › Sahneler** listesindeki sahneler (dama oynayanlar, duvar dibindeki nöbetçi, yaralılar, paraşütüyle asılı kalan asker…) oyunda tam editörde gördüğün yerde ve duruşta oynar. Dama masası katıdır, içinden geçilmez.
 - Sahnedeki askerlere **etiket**, can ve ekranda görünen ad verebilirsin. Etiketle senaryoda hepsine birden emir verilir.
-- Asılı paraşütçüyü ağacın ya da kulenin yanına koy, **Ne kadar yukarıda asılsın?** ile yukarı kaldır. Paraşütü ve ipleri üstünde gelir, sallanır.
+- Asılı paraşütçüyü ağacın ya da kulenin yanına koy, **Ne kadar yukarıda asılsın?** ile yukarı kaldır. Paraşütü ve ipleri üstünde gelir, sallanır. Orijinaldeki gibi yalnız bir görüntüdür: ateş etsen de kıpırdamaz, içinden geçilmez.
+- **Vurulunca:** Alman nöbetçiler, satranç oynayanlar ve havan ekibi sahneyi bırakıp savaşır. Yaralılar, sıhhiyeler, subaylar ve korkan askerler sahnesine devam eder; **Ölebilsinler** dersen ölebilirler.
 
 ### Orijinal görevlerden sahneler
 Listenin başındaki **Orijinal görevlerden** kümesi, oyunun kendi görevlerinde gördüğün anları kurulu getirir:
@@ -215,7 +216,7 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 
 **Dost takviyesi › Duvardan atlasınlar mı?** adımında duvarın üstünde bir ya da birkaç yere tıkla, geldikleri noktayı duvarın arkasına koy. Dostların ölünce yenileri duvarı aşıp yere atlar.
 
-**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de. Duvarın arkasını doldurmak için duvarı seç, sağda **Dolacak yanı seç**’e bas ve fareyi duvarın bir yanına götür: dolacak yer sarı görünür, tıklayınca dolar. **Öbür yana geçir** toprağı karşıya alır. Duvarın yanında fırçayla yükselttiğin toprak da duvarda durur, öbür yana geçmez.
+**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de. Duvarın arkasını doldurmak için duvarı seç, sağda **Dolacak yanı seç**’e bas ve fareyi duvarın bir yanına götür: dolacak yer sarı görünür, tıklayınca dolar. Toprağın biçimi üç türlü olur: **Yayvan yamaç**, **Kare, köşesi keskin** ve **Kare, köşesi yumuşak**. Karelerde fareyi duvardan uzaklaştırdıkça toprak genişler. **Öbür yana geçir** toprağı karşıya alır. Duvarın yanında fırçayla yükselttiğin toprak da duvarda durur, öbür yana geçmez.
 
 **Dost takviyesi › Kim gelsin?** adımına birden fazla asker tipi ekleyebilirsin. Artı ve eksi hangisinin daha sık geleceğini belirler.
 
@@ -512,6 +513,15 @@ Sahnede **Beni takip etsin** de, altındaki düğmeyle uzaklığı seç: **Hemen
 ### Bölge bölge ilerlesinler
 Senaryoda **Sen ilerledikçe bölge bölge ilerlesinler** eylemini seç, kim olduğunu ve bölgeleri sırayla ver. Askerler hemen ilk bölgeye gidip siper alır. Sen o bölgeye girince sıradakine geçerler. Son bölgeden sonra orada kalırlar ya da seni takip ederler, onu da sen seçersin.
 
+## Çevreyi program düzenlesin
+**Zemin** sayfasının en üstünde **Çevreyi program düzenlesin** var. Program evlerine, yollarına ve duvarlarına bakar; zemini boyar, ağaç, çalı ve ot serper, duvar diplerine eşya koyar.
+
+1. Görünüşü seç: **Program seçsin**, **Köy**, **Çiftlik ve tarla**, **Orman**, **Kasaba** ya da **Savaş yeri**.
+2. **Ne kadar dolu olsun** ve **Nerede** sorularını cevapla. İstersen yalnız seçtiğinin çevresi düzenlenir.
+3. Zemin, ağaç, ot, eşya ve çitten istemediğini çıkar. **Çevreyi düzenle**’ye bas.
+
+Beğenmezsen **Başka düzen dene** de. Senin koyduğun hiçbir şeye dokunulmaz; programın koyduğu bir şeyi değiştirirsen o da artık senindir. **Program düzenini kaldır** hepsini geri alır.
+
 ## Kış ve zemin
 
 **Zemin** sekmesinin en üstünde **Mevsim** var. **Kış**ı seçince bütün harita Sovyet görevlerindeki gibi olur:
@@ -573,7 +583,9 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pence
 
 Kendi binanda **Boyu ve yeri** ile pencerenin genişliğini, yüksekliğini ve yerden yüksekliğini seçersin. Üstteki ayar bütün pencereler içindir; tek bir pencereyi ayrıca sola ve sağa da kaydırabilirsin. Oyundan gelen hazır binalarda pencerenin boyu değişmez. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
 
-**Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır.
+**Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır. Editör de süs binanın yalnız dışını çizer.
+
+**Kimsenin giremediği binalar:** bir binanın bütün girişleri kapalıysa, içinde senin koyduğun bir şey yoksa ve hiçbir olay o binayı kullanmıyorsa program onu oyunda kendiliğinden süs bina gibi yapar; içi çizilmez. İçi kalsın istersen binanın ayarlarında **Kimse giremiyorsa içi** sorusuna **Çizilsin** de.
 
 ### Panjurlar
 

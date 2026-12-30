@@ -20188,6 +20188,8 @@ scene_role (u)
 	}
 	if (u.sc_snd != "")
 		self playloopsound (u.sc_snd);
+	if (isdefined (u.sc_stay))
+		self.ignoreme = true;
 	self thread scene_alarm (u, org);
 	self endon ("fe_scenebreak");
 	k = 0;
@@ -20303,12 +20305,16 @@ scene_alarm (u, org)
 	self animscripts\shared::putguninhand ("right");
 	self.dontavoidplayer = 0;
 	self.pacifist = false;
+	self.ignoreme = false;
 	self.goalradius = 400;
 	println ("FE SCENE broken ", u.sc);
 }
 
 scene_hurt (u)
 {
+	// the wounded, medics, officers and frightened men of the original go on whatever hits them
+	if (isdefined (u.sc_stay))
+		return;
 	self waittill ("damage");
 	level notify ("fe_scene" + u.sc);
 }
@@ -20761,7 +20767,12 @@ figure (f, org, yaw)
 	}
 	else
 		wait (0.2 + f.delay);
-	d = spawn ("script_model", scene_ground (org));
+	// a man who hangs is not brought down to the ground
+	if (isdefined (f.sc_at))
+		at = f.sc_at;
+	else
+		at = scene_ground (org);
+	d = spawn ("script_model", at);
 	d.angles = (0, yaw, 0);
 	d [[level.fe_char[f.ai]]]();
 	d [[f.tree]]();
@@ -20769,10 +20780,20 @@ figure (f, org, yaw)
 	o = d.origin + f.sc_shift;
 	at = getstartorigin (o, d.angles, level.fe_anim[f.sc_loop[0]]);
 	println ("FE FIGURE ", f.sc_loop[0], " ", at - d.origin);
+	if (isdefined (f.sc_chute))
+	{
+		p = spawn ("script_model", o);
+		p setmodel (f.sc_chute);
+		p.angles = d.angles;
+		p thread chute_hang (f.sc_chute, o, d.angles);
+		scene_table (f.id, true);
+	}
+	// the animation of a man who hangs turns him: every round begins from the first direction
+	ang = d.angles;
 	k = 0;
 	while (isdefined (d))
 	{
-		d animscripted ("figdone", o, d.angles, level.fe_anim[f.sc_loop[k]]);
+		d animscripted ("figdone", o, ang, level.fe_anim[f.sc_loop[k]]);
 		if (f.dead)
 			return;
 		wait (0.05);

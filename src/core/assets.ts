@@ -73,6 +73,9 @@ export class Game implements Assets {
   }
   hasAnim(n: string) { return this.fs.has('xanim/' + n) && !!this.animTree(n) }
   private trees?: Map<string, string>
+  /** the list a figure uses: the large one of the soldiers cannot be given to a model while the game runs */
+  figTree(n: string): string | null { if (!this.small) { this.small = new Map(); for (const x of this.fs.list('animtrees/').filter(q => q.endsWith('.atr') && !q.includes('generic_human')).sort()) { const b = this.fs.read(x); if (b) for (const w of Buffer.from(b).toString('latin1').replace(/\/\/.*/g, '').toLowerCase().match(/[a-z_][a-z0-9_]*/g) ?? []) if (!this.small.has(w)) this.small.set(w, x.replace(/^animtrees\//, '').replace(/\.atr$/, '')) } } return this.small.get(n.toLowerCase()) ?? null }
+  private small?: Map<string, string>
   /** a soldier can only play what his own list names; figures may use the lists of the original missions */
   animTree(n: string): string | null {
     if (!this.trees) { this.trees = new Map(); for (const x of this.fs.list('animtrees/').filter(q => q.endsWith('.atr')).sort((a, b) => +b.includes('generic_human') - +a.includes('generic_human'))) { const b = this.fs.read(x); if (b) for (const w of Buffer.from(b).toString('latin1').replace(/\/\/.*/g, '').toLowerCase().match(/[a-z_][a-z0-9_]*/g) ?? []) if (!this.trees.has(w)) this.trees.set(w, x.replace(/^animtrees\//, '').replace(/\.atr$/, '')) } }

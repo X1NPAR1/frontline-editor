@@ -18,6 +18,10 @@ export function stageOf(first: string[], S: Start[], chute = false, fixed = fals
 }
 /** a scene around a thing that stands on the map keeps its own places */
 export const fixedScene = (S: Pick<Scene, 'id' | 'mortar'>) => !!S.mortar || S.id === 'fixgun'
+/** nobody of this scene thinks: in the original he is a figure that hangs, lies or talks whatever happens around him */
+export const figures = (id?: string) => { const S = SCN.find(q => q.id === id); return !!S && S.roles.every(r => r.fig) }
+/** a hit ends the scene only where the original does it: guards and gun crews jump up and fight. The wounded, medics, officers and frightened men go on. */
+export const stays = (S: Scene, ais: string[]) => !S.roles.some(r => r.out) && !ais.some(a => a.startsWith('axis'))
 /** how a man lies who is dragged later */
 export const LIES = 'wounded_dragged_idle'
 export const SCN: Scene[] = [
@@ -50,8 +54,8 @@ export const SCN: Scene[] = [
   { id: 'medic2', l: ['Dinleyen sıhhiye', 'Medic listening'], from: 'brecourt', roles: [{ ai: M, bare: true, loop: ['brecourt_medic_listening_idle'] }] },
   { id: 'sit', l: ['Oturan yaralı subay', 'Wounded officer sitting'], from: 'chateau', roles: [{ ai: B, bare: true, loop: ['levelchateau_sitidle_wounded', 'levelchateau_price_lookarond_idle'] }] },
   { id: 'choke', l: ['Esiri boğazlayan gardiyan', 'Guard choking a prisoner'], from: 'powcamp', roles: [{ ai: B, bare: true, loop: ['powcamp_ingram_choking_loop'] }, { ai: G, bare: true, loop: ['powcamp_guard_choking_loop'], out: 'powcamp_guard_faints' }] },
-  { id: 'tree', l: ['Ağaçta asılı paraşütçü', 'Paratrooper hanging in a tree'], from: 'pathfinder', chute: 'tree', roles: [{ ai: U, bare: true, loop: ['hangingguy_tree_idle'] }] },
-  { id: 'church', l: ['Kuleden sarkan paraşütçü', 'Paratrooper hanging from a steeple'], from: 'burnville', chute: 'church', roles: [{ ai: U, bare: true, loop: ['hangingguy_church_idle'] }] },
+  { id: 'tree', l: ['Ağaçta asılı paraşütçü', 'Paratrooper hanging in a tree'], from: 'pathfinder', chute: 'tree', roles: [{ ai: U, bare: true, fig: true, loop: ['hangingguy_tree_idle'] }] },
+  { id: 'church', l: ['Kuleden sarkan paraşütçü', 'Paratrooper hanging from a steeple'], from: 'burnville', chute: 'church', roles: [{ ai: U, bare: true, fig: true, loop: ['hangingguy_church_idle'] }] },
   { id: 'deadA', l: ['Ölü asker (yüzüstü)', 'Dead man 1'], from: 'stalingrad', roles: [{ ai: R, bare: true, dead: true, fig: true, loop: ['wounded_deadposeA'] }] },
   { id: 'deadB', l: ['Ölü asker (duvara yaslı)', 'Dead man 2'], from: 'stalingrad', roles: [{ ai: R, bare: true, dead: true, fig: true, loop: ['wounded_deadposeB'] }] },
   { id: 'deadR', l: ['Ölü telsizci', 'Dead radio man'], from: 'stalingrad', roles: [{ ai: R, bare: true, dead: true, fig: true, loop: ['phone_deadguy_deathpose'] }] },

@@ -134,7 +134,8 @@ Distances are in metres, with a hint of what that is like. Select an alarm, a so
 ### Living scenes
 The scenes under **Soldiers › Scenes** (men playing at a table, the guard at the wall, the wounded, the man hanging from his parachute …) play in the game exactly where and how the editor shows them. The table is solid.
 - The men of a scene can have **tags**, health and a name on screen. With a tag the scenario gives orders to all of them.
-- Put the hanging paratrooper beside a tree or a steeple and lift him with **How high up does he hang?**. His parachute and its lines come with him and swing.
+- Put the hanging paratrooper beside a tree or a steeple and lift him with **How high up does he hang?**. His parachute and its lines come with him and swing. As in the original he is only a figure: shots do not move him and nobody walks through him.
+- **When shot:** German guards, the men at the table and the mortar team stop and fight. The wounded, medics, officers and frightened men go on with their scene; choose **Can die** if they may be killed.
 
 ### Scenes from the original missions
 The group **From the original missions** at the top of the list brings moments you know from the game, ready to use:
@@ -214,7 +215,7 @@ Battle area, Defence, Allied reinforcements, Alarm area and plain Zone are laid 
 
 In **Allied reinforcements › Do they jump walls?** click one or more places on a wall and put the point they come from behind it. When friends fall, new ones climb over and jump down.
 
-**High earth:** when you raise the ground beside a house with **Ground › Raise**, the earth leans on its walls; inside and in front of the doors it stays level. If you do not want that, choose **Is levelled** under **What happens to raised earth beside it?** To fill the back of a wall select it, press **Choose the side** on the right and move the mouse to one side: the part to be filled is shown in yellow, a click fills it. **Move to the other side** swaps it. Earth you raise with the brush beside a wall stops at the wall too.
+**High earth:** when you raise the ground beside a house with **Ground › Raise**, the earth leans on its walls; inside and in front of the doors it stays level. If you do not want that, choose **Is levelled** under **What happens to raised earth beside it?** To fill the back of a wall select it, press **Choose the side** on the right and move the mouse to one side: the part to be filled is shown in yellow, a click fills it. The earth has three shapes: a **wide slope**, a **square with sharp corners** and a **square with soft corners**. The squares get wider as you move the mouse away from the wall. **Move to the other side** swaps it. Earth you raise with the brush beside a wall stops at the wall too.
 
 **Allied reinforcements › Who comes?** takes several soldier types. Plus and minus set who comes more often.
 
@@ -499,6 +500,15 @@ With **Moves from cover to cover** on they behave as in the American missions of
 ### Moving up from area to area
 In the scenario choose **Move up from area to area with the player**, say who, and give the areas in order. The men go to the first area at once and take cover there. When you enter it they move on to the next one. After the last area they stay or follow you, as you choose.
 
+## Let the program do the surroundings
+At the top of the **Ground** page the program looks at your houses, roads and walls, paints the ground, sows trees, bushes and grass and puts things beside the walls.
+
+1. Choose the look: **Let the program choose**, **Village**, **Farm and fields**, **Wood**, **Town** or **Battlefield**.
+2. Say how full it is to be and where: the whole map or only around what you selected.
+3. Leave out what you do not want of ground, trees, grass, things and fences, then start it.
+
+You can try another arrangement as often as you like. Nothing you placed is touched, and what you change of the program’s things becomes yours. One button takes the whole arrangement away again.
+
 ## Winter and ground
 
 **Season** is at the top of the **Ground** tab. **Winter** turns the whole map into the look of the Soviet missions:
@@ -557,7 +567,9 @@ The page **Ideas** at the top has four parts:
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** comes with its frame: **With cross bars** or **One piece, no bars**. One sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. **Frame outside** puts wood, stone or brick round the window. In a building of your own **Size and place** sets width, height and height above the floor, for all windows or for one; a single window also moves left and right. Windows of buildings from the game keep their size. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
-With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building.
+With **Only for show** switched on, doors and windows close and the inside is left out of the map. Use it for buildings that are only seen from outside: the map builds faster. The shutters can still be set one by one. **Check** warns you if the scenario uses the inside or a door of such a building. The editor, too, draws only the outside of such a building.
+
+**Buildings nobody can get into:** when every way in is shut, nothing of yours stands inside and no event uses the building, the program makes it like one for show in the game and does not draw its inside. To keep the inside, answer **When nobody can get in, the inside** with **Is drawn**.
 
 ## Prisoners, mortars, shutters, vehicle speed
 

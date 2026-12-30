@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { followRim } from '../core/groundcut.ts'
 import { BRIDGES, GATES, KINDS, LINES } from '../core/schema.ts'
 import { MOUNTS } from '../core/mount.ts'
+import { BANKF } from '../core/bankform.ts'
 import type { Obj } from '../core/schema.ts'
 import { OUTLINES, isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
 import type { Shape } from '../core/lines.ts'
@@ -50,7 +51,8 @@ function Lake({ o }: { o: Obj }) {
 /** earth behind the wall: the side is shown on the map */
 function Bank({ o }: { o: Obj }) {
   const t = useT(), on = o.d.bankh > 0, ask = useS(s => s.tool.k === 'bank'), pick = () => set({ tool: ask ? { k: 'select' } : { k: 'bank', id: o.id } })
-  return <><h3>{t(['Arkasını toprakla doldur', 'Fill the back with earth'])}</h3><p className="tip">{ask ? t(['Fareyi duvarın dolacak yanına götür, sarı görünen yer dolar. Tıkla.', 'Move the mouse to the side to be filled. The yellow part gets the earth. Click.']) : on ? t(['Toprak duvara dayanır, duvardan taşmaz.', 'The earth leans on the wall and does not come through.']) : t(['Dolacak yanı haritada sen gösterirsin. Toprak duvar kadar yüksek olur, sonra değiştirebilirsin.', 'You show the side on the map. The earth is as high as the wall; you can change that later.'])}</p>
+  return <><h3>{t(['Arkasını toprakla doldur', 'Fill the back with earth'])}</h3><p className="tip">{ask ? t(['Fareyi duvarın dolacak yanına götür. Uzaklaştıkça toprak genişler. Sarı görünen yer dolar, tıkla.', 'Move the mouse to the side to be filled; further away makes the earth wider. The yellow part gets the earth. Click.']) : on ? t(['Toprak duvara dayanır, duvardan taşmaz.', 'The earth leans on the wall and does not come through.']) : t(['Dolacak yanı haritada sen gösterirsin. Toprak duvar kadar yüksek olur, sonra değiştirebilirsin.', 'You show the side on the map. The earth is as high as the wall; you can change that later.'])}</p>
+    <div className="shapes bankf">{BANKF.map(([k, l]) => <button key={k} className={(o.d.bankform ?? '') === k ? 'on' : ''} onClick={() => setD([o.id], { bankform: k })}><svg viewBox="0 0 40 24"><path d={k === 'square' ? 'M3 4h34v16H3z' : k === 'round' ? 'M3 4h34v8a8 8 0 0 1-8 8H11a8 8 0 0 1-8-8z' : 'M3 4h34q-3 16-17 16T3 4z'} fill="currentColor" fillOpacity=".25" /><path d="M2 4h36" strokeWidth="3" /></svg>{t(l)}</button>)}</div>
     <div className="btns"><button className={'btn' + (ask ? ' on' : on ? '' : ' go')} onClick={pick}><Icon n="raise" s={16} />{t(on ? ['Dolacak yanı yeniden seç', 'Choose the side again'] : ['Dolacak yanı seç', 'Choose the side'])}</button>{on && <button className="btn" onClick={() => setD([o.id], { bankside: o.d.bankside === 'right' ? 'left' : 'right' })}><Icon n="turn" s={16} />{t(['Öbür yana geçir', 'Move to the other side'])}</button>}{on && <button className="btn" onClick={() => setD([o.id], { bankh: 0 })}><Icon n="trash" s={16} />{t(['Toprağı kaldır', 'Take the earth away'])}</button>}</div></>
 }
 export function LineSet({ o }: { o: Obj }) {

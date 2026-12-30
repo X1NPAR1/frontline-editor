@@ -5,6 +5,7 @@ type L = [string, string]
 export interface Words { l: L; yes: L; no: L }
 /** by the Turkish label: shorter question, yes, no; English yes, no. What is not listed is made from the verb */
 const LIST: Record<string, [string, string, string, string?, string?, string?]> = {
+  'Kimse giremiyorsa içi': ['Kimse giremiyorsa içi', 'Çizilmesin', 'Çizilsin', 'When nobody can get in, the inside', 'Is left out', 'Is drawn'],
   'Kapı oyun başında açık dursun': ['Oyun başında kapı', 'Açık dursun', 'Kapalı dursun', 'At the start the door', 'Stands open', 'Is shut'],
   'Ölmez': ['Vurulunca', 'Ölmesin', 'Ölebilsin', 'When shot', 'Cannot die', 'Can die'],
   'Ölmesinler': ['Vurulunca', 'Ölmesinler', 'Ölebilsinler', 'When shot', 'Cannot die', 'Can die'],

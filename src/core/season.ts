@@ -121,5 +121,5 @@ export function setSeason(p: Project, to: 'winter' | '', ground = ''): Project {
   return { ...q, env: old && same ? { ...env, ...summer } : env } as Project
 }
 /** the base ground of the whole map; snow turns the map to winter, any other ground ends it */
-export const setGround = (p: Project, sh: string, bare: boolean): Project => { const q = { ...p, terrain: { ...p.terrain, paint: [sh, ...(bare ? [] : p.terrain.paint.slice(1))], w: bare ? [] : p.terrain.w } }; return p.base ? q : setSeason(q, white(sh) ? 'winter' : '', p.terrain.paint[0]) }
+export const setGround = (p: Project, sh: string, bare: boolean): Project => { const q = { ...p, terrain: { ...p.terrain, paint: [sh, ...(bare ? [] : p.terrain.paint.slice(1))], w: bare ? [] : p.terrain.w, ...(bare ? { auto: undefined } : {}) } }; return p.base ? q : setSeason(q, white(sh) ? 'winter' : '', p.terrain.paint[0]) }
 export const SEASONS: ['' | 'winter', L, L][] = [['', ['İlkbahar, yaz', 'Spring, summer'], ['Çimen, yapraklı ağaç, toprak yol', 'Grass, leafy trees, dirt roads']], ['winter', ['Kış', 'Winter'], ['Kar, karlı çatı ve yol, çıplak ağaç', 'Snow on the ground, roofs and roads, bare trees']]]
