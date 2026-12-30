@@ -15,11 +15,11 @@ import type { Deck } from './bridge.ts'
 import { evenly, isLoop, nearest, simplify, smooth } from './lines.ts'
 import type { Pt, XY } from './lines.ts'
 import { inLake, isLake, isRing, slabs, spans, wetFar, within } from './lake.ts'
-import { mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
+import { farTrees, mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
 import type { MountLay } from './mount.ts'
 import { wingFar, wingOf } from './cellarshape.ts'
 import { sinkOf } from './skin.ts'
-import { bankOf, fillPatches, fillsOf, keepsEarth } from './earth.ts'
+import { bankOf, fillPatches, fillsOf, holdBack, keepsEarth } from './earth.ts'
 import type { Fill } from './earth.ts'
 
 export const CELL = 128
@@ -194,10 +194,10 @@ export class Ground {
     this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => { const P = linePts(o); return { P, far: wetFar(o, P), r: o.d.bank ?? 120 } }).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((q.far(x, y) - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
-    this.dig(p, net); if (near || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o)))) this.fills = fillsOf(p, this, full, foot); this.pave(p, foot); this.decks = decksOf(p, this)
+    const held = holdBack(p, this, full); this.dig(p, net); if (near || held.length || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o)))) this.fills = fillsOf(p, this, full, foot, held); this.pave(p, foot); this.decks = decksOf(p, this)
   }
   /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
-  mount: Float64Array | null = null; snowy: Float32Array | null = null
+  mount: Float64Array | null = null; snowy: Float32Array | null = null; /** how stony a planted hill is */ stony: Float32Array | null = null
   /** the ground with roads and house pads in it, before the hills outside the border; how far each point is from the nearest building (1e9: far) */
   shaped: Float64Array = new Float64Array(0); pads: Float64Array = new Float64Array(0)
   /** level of the land far outside: the mean height along the edge of the field */
@@ -205,7 +205,7 @@ export class Ground {
   mounts(p: Project) {
     const L = mountsOf(p); if (!L.length) return; const M = this.mount = new Float64Array(this.h.length), W = this.snowy = new Float32Array(this.h.length)
     for (const o of L) { const P = linePts(o), S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const Q = P.length > 1 ? P : [P[0], [P[0][0] + 1, P[0][1]] as XY]; if (S.length < 2) S.push(1)
-      this.near(Q, (o.d.w ?? 3000) / 2, (i, x, y) => { const [d, s, t] = distToLine(x, y, Q), z = mountAt(o, x, y, d, S[s] + (S[s + 1] - S[s]) * t); if (z <= 0) return; const a = M[i]; M[i] = a > 0 ? Math.pow(a ** 4 + z ** 4, .25) : z; if (o.d.look === 'snow') W[i] = Math.max(W[i], z / (o.d.h || 1)) }) }
+      this.near(Q, (o.d.w ?? 3000) / 2, (i, x, y) => { const [d, s, t] = distToLine(x, y, Q), z = mountAt(o, x, y, d, S[s] + (S[s + 1] - S[s]) * t); if (z <= 0) return; const a = M[i]; M[i] = a > 0 ? Math.pow(a ** 4 + z ** 4, .25) : z; if (o.d.grow) (this.stony ??= new Float32Array(this.h.length))[i] = 1; if (o.d.look === 'snow') W[i] = Math.max(W[i], z / (o.d.h || 1)) }) }
     for (let i = 0; i < M.length; i++) this.h[i] += M[i]
   }
   near(P: [number, number][], r: number, f: (i: number, x: number, y: number) => void) {
@@ -368,7 +368,7 @@ export function layersOf(p: Project, g: Ground): MountLay[] {
   if (!g.mount) return []; const T = p.terrain, free = new Float32Array(g.h.length).fill(1)
   for (const w of T.w) for (let i = 0; i < free.length; i++) if (w[i]) free[i] *= 1 - w[i] / 255
   for (const o of p.objs) if ((o.t === 'road' || o.t === 'river') && !o.hidden) { const P = linePts(o), road = o.t === 'road', r = road ? halfRoad(o) + 70 : o.d.bank ?? 120, far = road ? (x: number, y: number) => distToLine(x, y, P)[0] : wetFar(o, P); if (P.length > 1) g.near(P, r + 200 + (road ? 0 : o.d.w / 2), (i, x, y) => { free[i] = Math.min(free[i], clamp((far(x, y) - r) / 200, 0, 1)) }) }
-  return mountLays(g.n, g.cell, g.h, g.mount, g.snowy!, /snow/.test(T.paint[0]), free)
+  return mountLays(g.n, g.cell, g.h, g.mount, g.snowy!, /snow/.test(T.paint[0]), free, g.stony)
 }
 export function terrainPatches(p: Project, g: Ground): Patch[] {
   if (p.base) return []
@@ -547,10 +547,40 @@ export function fillModels(o0: Obj, g: Ground, objs: Obj[], foot?: Footprint): P
   const o = shut(o0), P = linePts(o), xs = P.map(q => q[0]), ys = P.map(q => q[1]), [a, b, c, d] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], mine = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]?.r)
   return plantModels({ ...o, t: 'plants', p: [(a + c) / 2, (b + d) / 2, o.p[2]], yaw: 0, d: { own: mine.length ? mine : ROW[o.d.line].models.filter(n => n !== 'fulltreea' /* looks almost white in numbers */), w: c - a, l: d - b, dens: o.d.fdens ?? 100, seed: hash(o.id) % 997 + 1 } } as Obj, g, objs, foot, [...P, P[0]])
 }
+/** what stands on a planted mountain: its share of trees, bushes and grass */
+const HILLMIX: Record<string, { gap: number; m: [string, number][] }> = {
+  grass: { gap: 118, m: [['grasstuft', 10], ['grasstuft2', 5], ['grasstuft3', 4], ['genericshrub', 1]] },
+  few: { gap: 118, m: [['grasstuft', 26], ['grasstuft2', 14], ['grasstuft3', 10], ['genericshrub', 4], ['fullspikeyshrub', 3], ['roundfullshrub', 2], ['tallleafytreenormal', 1.4], ['tree_towntree1', 1], ['tallskinnytreea', 1]] },
+  mid: { gap: 124, m: [['grasstuft', 18], ['grasstuft2', 10], ['genericshrub', 4], ['fullspikeyshrub', 3], ['tallleafytreenormal', 3], ['tallskinnytreea', 2], ['tree_towntree1', 2], ['pine', 1]] },
+  wood: { gap: 150, m: [['grasstuft', 8], ['genericshrub', 3], ['fullspikeyshrub', 2], ['tallleafytreenormal', 4], ['tallskinnytreea', 4], ['fulltreea', 2], ['tallleafytreetall', 2], ['pine', 2]] },
+}
+const HILLSNOW: typeof HILLMIX = { grass: { gap: 260, m: [['tree_shortspruce_winter', 1]] }, few: { gap: 400, m: [['tree_winter_shortpine', 1], ['tree_shortspruce_winter', 1]] }, mid: { gap: 300, m: [['tree_winter_shortpine', 1], ['tree_winter_pine', 1], ['tree_shortspruce_winter', 1]] }, wood: { gap: 220, m: PLANTS.winter.m } }
+/** the outline `r` away from the ridge of a mountain */
+function round(o: Obj, r: number): XY[] {
+  const P = linePts(o), Q = P.length > 1 ? P : [P[0], [P[0][0] + 1, P[0][1]] as XY], n = (i: number): XY => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] }, cap = (i: number, s: number): XY[] => { const [x, y] = n(i); return Array.from({ length: 7 }, (_, k) => { const a = (k + 1) / 8 * Math.PI, c = Math.cos(a), q = Math.sin(a); return [Q[i][0] + r * s * (x * c + y * q), Q[i][1] + r * s * (y * c - x * q)] as XY }) }
+  return [...Q.map((q, i): XY => [q[0] + n(i)[0] * r, q[1] + n(i)[1] * r]), ...cap(Q.length - 1, 1), ...Q.map((q, i): XY => [q[0] - n(i)[0] * r, q[1] - n(i)[1] * r]).reverse(), ...cap(0, -1)]
+}
+/** trees, bushes and grass of a planted mountain; nothing stands on its rock */
+export function mountPlants(o: Obj, g: Ground, objs: Obj[], snow: boolean, foot?: Footprint): Placed[] {
+  const M = o.t === 'mount' ? (snow ? HILLSNOW : HILLMIX)[o.d.grow] : null; if (!M || !linePts(o).length) return []
+  const R = round(o, (o.d.w ?? 3000) * .44), xs = R.map(q => q[0]), ys = R.map(q => q[1]), [a, b, c, d] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], e = 40
+  return plantModels({ ...o, t: 'plants', p: [(a + c) / 2, (b + d) / 2, 0], yaw: 0, d: { kinds: M, w: c - a, l: d - b, dens: 100, seed: hash(o.id) % 997 + 1 } } as Obj, g, objs, foot, [...R, R[0]]).filter(m => Math.abs(m.p[0]) < g.half - 60 && Math.abs(m.p[1]) < g.half - 60 && Math.hypot(g.at(m.p[0] + e, m.p[1]) - g.at(m.p[0] - e, m.p[1]), g.at(m.p[0], m.p[1] + e) - g.at(m.p[0], m.p[1] - e)) < 2 * e * .62)
+}
+/** rows of flat trees on the side of the mountain that looks away from the middle of the map */
+export function mountCards(o: Obj, g: Ground, objs: Obj[], snow: boolean, col?: V3): Patch[] {
+  if (o.t !== 'mount' || !o.d.grow || o.d.grow === 'grass' || o.d.back2 === false || !linePts(o).length) return []
+  const L = linePts(o), m = L[Math.floor(L.length / 2)], W = o.d.w ?? 3000, l = Math.hypot(m[0], m[1]), far: XY = l > 200 ? [m[0] / l, m[1] / l] : [0, 1], roads = objs.filter(q => !q.hidden && ['road', 'river', 'wall'].includes(q.t)).map(q => ({ P: linePts(q), r: (q.d.w ?? 24) / 2 + 60 })).filter(q => q.P.length > 1), built = objs.filter(q => !q.hidden && (q.t === 'house' || q.t === 'building'))
+  const ok = (x: number, y: number) => Math.abs(x) < g.half - 20 && Math.abs(y) < g.half - 20 && !roads.some(q => distToLine(x, y, q.P)[0] < q.r) && !built.some(q => Math.hypot(q.p[0] - x, q.p[1] - y) < Math.hypot(q.d.w ?? 500, q.d.l ?? 500) / 2 + 60)
+  const rows = o.d.grow === 'few' ? [.17, .3] : o.d.grow === 'mid' ? [.13, .24, .35] : [.1, .19, .28, .37]
+  return rows.flatMap((r, i) => { const R = round(o, W * r), S = L.length > 1 ? L : [L[0], [L[0][0] + 1, L[0][1]] as XY], on = R.map(q => { const [, k, t] = distToLine(q[0], q[1], S), f = [S[k][0] + (S[k + 1][0] - S[k][0]) * t, S[k][1] + (S[k + 1][1] - S[k][1]) * t]; return ((q[0] - f[0]) * far[0] + (q[1] - f[1]) * far[1]) / (W * r) > .1 }), st = R.findIndex((_, k) => on[k] && !on[(k + R.length - 1) % R.length]); if (st < 0) return []; const P: XY[] = []; for (let k = 0; k < R.length && on[(st + k) % R.length]; k++) P.push(R[(st + k) % R.length]); if (P.length < 2) return []
+    return cardPatches(P, [snow ? 'snowwood' : ['leafy', 'bocage'][i % 2]], g, { size: 62 + 10 * i, col, low: true, ok, sink: 26, seed: hash(o.id) % 97 + i }) })
+}
+/** the flat trees on the mountains far away */
+export const farCards = (p: Project, g: Ground, col?: V3) => { const far = farReach(p, g.half); return far ? farTrees(p, g.half, far, g.rimZ(), CARDS, col) : [] }
 /** how many plants one filled shape may have */
 export const FILLMAX = 2000
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint, /** only inside of this outline */ ring?: XY[]): Placed[] {
-  const A = ring ? null : areaPts(o), mix = PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
+  const A = ring ? null : areaPts(o), mix: { gap: number; m: [string, number][] } = o.d.kinds ?? PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
   const gap = own.length ? Math.max(44, Math.min(210, Math.max(...M.map(q => q[2])) * 1.6)) : mix.gap, dens = Math.max(10, o.d.dens ?? 100), R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = gap * 100 / dens, reach = Math.hypot(W2, D) + 900, sum = M.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
   const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => { const P = linePts(q); return { P, w: (isLake(q) ? 0 : (q.d.w ?? 24) / 2) + (q.t === 'river' ? 20 : walkOf(q)), far: isLake(q) ? wetFar(q, P) : null as null | ((x: number, y: number) => number) } }).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12, far: null })
   // a dense wood lets its crowns grow into each other
@@ -571,15 +601,15 @@ export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint, /*
   return out
 }
 /** flat pictures of trees along a line. Every kind has a row of its own, one behind the other */
-export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: number; gap?: number; both?: boolean; seed?: number; sink?: number; col?: V3; ok?: (x: number, y: number) => boolean; foot?: (x: number, y: number) => number } = {}): Patch[] {
+export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: number; gap?: number; both?: boolean; seed?: number; sink?: number; col?: V3; ok?: (x: number, y: number) => boolean; foot?: (x: number, y: number) => number; /** the row gets lower towards its ends */ low?: boolean } = {}): Patch[] {
   const out: Patch[] = [], size = (o.size ?? 100) / 100, R = rng((o.seed ?? 7) * 31 + 5), L = [0]; for (let i = 0; i + 1 < P.length; i++) L.push(L[i] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])); const len = L[L.length - 1]; if (!(len > 8)) return out
   const at = (d: number, off: number): XY => { d = clamp(d, 0, len); let i = 0; while (i < P.length - 2 && L[i + 1] < d) i++; const l = L[i + 1] - L[i] || 1, t = (d - L[i]) / l, dx = (P[i + 1][0] - P[i][0]) / l, dy = (P[i + 1][1] - P[i][1]) / l; return [P[i][0] + dx * l * t - dy * off, P[i][1] + dy * l * t + dx * off] }
   kinds.filter(k => CARDS[k]).sort((a, b) => CARDS[a].h - CARDS[b].h).forEach((k, row) => {
     const c = CARDS[k], h = c.h * size, w0 = h * c.w, off = row * (o.gap ?? 60), n = Math.max(1, Math.round(len / (c.run ? w0 : w0 * .8))), stepw = len / n, w = c.run ? stepw : Math.min(w0, len)
     for (let i = 0; i < n; i++) {
-      const m = (i + .5) * stepw + (c.run ? 0 : (R() - .5) * stepw * .3), s = c.run ? 1 : .8 + R() * .35, flip = !c.run && R() < .5, A = m - w * s / 2, cols = Math.max(2, Math.ceil(w * s / 128) + 1), jog = c.run ? 0 : (R() - .5) * 60, pt = Array.from({ length: cols }, (_, j) => { const t = j / (cols - 1), q = at(A + w * s * t, off + jog); return { q, t: flip ? 1 - t : t } })
+      const m = (i + .5) * stepw + (c.run ? 0 : (R() - .5) * stepw * .3), s = c.run ? 1 : .8 + R() * .35, flip = !c.run && R() < .5, A = m - w * s / 2, cols = Math.max(2, Math.ceil(w * s / 128) + 1), jog = c.run ? 0 : (R() - .5) * 60, pt = Array.from({ length: cols }, (_, j) => { const t = j / (cols - 1), q = at(A + w * s * t, off + jog); return { q, t: flip ? 1 - t : t, u: o.low ? .4 + .6 * ((v: number) => v * v * (3 - 2 * v))(clamp(Math.min(A + w * s * t, len - A - w * s * t) / Math.min(520, len * .3), 0, 1)) : 1 } })
       if (o.ok && pt.some(v => !o.ok!(v.q[0], v.q[1]))) continue; const z = pt.map(v => Math.max(g.at(v.q[0], v.q[1]) - (o.sink ?? 10), o.foot?.(v.q[0], v.q[1]) ?? -1e9))
-      const rows = [0, 1].map(up => pt.map((v, j) => [v.q[0], v.q[1], z[j] + up * h * s, v.t, 1 - up, ...(o.col ?? [255, 255, 255]), 255] as PVert))
+      const rows = [0, 1].map(up => pt.map((v, j) => [v.q[0], v.q[1], z[j] + up * h * s * v.u, v.t, 1 - up, ...(o.col ?? [255, 255, 255]), 255] as PVert))
       out.push(new Patch(c.sh, rows, 16)); if (o.both !== false) out.push(new Patch(c.sh, [...rows].reverse(), 16))
     }
   })

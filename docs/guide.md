@@ -214,7 +214,7 @@ Battle area, Defence, Allied reinforcements, Alarm area and plain Zone are laid 
 
 In **Allied reinforcements › Do they jump walls?** click one or more places on a wall and put the point they come from behind it. When friends fall, new ones climb over and jump down.
 
-**High earth:** when you raise the ground beside a house with **Ground › Raise**, the earth leans on its walls; inside and in front of the doors it stays level. If you do not want that, choose **Is levelled** under **What happens to raised earth beside it?** To raise the earth behind a wall choose the wall and then **High earth behind it?**
+**High earth:** when you raise the ground beside a house with **Ground › Raise**, the earth leans on its walls; inside and in front of the doors it stays level. If you do not want that, choose **Is levelled** under **What happens to raised earth beside it?** To fill the back of a wall select it, press **Choose the side** on the right and move the mouse to one side: the part to be filled is shown in yellow, a click fills it. **Move to the other side** swaps it. Earth you raise with the brush beside a wall stops at the wall too.
 
 **Allied reinforcements › Who comes?** takes several soldier types. Plus and minus set who comes more often.
 
@@ -682,7 +682,9 @@ Choose a kind in **Ground › Make mountains**: green hill, rocky mountain, clif
 - Houses and roads can stand on it: their place is levelled and its edge runs out in a natural bank. No rock grows over a road or over what you painted.
 - Nobody can climb more than 45 degrees.
 
-**Mountains far away** puts mountains round the map as in the game. Nobody gets there. If the fog is short the program thins it so they can be seen.
+**What grows on it?** adds trees, bushes, grass and stones, and rows of flat trees on the far slope. New green hills come with a few trees. For older hills select one, choose what grows, and press **Use it on every mountain of this kind**.
+
+**Mountains far away** puts mountains round the map as in the game: green hills, wooded and rocky mountains, cliffs, snowy peaks, snowy crags and snowy woods. Choose few, medium or many; the trees can be left out. Nobody gets there. If the fog is short the program thins it so they can be seen.
 
 The **Smooth** brush takes edges and steps away and keeps the height of the hill. It leaves the ground right under a house alone.
 

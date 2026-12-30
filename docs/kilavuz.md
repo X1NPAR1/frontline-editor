@@ -215,7 +215,7 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 
 **Dost takviyesi › Duvardan atlasınlar mı?** adımında duvarın üstünde bir ya da birkaç yere tıkla, geldikleri noktayı duvarın arkasına koy. Dostların ölünce yenileri duvarı aşıp yere atlar.
 
-**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de. Bir duvarın ardını yükseltmek için duvarı seç ve **Arkasında yüksek toprak olsun mu?** de.
+**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de. Duvarın arkasını doldurmak için duvarı seç, sağda **Dolacak yanı seç**’e bas ve fareyi duvarın bir yanına götür: dolacak yer sarı görünür, tıklayınca dolar. **Öbür yana geçir** toprağı karşıya alır. Duvarın yanında fırçayla yükselttiğin toprak da duvarda durur, öbür yana geçmez.
 
 **Dost takviyesi › Kim gelsin?** adımına birden fazla asker tipi ekleyebilirsin. Artı ve eksi hangisinin daha sık geleceğini belirler.
 
@@ -717,7 +717,9 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - Üstüne ev ve yol koyabilirsin: yeri kendiliğinden düzlenir, kenarı doğal bir bayırla biter. Yolun ve boyadığın yerin üstüne kaya gelmez.
 - 45 dereceden dik yere oyuncu da asker de çıkamaz.
 
-**Uzaktaki dağlar** haritanın çevresini oyundaki gibi dağlarla sarar. Oraya gidilmez. Sis kısaysa program onu açar ki dağlar görünsün.
+**Üstünde ne yetişsin?** ağaç, çalı, ot ve taş serper, arka yamaca 2D ağaç sıraları koyar. Yeni yeşil tepeler az ağaçlı gelir. Eski tepelerin için birini seç, ne yetişeceğini söyle, **Bu türdeki bütün dağlara uygula**’ya bas.
+
+**Uzaktaki dağlar** haritanın çevresini oyundaki gibi dağlarla sarar: yeşil tepeler, ormanlık ve kayalık dağlar, uçurumlar, karlı zirveler, karlı kayalıklar, karlı ormanlar. Az, orta ya da çok olsun diye seçersin; ağaçlarını da kaldırabilirsin. Oraya gidilmez. Sis kısaysa program onu açar ki dağlar görünsün.
 
 **Yumuşat** fırçası keskin kenarı ve basamağı alır, tepenin yüksekliğini korur. Evin tam altına dokunmaz.
 

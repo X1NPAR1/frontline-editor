@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newObj, newProject } from '../src/core/defaults.ts'
 import { buildHouse } from '../src/core/house.ts'
-import { leanOn } from '../src/core/earth.ts'
+import { leanOn, wallBetween } from '../src/core/earth.ts'
 import { Ground, houseDoors, terrainPatches, wallBrushes } from '../src/core/world.ts'
 import type { Project } from '../src/core/schema.ts'
 
@@ -32,4 +32,16 @@ test('earth behind a wall is as high as asked, level at first, on the chosen sid
     const z = Math.max(...wallBrushes(o, g).flatMap(b => b.verts().map(v => v[2]))); assert.ok(z < 110, `the wall was lifted: ${z}`)
   }
   const p = newProject(); p.objs.push(newObj(p, 'wall', [0, 0, 0], 0, { line: 'stone', pts: [[-400, 0], [400, 0]] })); assert.equal(new Ground(p).fills.length, 0)
+})
+/** three walls round a yard with a house, as one draws them */
+const yard = (x: any = {}) => { const p = newProject(); p.objs.push(newObj(p, 'wall', [300, 0, 0], 0, { line: 'concrete', h: 128, pts: [[0, 0], [0, 340], [-700, 340], [-700, -20]], ...x })); return p }
+test('earth round a bent wall leaves no hole at the corners and never comes out on the other side', () => {
+  for (const side of ['left', 'right']) { const p = yard({ bankh: 120, bankside: side }), g = new Ground(p), S = side === 'left' ? 1 : -1; let n = 0
+    // going on: up, then to the west, then down. Left is the yard
+    for (let x = -800; x <= 700; x += 23) for (let y = 60; y <= 700; y += 19) { const inY = x > -400 && x < 300 && y < 340, d = Math.min(Math.abs(x - 300) + Math.max(0, y - 340), Math.abs(y - 340) + Math.max(0, x - 300, -400 - x), Math.abs(x + 400) + Math.max(0, y - 340)); if (d < 14) continue; const z = drawn(p, g, x, y); if (inY === (S > 0)) { if (d < 100 && y > 200) { n++; assert.ok(z > 105, `${side} hole at ${x} ${y}: ${z}`) } assert.ok(Math.abs(z - g.at(x, y)) < 14, `${side} ${x} ${y}: ${z} / ${g.at(x, y)}`) } else assert.ok(z < 1.5, `${side} came through at ${x} ${y}: ${z}`) } assert.ok(n > 100) }
+})
+test('earth raised by hand stops at the wall', () => {
+  for (const inner of [true, false]) { const p = yard({ hold: true }), T = p.terrain, H = (T.n - 1) * T.cell / 2, block = wallBetween(p), m = inner ? [-50, 200] : [600, 200]
+    for (let j = 0; j < T.n; j++) for (let i = 0; i < T.n; i++) { const x = i * T.cell - H, y = j * T.cell - H; if (Math.hypot(x - m[0], y - m[1]) < 420 && !block(m, x, y)) T.h[j * T.n + i] = 100 }
+    const g = new Ground(p); for (let y = 180; y < 310; y += 17) for (const x of [288, 270, 200]) { const a = drawn(p, g, inner ? x : 600 - x, y), b = drawn(p, g, inner ? 600 - x : x, y); assert.ok(a > 80, `high side ${inner} ${x} ${y}: ${a}`); assert.ok(b < 3, `low side ${inner} ${x} ${y}: ${b}`) } }
 })

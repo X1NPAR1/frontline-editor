@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
-import { Ground, farGround, layersOf, terrainPatches } from '../src/core/world.ts'
-import { FARS, MOUNTS, farPeaks } from '../src/core/mount.ts'
+import { Ground, farGround, layersOf, mountCards, mountPlants, terrainPatches } from '../src/core/world.ts'
+import { farTrees, FARS, MOUNTS, farPeaks } from '../src/core/mount.ts'
+import { CARDS } from '../src/core/plants.ts'
 import { kernel, soften } from '../src/core/soften.ts'
 
 const N = 65, H = 64 * 64, deg = (v: number) => Math.atan(v / 128) * 180 / Math.PI
@@ -43,4 +44,17 @@ test('rock stays away from roads and from what was painted by hand', () => {
 test('far mountains stand outside the field and are off unless asked for', () => {
   const p = newProject('t', N); assert.equal(farPeaks(p, H, 7168, 0).length, 0)
   for (const [k] of FARS.slice(1)) { p.env = { ...p.env, farm: k }; const F = farPeaks(p, H, 7168, 0); assert.ok(F.length > 20); for (const q of F) for (const r of q.rows) for (const v of r) { assert.ok(Math.max(Math.abs(v[0]), Math.abs(v[1])) > H - 200); assert.ok(Math.max(Math.abs(v[0]), Math.abs(v[1])) < H + 7168) } }
+})
+
+test('there are more kinds of far mountains, more of them when asked, with stones and trees on them', () => {
+  const p = newProject('t', N), far = 7168; assert.ok(FARS.length >= 8); assert.equal(farTrees(p, H, far, 0, CARDS).length, 0)
+  for (const [k] of FARS.slice(1)) { p.env = { ...p.env, farm: k }; const at = (n: string) => { p.env = { ...p.env, farn: n }; return farPeaks(p, H, far, 0) }, few = at('few'), many = at('many'); assert.ok(few.length); assert.ok(many.some(q => q.rows.length > 1)); const top = Math.max(...many.flatMap(q => q.rows.flat().map(v => v[2]))); assert.ok(top > 700 && top < 4000, `${k} ${top}`); for (const q of many) { assert.ok(q.rows.length <= 9 && q.rows[0].length <= 9); for (const v of q.rows.flat()) assert.ok(v.every(Number.isFinite)) }
+    const T = farTrees(p, H, far, 0, CARDS); if (k === 'peaks') { assert.equal(T.length, 0); assert.ok(many.length > few.length); continue } assert.ok(T.length > 60 && T.length < 5000, `${k}: ${T.length} trees`); assert.ok(many.some(q => q.sh === 'fe/mount_rock') && many.some(q => q.sh === 'fe/ground_stones')); p.env = { ...p.env, fart: false }; assert.equal(farTrees(p, H, far, 0, CARDS).length, 0); p.env = { ...p.env, fart: true }
+    // their pictures look at the map
+    for (const q of T) { const [a, b, c] = [q.rows[0][0], q.rows[1][0], q.rows[0][1]], u = [0, 1, 2].map(i => b[i] - a[i]), w = [0, 1, 2].map(i => c[i] - a[i]), nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2]; assert.ok(nx * a[0] + ny * a[1] < 0, 'a tree looks away') } }
+})
+test('a planted green hill has trees, bushes, grass, stones and flat trees behind; older ones stay bare', () => {
+  const p = newProject('t', N), o = newObj(p, 'mount', [1500, 0, 0], 0, { look: 'green', h: 480, w: 2800, rough: 30, pts: [[-100, 0], [100, 0]] }); p.objs.push(o); let g = new Ground(p); assert.equal(mountPlants(o, g, p.objs, false).length, 0); assert.equal(mountCards(o, g, p.objs, false).length, 0); assert.ok(!layersOf(p, g).some(l => l.sh === 'fe/ground_rock'))
+  o.d.grow = 'few'; g = new Ground(p); const L = mountPlants(o, g, p.objs, false), tree = L.filter(m => /tree/.test(m.model) && !/shrub/.test(m.model)); assert.ok(L.length > 80 && L.length < 500, `${L.length}`); assert.ok(tree.length > 3 && tree.length < 40, `${tree.length}`); for (const m of L) assert.ok(Math.hypot(m.p[0] - 1500, m.p[1]) < 1420)
+  const C = mountCards(o, g, p.objs, false); assert.ok(C.length > 4); for (const c of C) assert.ok(c.rows[0][0][0] > 1500, 'they stand on the far side'); assert.ok(layersOf(p, g).some(l => l.sh === 'fe/ground_rock') && layersOf(p, g).some(l => l.sh === 'fe/ground_stones'))
 })
