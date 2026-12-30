@@ -3,6 +3,7 @@
 import { Brush, Patch, planeOf } from './mapfile.ts'
 import type { Prim } from './mapfile.ts'
 import { CARDS } from './plants.ts'
+import { ROCKS } from './rock.ts'
 import { roadLook } from './roadtex.ts'
 import { BASES, LINEMAT } from './world.ts'
 import type { L, Obj, Project, Terrain } from './schema.ts'
@@ -89,7 +90,8 @@ export function winterObj(o: Obj): Obj {
   const d = o.d, w = (c: Record<string, any>): Obj => ({ ...o, d: { ...d, ...c } })
   switch (o.t) {
     case 'road': return w({ tex: winterRoad(d.tex || (LINEMAT[d.line] ?? LINEMAT.dirtroad).top), turn: d.tex && white(d.tex) ? d.turn : false, ...(d.wtex !== undefined || d.walk || d.line === 'kerbroad' ? { wtex: 'belgium/ground/snow@sidewalk_snow' } : {}) })
-    case 'wall': return d.line === 'card' ? w({ cards: flat(d.cards?.length ? d.cards : ['leafy']) }) : SOFTLINE[d.line] && !d.tex ? w(SOFTLINE[d.line]) : ['stone', 'brick', 'concrete'].includes(d.line) && !d.top ? w({ top: SNOW }) : o
+    case 'block': return d.shape === 'rock' && ROCKS.some(q => q.sh === d.tex) ? w({ tex: ROCKS[4].sh }) : o
+    case 'wall': return d.line === 'card' && d.cross ? w({ cards: ['snowtree'] }) : d.line === 'card' ? w({ cards: flat(d.cards?.length ? d.cards : ['leafy']) }) : SOFTLINE[d.line] && !d.tex ? w(SOFTLINE[d.line]) : ['stone', 'brick', 'concrete'].includes(d.line) && !d.top ? w({ top: SNOW }) : o
     case 'edge': return w({ cards: flat(d.cards) })
     default: return o
   }

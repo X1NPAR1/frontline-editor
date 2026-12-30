@@ -86,6 +86,7 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 - **Ne zaman başlasın: Öncekiyle aynı anda** dersen ikisi birlikte başlar (2a, 2b). Sıradaki, ikisi de bitince başlar.
 - Yol noktasındaki olayda **Kendisi**, oraya varan asker ya da araçtır.
 - **Asker noktaya gelince nereye baksın:** yol noktasını seç, **Buraya gelen asker** kısmında **Okun baktığı yöne dönsün** de. Noktada bir ok ve duran bir asker görünür. Mavi halkayı tutup çevir ya da **Yön** kısmına derece yaz. Yolu devam eden asker önce döner, sonra yürür; düşman görürse düşmana döner.
+- **Canlı sahne de gruba girer:** havan ekibi gibi bir sahneyi seç, sağdaki **Grup** kısmına askerlerle aynı adı yaz. Sahnenin askerleri de o gruptan sayılır; **ölünce** olayı onların da ölmesini bekler. Baştan ölü yatan figürler sayılmaz.
 - **Olaya olay bağla:** Senaryo'da olayın altındaki **Buna bağlı olaylar** bölümünü kullan. *Başlayınca* dersen hemen onunla birlikte, *bitince* dersen sırayla olur.
 - **Var olan olayı bir şeyin başı yap:** olayı aç, **Bir şeye bağla…** de, neyin hangi anında başlayacağını seç. **Ayır** bağı koparır.
 - Bir bağlı olay bir kez çalışır. Her varışta ya da her girişte çalışsın istersen **Kaç kez: Her seferinde** seç. Şartı tutmayan olay atlanır, sıra durmaz.
@@ -314,6 +315,10 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **Sinyal bekleyen olay:** bekleyen olayla gönderen olayda sinyal adı aynı olmalı. Sinyali gönderen yoksa program uyarır.
 - **Sahnede tanka emir:** *Ateşe başlasın* (kutudaki düğmeyle silahını seç), *Topunu buna çevirsin*, *Bir top atışı yapsın*, *Ateşi kessin*. Tank seçiliyken haritadaki bir şeye (bina, asker, eşya) sağ tıklayarak da topunu ona çevirebilir, oraya bir mermi attırabilirsin.
 - **Konvoyda önündeki araç:** arkasından aralığı koruyarak gider. **Kovalasın** açılırsa hızlanıp yetişir, durmaz.
+- **Kovalama sahnesi:** kovalayan aracı seç, **Kimin peşinden gitsin** için oyuncunun aracını göster, **Kovalasın** de. **Yetişince nerede gitsin** ile arkanda, solunda ya da sağında durmasını seçersin; yetişince seninle aynı hıza düşer. Kovalayana yol çizmen gerekmez, yolunu kendisi çıkarır.
+- **Kovalama ne zaman başlasın:** en baştan, oyuncu bir bölgeye girince ya da bir olayla. Olayda **Araç peşe takılsın** işini kullan; kimin peşine olduğunu boş bırakırsan oyuncunun aracının peşine takılır. Kendi yolunda giden bir araç da böyle peşine takılabilir.
+- **Sert dönüş:** yolu çizerken ya da sonradan bir noktaya tıkla, altta **Sert sola**, **Sert sağa** ya da **Sola sağa savrulsun** seç. Araç orada yavaşlamaz, lastikler öter. Kübelwagen'de şoför direksiyonu kırar.
+- **Kazanın yönü:** **Şoför ölünce** ya da **Araca kaza yaptır** işinde sola, sağa, dümdüz ya da haritada seçtiğin yere gider. **Yoldan çıkıp çarpsın, patlasın** Normandiya yolundaki kazadır: araç yoldan çıkar, önüne ne gelirse ona çarpar.
 - **Binince inebilsin mi:** yolun sonuna kadar inemez (hazır ayar), hiç inemez ya da istediği an iner. “Araçtan inme izni” eylemi görev sırasında değiştirir.
 - **Enkazı iten tank:** eşyada **Araç dayanınca** ayarını aç ve eşyayı aracın yoluna enine, biraz yana kaydırarak koy. Araç bir ucundan iter, eşya kapı gibi kenara döner ya da aracın önünde sürüklenir. Dawnville’deki sahne “Enkazı iten Tiger” adıyla hazır gelir.
 - **Şoför ölünce:** yoluna devam eder, takla atar, dönerek yanar, yoldan çıkar, havaya uçar ya da durur.
@@ -623,6 +628,10 @@ Kendi binanda **Boyu ve yeri** ile pencerenin genişliğini, yüksekliğini ve y
 
 **Kimsenin giremediği binalar:** bir binanın bütün girişleri kapalıysa, içinde senin koyduğun bir şey yoksa ve hiçbir olay o binayı kullanmıyorsa program onu oyunda kendiliğinden süs bina gibi yapar; içi çizilmez. İçi kalsın istersen binanın ayarlarında **Kimse giremiyorsa içi** sorusuna **Çizilsin** de.
 
+### Perdeler
+
+Binaya tıkla, **Pencereler** bölümünde **İçerideki perde** için birini seç: eski keten, beyaz tül, kırmızı kadife ve bunların renkli türleri. Altında **Kenarda**, **Yarı açık** ya da **Kapalı** seçilir. **Pencereleri tek tek ayarla** ile her pencereye ayrı perde takılır.
+
 ### Panjurlar
 
 Panjur kapalıyken pencere kullanılmaz: kimse orada siper almaz. Oyuncu **F** ile açar, **Pencere açılsın** olayıyla ya da **Pencereyi açsın** adımıyla bir asker de açabilir. Kanatlar canlandırma olmadan hemen dışa döner.
@@ -790,6 +799,10 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Çizdiğin şeklin içini doldur:** Yapı sayfasında **Duvar, blok** altından **Ağaç sırası** ya da **Çalı sırası** ile en az üç köşe çiz, sonra **Çizdiğin şeklin içi: Dolsun** de. Açık kalan kenar kendiliğinden kapanır. İçinin sıklığı ayrı ayarlanır. Bitkiler evlerin, yolların ve suyun üstüne taşmaz. Bir şeklin içine en çok 2000 bitki konur.
 - **Kendi karışımın:** alanı seç, **Hangileri olsun?** altından ağaç, çalı ve çimen işaretle. Ağaç ve çalı sırasında, harita sınırında da aynı seçim vardır.
 - **2D ağaç ve çalı görselleri:** *Bitki* sayfasından birini seç, haritada tıklayarak çiz, çift tıkla bitir. Uzaktan bakılacak yerlere koy; yakından düz bir resim olduğu anlaşılır ve içinden geçilir.
+- **Artı ağaç:** iç içe iki resim, biri kuzey güney, öbürü doğu batı. *Bitki* sayfasındaki **Artı şeklinde 2D ağaç** başlığından birini seç, haritaya tıkla. Yol kenarına sıra dizmek için **Artı ağaç sırası**’nı seçip çiz; aralığı ve boyu sağda. Tek ağaçların gövdesinden geçilmez.
+- **Kaya:** *Bitki* sayfasındaki **Kayalar** başlığından bir boy seç, haritaya tıkla. Sağdaki **Büyüt, küçült** her yanını birlikte değiştirir; tutamaçlar yalnız enini, boyunu ya da yüksekliğini. **Başka bir biçim dene** yeni bir taş yontar, **Hangi taş** görünüşünü değiştirir. Askerler arkasına saklanır.
+- **Çift şerit yol:** *Zemin* sayfasında ya da haritanın üstündeki **Çiz** listesinde. Bir çizgi çizersin, yan yana iki yol olur. Var olan yolu seçip **Çift şerit** de diyebilirsin; aradaki boşluk da ayarlanır.
+- **Kaldırım:** yolu çizerken üstteki **Kaldırım ekle**’ye bas ve dokusunu seç. Çizilmiş yolda aynı dokular sağdaki **Kaldırım** başlığındadır.
 - **Çalının içinden kim geçebilsin:** 2D perdeyi, çalı ya da ağaç sırasını veya çalı çitini seç, sağda **İçinden kim geçebilsin?** kısmından seç. **Yalnız askerler** dersen Alman da dost asker de içinden yürür, oyuncu çalının önünde durur. Kurşun her durumda geçer. Boş hâli (**Olduğu gibi**) eskisi gibidir.
 
 ## Dağ
@@ -855,6 +868,8 @@ Bir duvarı baştan kırık göstermek için olay ya da bomba gerekmez.
 1. Üstteki **Çiz › Kırık yer** ya da **Yapı › Duvar, blok › Kırık yer çiz** seç.
 2. Evin, duvarın, bloğun ya da çatının üstünde fareyi basılı tut ve çevresini çiz. Bıraktığın an orası kırılır, oyunda da aynen öyle durur.
 3. **Evin içinde:** **Çatıyı aç** ile iç duvara çiz. Ya da **İçinde yürü** ile gezerken **B**’ye bas, duvara çiz, **B** ile bitir.
+
+**Ev içindeki duvar:** eve gir ya da çatıyı aç, kırık yeri iç duvara çiz. Sonra **Deliğin içinde ahşap dikmeler** için **Sık** (içinden ateş edilir, geçilmez) ya da **Seyrek** (geçilir) seç.
 
 Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayacağı ve ne kadar derine indiği ayarlanır. Derinliği az verirsen duvar delinmez, yalnız oyulur. Tutup sürükleyince başka yere taşınır, silince duvar eski hâline döner. Adam boyu kırıktan askerler geçer. Oyunun orijinal haritasının kendi duvarlarına çizilmez, senin koyduğun yapılara çizilir.
 

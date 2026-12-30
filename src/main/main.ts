@@ -27,7 +27,7 @@ import { buildKeys, swapEnts } from '../core/swap.ts'
 import { cutBox, findPiece, lookOf } from '../core/cut.ts'
 import { lightOf, relitOf } from '../core/lightset.ts'
 import { Bsp } from '../core/bsp.ts'
-import { tintMap } from '../core/tint.ts'
+import { cutTints, tintMap } from '../core/tint.ts'
 import type { Tint } from '../core/tint.ts'
 import { BuildError, compileBase, compileMap, litBase, exportPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
@@ -101,7 +101,7 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
     if (!useGuest(p.guest?.id)) return { ok: false, step: 'guest' }
     p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
     const part = p.base ? null : buildKeys(b.ents, o.quality + (p.env.shq ?? ''))
-    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + JSON.stringify(b.cuts ?? '') + p.base : '') + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
+    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + JSON.stringify(b.cuts ?? '') + p.base + JSON.stringify([p.env.relit ?? 0, cutTints(p.objs, cutBox)]) : '') + JSON.stringify(b.tints ?? 0) + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
     let same = old.key === key && fs.existsSync(bsp); if (same) how = 'none'
     const lean = (n: number) => { b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[n] }) }
     if (same && thin) lean(thin)
@@ -162,7 +162,7 @@ const H: Record<string, (...a: any[]) => any> = {
   baseTint: (m: string, T: Tint[]) => { const b = lit0?.m === m ? lit0.b : G().bsp(m); return lightPages(T.length ? new Bsp(tintMap(new Uint8Array(b.v.buffer, b.v.byteOffset, b.v.byteLength), T)) : b) },
   baseLight: (m: string) => lightOf(G().bsp(m).ents[0] ?? {}),
   /** the lit pages of a ready map with another light, for looking at them in the editor; null: stopped */
-  relit: async (m: string, r: unknown) => { const want = relitOf(r); lit0 = null; if (!want) return lightPages(G().bsp(m)); if (cur) return null; const ac = cur = new AbortController(), tg = toolGame(); try { const b = await litBase(G(), m, want, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, (s, l, f) => send('relit', f), ac.signal); if (b) lit0 = { m, b }; return b && lightPages(b) } catch { return null } finally { if (cur === ac) cur = null } },
+  relit: async (m: string, r: unknown) => { const want = relitOf(r); lit0 = null; if (!want) return lightPages(G().bsp(m)); if (cur) return null; const ac = cur = new AbortController(), tg = toolGame(); try { const b = await litBase(G(), m, want, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, (s, l, f) => send('relit', f), ac.signal); if (b) lit0 = { m, b }; return b && lightPages(b) } catch (e) { if (!ac.signal.aborted) fs.writeFileSync(P('light', 'error.txt'), String((e as Error).stack ?? e)); return null } finally { if (cur === ac) cur = null } },
   importBase: (m: string, men: boolean) => (useGuest(''), 0) || importBase(G(), m, { men }), cutFind: (m: string, at: [number, number, number], all: boolean) => findPiece(G().bsp(m), at, all), cutMesh: (m: string, d: any) => meshes(G().bsp(m), 0, 2048, { box: cutBox(d), earth: d.earth, at: d.c }), cutLay: (m: string, C: any) => layMeshes(G().bsp(m), C), cutLook: (m: string, d: any) => lookOf(G().bsp(m), cutBox(d), d.earth), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
   levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },

@@ -1,4 +1,6 @@
 /** Blocks, water, ladders, climb-over points, invisible walls and the battle zones that turn into ordinary units and events. */
+import { chaseWay, chases, hunts } from './chase.ts'
+import { isRock, rockCore, rockSkin } from './rock.ts'
 import { LIES, SCN, fixedScene, roleAi, stays } from './scenes.ts'
 import type { Role } from './scenes.ts'
 import { dragsOf } from './dragway.ts'
@@ -16,9 +18,11 @@ export const CLIMBS: Record<string, { l: L; fwd: number; dz: number }> = {
   jump_down_56: { l: ['Aşağı atla (alçak)', 'Jump down (low)'], fwd: 50, dz: -56 }, jump_down_96: { l: ['Aşağı atla (yüksek)', 'Jump down (high)'], fwd: 56, dz: -96 }, step_up: { l: ['Yukarı çık', 'Step up'], fwd: 38, dz: 40 }, jump_across_72: { l: ['Çukurun üstünden atla', 'Jump across a gap'], fwd: 72, dz: 0 }, ladder_up: { l: ['El merdiveninden çık', 'Climb a ladder'], fwd: 35, dz: 161 }, ladder_down: { l: ['El merdiveninden in', 'Climb down a ladder'], fwd: 34, dz: -169 } }
 
 /** local coordinates, bottom at z = 0 */
+/** what is drawn of a block besides its solid pieces */
+export const blockSkin = (o: Obj): Patch[] => isRock(o) ? rockSkin(o) : []
 export const blockPrims = (o: Obj): Brush[] => caulked(blockParts(o), o.d.caulk)
 function blockParts(o: Obj): Brush[] {
-  if (o.d.shape === 'dock') return dockPrims(o)
+  if (o.d.shape === 'dock') return dockPrims(o); if (o.d.shape === 'rock') return rockCore(o)
   const { w, l, h, shape } = o.d, W = w / 2, D = l / 2, sh = o.d.look === 'hidden' ? 'common/clip' : o.d.look === 'caulk' ? CAULK : o.d.tex, top = o.d.look !== 'tex' ? sh : o.d.top || sh, m = { side: sh, top, bottom: sh }, T = o.d.texs ?? .25
   if (shape === 'ramp') return [prism([[-W, -D], [W, -D], [W, D], [-W, D]], -8, [0.01, 0.01, h, h], m, T)]
   if (shape === 'round') return [prism(Array.from({ length: 16 }, (_, i) => [Math.cos(i / 8 * Math.PI) * W, Math.sin(i / 8 * Math.PI) * D] as [number, number]), 0, h, m, T)]
@@ -43,11 +47,18 @@ export function expand(p: Project): Project {
   const objs: Obj[] = [], events: Ev[] = [], by = new Map(p.objs.map(o => [o.id, o])), ev = (id: string, name: string, on: Ev['on'], acts: Act[], x: Partial<Ev> = {}) => events.push({ id, name, on, repeat: false, enabled: true, delay: 0, any: false, conds: [], acts, x: 0, y: 0, ...x })
   const drags = new Set(dragsOf(p).map(a => a.a.w))
   const counts = p.objs.some(o => o.d.jn > 0 && o.d.jcnt)
-  for (const o of p.objs) {
+  const hunt = hunts(p)
+  for (const o0 of p.objs) {
+    const o = hunt.get(o0.id) ?? o0
     const boss = counts ? countedBy(p, o) : undefined; if (boss || o.d.jn > 0) { const full = (q: Obj) => ({ ...defaults(KINDS[q.t].fields), ...q.d }), j = boss ? jobMiss({ ...full(boss), jt: '-' }) ? null : countedOf(o, boss, full(boss)) : jobOf(o, full(o), p); if (j) { if (j.o !== o) objs.push(j.o); for (const e of j.evs) ev(e.id, o.name || o.id, e.on, e.acts, e.x) } }
+    if (chases(o) && !o.hidden) { // a chase starts on its own word and finds its own way
+      const W = chaseWay(o, by), d = { ...o.d, ...(W.length ? { route: W[0].id } : {}), ...(o.d.cstart ? { parked: true } : {}) }; objs.push(...W, { ...o, d })
+      if (o.d.cstart === 'zone' && by.has(o.d.czone)) ev(o.id + '_chase', o.name || o.id, { t: 'enter', a: { u: '@player', z: o.d.czone, n: 1 } }, [A('vgo', { v: o.id })])
+      continue
+    }
     if (o.t === 'live' && !o.hidden) { // a living scene becomes one soldier for each role
       const d = { ...defaults(KINDS.live.fields), ...o.d }, S = SCN.find(q => q.id === d.scn); if (!S) continue
-      S.roles.map(r => drags.has(o.id) ? { ai: r.ai, bare: true, loop: [LIES] } as Role : r).forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: r.fig ? 'live' : 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: roleAi(S, r.ai, d.ai), count: 1, task: 'hold', group: [o.id, d.group].filter(Boolean).join(', '), hp: d.hp ?? 100, uname: d.uname ?? '', start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, stay: stays(S, S.roles.map(q => roleAi(S, q.ai, d.ai))), yaw: o.yaw, i, n: S.roles.filter(q => !q.fig || drags.has(o.id)).length, r, near: d.near, first: (drags.has(o.id) ? [LIES] : S.roles.filter(q => !!q.fig === !!r.fig).map(q => q.loop[0])), fixed: fixedScene(S), start: d.start, tag: S.tag && i === 0 ? [S.props![0], ...S.tag] : null, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
+      S.roles.map(r => drags.has(o.id) ? { ai: r.ai, bare: true, loop: [LIES] } as Role : r).forEach((r, i) => objs.push({ id: `${o.id}_r${i}`, t: r.fig ? 'live' : 'soldier', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.soldier.fields), ai: roleAi(S, r.ai, d.ai), count: 1, task: 'hold', group: [o.id, /* one who lies there dead can never be counted out */ r.dead ? '' : d.group].filter(Boolean).join(', '), hp: d.hp ?? 100, uname: d.uname ?? '', start: d.start, delay: d.delay, god: d.god || !!r.dead, calm: true, unseen: !!r.dead, scn: { id: o.id, stay: stays(S, S.roles.map(q => roleAi(S, q.ai, d.ai))), yaw: o.yaw, i, n: S.roles.filter(q => !q.fig || drags.has(o.id)).length, r, near: d.near, first: (drags.has(o.id) ? [LIES] : S.roles.filter(q => !!q.fig === !!r.fig).map(q => q.loop[0])), fixed: fixedScene(S), start: d.start, tag: S.tag && i === 0 ? [S.props![0], ...S.tag] : null, mortar: S.mortar && i === 0 ? { t: d.target, dmg: d.dmg } : null, chute: i === 0 ? S.chute : undefined, snd: i === 0 ? S.snd : undefined } } } as Obj))
       for (const m of S.tag ? [] : S.props ?? []) objs.push({ id: `${o.id}_${m}`, t: 'prop', name: '', p: o.p, yaw: o.yaw, d: { ...defaults(KINDS.prop.fields), model: m, solid: false, live: true } } as Obj)
       continue
     }

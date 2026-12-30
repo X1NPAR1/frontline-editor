@@ -492,7 +492,7 @@ const lenOf = (P: XY[]) => P.reduce((s, q, i) => i ? s + Math.hypot(q[0] - P[i -
 /** roads joined end to end carry one picture: which way it runs on this one and where it starts. The first road drawn decides, so no edge changes sides at a joint */
 export function roadRun(o: Obj, roads: Obj[], M = roadMeets(roads)): { dir: 1 | -1; at: number } {
   const seen = new Set([o.id]); let root = o; for (const e of [0, 1]) for (let q = o, k = e; ;) { const m = M.get(q.id)?.[k]; if (!m || seen.has(m.to.id)) break; seen.add(m.to.id); if (roads.indexOf(m.to) < roads.indexOf(root)) root = m.to; q = m.to; k = m.last ? 0 : 1 }
-  const len = (q: Obj) => lenOf(roadLine(q, roads, undefined, M)), fit = (q: Obj) => lookOf(q).fit ? q.d.w : 1; if (root === o) return { dir: 1, at: 0 }
+  const len = (q: Obj) => lenOf(roadLine(q, roads, undefined, M)), fit = (q: Obj) => lookOf(q).fit ? laneOf(q) * 2 : 1; if (root === o) return { dir: 1, at: 0 }
   for (const e of [1, 0]) { const been = new Set([root.id]); let q = root, k = e, dir: 1 | -1 = 1, at = 0; for (;;) { const m = M.get(q.id)?.[k]; if (!m || been.has(m.to.id)) break; been.add(m.to.id); const v = (at + (k ? dir * len(q) : 0)) * fit(m.to) / fit(q), u = (k ? dir : -dir) as 1 | -1; dir = (m.last ? -u : u) as 1 | -1; at = m.last ? v + u * len(m.to) : v; q = m.to; k = m.last ? 0 : 1; if (q === o) return { dir, at } } }
   return { dir: 1, at: 0 }
 }
@@ -500,6 +500,8 @@ export function roadJoints(o: Obj, roads: Obj[]): (Joint | null)[] {
   const P = linePts(o); return [P[0], P[P.length - 1]].map(e => { let r: Joint | null = null, best = 1e9; if (P.length < 2 || isLoop(P)) return null; for (const q of roads) { if (q === o || q.id === o.id || q.hidden || q.t !== 'road') continue; const Q = linePts(q); if (Q.length < 2) continue; const n = nearest(e[0], e[1], Q); if (n.d > halfRoad(q) + 70 || n.d >= best) continue; best = n.d; const tip = !isLoop(Q) && Math.min(Math.hypot(n.p[0] - Q[0][0], n.p[1] - Q[0][1]), Math.hypot(n.p[0] - Q[Q.length - 1][0], n.p[1] - Q[Q.length - 1][1])) < 40; r = { p: n.p, side: !tip, w: q.d.w, k: walkOf(q) > 0, P: Q } } return r })
 }
 const lookOf = (o: Obj) => roadLook(o.d.tex || (LINEMAT[o.d.line] ?? LINEMAT.dirtroad).top, !!o.d.turn)
+/** half the width of one lane */
+export const laneOf = (o: Obj) => o.d.twin ? Math.max(12, (o.d.w - Math.min(o.d.mid ?? 36, o.d.w * .6)) / 4) : o.d.w / 2
 /** a road whose look cannot fade at the sides */
 const hardRoad = (o: Obj) => { const q = lookOf(o); return walkOf(o) > 0 || q.g !== 'soft' && !q.own }
 /** the middle line of a road, whose ends run on to the middle of the road they meet */
@@ -525,11 +527,12 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
   const M = kerb ? [] : meets.get(o.id) ?? [], fitW = (x: number, y: number) => { let k = 1; for (const q of M) if (q) { const s = Math.max(0, 1 - Math.hypot(x - q.m[0], y - q.m[1]) / Math.max(q.from, 160)); k += (q.w / o.d.w - 1) * s * s * (3 - 2 * s) } return k }
   // the mouth of a side road grows wider, but not between kerbs
   const mouth = (x: number, y: number) => { let k = 1; for (const q of J) if (q?.side && !q.k && !kerb) { const d = nearest(x, y, q.P).d - q.w / 2, r = Math.max(60, w * .9); if (d < r) k = Math.max(k, d < 0 ? 1 + .85 * Math.max(0, 1 + d / (q.w / 2)) : 1 + .85 * (1 - d / r) ** 2) } return k }
-  const N = P.length, ends = new Set([0, N - 1]), F = frames(P).map((f, i) => ({ ...f, i })).filter(f => ends.has(f.i) || [1, -1].every(c => nearest(f.p[0] + f.nx * c * w, f.p[1] + f.ny * c * w, P).d > w - 1.5)), rows: PVert[][] = F.map(({ i, ...f }) => {
+  // two lanes: the same picture twice, side by side in the width of the road
+  const lane = laneOf(o), sides = o.d.twin ? [-1, 1] : [0], N = P.length, ends = new Set([0, N - 1]), F = frames(P).map((f, i) => ({ ...f, i })).filter(f => ends.has(f.i) || [1, -1].every(c => nearest(f.p[0] + f.nx * c * w, f.p[1] + f.ny * c * w, P).d > w - 1.5)), laid: PVert[][][] = sides.map(sd => F.map(({ i, ...f }) => {
     const p = f.p, k = mouth(p[0], p[1]) * fitW(p[0], p[1]), end = soft && !loop && (i === 0 && !J[0] || i === N - 1 && !J[1]) ? 0 : 1
-    return cols.map((c, j) => { const x = p[0] + f.nx * c * w * k, y = p[1] + f.ny * c * w * k; let z = held ? low(x, y) : g.bare(x, y); if (!held) for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, ...(look.fit ? roadUV(look, run.at + run.dir * f.l, run.dir * c, w * 2, kerb) : roadUV(look, run.at + run.dir * f.l, run.dir * c * k, w * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
-  })
-  const top = soft && look.own ? look.own : look.sh, out: Patch[] = []; for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(top, rows.slice(i, i + 13), 8).up())
+    return cols.map((c, j) => { const e = sd ? sd * (1 - lane / w) + c * lane / w : c, x = p[0] + f.nx * e * w * k, y = p[1] + f.ny * e * w * k; let z = held ? low(x, y) : g.bare(x, y); if (!held) for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, ...(look.fit ? roadUV(look, run.at + run.dir * f.l, run.dir * c, lane * 2, kerb && !sd) : roadUV(look, run.at + run.dir * f.l, run.dir * c * k, lane * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
+  }))
+  const top = soft && look.own ? look.own : look.sh, out: Patch[] = []; for (const rows of laid) for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(top, rows.slice(i, i + 13), 8).up())
   return keepGround([...out, ...(kerb ? walkPatches(o, g.walks, (x, y) => g.bare(x, y)) : [])], g.decks.length ? (x, y) => g.gone(x, y) || g.deck(x, y, -6) !== null : g.gone)
 }
 
@@ -656,8 +659,20 @@ export function cardPatches(P: XY[], kinds: string[], g: Ground, o: { size?: num
   })
   return out
 }
+/** trees made of two pictures through each other, one from north to south and one from east to west: where they stand along the line */
+export function crossSpots(o: Obj, g: Ground): { p: V3; k: string; s: number; flip: boolean }[] {
+  if (o.d.line !== 'card' || !o.d.cross) return []; g.from(o.p[2]); let P = linePts(o); if (P.length < 2) return []; const ring = !!o.d.closed && P.length > 2; if (ring) P = [...P, P[0]]
+  const L = [0]; for (let i = 0; i + 1 < P.length; i++) L.push(L[i] + Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1])); const len = L[L.length - 1], gap = Math.max(60, o.d.cgap ?? 520), steps = Math.floor(len / gap + .5), K = ((o.d.cards?.length ? o.d.cards : ['oak2']) as string[]).filter(k => CARDS[k]), R = rng(hash(o.id)); if (!K.length) return []
+  // one tree stands in the middle, more of them from one end to the other
+  return Array.from({ length: steps < 1 ? 1 : ring ? steps : steps + 1 }, (_, j) => { const d = steps < 1 ? len / 2 : len * j / steps; let i = 0; while (i < P.length - 2 && L[i + 1] < d) i++; const t = (d - L[i]) / (L[i + 1] - L[i] || 1), x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, y = P[i][1] + (P[i + 1][1] - P[i][1]) * t; return { p: [x, y, g.at(x, y)] as V3, k: K[Math.floor(R() * K.length)], s: steps < 1 ? 1 : .88 + R() * .24, flip: R() < .5 } })
+}
+export function crossCards(o: Obj, g: Ground, col: V3 = [255, 255, 255]): Patch[] {
+  const a = o.yaw * Math.PI / 180, size = (o.d.csize ?? 100) / 100, out: Patch[] = []
+  for (const q of crossSpots(o, g)) { const c = CARDS[q.k], h = c.h * size * q.s, w = h * (c.run ? Math.min(c.w, 1) : c.w); for (const f of [a, a + Math.PI / 2]) { const X = Math.cos(f) * w / 2, Y = Math.sin(f) * w / 2, st = (1 - 2 * (c.stem ?? .5)) * (q.flip ? -1 : 1), rows = [0, 1].map(up => [-1, 0, 1].map(s => [q.p[0] + X * (s + st), q.p[1] + Y * (s + st), q.p[2] - 8 + up * h, q.flip ? .5 - s / 2 : .5 + s / 2, 1 - up, ...col, 255] as PVert)); out.push(new Patch(c.sh, rows, 16), new Patch(c.sh, [...rows].reverse(), 16)) } }
+  return out
+}
 /** the drawn screen of flat trees */
-export const lineCards = (o: Obj, g: Ground, col?: V3): Patch[] => { g.from(o.p[2]); let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; return cardPatches(P, o.d.cards?.length ? o.d.cards : ['leafy'], g, { size: o.d.csize, col, seed: hash(o.id) % 997 }) }
+export const lineCards = (o: Obj, g: Ground, col?: V3): Patch[] => { if (o.d.cross) return crossCards(o, g, col); g.from(o.p[2]); let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; return cardPatches(P, o.d.cards?.length ? o.d.cards : ['leafy'], g, { size: o.d.csize, col, seed: hash(o.id) % 997 }) }
 /** flat trees all around the map, outside its border */
 export function edgeCards(o: Obj, g: Ground, col?: V3): Patch[] {
   const own = ((o.d.cards ?? []) as string[]).filter(k => CARDS[k]), P = edgeLine(o), out: Patch[] = []; if (P.length < 4) return out

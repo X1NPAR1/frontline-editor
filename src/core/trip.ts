@@ -11,7 +11,7 @@ export function turn(a: number[], b: number[], c: number[]): number { const u = 
 export function bends(objs: Obj[]): Map<string, number> {
   const by = new Map(objs.filter(o => o.t === 'vwp').map(o => [o.id, o])), before = new Map<string, Obj[]>(), out = new Map<string, number>(), next = (o: Obj) => ((o.d.links ?? []) as { to: string }[]).map(l => by.get(l.to)!).filter(Boolean)
   for (const o of by.values()) for (const n of next(o)) before.set(n.id, [...before.get(n.id) ?? [], o])
-  for (const o of by.values()) { let worst = 0; for (const a of before.get(o.id) ?? []) for (const c of next(o)) worst = Math.max(worst, turn(a.p, o.p, c.p)); const m = bendSpeed(worst); if (m) out.set(o.id, m) }
+  for (const o of by.values()) { let worst = 0; for (const a of before.get(o.id) ?? []) for (const c of next(o)) worst = Math.max(worst, turn(a.p, o.p, c.p)); const m = o.d.steer ? 0 : bendSpeed(worst); if (m) out.set(o.id, m) }
   return out
 }
 /** a plane comes to this waypoint */

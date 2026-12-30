@@ -89,6 +89,7 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - With **At the same time as the one before** both start together (2a, 2b), and the next waits for both.
 - In an event of a waypoint, **himself** is the soldier or vehicle that got there.
 - **Which way a soldier looks at a waypoint:** select the waypoint and choose **Turns the way the arrow points** under **A soldier who gets here**. An arrow and a standing man appear. Turn the blue ring or type degrees under **Direction**. If his way goes on he turns first, then walks; if he sees an enemy he turns to him.
+- **A living scene can be in a group too:** select a scene such as a mortar team and write the name the soldiers have under **Group**. Its men count as part of the group, and the event **when dead** waits for them as well. Figures that lie there dead from the start do not count.
 - **Who can walk through leaves:** select a 2D screen, a row of bushes or trees or a hedge and choose under **Who can walk through it?** With **Only soldiers** Germans and allies walk through and the player is stopped. Bullets always go through.
 - **Tie an event to an event:** use **Events tied to this one** in the scenario. *When it starts* means at once along with it, *when it is over* means in order.
 - **Make an event the start of something:** open it, press **Tie it to something…** and choose the thing and its moment. **Untie** takes the tie away.
@@ -315,6 +316,10 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **Smoke and slow down below half health:** a vehicle that was hit hard smokes and loses speed.
 - **The trip in one line:** with a vehicle selected you see how many metres and seconds its way takes, how many bends and waits, and a button that shows where it stops. Speeds are also given in km/h.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
+- **Chase scene:** select the chaser, choose the vehicle of the player under **Which vehicle does it follow** and switch on the chase. **Where does it drive then** puts it behind you, on your left or on your right; once there it drives at your speed. The chaser needs no route of its own.
+- **When the chase starts:** from the start, when the player enters a zone, or by an event. In an event use **Vehicle gives chase**; leave its target empty for the vehicle the player rides in. A vehicle that drives its own route can give chase too.
+- **Hard turn:** click a route point while drawing or later and choose **Hard left**, **Hard right** or **Swerve left and right** below. The vehicle does not slow down there and the tyres squeal. The driver of a Kübelwagen wrenches the wheel.
+- **Which way it crashes:** for **When the driver dies** and **Crash a vehicle** choose left, right, straight on or a place on the map. **Leave the road, hit something, blow up** is the crash of the Normandy road.
 - **What they do after getting out:** they fight the enemy, unless you choose that they follow you, stay where they got out, or take cover. With **Take the nearest cover** nothing has to be chosen on the map: everybody runs to the nearest free cover as soon as he is out, and changes it when he is hit, when the enemy gets behind him or when he sees nobody for a while.
 - **May he get out:** not before the end of the way (default), never, or whenever he likes. The action “Leave to get out” changes it during the mission.
 - **A tank that pushes a wreck:** turn on **When a vehicle pushes it** on an object and place it on the route. It swings aside or slides in front. The scene of Dawnville comes ready as “Tiger pushes a wreck”.
@@ -609,6 +614,8 @@ With **Only for show** switched on, doors and windows close and the inside is le
 
 **Buildings nobody can get into:** when every way in is shut, nothing of yours stands inside and no event uses the building, the program makes it like one for show in the game and does not draw its inside. To keep the inside, answer **When nobody can get in, the inside** with **Is drawn**.
 
+**Curtains:** select the building and pick one under **Curtain inside**: old linen, white net, red velvet and coloured kinds of them. Below choose **Drawn back**, **Half open** or **Closed**. With **Set windows one by one** every window gets its own.
+
 ## Prisoners, mortars, shutters, vehicle speed
 
 - **Prison:** **Structures › Buildings › German** has a prison with six cells and a small one with two: guard room, iron double door, corridor, barred doors, plank bunks.
@@ -750,6 +757,10 @@ For a ready shape choose one in **Ground › Map outline** (square, long, round,
   - The trees and the border around the map follow the new edge by themselves. To keep the player away from the edge, use **Close the border**. A **block** or a building across the hole works as a bridge. Not available on original maps.
 - **The border follows the shape:** when you erase ground, the trees around the map and the invisible border follow the edge of what is left. A border you drew by hand stays; **Fit the border to the shape of the map** moves that one too. Small holes in the middle do not change the border.
 - **Flat pictures behind it:** in the same place, adds or changes the distant woods behind the plants.
+- **Cross trees:** two pictures through each other, one north to south, one east to west. Choose one under **Cross-shaped flat trees** on the *Plants* page and click the map. For a row beside a road draw a **Row of cross trees**; spacing and size are on the right. The trunk of a single tree is solid.
+- **Rocks:** choose a size under **Rocks** on the *Plants* page and click the map. **Larger, smaller** changes all of it together; the handles change only width, length or height. **Try another shape** carves a new one, **Which stone** changes its look. Soldiers take cover behind it.
+- **Two-lane road:** on the *Ground* page or in the **Draw** list above the map. You draw one line and get two roads side by side. You can also select a road and choose **Two lanes**; the gap can be set.
+- **Pavements:** while drawing a road choose **Add pavements** at the top and pick a look. For a finished road the same looks are under **Pavement** on the right.
 - **Very large woods:** when sown areas hold more than 4500 plants together they are thinned out in the game, grass first. The check tells you.
 - A map has one outline; drawing a new one replaces the old one.
 
@@ -830,6 +841,8 @@ Click the place to set its width and height, whether rubble lies at its foot and
 **Earth behind the wall:** the earth in the opening is taken away by itself. Click the broken place and choose **Opens** or **Stays**, a level way through or a slope up to the top, and how gently the sides come down.
 
 **Taking a part out of a wall:** select the wall and press **Take out a part**. The stretch under the mouse shines yellow; click it, or drag along the wall for as much as you want. That part then has its own type, height and earth.
+
+**Walls inside a house:** go into the house or open the roof and draw the broken place on the inner wall. Then set **Wooden studs in the hole** to **Close** (men shoot through but cannot pass) or **Wide** (one can walk through).
 
 ## Drawing a part that breaks
 1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.

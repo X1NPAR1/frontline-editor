@@ -83,7 +83,7 @@ const trisOf = (q: Patch): PVert[][] => q.rows.slice(1).flatMap((_, r) => q.rows
 /** The picture of a wall or a floor may lie on it as sheets (oneface.ts): they break with it */
 interface Skin { q: Patch; sh: string; T: PVert[][]; cut: boolean; B: number[][] }
 export interface Breach { prims: Prim[]; pieces: { c: V3; prims: Prim[]; /** part of a floor: it drops */ floor?: boolean }[]; /** broken boards that lie below, unseen until then */ fallen: Brush[]; hit: Brush | null; sh: string }
-const CORE = 'global_use/wood@floorcore_dmg', BOARD = 'normandy/floors/wood@barnboard1rd', JOIST = 'normandy/trim/wood@trim_beam1moldy', JEND = 'normandy/trim/wood@wood_end'
+const TORN = 'normandy/trim/wood@trim_beam1moldy', CORE = 'global_use/wood@floorcore_dmg', BOARD = 'normandy/floors/wood@barnboard1rd', JOIST = 'normandy/trim/wood@trim_beam1moldy', JEND = 'normandy/trim/wood@wood_end'
 /** what stands on a floor and may not lose it */
 export interface Stands { p: V3; r: number }
 /** cuts the outline of `o` (standing at `at`) out of a list of brushes; `ground` tells which floors lie on the earth and stay whole */
@@ -105,25 +105,33 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
     if (slab && ground && o.d.floor !== false && B[0][0] < 0 && B[0][1] > -D - 8 && B[1][1] > y0 + 4 && B[1][0] < y1 - 4) { const m = (B[2][0] + B[2][1]) / 2, w = v.reduce((a, p) => Math.max(a, ground(p[0], p[1])), -1e9); if (m > z0 + 3 && m < z1 - 3 && at[2] + B[2][0] > w + 40) floors.push({ q, at: out.length, lo: B[2][0], hi: B[2][1], x0: B[0][0], y0: B[1][0], y1: B[1][1] }) }
     if (!v.length || slab || B[0][1] < -D + .5 || B[0][0] > 7.5 || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + .5 || B[2][0] > z1 - .5) { out.push(q); continue }
     const pls = q.planes(), face = q.faces.map((f, i) => ({ f, k: Math.abs(dot(pls[i][0], xn)) })).filter(x => !/^common\//.test(x.f.sh)).sort((a, b) => b.k - a.k)[0], own = face && face.k > .5 ? face.f.sh : wears(B) ?? face?.f.sh, sh = own ?? 'common/caulk'
-    let rest: Brush | null = q; const cut = (n: V3, d: number) => { if (!rest) return; const [m, e] = pl(n, d), away = clip(rest, [-m[0], -m[1], -m[2]], -e, sh); if (away && away !== rest) { out.push(away); rest = clip(rest, m, e, sh) } else if (away) { out.push(away); rest = null } }
+    const rim = o.d.stud && !tilt ? TORN : sh
+    let rest: Brush | null = q; const cut = (n: V3, d: number) => { if (!rest) return; const [m, e] = pl(n, d), away = clip(rest, [-m[0], -m[1], -m[2]], -e, rim); if (away && away !== rest) { out.push(away); rest = clip(rest, m, e, rim) } else if (away) { out.push(away); rest = null } }
     cut([1, 0, 0], 8); cut([-1, 0, 0], D); cut([0, -1, 0], -S[0].a); cut([0, 1, 0], S[S.length - 1].b); if (!rest) continue
     let got = false
     for (const s of S) {
-      if (!rest) break; const [m, e] = pl([0, 1, 0], s.b), [m2, e2] = pl([0, -1, 0], -s.b); let col: Brush | null = clip(rest, m, e, sh); rest = clip(rest, m2, e2, sh)
+      if (!rest) break; const [m, e] = pl([0, 1, 0], s.b), [m2, e2] = pl([0, -1, 0], -s.b); let col: Brush | null = clip(rest, m, e, rim); rest = clip(rest, m2, e2, rim)
       for (const [la, lb, ha, hb] of s.q) {
         if (!col) break; const w = s.b - s.a, edge = (a: number, b: number, up: number): [V3, number] => { const l = Math.hypot(w, b - a), n: V3 = [0, -(b - a) / l * up, w / l * up]; return pl(n, n[1] * s.a + n[2] * a) }
-        const [ln, ld] = edge(la, lb, -1), [hn, hd] = edge(ha, hb, 1), under = clip(col, [-ln[0], -ln[1], -ln[2]], -ld, sh); if (under) out.push(under)
-        const above: Brush | null = clip(col, [-hn[0], -hn[1], -hn[2]], -hd, sh); let mid = clip(col, ln, ld, sh); mid = mid && clip(mid, hn, hd, sh); col = above
+        const [ln, ld] = edge(la, lb, -1), [hn, hd] = edge(ha, hb, 1), under = clip(col, [-ln[0], -ln[1], -ln[2]], -ld, rim); if (under) out.push(under)
+        const above: Brush | null = clip(col, [-hn[0], -hn[1], -hn[2]], -hd, rim); let mid = clip(col, ln, ld, rim); mid = mid && clip(mid, hn, hd, rim); col = above
         // the loose part is broken up into rows
-        for (let r = Math.floor((Math.min(la, lb) - z0) / size); mid; r++) { const zz = z0 + (r + 1) * size, [n, d] = pl([0, 0, 1], zz), low: Brush | null = zz > Math.max(ha, hb) - 8 ? mid : clip(mid, n, d, sh); mid = low === mid ? null : clip(mid, [-n[0], -n[1], -n[2]], -d, sh); if (low) { got = true; const k = Math.floor(((s.a + s.b) / 2 - y0) / size) + ' ' + r; (loose.get(k) ?? loose.set(k, []).get(k)!).push(low) } }
+        for (let r = Math.floor((Math.min(la, lb) - z0) / size); mid; r++) { const zz = z0 + (r + 1) * size, [n, d] = pl([0, 0, 1], zz), low: Brush | null = zz > Math.max(ha, hb) - 8 ? mid : clip(mid, n, d, rim); mid = low === mid ? null : clip(mid, [-n[0], -n[1], -n[2]], -d, rim); if (low) { got = true; const k = Math.floor(((s.a + s.b) / 2 - y0) / size) + ' ' + r; (loose.get(k) ?? loose.set(k, []).get(k)!).push(low) } }
       }
       if (col) out.push(col)
     }
     if (got && own) { votes.set(sh, (votes.get(sh) ?? 0) + (B[1][1] - B[1][0]) * (B[2][1] - B[2][0])); front = Math.max(front, Math.min(8, B[0][1])); back = Math.min(back, Math.max(-D, B[0][0])) }
   }
   if (loose.size) skinWall()
+  if (loose.size && o.d.pre && o.d.stud && !tilt) studs()
   const drop: Breach['pieces'] = [], fallen: Brush[] = []; if (loose.size && floors.length) breakFloors()
   for (const k of skins) if (k.cut) torn.set(k.q, k.T.flatMap(t => sheets(k.sh, t)))
+  /** the timbers a thin wall is nailed to: they stay when the plaster is gone, and go on into what is left above and below */
+  function studs() {
+    const gap = o.d.stud === 'wide' ? 72 : 34, t = back + (front - back) / 2, d = Math.min(4, Math.max(1.5, (front - back) / 2 - .8)), R = rng(P.length * 53 + Math.round(y1 - y0)), n = Math.floor((y1 - y0 - 12) / gap), y = (y0 + y1) / 2 - (n - 1) / 2 * gap
+    for (let i = 0; i < Math.max(1, n); i++) { const a = Math.round(y + i * gap + (R() - .5) * 4), C: number[] = []; for (const e of [a - 3.5, a, a + 3.5]) P.forEach((p, k) => { const q = P[(k + 1) % P.length]; if (p[0] !== q[0] && e >= Math.min(p[0], q[0]) && e < Math.max(p[0], q[0])) C.push(p[1] + (q[1] - p[1]) * (e - p[0]) / (q[0] - p[0])) }); if (C.length < 2) continue
+      const lo = Math.min(...C), hi = Math.max(...C); if (hi - lo > 14) out.push(box(t - d, a - 3.5, lo - 1, t + d, a + 3.5, hi + 1, TORN).moved(X)) }
+  }
   /** the sheets on the wall: what lies in the outline goes to the loose part under it */
   function skinWall() {
     const keys = [...loose.keys()].map(k => k.split(' ').map(Number)), to = (c: number, r: number) => loose.get(keys.reduce((a, b) => Math.abs(b[0] - c) + Math.abs(b[1] - r) < Math.abs(a[0] - c) + Math.abs(a[1] - r) ? b : a).join(' '))!

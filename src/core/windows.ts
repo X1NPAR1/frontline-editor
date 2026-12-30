@@ -1,4 +1,5 @@
 /** Windows: finds them on the ready buildings, and makes painted windows and shutters for every kind of building. */
+import { curtain } from './curtain.ts'
 import { Brush, Patch, Xf, box, planeOf } from './mapfile.ts'
 import { winDim, winKind } from './facade.ts'
 import type { Prim, V3 } from './mapfile.ts'
@@ -19,7 +20,7 @@ export const LEAVES: { id: string; sh: string; pair?: boolean; l: L }[] = [
   { id: 'old', sh: NW + 'wood@shutter_old1', l: ['Koyu', 'Dark'] }, { id: 'green', sh: NW + 'wood@shutter_g', l: ['Yeşil', 'Green'] }, { id: 'brown', sh: NW + 'wood@shutter4a', pair: true, l: ['Kahverengi', 'Brown'] }, { id: 'blue', sh: NW + 'wood@shutter4b', pair: true, l: ['Mavi gri', 'Blue grey'] }, { id: 'white', sh: NW + 'wood@shutter_closed', pair: true, l: ['Beyaz', 'White'] }, { id: 'plank', sh: NW + 'wood@woodshutter3b', l: ['Tahta', 'Planks'] },
   { id: 'dkgreen', sh: NW + 'wood@shutter4c', pair: true, l: ['Koyu yeşil, ızgaralı', 'Dark green, slatted'] }, { id: 'greenin', sh: NW + 'wood@shutter_gint', l: ['Haki tahta', 'Khaki planks'] }, { id: 'dirty', sh: NW + 'wood@shutterdirty_closed', pair: true, l: ['Kirli, ızgaralı', 'Dirty, slatted'] }, { id: 'wide', sh: NW + 'wood@woodshutter1', pair: true, l: ['Demir kuşaklı tahta', 'Planks with iron straps'] }, { id: 'cross', sh: NW + 'wood@woodshutter2', pair: true, l: ['Çapraz kirişli', 'Cross-braced'] }, { id: 'camp', sh: 'austria/trim/wood@shutter_camp', l: ['Kamp panjuru', 'Camp shutter'] }]
 /** what the user chose for one window; nothing chosen: as the building has it */
-export interface WinSet { pane?: string; shut?: string; leaf?: string; /** closed shutters that open: 'key' by the player and the scenario, 'ev' by the scenario alone, 'evo' the same but open at first */ move?: string; /** a casing round it, see FRAMES */ frame?: string; /** size and place, only in a house of one's own: width, height, sill above the floor, to the side */ ww?: number; wh?: number; wz?: number; wx?: number }
+export interface WinSet { pane?: string; shut?: string; leaf?: string; /** closed shutters that open: 'key' by the player and the scenario, 'ev' by the scenario alone, 'evo' the same but open at first */ move?: string; /** a casing round it, see FRAMES */ frame?: string; /** curtain inside, see CURTAINS; 'none' */ cur?: string; /** how far it is drawn, see CURHOW */ curm?: string; /** size and place, only in a house of one's own: width, height, sill above the floor, to the side */ ww?: number; wh?: number; wz?: number; wx?: number }
 export const FRAMES: { id: string; sh: string; l: L }[] = [{ id: 'wood', sh: 'normandy/trim/wood@trim_beam1', l: ['Koyu ahşap', 'Dark wood'] }, { id: 'white', sh: 'normandy/trim/wood@trim_strip2', l: ['Açık ahşap', 'Light wood'] }, { id: 'stone', sh: 'normandy/trim/rock@windowborder_7', l: ['Taş', 'Stone'] }, { id: 'brick', sh: 'normandy/trim/brick@bricktrim2_altworn', l: ['Tuğla', 'Brick'] }]
 /** how high the upper edge of a window may be; a high storey leaves more room */
 export const winTop = (o: Obj, f: number): number => Math.max(122, hOf(o, f) - 14)
@@ -30,7 +31,7 @@ export function winBox(o: Obj, bw: number, key: string): { hw: number; lo: numbe
 }
 export const SHUTS: [string, L][] = [['open', ['Açık', 'Open']], ['none', ['Yok', 'None']], ['closed', ['Kapalı', 'Closed']]]
 /** the setting of one window: its own, else that of the whole building */
-export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf, ...(b.move ?? a.move ? { move: b.move ?? a.move } : {}), ...(b.frame ?? a.frame ? { frame: b.frame ?? a.frame } : {}) } }
+export const winOf = (o: Obj, key: string): WinSet => { const s = o.d.winset ?? {}, a: WinSet = s['*'] ?? {}, b: WinSet = s[key] ?? {}; return { pane: b.pane ?? a.pane, shut: b.shut ?? a.shut, leaf: b.leaf ?? a.leaf, ...(b.move ?? a.move ? { move: b.move ?? a.move } : {}), ...(b.frame ?? a.frame ? { frame: b.frame ?? a.frame } : {}), ...(b.cur ?? a.cur ? { cur: b.cur ?? a.cur, curm: b.curm ?? a.curm } : {}) } }
 /** some windows, or all of them, are closed with the glass of the country; a house with machine guns inside keeps every opening */
 export const glazed = (o: Obj, key: string): boolean => { const g = o.d.wglass; if (!g || g === 'none' || smashes(g) || o.d.guns?.length) return false; if (g === 'all') return true; let h = 7; for (const c of key + o.d.seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return !/^a?0-0-/.test(key) && h % 5 < 2 }
 /** does a window belong to a room that is not made inside? house.ts knows, and says so here */
@@ -109,6 +110,7 @@ export function dress(q: WinSpot, s: WinSet, trim = ''): Brush[] {
     const m = b.moved(X); m.shut = q.key + (e < 0 ? '/l' : '/r'); R.push(m)
   } else if (s.shut === 'closed') { if (leaf.pair) add(-w, w, face, face + 1.6, 0, q.h, leaf.sh); else { add(-w, -.2, face, face + 1.6, 0, q.h, leaf.sh); add(.2, w, face, face + 1.6, 0, q.h, leaf.sh) } }
   if (s.shut === 'open') { const l = Math.min(w, 34), g = trim ? 5 : 2; add(-w - g - l, -w - g, 0, 1.4, 0, q.h, leaf.sh); add(w + g, w + g + l, 0, 1.4, 0, q.h, leaf.sh) }
+  if (s.cur) R.push(...curtain(q, s))
   return R
 }
 const SHUTTER = /shutter/i

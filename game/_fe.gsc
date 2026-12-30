@@ -7693,6 +7693,7 @@ sit_there (a)
 {
 	self endon ("death");
 	self endon ("fe_standup");
+	self endon ("fe_wrench");
 	while (isdefined (self.fe_place))
 	{
 		self animscripted ("sitdone", self.fe_place.origin, self.fe_place.angles, level.fe_anim[a]);
@@ -7953,6 +7954,7 @@ pace (mph, acc)
 look_ahead (v)
 {
 	self endon ("death");
+	self endon ("fe_hunt");
 	self endon ("fe_parkednow");
 	self endon ("fe_flip");
 	last = 1000;
@@ -8197,6 +8199,37 @@ chase_keep (v)
 			break;
 		self.fe_yield = 1;
 		d = distance (l.ent.origin, self.origin);
+		if (isdefined (v.cpos))
+		{
+			// seen along the road: he wants to be level with him, or his distance behind him
+			f = anglestoforward (l.ent.angles);
+			o = l.ent.origin - self.origin;
+			d = o[0] * f[0] + o[1] * f[1];
+			if (v.cpos == "back")
+				d = d - v.space;
+			now = l.ent getspeedmph();
+			// the other one stands: so does he, once he has reached him
+			if (now < 1 && d < 60)
+				self setspeed (0, 20);
+			else
+			{
+				m = now + d * 0.035;
+				if (m < now * 0.5)
+					m = now * 0.5;
+				if (m > now * 1.8 + 14)
+					m = now * 1.8 + 14;
+				if (m > 100)
+					m = 100;
+				self setspeed (m, 18);
+			}
+			if (!near && d < 170 && now >= 1)
+			{
+				near = 1;
+				println ("FE CHASE ", v.id);
+				pulse ("chase" + v.id);
+			}
+			continue;
+		}
 		m = l.speed;
 		if (isdefined (l.ent.fe_want))
 			m = l.ent.fe_want;
@@ -8280,7 +8313,7 @@ flip_watch (v)
 	while (isalive (g))
 		wait (0.1);
 	if (isdefined (self.fe_loaded) && !isdefined (self.fe_parked))
-		level thread a_flip (v.id, v.crash);
+		level thread a_flip (v.id, v.crash, v.cdir, v.cto);
 }
 
 // the floor beside a door: looked for from below the ceiling, else it is the roof of the house
@@ -8296,9 +8329,72 @@ floor_at (p)
 	return t["position"];
 }
 
+// nobody steers any more: off the road over the grass, until something stands in the way (as on the way through Normandy)
+off_road (v, mph, yaw, r, goal)
+{
+	fast = mph * 17.6;
+	if (fast < 420)
+		fast = 420;
+	if (fast > 1100)
+		fast = 1100;
+	step = fast * 0.1;
+	f = anglestoforward ((0, yaw, 0));
+	want = vectortoangles (f + maps\_utility::vectormultiply (r, 0.62));
+	left = 1300;
+	if (isdefined (goal))
+		left = distance (goal, self.origin) + 400;
+	at = self.origin;
+	self playsound ("fe_snd_skid");
+	n = 0;
+	while (left > 0)
+	{
+		if (isdefined (goal))
+		{
+			o = (goal[0] - at[0], goal[1] - at[1], 0);
+			if (distance ((0, 0, 0), o) < step + v.front * 0.5)
+				break;
+			want = vectortoangles (o);
+		}
+		d = want[1] - yaw;
+		while (d > 180)
+			d = d - 360;
+		while (d < -180)
+			d = d + 360;
+		if (d > 9)
+			d = 9;
+		if (d < -9)
+			d = -9;
+		yaw = yaw + d;
+		f = anglestoforward ((0, yaw, 0));
+		eye = at + (0, 0, 34);
+		t = bullettrace (eye, eye + maps\_utility::vectormultiply (f, v.front + step), false, self);
+		if (t["fraction"] < 1 && t["normal"][2] < 0.6)
+		{
+			println ("FE CRASHHIT ", v.id);
+			break;
+		}
+		at = floor_at (at + maps\_utility::vectormultiply (f, step));
+		a = floor_at (at + maps\_utility::vectormultiply (f, 60));
+		b = floor_at (at - maps\_utility::vectormultiply (f, 60));
+		lean = vectortoangles (a - b);
+		self moveto (at + (0, 0, 2), 0.1);
+		self rotateto ((lean[0], yaw, d * -0.8 + randomfloat (5) - 2.5), 0.1);
+		if (n % 4 == 0)
+			playfx (level._effect["fe_smoke"], at);
+		n++;
+		left = left - step;
+		wait (0.1);
+	}
+	self rotateto ((7, yaw + 10, 9), 0.12);
+	earthquake (0.35, 0.6, at, 900);
+	wait (0.12);
+	println ("FE CRASHEND ", v.id, " ", at);
+	return at;
+}
+
 // skids to the right, takes off, turns over and lies burning across the road
 // ways to lose a vehicle: flip, spin, ditch, blow, halt
-a_flip (id, how)
+a_flip (id, how, dir, to)
 {
 	v = level.fe_v[id];
 	if (!isdefined (v) || !isdefined (v.ent) || v.lost || isdefined (v.ent.fe_flipped))
@@ -8322,6 +8418,21 @@ a_flip (id, how)
 	f = anglestoforward ((0, yaw, 0));
 	r = anglestoright ((0, yaw, 0));
 	from = t.origin;
+	mph = t getspeedmph();
+	goal = undefined;
+	if (isdefined (dir) && dir == "left")
+		r = maps\_utility::vectormultiply (r, -1);
+	else if (isdefined (dir) && dir == "front")
+		r = (0, 0, 0);
+	else if (isdefined (dir) && dir == "to" && isdefined (to) && isdefined (level.fe_org[to]))
+	{
+		goal = level.fe_org[to];
+		o = goal - from;
+		if (o[0] * r[0] + o[1] * r[1] < 0)
+			r = maps\_utility::vectormultiply (r, -1);
+	}
+	else if (how == "tree" && randomint (2) == 0)
+		r = maps\_utility::vectormultiply (r, -1);
 	println ("FE FLIP ", id);
 	m = spawn ("script_model", from);
 	m setmodel (v.model);
@@ -8344,7 +8455,9 @@ a_flip (id, how)
 	t hide();
 	t setspeed (0, 200);
 	m playsound ("fe_snd_roll");
-	if (how == "spin")
+	if (how == "tree")
+		b = m off_road (v, mph, yaw, r, goal);
+	else if (how == "spin")
 	{
 		b = floor_at (from + maps\_utility::vectormultiply (f, 620) + maps\_utility::vectormultiply (r, 60));
 		m moveto (b, 2.2, 0, 1.6);
@@ -9492,6 +9605,8 @@ drive (v, id)
 			self setswitchnode (here, there);
 		self.fe_next = n;
 		self go_speed (w.speed);
+		if (isdefined (level.fe_wp[n].steer))
+			self thread hard_turn (level.fe_wp[n]);
 		self setwaitnode (there);
 		self waittill ("reached_wait_node");
 		id = n;
@@ -9513,10 +9628,158 @@ drive (v, id)
 		self thread get_out();
 }
 
+// the driver wrenches the wheel round just before the bend, as on the way through Normandy
+hard_turn (w)
+{
+	self endon ("death");
+	self notify ("fe_hardturn");
+	self endon ("fe_hardturn");
+	while (distance (self.origin, w.org) > 40 + self getspeedmph() * 6)
+		wait (0.05);
+	if (w.steer == "lr")
+	{
+		self wrench ("left");
+		wait (1);
+		self wrench ("right");
+		wait (1);
+		self wrench ("left");
+		return;
+	}
+	self wrench (w.steer);
+}
+
+wrench (side)
+{
+	v = self.fe_v;
+	println ("FE STEER ", v.id, " ", side, " ", self getspeedmph());
+	if (self getspeedmph() > 8)
+	{
+		self playsound ("fe_snd_skid");
+		if (distance (level.player.origin, self.origin) < 160)
+			earthquake (0.22, 0.7, self.origin, 400);
+	}
+	if (v.type != "kubelwagon")
+		return;
+	self thread wheel_turn (side);
+	for (i = 0; i < self.fe_crew.size; i++)
+	{
+		g = self.fe_crew[i];
+		if (isdefined (g) && isalive (g) && isdefined (g.fe_place) && v.tag[g.fe_seat] == "tag_driver")
+			g thread driver_turn (side, v.sit[g.fe_seat]);
+	}
+}
+
+driver_turn (side, a)
+{
+	self notify ("fe_wrench");
+	self endon ("fe_wrench");
+	self endon ("death");
+	self endon ("fe_standup");
+	if (side == "left")
+		self animscripted ("turndone", self.fe_place.origin, self.fe_place.angles, %kubelwagon_elder_drivehardleft);
+	else
+		self animscripted ("turndone", self.fe_place.origin, self.fe_place.angles, %kubelwagon_elder_drivehardright);
+	self.allowdeath = 1;
+	wait (0.05);
+	self waittillmatch ("turndone", "end");
+	self thread sit_there (a);
+}
+
+#using_animtree ("kubelwagon");
+wheel_turn (side)
+{
+	self useanimtree (#animtree);
+	if (side == "left")
+		self setanimknobrestart (%kubelwagon_wheel_drivehardleft);
+	else
+		self setanimknobrestart (%kubelwagon_wheel_drivehardright);
+}
+
+#using_animtree ("generic_human");
 wait_stop()
 {
 	for (i = 0; i < 80 && self getspeedmph() > 0.3; i++)
 		wait (0.1);
+}
+
+// an event sets a vehicle on another one; nobody named: the one the player sits in
+a_vchase (v, lead, pos)
+{
+	list = self vehs (v);
+	if (!isdefined (lead) || lead == "")
+		lead = ridden();
+	if (lead == "")
+		return;
+	if (!isdefined (pos) || pos == "")
+		pos = "back";
+	for (i = 0; i < list.size; i++)
+	{
+		q = list[i];
+		if (q.id == lead || q.lost)
+			continue;
+		println ("FE HUNT ", q.id, " ", lead, " ", pos);
+		had = q.chase;
+		q.cpos = pos;
+		q.lead = lead;
+		q.chase = 1;
+		if (!isdefined (q.came))
+			level thread veh_spawn (q);
+		level thread set_on (q, had);
+	}
+}
+
+set_on (q, had)
+{
+	veh_ready (q.id);
+	t = q.ent;
+	if (!isdefined (t))
+		return;
+	t.fe_hold = 0;
+	t engine (1);
+	if (had)
+		return;
+	t notify ("fe_hunt");
+	t thread chase_keep (q);
+	if (!q.rshoot)
+		t thread riders_shoot (q);
+}
+
+// the vehicle the player sits in; not aboard yet: one he may get into
+ridden()
+{
+	may = "";
+	for (i = 0; i < level.fe_vehids.size; i++)
+	{
+		v = level.fe_v[level.fe_vehids[i]];
+		if (v.lost)
+			continue;
+		if (isdefined (v.pin))
+			return v.id;
+		if (isdefined (v.enter) && may == "")
+			may = v.id;
+	}
+	return may;
+}
+
+vehs (ref)
+{
+	out = [];
+	if (isdefined (ref) && isdefined (level.fe_v[ref]))
+		out[0] = level.fe_v[ref];
+	else if (isdefined (ref) && ref == "@self")
+	{
+		l = self ents (ref);
+		for (i = 0; i < l.size; i++)
+			if (isdefined (l[i].fe_v))
+				out[out.size] = l[i].fe_v;
+	}
+	else if (isdefined (ref))
+	{
+		for (i = 0; i < level.fe_vehids.size; i++)
+			if (isdefined (level.fe_v[level.fe_vehids[i]].tags[ref]))
+				out[out.size] = level.fe_v[level.fe_vehids[i]];
+	}
+	return out;
 }
 
 a_vgo (v)

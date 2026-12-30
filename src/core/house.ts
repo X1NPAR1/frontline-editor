@@ -367,12 +367,12 @@ function unit(o: Obj, u: Unit, H: House) {
         if (rich && !shared && !bunker && k !== 3) {
           const hw = k === 0 ? 0 : k === 2 ? 26 : k === 6 ? Math.min(48, bw / 2 - 6) : k === 4 ? Math.min(46, bw / 2 - 6) : WD.hw, dr = k === 2 || k === 6
           const B0: Bay = { u0, u1, c, hw, clear: k ? hw + (lw >= 12 ? lw + 7 : 8) : 0, lo: dr ? 0 : k === 4 ? 24 : WD.lo, hi: k === 6 ? 118 : k === 2 ? 100 : k === 4 ? 104 : WD.hi, open: k !== 0, first: b === 0, last: b === k0 - 1, f, top: f === N - 1, side: s, key, wall: OUT, ...(OUT === M.out ? {} : { fam: /brick@/.test(OUT) ? 'brick' as const : isTimber(OUT) && !/tudor/.test(OUT) ? 'wood' as const : 'plaster' as const }), trim: M.trim, door: dr, sill: k !== 0 && !dr, roof: u.roof !== 'none', pipe: b === k0 - 1 && s % 2 === 0 && !dmg && u.roof !== 'none' && !u.pre, kind: k === 1 || k === 5 || k === 7 ? WK : null }
-          front(o, B0, FLOOR_H, put1); const E = k === 5 ? { ...B0, open: false } : B0, a = u0 + (s % 2 ? 0 : b === 0 ? t : 0), e = u1 - (s % 2 ? 0 : b === k0 - 1 ? t : 0); if (!fined && !dead && !(inner.stair && s === stS)) room(o, E, a, e, FLOOR_H, put2)
+          front(o, B0, FLOOR_H, put1); const E = k === 5 ? { ...B0, open: false } : B0, a = u0 + (s % 2 ? 0 : b === 0 ? t : 0), e = u1 - (s % 2 ? 0 : b === k0 - 1 ? t : 0); if (!fined && !dead && !(inner.stair && s === stS)) room(o, E, a, e, FLOOR_H, put2, !ws.cur)
         }
         if (fined && !bunker && k !== 3 && !(inner.stair && s === stS)) { // every room its panelling, cut where a wall inside meets the front
           const hw = k === 0 || k === 5 ? 0 : k === 2 ? 26 : k === 6 ? Math.min(48, bw / 2 - 6) : k === 4 ? Math.min(46, bw / 2 - 6) : WD.hw, dr = k === 2 || k === 6, a = u0 + (s % 2 ? 0 : b === 0 ? t : 0), e = u1 - (s % 2 ? 0 : b === k0 - 1 ? t : 0), S = [a, ...seams.filter(q => q > a + 2 && q < e - 2), e], top = f < N - 1 ? FLOOR_H - 10 : u.roof === 'flat' || u.roof === 'parapet' ? FLOOR_H : FLOOR_H - 8
           const q: Bay = { u0, u1, c, hw, clear: 0, lo: dr ? 0 : k === 4 ? 24 : WD.lo, hi: k === 6 ? 118 : k === 2 ? 100 : k === 4 ? 104 : WD.hi, open: hw > 0, first: false, last: false, f, top: false, side: s, key, wall: '', trim: M.trim, door: dr, sill: false, roof: false, pipe: false, kind: k === 1 || k === 7 ? WK : null }
-          for (let i = 0; i + 1 < S.length; i++) { const g = LF ? by((S[i] + S[i + 1]) / 2) : null, F = u.pre ? AF(f) : g && fins.get(g); if (F) roomFin(q, F, S[i], S[i + 1], top, put2, !ws.pane && !ws.shut) }
+          for (let i = 0; i + 1 < S.length; i++) { const g = LF ? by((S[i] + S[i + 1]) / 2) : null, F = u.pre ? AF(f) : g && fins.get(g); if (F) roomFin(q, F, S[i], S[i + 1], top, put2, !ws.pane && !ws.shut && !ws.cur) }
         }
         const sill = (k === 1 || k === 7) && !bunker && !dead && !(inner.stair && s === stS) && (fined && ws.shut !== 'closed' || smashes(ws.pane)); if (sill) casing(c, WD.hw, WD.lo, WD.hi, put2, fined && isGrand(o.d.style) ? 'denmark/trim/wood@hotel_desktop' : BM)
         if (o.d.skin && f > 0 && !shared && !isStone(OUT) && isStone(outOf(o, u.pre, f - 1, s, M.out))) for (let i = 0, n = Math.max(1, Math.round(bw / 40)); i < n; i++) sb(s, u0 + bw * (i + .5) / n - 3.5, u0 + bw * (i + .5) / n + 3.5, 0, 7, z - 14, z - 7, BM) // ends of the beams the timber storey stands on
@@ -394,7 +394,7 @@ function unit(o: Obj, u: Unit, H: House) {
           if (k === 4) sb(s, c - hw - 4, c + hw + 4, 0, 3.5, z + hi + 6, z + hi + 24, M.trim)
           if (k === 7) for (const [a, h] of [[lo + 6, 9], [lo + 26, 8], [hi - 14, 9]]) sb(s, c - hw - 6, c + hw + 6, 0, 1.2, z + a, z + a + h, 'normandy/floors/wood@barnboard1')
           if (bayOf(o, s, f, b, u.pre) !== 5) H.wins.push({ key, p: at(s, c, 0, z + lo), yaw: wyaw, w: 2 * hw, h: hi - lo, hole: 12 })
-          if (ws.pane || ws.shut && ws.shut !== 'none') for (const q of dress({ key, p: at(s, c, 0, z + lo), yaw: wyaw, w: 2 * hw, h: hi - lo, hole: 12 }, ws)) put(q)
+          if (ws.pane || ws.shut && ws.shut !== 'none' || ws.cur && !bunker) for (const q of dress({ key, p: at(s, c, 0, z + lo), yaw: wyaw, w: 2 * hw, h: hi - lo, hole: 12 }, ws)) put(q)
           if (nat && lw >= 12) for (const e of [-1, 1]) { const a = c + e * (hw + 6), q0 = Math.min(a, a + e * lw), h = e < 0 ? 0 : .5; put1(q0, q0 + lw, 0, 1.4, lo, hi, leaf!.sh, leaf!.pair ? [h, h + .5, 0, 1] : [0, 1, 0, 1]) }
           if (!nat && k === 1 && o.d.shutters && !ws.shut && bw / 2 > 50) for (const e of [-1, 1]) { const a = c + e * (hw + 6), l = Math.min(20, bw / 2 - hw - 8 - Math.abs(WD.dx)); if (l < 8) continue; const q = sb(s, Math.min(a, a + e * l), Math.max(a, a + e * l), 0, 1.4, z + lo, z + hi, M.shut); if (q) q.fit = [20, hi - lo] }
         }

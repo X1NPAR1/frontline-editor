@@ -1,3 +1,5 @@
+import { madeOf } from './curtain.ts'
+import { lumDds } from './tint.ts'
 import { OWNBUILD, ownPiece } from './ownbuild.ts'
 import { OWNROAD } from './roadtex.ts'
 import { OWNCARD, OWNDECAL, OWNMAT, ownShaders, solidTest } from './world.ts'
@@ -95,6 +97,7 @@ export class Game implements Assets {
   load(n: string, lod = 0): XModel { return loadModel(n, x => this.fs.read(x), lod) }
   /** picture file for a map shader or a model skin */
   image(sh: string): { file: string; alpha: number; two: boolean } | null {
+    const made = madeOf(sh); if (made) return this.image(made.from!)
     const n = sh.toLowerCase().replaceAll('\\', '/'), c = [n, 'textures/' + n, 'skins/' + n], s = c.map(q => this.shaders.get(q)).find(Boolean), base = s?.img ? [s.img.toLowerCase(), ...c] : c
     for (const b of base) { const r = b.replace(/\.(tga|jpg|dds)$/, ''); for (const x of ['.dds', '.tga', '.jpg']) if (this.fs.has(r + x)) return { file: r + x, alpha: s?.blend || !s && /(^|\/)decal\w*@|decals\/.*decal/.test(n) ? 2 : s?.alpha || /masked|foliage_|foliage@|metal_fence/.test(n) ? 1 : 0, two: !!s?.two } }
     return null
@@ -105,7 +108,7 @@ export class Game implements Assets {
   /** the six pictures of a sky: rt bk lf ft up dn */
   sky(sh: string) { const e = this.shaders.get('textures/' + sh)?.env; if (!e) return null; return ['rt', 'bk', 'lf', 'ft', 'up', 'dn'].map(s => { const f = ['.tga', '.dds', '.jpg'].map(x => `${e}_${s}${x}`).find(x => this.fs.has(x)); if (!f || f.endsWith('.jpg')) return null; const p = f.endsWith('.dds') ? decodeDDS(this.fs.read(f)!) : decodeTGA(this.fs.read(f)!); return p }) }
   size(sh: string): [number, number] { let s = this.sizes.get(sh); if (!s) { s = [256, 256]; const f = this.image(sh)?.file, b = f && this.fs.read(f); if (b) { if (f!.endsWith('.dds')) s = [b.readUInt32LE(16), b.readUInt32LE(12)]; else if (f!.endsWith('.tga')) s = [b.readUInt16LE(12), b.readUInt16LE(14)] } this.sizes.set(sh, s) } return s }
-  pixels(sh: string) { const i = this.image(sh); if (!i) return null; const b = this.fs.read(i.file)!; if (i.file.endsWith('.jpg')) return { jpg: b, ...i }; const p = i.file.endsWith('.dds') ? decodeDDS(b) : decodeTGA(b); if (i.alpha === 1 && /^skins\/.*foliage/.test(i.file)) { /* only the skins of plants keep their picture where alpha is low */ const d = p.data = new Uint8ClampedArray(p.data); for (let k = 3; k < d.length; k += 4) d[k] = 255 - d[k] } return { ...p, ...i } }
+  pixels(sh: string) { const i = this.image(sh); if (!i) return null; const made = madeOf(sh), raw = this.fs.read(i.file)!, b = (made && i.file.endsWith('.dds') ? lumDds(raw, made.rgb!) as typeof raw | null : null) ?? raw; if (i.file.endsWith('.jpg')) return { jpg: b, ...i }; const p = i.file.endsWith('.dds') ? decodeDDS(b) : decodeTGA(b); if (i.alpha === 1 && /^skins\/.*foliage/.test(i.file)) { /* only the skins of plants keep their picture where alpha is low */ const d = p.data = new Uint8ClampedArray(p.data); for (let k = 3; k < d.length; k += 4) d[k] = 255 - d[k] } return { ...p, ...i } }
   bsp(m: string) { let b = this.bsps.get(m); if (!b) { b = new Bsp(this.fs.read(`maps/${m}.bsp`)!); if (this.bsps.size > 3) this.bsps.delete(this.bsps.keys().next().value!); this.bsps.set(m, b) } return b }
   private floors = new Map<string, Floor>()
   base(m: string, out: Cuts['out'] = []) { if (!this.fs.has(`maps/${m}.bsp`)) return null; const b = this.bsp(m); if (out.length) return { bsp: b, keep: b.ents.filter(keepRaw), floor: floorOf(b, out), solids: () => solidsOf(b, out), under: (u: [number, number, number][]) => softTris(b, out, u).map(underTri) }; let f = this.floors.get(m); if (!f) { f = floorOf(b); this.floors.clear(); this.floors.set(m, f) } return { bsp: b, keep: b.ents.filter(keepRaw), floor: f, solids: () => solidsOf(b), under: (u: [number, number, number][]) => softTris(b, [], u).map(underTri) } }

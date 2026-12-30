@@ -22,13 +22,13 @@ export const PLANTS: Record<string, { l: [string, string]; gap: number; m: [stri
   winter: { l: ['Karlı orman', 'Snowy wood'], gap: 190, m: [['tree_winter_firhighbranch', 2], ['tree_winter_pine', 2], ['tree_winter_shortpine', 1], ['tree_winter_tallfir', 1], ['tree_spruce_winter', 1], ['tree_shortspruce_winter', 1], ['tree_wintertree1', 1]] },
 }
 /** Flat pictures of trees the game itself puts around its maps: picture, height, width for that height, and whether one runs into the next */
-export const CARDS: Record<string, { l: [string, string]; sh: string; h: number; w: number; run?: boolean }> = {
+export const CARDS: Record<string, { l: [string, string]; sh: string; h: number; w: number; run?: boolean; /** where its trunk stands in the picture, 0 to 1; none: a group of trees */ stem?: number }> = {
   leafy: { l: ['Yapraklı orman', 'Leafy wood'], sh: 'fe/card_leafy', h: 640, w: 1, run: true }, bocage: { l: ['Koyu ağaçlık', 'Dark wood'], sh: 'fe/card_bocage', h: 640, w: 1, run: true },
   wood: { l: ['Karışık orman', 'Mixed wood'], sh: 'normandy/foliage/foliage_clamp_2048_treeline', h: 860, w: 1, run: true }, grove: { l: ['Küçük koru', 'Small grove'], sh: 'normandy/foliage/foliage_clamp_nrmdy_single', h: 760, w: 1 },
-  oak: { l: ['Tek ağaç', 'Single tree'], sh: 'normandy/foliage/cartree1', h: 560, w: 1 }, oak2: { l: ['Tek ağaç 2', 'Single tree 2'], sh: 'normandy/foliage/cartree2', h: 560, w: 1 },
-  pinewall: { l: ['Çam ormanı', 'Pine wood'], sh: 'austria/background/truckride_cntr', h: 700, w: 2, run: true }, firs: { l: ['Köknar grubu', 'Group of firs'], sh: 'austria/background/truck_single', h: 720, w: 1 },
+  oak: { l: ['Tek ağaç', 'Single tree'], sh: 'normandy/foliage/cartree1', h: 560, w: 1, stem: .47 }, oak2: { l: ['Tek ağaç 2', 'Single tree 2'], sh: 'normandy/foliage/cartree2', h: 560, w: 1, stem: .5 },
+  pinewall: { l: ['Çam ormanı', 'Pine wood'], sh: 'austria/background/truckride_cntr', h: 700, w: 2, run: true }, firs: { l: ['Köknar grubu', 'Group of firs'], sh: 'austria/background/truck_single', h: 720, w: 1, stem: .5 },
   bare: { l: ['Yapraksız ağaçlar', 'Bare trees'], sh: 'fe/card_bare', h: 640, w: 1, run: true },
   hedge: { l: ['Çalı duvarı', 'Hedge'], sh: 'fe/card_hedge', h: 150, w: 1, run: true }, hedge2: { l: ['Sık çalı', 'Dense hedge'], sh: 'fe/card_hedge2', h: 130, w: 1, run: true },
   snowwood: { l: ['Karlı orman', 'Snowy wood'], sh: 'belgium/foliage/wintertreeline_c', h: 760, w: 1, run: true }, snowfirs: { l: ['Karlı köknarlar', 'Snowy firs'], sh: 'belgium/foliage/winter_fir1', h: 560, w: 2, run: true },
-  copse: { l: ['Karlı koru', 'Snowy grove'], sh: 'belgium/foliage/copse1', h: 720, w: 1 }, copse2: { l: ['Karlı koru 2', 'Snowy grove 2'], sh: 'belgium/foliage/copse2', h: 680, w: 1 }, snowtree: { l: ['Tek karlı ağaç', 'Single snowy tree'], sh: 'belgium/foliage/singletree1', h: 620, w: .5 },
+  copse: { l: ['Karlı koru', 'Snowy grove'], sh: 'belgium/foliage/copse1', h: 720, w: 1 }, copse2: { l: ['Karlı koru 2', 'Snowy grove 2'], sh: 'belgium/foliage/copse2', h: 680, w: 1 }, snowtree: { l: ['Tek karlı ağaç', 'Single snowy tree'], sh: 'belgium/foliage/singletree1', h: 620, w: .5, stem: .5 },
 }
