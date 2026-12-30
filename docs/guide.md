@@ -298,6 +298,8 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **Which weapons does it use:** select a tank: main gun and machine gun, main gun only, machine gun only, or never. **When does it fire** sets both. In Expert mode the machine gun can have a time of its own.
 - **The machine gun of a tank:** only the one in the front of the hull fires, at targets in front of it. The turret turns to the target but fires only the main gun.
 - **Another one after a death:** select the soldier and set *How many more come after a death?* and *How many seconds after the death?*. The new man appears out of sight and takes over the last task of the dead one: he goes to the machine gun, holds the house, attacks, walks the route or follows you. An MG42 nest with a gunner has the same two settings.
+- **MG42:** click sandbags, a wall or a window. The gun rests there and the gunner stands, crouches or lies to suit it. Dragging it works the same way. He can join a **Group** like any soldier; **When his group is sent somewhere** says whether he stays.
+- **Which way a door opens:** select the house and choose into the house or out of it in the list **Doors**. Where a wall is in the way it opens to the other side.
 - **Which way a door breaks:** with *Break doors* the door opens away from the nearest soldier: a man inside breaks it outwards, one outside inwards. *Which way* sets it by hand.
 - **A bomb from the sky:** turn on *A bomb falls from the sky* in the action *Explosion*. When the place is a breakable part of a wall, that part always breaks.
 - **Events that wait for a signal:** the event that waits and the one that sends need the same signal name. You are warned when nothing sends it.
@@ -771,6 +773,10 @@ A wall can be broken from the start. No event and no bomb is needed.
 3. **Inside a house:** open the roof and draw on an inner wall. Or press **B** while you **walk inside**, draw on the wall and press **B** again to finish.
 
 Click the place to set its width and height, whether rubble lies at its foot and how deep it goes. With little depth the wall is only hollowed out. Drag it elsewhere, or delete it and the wall is whole again. Soldiers walk through a hole as tall as a man. It works on what you built yourself, not on the walls of an original map.
+
+**Earth behind the wall:** the earth in the opening is taken away by itself. Click the broken place and choose **Opens** or **Stays**, a level way through or a slope up to the top, and how gently the sides come down.
+
+**Taking a part out of a wall:** select the wall and press **Take out a part**. The stretch under the mouse shines yellow; click it, or drag along the wall for as much as you want. That part then has its own type, height and earth.
 
 ## Drawing a part that breaks
 1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.

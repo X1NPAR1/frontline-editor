@@ -647,6 +647,12 @@ to_come (ref)
 // ---------------------------------------------------------------------------- soldiers
 unit_spawn (u)
 {
+	// the gunner of a machine gun has his own way of coming
+	if (isdefined (u.nest))
+	{
+		u.nestgo = 1;
+		return;
+	}
 	if (isdefined (u.came))
 		return;
 	u.came = 1;
@@ -2747,6 +2753,13 @@ a_spawnagain (u)
 
 again_unit (u)
 {
+	if (isdefined (u.nest))
+	{
+		u.nestgo = 1;
+		if (isdefined (u.nestend))
+			level thread mg_nest (u.id);
+		return;
+	}
 	// those of the last round are still on their way
 	while (isdefined (u.coming) && u.coming > 0)
 		wait (0.1);
@@ -2812,7 +2825,7 @@ loop_rest (from, gap, rnd, sig, n)
 a_go (u, w, pace)
 {
 	self till_born (u);
-	list = self men_of (u);
+	list = self movers (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] thread walk (w, pace, 0);
@@ -3624,7 +3637,7 @@ a_retreat (u, p, more, fire, end, stop)
 			spots[spots.size] = self place (more[i]);
 	if (stop)
 		no_more (u);
-	list = self men_of (u);
+	list = self movers (u);
 	near = [];
 	for (i = 0; i < list.size; i++)
 	{
@@ -3955,7 +3968,7 @@ nade_at (org)
 a_mg (u, m)
 {
 	self till_born (u);
-	list = self men_of (u);
+	list = self movers (u);
 	if (!list.size)
 		return;
 	list[0] newtask_soft (self);
@@ -6051,6 +6064,9 @@ mg_nest (id)
 		return;
 	u = level.fe_u[id];
 	u.came = 1;
+	u.nestend = undefined;
+	while (isdefined (m.called) && !isdefined (u.nestgo))
+		wait (0.05);
 	// a gun that is not there yet: its man comes when it is, from his own place or from one nobody sees
 	if (isdefined (g.fe_absent))
 	{
@@ -6078,7 +6094,11 @@ mg_nest (id)
 		while (left <= m.refill && u.wavesoff)
 			wait (0.5);
 		if (isdefined (level.fe_gungone[id]))
+		{
+			// nobody comes to a gun that is gone: his group does not wait for him
+			u.waves = 0;
 			return;
+		}
 		left--;
 		u.waves = left;
 		guy = u spawn_one (u.sp[0]);
@@ -6087,6 +6107,7 @@ mg_nest (id)
 		guy thread man_gun (id);
 		guy waittill ("death");
 	}
+	u.nestend = 1;
 }
 
 a_anim (u, an, sec)
@@ -6197,7 +6218,7 @@ play_anim (a, sec)
 a_covmode (u, m, z)
 {
 	self till_born (u);
-	list = self men_of (u);
+	list = self movers (u);
 	for (i = 0; i < list.size; i++)
 	{
 		if (!issentient (list[i]) || list[i] == level.player || !isalive (list[i]) || !isdefined (list[i].fe_unit))
@@ -9666,7 +9687,7 @@ a_board (u, v)
 		println ("FE WARN nobody can get into ", v);
 		return;
 	}
-	list = self men_of (u);
+	list = self movers (u);
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask_soft (self);
@@ -11520,7 +11541,7 @@ door_stand()
 	if (isdefined (d.right))
 		a = -95;
 	n = self door_angle (a);
-	if (positive (door_room (d, a)) < 40 && positive (door_room (d, 0 - a)) > 40)
+	if (!isdefined (d.sided) && positive (door_room (d, a)) < 40 && positive (door_room (d, 0 - a)) > 40)
 		n = door_room (d, 0 - a);
 	self.fe_moving = 1;
 	self.fe_open = 1;
@@ -13548,7 +13569,7 @@ c_mguser (m, how) { return gun_user (m) == how; }
 // all of them stand where they were told to
 settled (u)
 {
-	list = level men_of (u);
+	list = level movers (u);
 	n = 0;
 	for (i = 0; i < list.size; i++)
 	{
@@ -13874,7 +13895,7 @@ a_leapon (u, v, d, max, gap)
 					men[men.size] = c.fe_crew[i];
 	}
 	else
-		men = self men_of (u);
+		men = self movers (u);
 	n = 0;
 	for (i = 0; i < men.size; i++)
 	{
@@ -15050,9 +15071,22 @@ bring_men (u)
 }
 
 // men of a reference who are free for a job
-free_men (u)
+// those of a group who are sent somewhere: the gunner of a machine gun stays there, unless he alone is meant
+movers (u)
 {
 	list = self men_of (u);
+	if (isdefined (level.fe_u[u]) || u == "@self" || u == "@axis" || u == "@allies")
+		return list;
+	out = [];
+	for (i = 0; i < list.size; i++)
+		if (!isdefined (list[i].fe_guntok) || !isdefined (list[i].fe_unit) || !isdefined (list[i].fe_unit.gunpost))
+			out[out.size] = list[i];
+	return out;
+}
+
+free_men (u)
+{
+	list = self movers (u);
 	out = [];
 	for (i = 0; i < list.size; i++)
 		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && isdefined (list[i].fe_unit) && !isdefined (list[i].fe_busy) && !isdefined (list[i].fe_captive) && (!isdefined (list[i].fe_unit.crew) || isdefined (list[i].fe_out)))
@@ -15721,7 +15755,7 @@ a_followtill (u, dist, end, z, sig, sec, how, p, cov)
 			break;
 	}
 	println ("FE FOLLOWTILL over ", u, " ", end, " ", how);
-	list = self men_of (u);
+	list = self movers (u);
 	for (i = 0; i < list.size; i++)
 		if (isalive (list[i]) && isdefined (list[i].fe_did) && list[i].fe_did.kind == "follow")
 			list[i] what_then (how, p);
@@ -16793,7 +16827,7 @@ a_newjob (o, now, each, who, min)
 	}
 	if (who == "new")
 		return;
-	men = level men_of (o);
+	men = level movers (o);
 	println ("FE JOB ", o, " ", men.size);
 	for (i = 0; i < men.size; i++)
 	{
@@ -18106,7 +18140,7 @@ drag_who (w)
 // the men of a unit who can take an order: not the one who carries a wounded man
 order_men (u)
 {
-	a = self men_of (u);
+	a = self movers (u);
 	l = [];
 	for (i = 0; i < a.size; i++)
 		if (!isdefined (a[i].fe_dragging) && !isdefined (a[i].fe_lame))

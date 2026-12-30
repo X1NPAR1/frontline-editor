@@ -9,9 +9,11 @@ import { MOVES, PLANES, VEH, defaults, tagsOf } from './schema.ts'
 import type { Act, Cond, Ev, L, Obj, Project, Scene, Vec } from './schema.ts'
 export type AskMode = 'zone' | 'man' | 'veh' | 'to' | 'tank' | 'door' | 'win' | 'mg' | 'place' | 'wp' | 'climb' | 'car' | 'foe' | 'thing' | 'mark' | 'text' | 'sec' | 'objn' | 'air' | 'home' | 'grp' | 'gun' | 'cover' | 'hp' | 'border' | 'crew' | 'hurt'
 /** the soldiers behind a reference: one, or everybody with a tag (#house) */
-export const squad = (p: Project, u: string): Obj[] => p.objs.filter(o => o.t === 'soldier' && (u.startsWith('#') ? tagsOf(o.d).includes(u.slice(1)) : o.id === u))
+/** men of a group: soldiers, and the gunner of a machine gun */
+export const isMan = (o: Obj) => o.t === 'soldier' || o.t === 'mg' && !!o.d.manned && o.d.gun !== 'ptrs'
+export const squad = (p: Project, u: string): Obj[] => p.objs.filter(o => isMan(o) && (u.startsWith('#') ? tagsOf(o.d).includes(u.slice(1)) : o.id === u))
 /** every tag soldiers carry, with the number of men */
-export const squads = (p: Project): { tag: string; men: number; ids: string[] }[] => { const m = new Map<string, Obj[]>(); for (const o of p.objs) if (o.t === 'soldier') for (const g of tagsOf(o.d)) (m.get(g) ?? m.set(g, []).get(g)!).push(o); return [...m].map(([tag, L]) => ({ tag, men: L.reduce((s, o) => s + (o.d.count ?? 1), 0), ids: L.map(o => o.id) })) }
+export const squads = (p: Project): { tag: string; men: number; ids: string[] }[] => { const m = new Map<string, Obj[]>(); for (const o of p.objs) if (isMan(o)) for (const g of tagsOf(o.d)) (m.get(g) ?? m.set(g, []).get(g)!).push(o); return [...m].map(([tag, L]) => ({ tag, men: L.reduce((s, o) => s + (o.d.count ?? 1), 0), ids: L.map(o => o.id) })) }
 /** cover points with a name in common */
 export const coverGroups = (p: Project): { tag: string; ids: string[] }[] => { const m = new Map<string, string[]>(); for (const o of p.objs) if (o.t === 'cover' && !o.hidden) for (const g of tagsOf(o.d)) (m.get(g) ?? m.set(g, []).get(g)!).push(o.id); return [...m].map(([tag, ids]) => ({ tag, ids })) }
 /** puts a tag on things or takes it off */

@@ -6,6 +6,7 @@ const I: Record<string, string> = {
   pane: 'M2 3h16v14H2zM2 11h16M2 14h16',
   cube: 'M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8',
   target: 'M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12M10 1v6M10 13v6M1 10h6M13 10h6',
+  split: 'M2.500 6h5v8h-5zM12.500 6h5v8h-5zM10 3v2.500M10 8.800v2.500M10 14.500v2.500',
   breach: 'M3 3h14v14H3zM10 6l2 2.5 3 .2-2 2.3 1 3-3-.8-2.6 1.6-.4-3L5.500 10l2.700-1.200z', pen: 'M4 16l1-4 8.500-8.500 3 3L8 15zM12 5l3 3',
   chute: 'M2 9a8 7 0 0 1 16 0zM2 9l7 6M18 9l-7 6M7.5 9l2 6M12.5 9l-2 6M9 15h2v3H9z',
   frame: 'M4 18V3h12v15M7 18V6h6v12M2 18h5M13 18h5', box: 'M3 6l7-3 7 3v8l-7 3-7-3zM3 6l7 3 7-3M10 9v8',

@@ -290,6 +290,8 @@ export class Ground {
   decks: Deck[] = []
   deck(x: number, y: number, pad = 0) { return this.decks.length ? deckAt(this.decks, x, y, pad) : null }
   at(x: number, y: number) { const z = this.deck(x, y); if (z !== null && (!this.floor || z < this.ref)) return z; return this.bare(x, y) + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
+  /** as high as it was before the earth behind broken places was opened: what hangs on a wall is measured from there */
+  before(x: number, y: number) { if (!this.fills.some(f => f.was)) return this.at(x, y); const d = this.deck(x, y); if (d !== null && (!this.floor || d < this.ref)) return d; let z = this.under(x, y); for (const f of this.fills) if (x >= f.box[0] && y >= f.box[1] && x <= f.box[2] && y <= f.box[3]) { const q = (f.was ?? f.at)(x, y); if (q !== null && q > z) z = q } return z + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
   bare(x: number, y: number) { let z = this.under(x, y); for (const f of this.fills) if (x >= f.box[0] && y >= f.box[1] && x <= f.box[2] && y <= f.box[3]) { const q = f.at(x, y); if (q !== null && q > z) z = q } return z }
   /** without the earth against walls and houses */
   private under(x: number, y: number) { return !this.floor && this.fine ? this.sample(this.fine, x, y, this.n2, this.cell2) : this.floor ? this.floor.at(x, y, this.ref) ?? (this.ref < 1e8 ? this.ref - 72 : 0) : this.sample(this.h, x, y) }
@@ -351,7 +353,9 @@ function lakePrims(q: Course, g: Ground, shown: boolean): Prim[] {
 }
 /** convex outline, counter clockwise, without points that lie on a side */
 function hull(P: XY[]): XY[] { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L: XY[]) => { const o: XY[] = []; for (const p of L) { while (o.length > 1) { const a = o[o.length - 2], b = o[o.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 24) break; o.pop() } o.push(p) } o.pop(); return o }; return [...half(Q), ...half(Q.reverse())] }
-export const worldPos = (g: Ground, o: { p: Vec }): V3 => g.floor ? [o.p[0], o.p[1], o.p[2]] : [o.p[0], o.p[1], g.at(o.p[0], o.p[1]) + o.p[2]]
+export const worldPos = (g: Ground, o: { p: Vec }): V3 => g.floor ? [o.p[0], o.p[1], o.p[2]] : [o.p[0], o.p[1], (hung(o as Obj) ? g.before(o.p[0], o.p[1]) : g.at(o.p[0], o.p[1])) + o.p[2]]
+/** it hangs on a wall */
+const hung = (o: { t?: string; d?: Record<string, any> }) => o.t === 'brk' || o.t === 'window' || o.t === 'prop' && !!o.d?.host
 
 /** q3map numbers the corners of one surface with 16 bits and joins everything of one texture: ground of more than about 10900 triangles breaks it.
  *  Parts of a texture that is used too often get names of their own; `name` makes them. Returns nothing, renames in place. */

@@ -2,8 +2,10 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LIDS } from '../core/hatch.ts'
-import { breaks, freshKind, kindFor, kindName, listDoors, opens, putDoor, putUp } from '../core/doors.ts'
+import { breaks, freshKind, kindFor, kindName, listDoors, opens, putDoor, putUp, putWay } from '../core/doors.ts'
 import type { DoorInfo } from '../core/doors.ts'
+import type { Way } from '../core/doorside.ts'
+import { DWAY, DWAY2 } from '../core/schema.ts'
 import type { Obj } from '../core/schema.ts'
 import { getBuilding } from './assets3d.ts'
 import { Icon } from './icons.tsx'
@@ -17,7 +19,7 @@ function useCount(o?: Obj) { const [n, sn] = useState(0); useEffect(() => { let 
 function Two({ id, d }: { id: string; d: DoorInfo }) {
   const t = useT(), a = opens(d.kind), b = breaks(d.kind), T = (on: boolean, l: [string, string], go: () => void) => <Choice f={{ l: l }} v={on} on={go} />
   if (d.lid) return <label className="f"><select value={d.lid} onChange={e => change(id, d.key, e.target.value)}>{LIDS.map(q => <option key={q[0]} value={q[0]}>{t(q[1])}</option>)}</select></label>
-  return <div className="two">{!['bomb', 'blocked'].includes(d.kind) && T(!!d.up, ['Kapı oyun başında açık dursun', 'The door stands open at the start'], () => edit(p => putUp(p, id, d.key, !d.up)))}{T(a, ['Açılsın', 'Opens'], () => change(id, d.key, kindFor(!a, b)))}{T(b, ['Kırılsın', 'Breaks'], () => change(id, d.key, kindFor(a, !b)))}{['kick', 'bomb', 'blocked'].includes(d.kind) && <small>{t(kindName(d.kind))}</small>}</div>
+  return <div className="two">{!['bomb', 'blocked'].includes(d.kind) && T(!!d.up, ['Kapı oyun başında açık dursun', 'The door stands open at the start'], () => edit(p => putUp(p, id, d.key, !d.up)))}{!['bomb', 'blocked'].includes(d.kind) && (d.up || a) && <label className="f"><span>{t(DWAY.l)}</span><select value={d.way ?? ''} title={t(DWAY.help!)} onChange={e => edit(p => putWay(p, id, d.key, e.target.value as Way))}>{(d.outer ? DWAY : DWAY2).opts!.map(q => <option key={q[0]} value={q[0]}>{t(q[1])}</option>)}</select></label>}{T(a, ['Açılsın', 'Opens'], () => change(id, d.key, kindFor(!a, b)))}{T(b, ['Kırılsın', 'Breaks'], () => change(id, d.key, kindFor(a, !b)))}{['kick', 'bomb', 'blocked'].includes(d.kind) && <small>{t(kindName(d.kind))}</small>}</div>
 }
 /** in the panel of a building: every door, and every doorway that has none */
 export function DoorList({ o, more }: { o: Obj; more?: (key: string) => ReactNode }) {

@@ -6,6 +6,12 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.35.0: birim testleri, 802 sınama | geçti |
+| 0.35.0: arkası toprak dolu duvarda kırık yer, düz geçit ve yokuş; ikişer asker geçirildi | geçti; düz geçitten 900 birim öteye, yokuştan toprağın üstüne çıktılar |
+| 0.35.0: duvardan bölüm ayırma, tıklayarak ve sürükleyerek; ayrılan bölüm ayrı tür ve yükseklikle oyunda | geçti |
+| 0.35.0: kapı yönü, evde içeri ve dışarı, tek başına kapıda iki yan, açık duran | geçti; hazır oyun binalarında ve demir kapıda oyunda denenmedi |
+| 0.35.0: MG42 kum torbasına, pencereye ve yere koyma, sürükleme | geçti; sürüklerken kaybolma bulunup düzeltildi |
+| 0.35.0: MG’ci grupta: gruba “git”, gizli grubu çağırma | geçti; “silahı bırakıp grupla gitsin” seçeneği oyunda denenmedi |
 | 0.34.0: birim testleri, 789 sınama | geçti; biri önce kaldı (aşağıdaki ışık satırı), düzeltilip yeniden çalıştırıldı |
 | 0.34.0: derin nehir, 64–500 genişlik ve 40–120 derinlik; köprülü ve köprüsüz, askerler yürütülerek | geçti; derin yere kimse girmedi, köprüden hepsi geçti |
 | 0.34.0: ışığı değiştirme (gece, gün batımı, fırtına, kendi rengin, eski hâli) görüntüyle; üst üste gelen üç değişiklik | geçti; önce ikinci değişiklik ilk olayın kalan adımlarını kesebiliyordu, düzeltildi |

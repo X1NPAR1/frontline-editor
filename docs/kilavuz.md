@@ -302,6 +302,8 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **Neyle ateş etsin:** tankı seç: top ve makineli, yalnız top, yalnız makineli ya da hiç. **Ne zaman ateş etsin** ikisini birden belirler. Uzman modunda makineliye ayrı zaman verebilirsin.
 - **Tank makinelisi:** yalnız gövdenin önündeki makineli ateş eder ve önündeki hedeflere yetişir. Taret hedefe döner ama yalnız top atar.
 - **Ölünce yenisi gelsin:** askeri seç, *Ölünce kaç kez daha gelsin?* ve *Öldükten kaç saniye sonra?* ayarlarını yap. Yeni asker görünmeden doğar ve ölenin son işini sürdürür: makinelinin başına geçer, evi savunur, saldırır, yolu yürür ya da seni izler. Aynı iki ayar, içinde nişancısı olan MG42 yuvasında da vardır.
+- **MG42:** kum torbasının, duvarın ya da pencerenin üstüne tıkla; MG oraya oturur, asker de ona göre ayakta, çömelerek ya da yatarak durur. Sürükleyince yeni yerine göre yeniden ayarlanır. Nişancıyı askerler gibi **Grup** kutusundan gruba alabilirsin; **Grubuna “git” denince** ayarı onun kalıp kalmayacağını söyler.
+- **Kapının yönü:** evi seç, **Kapılar** listesinde **Hangi yöne açılsın** için içeri ya da dışarı seç. O yanda duvar varsa kapı öbür yana açılır.
 - **Kapı hangi yana kırılır:** *Kapıyı kır* işinde kapı, en yakın askerin tersine açılır: evin içindeki asker dışarı, dışarıdaki içeri doğru kırar. *Hangi yana* ile elle de seçebilirsin.
 - **Gökten bomba:** *Patlama* işinde *Gökten bomba düşsün* ayarını aç. Yer olarak kırılacak bir duvar seçersen o duvar kesin yıkılır.
 - **Sinyal bekleyen olay:** bekleyen olayla gönderen olayda sinyal adı aynı olmalı. Sinyali gönderen yoksa program uyarır.
@@ -805,6 +807,10 @@ Bir duvarı baştan kırık göstermek için olay ya da bomba gerekmez.
 3. **Evin içinde:** **Çatıyı aç** ile iç duvara çiz. Ya da **İçinde yürü** ile gezerken **B**’ye bas, duvara çiz, **B** ile bitir.
 
 Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayacağı ve ne kadar derine indiği ayarlanır. Derinliği az verirsen duvar delinmez, yalnız oyulur. Tutup sürükleyince başka yere taşınır, silince duvar eski hâline döner. Adam boyu kırıktan askerler geçer. Oyunun orijinal haritasının kendi duvarlarına çizilmez, senin koyduğun yapılara çizilir.
+
+**Duvarın arkası toprak doluysa:** kırık yerdeki toprak kendiliğinden kalkar. Kırık yere tıkla, **Arkasındaki toprak** için **Açılsın** ya da **Kalsın** seç. **Dümdüz geçit** arkaya düz yol açar, **Yokuşla yukarı çıksın** toprağın üstüne çıkan bir yokuş yapar. Yanların ne kadar yumuşak ineceğini de buradan ayarlarsın.
+
+**Duvarın bir bölümünü ayırmak:** duvarı seç, **Bölümünü ayır**'a bas. Fareyle gösterdiğin bölüm sarı parlar; tıkla ya da duvar boyunca sürükleyip istediğin kadarını seç. Ayrılan bölümün türü, yüksekliği ve toprağı artık yalnız kendisine aittir.
 
 ## Kırılacak yer çizmek
 1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.

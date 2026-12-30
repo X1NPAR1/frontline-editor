@@ -11,7 +11,7 @@ export function heldBack(p: Project): Held[] {
   const mine = (o: Obj, ref: string) => ref === o.id || !!ref && ref[0] === '#' && tagsOf(o.d).includes(ref.slice(1))
   for (const o of p.objs) {
     if (o.hidden) continue
-    if ((o.t === 'vehicle' || o.t === 'soldier') && (o.d.start ?? 'begin') === 'begin') {
+    if ((o.t === 'vehicle' || o.t === 'soldier' || o.t === 'mg' && o.d.manned && (o.d.gwhen ?? 'begin') === 'begin') && (o.d.start ?? 'begin') === 'begin') {
       const c = L.find(q => q.a.t === 'spawn' && mine(o, q.a.a.u)); if (c) { R.set(o.id, { id: o.id, how: 'call', ev: c.ev }); continue }
       if (o.t === 'vehicle' && o.d.route && !stops.has(o.id) && !tagsOf(o.d).some(t => stops.has('#' + t))) { const g = L.find(q => q.a.t === 'vgo' && mine(o, q.a.a.v)); if (g) R.set(o.id, { id: o.id, how: 'drive', ev: g.ev }) }
     }

@@ -5,6 +5,9 @@ import { LIDKEY, lidState } from './hatch.ts'
 import type { Door, House } from './house.ts'
 import { box, type Brush, type V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
+import { inward, standing, wayTurn } from './doorside.ts'
+import type { Way } from './doorside.ts'
+import type { Solid } from './swing.ts'
 
 /** the two questions every door answers: may the player open it, does it break when shot or blown up */
 export const opens = (k: string) => k === 'open' || k === 'both' || k === 'kick'
@@ -12,21 +15,33 @@ export const breaks = (k: string) => k === 'break' || k === 'both'
 export const kindFor = (open: boolean, brk: boolean) => open ? brk ? 'both' : 'open' : brk ? 'break' : 'locked'
 /** a double door is set as one: its two leaves share the key without the last letter */
 export const bare = (key: string) => key.replace(/[lr]$/, '')
-export interface DoorInfo { key: string; l: L; kind: string; /** a doorway without a door */ gap: boolean; /** the hatch of a cellar and what it does (LIDS) */ lid?: string; /** stands open at the start */ up?: boolean }
+export interface DoorInfo { key: string; l: L; kind: string; /** a doorway without a door */ gap: boolean; /** the hatch of a cellar and what it does (LIDS) */ lid?: string; /** stands open at the start */ up?: boolean; /** which way it opens */ way?: Way; /** it leads out of the house, so it has an inside and an outside */ outer?: boolean }
 /** the settings of one door; those of a cellar lie with the cellar */
 const setOf = (o: Obj, key: string) => /^bi-/.test(key) ? { d: cellarOf(o, pitOf(o)).d, k: bare(key).slice(1) } : { d: o.d, k: bare(key) }
 export const startsOpen = (o: Obj, key: string): boolean => { const { d, k } = setOf(o, key); return !!(d.dset?.[k]?.dup ?? d.dup) }
+export const wayOf = (o: Obj, key: string): Way => { const { d, k } = setOf(o, key); return d.dset?.[k]?.dway ?? d.dway ?? '' }
+/** which way one door opens */
+export function putWay(p: Project, id: string, key: string, dway: Way): Project {
+  return { ...p, objs: p.objs.map(o => { if (o.id !== id) return o; if (o.t === 'door' || o.t === 'gate') return { ...o, d: { ...o.d, dway } }; const { d, k } = setOf(o, key), dset = { ...(d.dset ?? {}), [k]: { ...(d.dset?.[k] ?? {}), dway } }; return /^bi-/.test(key) ? setCellar(o, pitOf(o), { dset }) : { ...o, d: { ...o.d, dset } } }) }
+}
+/** the side of the house a door of it looks to, in the plan of the house */
+export const insideOf = (o: Obj, d: { mid: ArrayLike<number>; leaf: number }) => o.t === 'house' ? inward(d.mid, d.leaf, [-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2], 24) : null
+/** how far a leaf is turned that stands open from the start, 0 when it is shut */
+export function openTurn(o: Obj, d: Door, S: () => Solid[]): number {
+  if (d.lid || ['none', 'blocked', 'bomb'].includes(d.kind) || !startsOpen(o, d.key)) return 0; const { d: q, k } = setOf(o, d.key)
+  return standing(S(), { tg: '', hinge: d.hinge, mid: d.mid, leaf: d.leaf, max: Number(q.dset?.[k]?.dturn ?? q.dturn ?? 95) }, /r$/.test(d.key), wayTurn(wayOf(o, d.key), d.leaf, insideOf(o, d)))
+}
 /** one door stands open or is shut when the mission begins */
 export function putUp(p: Project, id: string, key: string, dup: boolean): Project {
   return { ...p, objs: p.objs.map(o => { if (o.id !== id) return o; if (o.t === 'door' || o.t === 'gate') return { ...o, d: { ...o.d, dup } }; const { d, k } = setOf(o, key), dset = { ...(d.dset ?? {}), [k]: { ...(d.dset?.[k] ?? {}), dup } }; return /^bi-/.test(key) ? setCellar(o, pitOf(o), { dset }) : { ...o, d: { ...o.d, dset } } }) }
 }
 /** every door and every empty doorway of a thing; `n`: how many doors a ready building has */
 export function listDoors(o: Obj, n = 0): DoorInfo[] {
-  if (o.t === 'door') return [{ key: '', l: ['Kapı', 'Door'], kind: o.d.dkind ?? 'open', gap: false, up: !!o.d.dup }]
-  if (o.t === 'gate') return (o.d.dkind ?? 'open') === 'none' ? [] : [{ key: '', l: ['Demir kapı', 'Iron gate'], kind: o.d.dkind ?? 'open', gap: false, up: !!o.d.dup }]
-  if (o.t === 'building') return Array.from({ length: n }, (_, i) => { const kind = o.d.dset?.[i]?.kind || o.d.dkind || 'open'; return { key: String(i), l: [`${i + 1}. kapı`, `Door ${i + 1}`] as L, kind, gap: kind === 'none', up: startsOpen(o, String(i)) } })
+  if (o.t === 'door') return [{ key: '', l: ['Kapı', 'Door'], kind: o.d.dkind ?? 'open', gap: false, up: !!o.d.dup, way: wayOf(o, '') }]
+  if (o.t === 'gate') return (o.d.dkind ?? 'open') === 'none' ? [] : [{ key: '', l: ['Demir kapı', 'Iron gate'], kind: o.d.dkind ?? 'open', gap: false, up: !!o.d.dup, way: wayOf(o, '') }]
+  if (o.t === 'building') return Array.from({ length: n }, (_, i) => { const kind = o.d.dset?.[i]?.kind || o.d.dkind || 'open'; return { key: String(i), l: [`${i + 1}. kapı`, `Door ${i + 1}`] as L, kind, gap: kind === 'none', up: startsOpen(o, String(i)), way: wayOf(o, String(i)), outer: true } })
   if (o.t !== 'house') return []
-  const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap, ...(key === LIDKEY ? { lid: lidState(o.d) } : {}) }) } return R.map(q => ({ ...q, up: startsOpen(o, q.key) }))
+  const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap, ...(key === LIDKEY ? { lid: lidState(o.d) } : {}) }) } const H = R.some(q => !q.gap && !q.lid) ? buildHouse(o).doors : []; return R.map(q => { const d = H.find(v => bare(v.key) === q.key); return { ...q, up: startsOpen(o, q.key), way: wayOf(o, q.key), outer: !!d && !!insideOf(o, d) } })
 }
 /** the project with one door changed; '' as kind: as the whole building */
 export function putDoor(p: Project, id: string, key: string, kind: string): Project {
