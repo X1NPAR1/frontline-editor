@@ -22,6 +22,7 @@ import { toBatches } from './tris.ts'
 import { WEAPONS } from './compile.ts'
 import { dress, mend, type Mend } from './dress.ts'
 import { oneFace } from './oneface.ts'
+import { isOwn } from './ownmodel.ts'
 import { parseXAnim, wayOf } from './xanim.ts'
 import { startOf } from './scenes.ts'
 import type { Start } from './scenes.ts'
@@ -39,16 +40,16 @@ export interface Index { models: { n: string; cat: string }[]; sounds: SoundRow[
 interface Shader { img: string; alpha: boolean; blend: boolean; add: boolean; two: boolean; env?: string }
 
 const MCAT: [RegExp, string][] = [[/^shadow_|_animrig|^viewmodel|^fx|^tag_|^playerbody|^playerhead|^head_|^helmet|^hat|^ammo_|^dummy/, 'hidden'], [/^sandbags|^hedgehog|^obstacle_|^crossfence$|^minen/, 'barrier'], [/^vehicle|^c47|_plane|truck|tank_|jeep|^boat|horsa|condor|tram|train|barge|^car_|wagon|cart/, 'vehicle'], [/tree|bush|shrub|grass|foliage|hedge$|flower|plant|weed|vine|ivy|pine|log|stump|brush_/, 'nature'], [/sandbag|hedgehog|barbwire|obstacle|crate|barrel|ammo|explosive|bomb|mine|artillery|flak|mg42|cannon|turret|weapon|panzerfaust|mortar|radio|tent|trench|bunker|camo|parachute/, 'military'], [/chair|table|bed|desk|lamp|chandelier|book|cabinet|sofa|couch|stove|sink|piano|clock|bottle|plate|cup|pot|pan|candle|painting|picture|rug|dresser|shelf|shelves|bath|toilet|mirror|vase|phone|typewriter|globe|fireplace|curtain|pillow|crib|wine|food|bread|basket|bucket|broom|jug|kitchen/, 'indoor'], [/lightpost|streetlight|light_|sign|fence|gate|fountain|statue|bench|well|post|pole|wall|railing|grave|tomb|cross|hay|wheel|pipe|ladder|rubble|brick|debris|rock|stone/, 'outdoor'], [/^character|^airborne|^american|^british|^german|^russian|^soviet|body|soldier|wehrmact|waffen|falsch|kriegs|commando|civilian|^xmodel|corpse|dead/, 'people']]
-export const modelCat = (n: string) => MCAT.find(c => c[0].test(n))?.[1] ?? 'other'
+export const modelCat = (n: string) => isOwn(n) ? 'own' : MCAT.find(c => c[0].test(n))?.[1] ?? 'other'
 
 export class Game implements Assets {
   fs: Vfs; dir: string; private models = new Map<string, ModelInfo | null>(); private sizes = new Map<string, [number, number]>(); private bsps = new Map<string, Bsp>(); private pieces = new Map<string, Piece>(); private al = new Map<string, string[]>(); shaders = new Map<string, Shader>(); private bodies = new Map<string, string>(); defs: BuildingDef[]; idx?: Index
   /** package of a map from outside (guest.ts) */ guest: string
   constructor(dir: string, defs: BuildingDef[] = [], guest = '') { this.dir = dir; this.guest = guest; this.fs = new Vfs(dir, { stockOnly: true, guest }); this.defs = [...defs, ...OWNBUILD.map(q => q.d)]; this.readShaders(); this.readSounds() }
-  private readShaders() {
+  private readShaders(only = '') {
     for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL, ...Object.fromEntries(Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])) })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
     for (const [n, m] of Object.entries(OWNCARD)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: true, blend: false, add: false, two: false, env: undefined } as any)
-    for (const f of this.fs.list('scripts/', '.shader')) {
+    for (const f of only ? [only] : this.fs.list('scripts/', '.shader')) {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0
       while (true) { const a = t.indexOf('{', i); if (a < 0) break; const name = t.slice(i, a).trim().split(/\s+/).pop()!; let d = 1, e = a + 1; while (d && e < t.length) { if (t[e] === '{') d++; else if (t[e] === '}') d--; e++ } const b = t.slice(a, e); i = e
         const img = [...b.matchAll(/\b(?:clampmap[xy]?|map|animmap\s+[\d.]+)\s+(?:clamp[xy]?\s+)?([\w@/.\-]+)/gi)].map(m => m[1]).find(m => !m.startsWith('$') && !/^clamp[xy]?$/i.test(m)) ?? b.match(/qer_editorimage\s+(\S+)/i)?.[1]
@@ -61,6 +62,8 @@ export class Game implements Assets {
     const C = ['name', 'sequence', 'file', 'vol_min', 'vol_max', 'pitch_min', 'pitch_max', 'dist_min', 'dist_max', 'channel', 'type', 'probability', 'loop', 'masterslave', 'loadspec', 'subtitle'], split = (r: string) => (r.match(/("[^"]*"|[^,]*)(,|$)/g) ?? []).map(q => q.replace(/,$/, '').replace(/"/g, '').trim())
     for (const f of this.fs.list('soundaliases/', '.csv')) { let H: number[] | null = null; for (const r of this.fs.text(f)!.split(/\r?\n/)) { const c = split(r), n = c[0].toLowerCase(); if (n === 'name') { const h = c.map(q => q.toLowerCase()); H = C.map(q => h.indexOf(q)); continue } if (!H || !/^[a-z0-9_][\w.\- ]*$/.test(n)) continue; const v = H.map(k => k < 0 ? '' : (c[k] ?? '').replaceAll(',', ' ')); v[0] = n; if (!v[2]) continue; (this.al.get(n) ?? this.al.set(n, []).get(n)!).push(v.join(',')) } }
   }
+  /** models of the user, one package each */
+  addOwn(files: string[]) { for (const f of files) { const n = f.replace(/^.*[\\/]/, '').replace(/\.pk3$/i, ''); if (!isOwn(n) || this.fs.has('xmodel/' + n)) continue; try { this.fs.add(f) } catch { continue } this.models.delete(n); this.hulls.delete(n); if (this.fs.has(`scripts/${n}.shader`)) this.readShaders(`scripts/${n}.shader`); this.idx?.models.push({ n, cat: 'own' }) } }
   alias(n: string) { return this.al.get(n.toLowerCase()) ?? null }
   /** how a man moves while an animation plays, every twentieth of a second */
   animWay(n: string): [number, number][] { const b = this.fs.read('xanim/' + n); return b ? wayOf(parseXAnim(b)) : [] }

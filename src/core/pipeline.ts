@@ -4,6 +4,7 @@ import { endOf, inkFile, inkTga, own } from './ending.ts'
 import { textFiles } from './strings.ts'
 import { litShort, writeEnts } from './entlump.ts'
 import { cutBox } from './cut.ts'
+import { isOwn, ownFiles } from './ownmodel.ts'
 import { cutTints, lumDds, lumEnts, lumModel, lumSkin, tintMap } from './tint.ts'
 import { relitOf } from './lightset.ts'
 import type { Relit } from './lightset.ts'
@@ -43,13 +44,17 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 /** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
+/** everything a mission needs that the tables do not hold: copies of models and pictures, the loading picture, files of the user. It goes into the game and into the file that is shared */
+export function extras(p: Project, b: Built, A: Game, d: Dirs): NonNullable<Built['extra']> { b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...runFiles(b, A), ...lumFiles(b, A), ...clothFiles(b, A), ...loadFiles(p, A, d)); { const have = new Set(b.extra.map(f => f.name)); b.extra.push(...ownFiles(usedOwn(b), A.fs).filter(f => !have.has(f.name))) } if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); return b.extra }
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number; net?: number; faint?: number } = {}): Built {
-  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...runFiles(b, A), ...lumFiles(b, A), ...clothFiles(b, A), ...loadFiles(p, A, d)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
+  const b = build(p, A, opt); b.extra = extras(p, b, A, d); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
   else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
   fs.copyFileSync(d.runtime, path.join(maps, '_fe.gsc')); fs.writeFileSync(path.join(d.game, modOf(p), `zzz_${p.whole ? tableName(p) : p.map}.pk3`), zip(tables(p, b, d))); return b
 }
+/** everything a mission names, to look for models of the user in it */
+const usedOwn = (b: Built) => [b.map, b.gsc, ...Object.values(b.gscs ?? {}), JSON.stringify([b.ents.map(e => e.k), b.glow, b.calm])].join('\n')
 /** every mission is a package of its own and the game reads only one file of a name: material files carry the name of the mission */
 /** copies of models that do not pulse, made on this computer from the user's own game */
 function calmFiles(b: Built, A: Game) {
@@ -103,17 +108,20 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }
+/** things with a light of their own name their copy at once: nothing changes the map afterwards there */
+export const litNames = (map: string) => map.replace(/\{[^{}]*"fe_lum"\s+"([^"]+)"[^{}]*\}/g, (e, l) => e.replace(/("model"\s+")([^"*]+)"/, (_: string, a: string, m: string) => `${a}${lumModel(m, l.split(' ').map(Number))}"`))
 /** the mission as plain files; what comes out of the game is only named, the build script takes it from the game of whoever builds it */
 export function plainFiles(p: Project, A: Game, d: Dirs): { files: { name: string; data: Uint8Array }[]; copies: string[] } {
   const b = build(p, A), copies = Object.entries(b.twins).map(([n, f]) => `copy|${f}|textures/${n}${path.extname(f)}`), glow = glowFiles(b, A, p.map); b.extra = glow.filter(f => !f.name.startsWith('xmodel/')); { const l = loadShot(p); if (l && !own(l.from)) copies.push(`copy|${l.from}|${l.to}`); else b.extra.push(...loadFiles(p, null, d)) }
   for (const q of b.glow) copies.push(`skin|xmodel/${q.model}|xmodel/${q.name}|fe_glow_${q.color}_${Math.round(q.sec * 10)}`)
-  for (const c of cloths(b)) { const f = A.image(c.from!)?.file; if (f) copies.push(`copy|${f}|textures/${c.sh}${path.extname(f)}`) }
+  for (const c of cloths(b)) { const f = A.image(c.from!)?.file; if (f) copies.push(`tint|${f}|textures/${c.sh}${path.extname(f)}|${c.rgb!.join(',')}`) }
+  { const done = new Set<string>(), put = (l: string) => { if (!done.has(l)) { done.add(l); copies.push(l) } }; for (const { k } of b.ents) { if (!k.fe_lum || !k.model || isOwn(k.model.replace(/^xmodel\//, ''))) continue; const rgb = k.fe_lum.split(' ').map(Number), src = A.fs.read(k.model); if (!src) continue; const S = skinModel(src, s => { const f = A.fs.read('skins/' + s); return f && lumDds(f, rgb) ? lumSkin(s, rgb) : s }).skins; put(`reskin|${k.model}|${lumModel(k.model, rgb)}|${S.map(s => s + '>' + lumSkin(s, rgb)).join(';')}`); for (const s of S) put(`tint|skins/${s}|skins/${lumSkin(s, rgb)}|${rgb.join(',')}`) } }
   if (b.run?.includes('vehicle_halftrack')) copies.push('scroll|vehicles/GermanHalfTrack|vehicles/fe_halftrack|5.5')
   for (const m of b.run ?? []) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const off = spares(m, n => A.fs.read(n)), k = skinModel(src, (s, at) => off.has(at) ? s : wheelSkin(s)).skins; copies.push(`reskin|xmodel/${m}|xmodel/${rolling(m)}|${[...k.map(s => s + '>' + wheelSkin(s)), ...[...off].map(q => '!' + q)].join(';')}`); for (const s of k) copies.push(`copy|skins/${s}|skins/${wheelSkin(s)}`) }
   for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const k = calmModel(src).skins; copies.push(`skin|xmodel/${m}|xmodel/fe_calm_${m}|${k[0] ? calmSkin(k[0]).replace(/\.dds$/, '') : m}`); for (const s of k) copies.push(`copy|skins/${s}|skins/${calmSkin(s)}`) }
-  return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(b.map, 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
+  return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(litNames(b.map), 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
 }
-export function exportPk3(p: Project, b: Built, d: Dirs, out: string) { const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
+export function exportPk3(p: Project, b: Built, A: Game, d: Dirs, out: string) { b.extra ??= extras(p, b, A, d); const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
 /** the package that puts a changed original mission in place of the stock one. The files of the game stay as they are: a package with a
  *  later name is read first. Its own scripts get names of their own, so several changed missions do not disturb each other */
 export const placeFile = (game: string, base: string) => path.join(game, 'Main', `zzz_fe_orj_${base}.pk3`)

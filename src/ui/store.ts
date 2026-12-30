@@ -1,3 +1,4 @@
+import { allAlike } from '../core/alike.ts'
 import { kept } from './keep.ts'
 import { needStair } from '../core/planedit.ts'
 import { setCellar } from '../core/cellar.ts'
@@ -100,6 +101,10 @@ export const useExpert = () => useS(s => !!s.settings?.expert)
 export const setExpert = async (on: boolean) => { set({ settings: await call('settings', { expert: on }) }); if (!on) { const s = (globalThis as any).feScene; if (s && !['3d', 'xy'].includes(s.layout)) s.setLayout('3d') } }
 /** a locked thing is neither clicked nor moved until it is unlocked */
 export const lockAll = (ids: string[], locked: boolean) => { if (!ids.length) return; const S = new Set(ids), at = get().p.objs.filter(o => S.has(o.id)); set({ toast: { m: locked ? ['Kilitlendi. Artık tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla.', 'Locked. It is not clicked or moved any more. Right click it to unlock.'] : ['Kilidi açıldı', 'Unlocked'], bad: false, n: Date.now() }, ...(locked ? { sel: get().sel.filter(i => !S.has(i)) } : at.length < 20 ? { sel: ids } : {}) }); edit(p => ({ ...p, objs: p.objs.map(o => S.has(o.id) ? { ...o, locked } : o) })) }
+/** everything hidden for now comes back */
+export const unveil = () => set({ veil: new Set<string>() })
+/** chooses every thing of the same sort */
+export const pickAlike = (ids: string[]) => { const L = allAlike(get().p.objs, ids).filter(i => !get().veil.has(i)); set({ sel: L }); toast(L.length > ids.length ? `${L.length} nesne seçildi.` : 'Haritada aynısından başka yok.', L.length > ids.length ? `${L.length} objects chosen.` : 'There is no other one like it on the map.') }
 export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get().veil); for (const i of ids) off ? v.add(i) : v.delete(i); set({ veil: v, sel: get().sel.filter(i => !v.has(i)) }) }
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }

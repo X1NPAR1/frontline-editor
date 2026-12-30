@@ -19,6 +19,7 @@ import { check } from '../core/check.ts'
 import { build, mapName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
+import { offers, openSrc, packModel } from '../core/ownmodel.ts'
 import { GuestError, gather, lookInto, packGuest } from '../core/guest.ts'
 import { importBase, importWhole, layMeshes, lightPages, meshes } from '../core/base.ts'
 import { parseXAnim } from '../core/xanim.ts'
@@ -56,7 +57,9 @@ const defs = () => readJ<any[]>(path.join(res, 'catalog/buildings.json'), []).fi
 let guest = ''
 const guestFile = (id: string) => /^[a-z0-9_]+$/.test(id) ? P('foreign', id + '.pk3') : ''
 const useGuest = (id = '') => { const f = id ? guestFile(id) : ''; if (f && !fs.existsSync(f)) return false; guest = f; return true }
-const G = () => { if (!game || game.dir !== S.game || game.guest !== guest) { game?.fs.close(); game = new Game(S.game, defs(), guest) } return game }
+const G = () => { if (!game || game.dir !== S.game || game.guest !== guest) { game?.fs.close(); game = new Game(S.game, defs(), guest); game.addOwn(ownList()) } return game }
+/** models of the user, each one a package in the folder of the program */
+const ownDir = () => path.dirname(P('models', 'x')), ownList = () => fs.readdirSync(ownDir()).filter(n => /^own_\w+\.pk3$/.test(n)).map(n => path.join(ownDir(), n))
 /** reads the chosen file, packs what belongs to the map and opens it */
 async function takeGuest(o: { file: string; m: string; whole: boolean; script: boolean; men: boolean }) {
   if (cur) return { why: 'busy' }; const was = guest, ac = cur = new AbortController()
@@ -156,6 +159,9 @@ const H: Record<string, (...a: any[]) => any> = {
     w.on('closed', () => { if (!got) done({ ok: false, state: 'closed' }) }); w.loadURL(MODDB)
   }),
   guestPick: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Call of Duty', extensions: ['bsp', 'map', 'pk3'] }] })).filePaths[0]; return f ? H.guestLook(f) : null }, guestLook: (f: string) => { try { return lookInto(f) } catch (e: any) { return { why: e?.why ?? 'read' } } },
+  ownPick: async (dir: boolean) => { const f = (await dialog.showOpenDialog(win, dir ? { properties: ['openDirectory'] } : { properties: ['openFile'], filters: [{ name: 'Call of Duty', extensions: ['pk3'] }] })).filePaths[0]; return f ? H.ownLook(f) : null },
+  ownLook: (f: string) => { try { const s = openSrc(f); try { return { file: f, L: offers(s, G().fs) } } finally { s.close() } } catch { return { file: f, L: [], why: 'read' } } },
+  ownAdd: (f: string, names: string[]) => { const s = openSrc(f), out: string[] = []; try { for (const n of names) { const q = packModel(s, G().fs, n); if (!q) continue; const at = P('models', q.name + '.pk3'); if (!fs.existsSync(at)) fs.writeFileSync(at, q.data); G().addOwn([at]); out.push(q.name) } } finally { s.close() } return out },
   guestOpen: takeGuest, guestUse: (id: string) => useGuest(id), guestStop: () => cur?.abort(), guestScripts: () => guest ? (v => { try { return v.list('maps/', '.gsc') } finally { v.close() } })(Vfs.of(guest)) : [],
   importWhole: (m: string) => (useGuest(''), importWhole(G(), m)), scripts: () => G().fs.list('', '.gsc'), texts: () => gameTexts(G().fs).all, script: (n: string) => G().text(n),
   /** the pages shown last, with other light on some pieces */
@@ -191,7 +197,7 @@ const H: Record<string, (...a: any[]) => any> = {
   build: doBuild, again, cancel: () => { cur?.abort(); return true }, running,
   /** which original missions are replaced; taking one out brings the stock mission back */
   placed: () => placed(S.game), unplace: async (m: string) => { if (!/^\w+$/.test(m)) return false; if ((await running()).includes('CoDSP.exe')) return false; try { fs.rmSync(placeFile(S.game, m), { force: true }); return true } catch { return false } },
-  export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `${p.whole ? 'fe_' + p.map + '/' : ''}zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, dirs(), f) } return f },
+  export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `${p.whole ? 'fe_' + p.map + '/' : ''}zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, G(), dirs(), f) } return f },
   openExternal: (u: string) => { if (/^https:\/\//.test(u)) shell.openExternal(u) }, showFile: (f: string) => shell.showItemInFolder(f), title: (t: string) => win.setTitle(t), full: () => win.setFullScreen(!win.isFullScreen()),
 }
 /** RGBA to the BGRA order of the system, without holes */

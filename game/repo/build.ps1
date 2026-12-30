@@ -40,11 +40,26 @@ public static class Fe {
     for (int l = 0; l < lods; l++) { int k = BitConverter.ToUInt16(b, o); m.Write(b, o, 2); o += 2; for (int i = 0; i < k; i++) { int a = o; o = Str(b, o); string s = L1.GetString(b, a, o - a - 1); byte[] u = !some ? t : L1.GetBytes((w.ContainsKey(s) && !w.ContainsKey("!" + l + "." + i) ? w[s] : s) + "\0"); m.Write(u, 0, u.Length); } }
     return m.ToArray();
   }
+  static int Mul(int c, double k, int top) { return Math.Min(top, (int)Math.Floor(c * k + 0.5)); }
+  static int Dye(int c, double[] k) { return Mul(c >> 11, k[0], 31) << 11 | Mul(c >> 5 & 63, k[1], 63) << 5 | Mul(c & 31, k[2], 31); }
+  // a picture of the game in another light or colour
+  static byte[] Tint(byte[] s, string how) {
+    string[] h = how.Split(','); double[] k = new double[3]; for (int i = 0; i < 3; i++) k[i] = Double.Parse(h[i], System.Globalization.CultureInfo.InvariantCulture); if (s.Length < 128 || BitConverter.ToUInt32(s, 0) != 0x20534444) return s;
+    byte[] b = (byte[])s.Clone(); string four = L1.GetString(s, 84, 4); int bits = BitConverter.ToInt32(s, 88);
+    if (!Regex.IsMatch(four, "^DXT[1-5]$")) { if (four != "\0\0\0\0" || bits != 24 && bits != 32) return s; for (int o = 128; o + bits / 8 <= b.Length; o += bits / 8) for (int c = 0; c < 3; c++) { uint m = BitConverter.ToUInt32(s, 92 + c * 4); int p = o + (m == 0xff0000 ? 2 : m == 0xff00 ? 1 : 0); b[p] = (byte)Mul(b[p], k[c], 255); } return b; }
+    bool one = four == "DXT1";
+    for (int o = 128 + (one ? 0 : 8); o + 8 <= b.Length; o += one ? 8 : 16) {
+      int p = BitConverter.ToUInt16(b, o), q = BitConverter.ToUInt16(b, o + 2), x = Dye(p, k), y = Dye(q, k); uint I = BitConverter.ToUInt32(b, o + 4);
+      if (one && p > q != x > y) { if (x == y) I = 0; else { int t = x; x = y; y = t; I = p > q ? I ^ 0x55555555u : I ^ (~(I >> 1) & 0x55555555u); } }
+      b[o] = (byte)x; b[o + 1] = (byte)(x >> 8); b[o + 2] = (byte)y; b[o + 3] = (byte)(y >> 8); Buffer.BlockCopy(BitConverter.GetBytes(I), 0, b, o + 4, 4);
+    }
+    return b;
+  }
   public static int Pack(string dir, string list, string main, string to) {
     int n = 0; string tmp = to + ".new"; if (File.Exists(tmp)) File.Delete(tmp);
     using (ZipArchive z = ZipFile.Open(tmp, ZipArchiveMode.Create)) {
       if (Directory.Exists(dir)) foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) { Put(z, f.Substring(dir.Length + 1), File.ReadAllBytes(f)); n++; }
-      if (File.Exists(list)) foreach (string l in File.ReadAllLines(list)) { string[] q = l.Split('|'); if (q.Length < 3) continue; byte[] d = Read(main, q[1]); if (d == null) { Console.WriteLine("? " + q[1]); continue; } Put(z, q[2], q[0] == "skin" || q[0] == "reskin" ? Skin(d, q[3], q[0] == "reskin") : q[0] == "scroll" ? L1.GetBytes(Regex.Replace(L1.GetString(d), @"(\\texureScrollScale\\)[^\\]*", delegate(Match x) { return x.Groups[1].Value + q[3]; }, RegexOptions.IgnoreCase)) : d); n++; }
+      if (File.Exists(list)) foreach (string l in File.ReadAllLines(list)) { string[] q = l.Split('|'); if (q.Length < 3) continue; byte[] d = Read(main, q[1]); if (d == null) { Console.WriteLine("? " + q[1]); continue; } Put(z, q[2], q[0] == "skin" || q[0] == "reskin" ? Skin(d, q[3], q[0] == "reskin") : q[0] == "tint" ? Tint(d, q[3]) : q[0] == "scroll" ? L1.GetBytes(Regex.Replace(L1.GetString(d), @"(\\texureScrollScale\\)[^\\]*", delegate(Match x) { return x.Groups[1].Value + q[3]; }, RegexOptions.IgnoreCase)) : d); n++; }
     }
     if (File.Exists(to)) File.Delete(to); File.Move(tmp, to); return n;
   }

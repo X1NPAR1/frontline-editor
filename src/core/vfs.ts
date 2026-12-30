@@ -23,6 +23,8 @@ export class Vfs {
     }
     if (opt.guest) this.index(opt.guest)
   }
+  /** one more package on top of the others */
+  add(p: string) { this.index(p) }
   private index(p: string) {
     const fd = fs.openSync(p, 'r'); this.fds.set(p, fd)
     const len = fs.fstatSync(fd).size, n = Math.min(len, 65557), tail = Buffer.alloc(n)

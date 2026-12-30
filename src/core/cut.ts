@@ -1,7 +1,7 @@
 /** A piece of an original map: everything of the world inside a box. It can be taken out, moved, turned, copied and get other pictures.
  *  The stock file keeps its layout: what leaves is switched off where it lies, what goes elsewhere is copied into a solid part of its own, with its light. */
 import type { Bsp } from './bsp.ts'
-import { cornersOf, dot, type V3 } from './mapfile.ts'
+import { cornersOf, dot, stretchOf, type V3 } from './mapfile.ts'
 import type { Obj } from './schema.ts'
 import { turnBy } from './turn.ts'
 import { layParts } from './fill.ts'
@@ -19,7 +19,7 @@ const key = (d: Record<string, any>) => [...cutBox(d), d.earth ? 1 : 0].join()
 /** the same place of the original map */
 export const sameCut = (a: Obj, b: Obj) => key(a.d) === key(b.d)
 /** nothing about it differs from the original map */
-export const athome = (o: Obj) => !o.d.gone && !o.d.pitch && !o.d.roll && !(o.yaw % 360) && o.p.every((v, i) => Math.abs(v - o.d.c[i]) < .05) && !Object.values(o.d.swap ?? {}).some(Boolean)
+export const athome = (o: Obj) => !o.d.gone && stretchOf(o.d).every(v => v === 1) && !o.d.pitch && !o.d.roll && !(o.yaw % 360) && o.p.every((v, i) => Math.abs(v - o.d.c[i]) < .05) && !Object.values(o.d.swap ?? {}).some(Boolean)
 export interface Cuts { /** boxes whose content leaves the map */ out: { box: Box; earth: boolean; /** false: the open place stays open */ fill?: boolean }[]; /** pieces that stand somewhere, each one a solid part */ put: Obj[] }
 /** what a project does to its original map. A piece that is still in its place shows that the others with its box are copies.
  *  `held`: pieces that must be parts of their own because an event moves or hides them */
@@ -44,10 +44,12 @@ export function patchesIn(b: Bsp, box: Box, earth?: boolean): number[] {
   for (const i of new Set(Array.from({ length: n }, (_, k) => v.getInt32(so + k * 4, true)))) { const e = o + i * 16; if (!takes(b.shaders[v.getUint16(e, true)] ?? '', earth)) continue; const flat = v.getUint16(e + 2, true) === 1, k = flat ? v.getUint16(e + 4, true) : v.getUint16(e + 4, true) * v.getUint16(e + 6, true), f = v.getInt32(e + (flat ? 8 : 12), true); let ok = k > 0; for (let j = 0; ok && j < k; j++) ok = inB(box, ...at3(v, vo + (f + j) * 12)); if (ok) out.push(i) }
   return out
 }
+/** a plane of a piece that was made larger or smaller; both seen from the middle of its foot */
+export function pulled(n: V3, d: number, k: V3): [V3, number] { if (k[0] === 1 && k[1] === 1 && k[2] === 1) return [n, d]; const m = n.map((v, i) => v / k[i]) as V3, l = Math.hypot(...m); return [m.map(v => v / l) as V3, d / l] }
 /** the planes of the solids of a piece where it stands now */
 export function solidsAt(b: Bsp, o: Obj): [V3, number][][] {
-  const T = turnBy(o.yaw, o.d.pitch ?? 0, o.d.roll ?? 0, 0, 0), c = o.d.c as V3
-  return brushesIn(b, cutBox(o.d), o.d.earth).filter(i => !b.faces(i).some(f => /clipplayer|clipmonster|clipmissile|clipfoliage/.test(f.sh))).map(i => b.faces(i).map(f => { const n = T.map(r => dot(r as V3, f.n)) as V3; return [n, f.d - dot(f.n, c) + dot(n, o.p as V3)] as [V3, number] }))
+  const T = turnBy(o.yaw, o.d.pitch ?? 0, o.d.roll ?? 0, 0, 0), c = o.d.c as V3, K = stretchOf(o.d)
+  return brushesIn(b, cutBox(o.d), o.d.earth).filter(i => !b.faces(i).some(f => /clipplayer|clipmonster|clipmissile|clipfoliage/.test(f.sh))).map(i => b.faces(i).map(f => { const [m, e] = pulled(f.n, f.d - dot(f.n, c), K), n = T.map(r => dot(r as V3, m)) as V3; return [n, e + dot(n, o.p as V3)] as [V3, number] }))
 }
 /** the path points of the original map in a box */
 export const pointsIn = (b: Bsp, d: Record<string, any>) => { const x = cutBox(d); return b.ents.filter(e => /^node_/.test(e.classname ?? '') && e.origin && inB(x, ...e.origin.split(' ').map(Number) as V3)) }
@@ -97,16 +99,16 @@ export function cutLumps(b: Bsp, L: Uint8Array[], C: Cuts): number {
 export interface Part { lo: V3; hi: V3; soups: { sh: number; lm: number; vert: Uint8Array; idx: number[] }[]; brushes: { sh: number; sides: { n?: V3; d: number; sh: number }[] }[]; patches: { head: Uint8Array; vert: Uint8Array; idx: Uint8Array | null }[] }
 /** a copy of what is in the box, around the middle of its foot */
 function part(b: Bsp, o: Obj, pic: (sh: string, like: number) => number, _: { pl: number }): Part {
-  const box = cutBox(o.d), c = o.d.c as V3, v = b.v, src = new Uint8Array(v.buffer, v.byteOffset, v.byteLength), lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9], grow = (p: ArrayLike<number>) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]) } }
-  const near = (d: DataView, off: number) => { const p = at3(d, off).map((x, i) => x - c[i]); grow(p); p.forEach((x, i) => d.setFloat32(off + i * 4, x, true)) }
+  const K = stretchOf(o.d), same = K.every(v => v === 1), box = cutBox(o.d), c = o.d.c as V3, v = b.v, src = new Uint8Array(v.buffer, v.byteOffset, v.byteLength), lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9], grow = (p: ArrayLike<number>) => { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]) } }
+  const near = (d: DataView, off: number) => { const p = at3(d, off).map((x, i) => (x - c[i]) * K[i]); grow(p); p.forEach((x, i) => d.setFloat32(off + i * 4, x, true)) }
   const soups = facesIn(b, box, o.d.earth).map(q => {
     const s = b.soups[q.s], m = new Map<number, number>(), idx: number[] = []; for (const k of q.k) for (let j = 0; j < 3; j++) { const i = v.getUint16(b.lump[8].off + (k + j) * 2, true); let n = m.get(i); if (n === undefined) m.set(i, n = m.size); idx.push(n) }
-    const vert = new Uint8Array(m.size * 44); for (const [i, n] of m) { const a = b.lump[7].off + (s.fv + i) * 44; vert.set(src.subarray(a, a + 44), n * 44) } const d = new DataView(vert.buffer); for (let n = 0; n < m.size; n++) near(d, n * 44)
+    const vert = new Uint8Array(m.size * 44); for (const [i, n] of m) { const a = b.lump[7].off + (s.fv + i) * 44; vert.set(src.subarray(a, a + 44), n * 44) } const d = new DataView(vert.buffer); for (let n = 0; n < m.size; n++) { near(d, n * 44); if (!same) pulled(at3(d, n * 44 + 28), 0, K)[0].forEach((x, i) => { if (Number.isFinite(x)) d.setFloat32(n * 44 + 28 + i * 4, x, true) }) }
     return { sh: pic(b.shaders[s.sh], s.sh), lm: v.getInt16(b.lump[6].off + q.s * 16 + 2, true), vert, idx }
   })
   const brushes = brushesIn(b, box, o.d.earth).map(i => {
-    const s = b.sideBox(i); grow([s[0] - c[0], s[1] - c[1], s[2] - c[2]]); grow([s[3] - c[0], s[4] - c[1], s[5] - c[2]]); const so = b.lump[3].off + b.firstSide[i] * 8
-    return { sh: v.getUint16(b.lump[4].off + i * 4 + 2, true), sides: b.faces(i).map((f, k) => { const sh = v.getInt32(so + k * 8 + 4, true); return k < 6 ? { d: v.getFloat32(so + k * 8, true) - c[k >> 1], sh } : { n: f.n, d: f.d - dot(f.n, c), sh } }) }
+    const s = b.sideBox(i); grow([0, 1, 2].map(i => (s[i] - c[i]) * K[i])); grow([0, 1, 2].map(i => (s[i + 3] - c[i]) * K[i])); const so = b.lump[3].off + b.firstSide[i] * 8
+    return { sh: v.getUint16(b.lump[4].off + i * 4 + 2, true), sides: b.faces(i).map((f, k) => { const sh = v.getInt32(so + k * 8 + 4, true); return k < 6 ? { d: (v.getFloat32(so + k * 8, true) - c[k >> 1]) * K[k >> 1], sh } : (([n, d]) => ({ n, d, sh }))(pulled(f.n, f.d - dot(f.n, c), K)) }) }
   })
   const po = b.lump[24].off, patches = patchesIn(b, box, o.d.earth).map(i => {
     const e = po + i * 16, head = src.slice(e, e + 16), flat = v.getUint16(e + 2, true) === 1, n = flat ? v.getUint16(e + 4, true) : v.getUint16(e + 4, true) * v.getUint16(e + 6, true), f = b.lump[25].off + v.getInt32(e + (flat ? 8 : 12), true) * 12, vert = src.slice(f, f + n * 12), d = new DataView(vert.buffer); for (let k = 0; k < n; k++) near(d, k * 12)
