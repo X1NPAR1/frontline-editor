@@ -1,4 +1,5 @@
 /** The "Fix" buttons of the check: each one mends exactly the problem it stands next to and can be undone. */
+import { inLake, isLake } from './lake.ts'
 import { newObj } from './defaults.ts'
 import { dropStep, putScene } from './quick.ts'
 import { twins } from './twice.ts'
@@ -59,7 +60,7 @@ export function withPlayer(p: Project): Project {
   if (p.whole || riding(p) || p.objs.some(o => o.t === 'player' && !o.hidden)) return p
   const old = p.objs.find(o => o.t === 'player'); if (old) return { ...p, objs: p.objs.map(o => o === old ? { ...o, hidden: false } : o) }
   const H = (p.terrain.n - 1) * p.terrain.cell / 2 - 200, rim = edgeOf(p), ring = rim ? edgeLine(rim) : null, L = p.objs.filter(o => !o.hidden && o.t !== 'zone' && o.t !== 'plants' && o.t !== 'edge').map(o => KINDS[o.t].poly ? { P: linePts(o), r: 110 + (o.d.w ?? 0) / 2 } : { P: [[o.p[0], o.p[1]]] as [number, number][], r: ['house', 'building', 'rubble', 'block', 'water'].includes(o.t) ? 120 + Math.hypot(o.d.w ?? 700, o.d.l ?? 700) / 2 : o.t === 'vehicle' ? 230 : 90 })
-  const free = (x: number, y: number) => Math.abs(x) < H && Math.abs(y) < H && (!ring || inLine(x, y, ring)) && !L.some(q => q.P.some(([a, b], i) => { const [c, d] = q.P[i + 1] ?? [a, b], u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - t * u, y - b - t * v) < q.r }))
+  const lakes = p.objs.filter(o => !o.hidden && isLake(o)).map(linePts), free = (x: number, y: number) => Math.abs(x) < H && Math.abs(y) < H && (!ring || inLine(x, y, ring)) && !lakes.some(P => inLake(P, x, y)) && !L.some(q => q.P.some(([a, b], i) => { const [c, d] = q.P[i + 1] ?? [a, b], u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (y - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - t * u, y - b - t * v) < q.r }))
   let at: Vec = [0, -600, 0]; find: for (let r = 0; r < 2 * H; r += 120) for (let i = 0; i < (r ? 16 : 1); i++) { const x = Math.round(Math.cos(i * Math.PI / 8) * r), y = Math.round(-600 + Math.sin(i * Math.PI / 8) * r); if (free(x, y)) { at = [x, y, p.base ? p.objs[0]?.p[2] ?? 0 : 0]; break find } }
   const q = { ...p }, o = newObj(q, 'player', at, Math.round(Math.atan2(-at[1], -at[0]) * 180 / Math.PI)); return { ...q, objs: [...p.objs, o] }
 }

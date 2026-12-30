@@ -712,8 +712,19 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Su yüzeyi:** yokuş aşağı akar ya da baştan sona aynı yükseklikte durur.
 - **Kol:** bir ucu başka bir nehrin içine götür, suları aynı yükseklikte birleşir.
 - 44 birime kadar derin suda askerler yürüyerek geçer; daha derin yere kendiliğinden yol noktası konmaz.
+- **İçini doldur:** en az üç nokta çiz, üstteki şeritte **İçini doldur** de. Şekil kapanır, içi suyla dolar; kıyısı tam çizdiğin çizgidir. Çizdikten sonra sağdaki **Çizdiğin şeklin içi: Dolsun** ile de olur.
+- **Uçları birleştir:** su çepeçevre döner, ortası ada kalır.
 - Orijinal haritalarda zemin değişmediği için su yalnız yüzeye serilir, yatak kazılmaz.
 - Orijinal haritaların duvar arkasındaki yerleri çoğu zaman yalnız resimdir. Oraya asker, araç ya da yol noktası koyarsan program altına görünmez sağlam zemin ve yürüme yolu yapar.
+
+## Göl, gölet, havuz ve deniz koymak
+**Zemin › Göl, deniz koy** bölümünde önce şekli seç: yuvarlak, doğal, fasulye, kare, L, T, U ya da **Kendim çizeyim**. Sonra suyu seç ve haritaya tıkla. Boyunu kendin vermek için köşeden köşeye çek.
+- Zemin suya göre kendisi ayarlanır: yatağı kazılır, kıyısı düzelir, yamaçta yatık bir kıyı oluşur. Suyu taşırsan ya da silersen zemin eskisine döner.
+- Seçince sağdan şekli, eni ve boyu değişir. Sarı noktaları çekersen kıyı oradan esner.
+- Bir derenin ucunu göle götür: suları aynı yükseklikte birleşir.
+- **Deniz** haritanın kenarına değerse arkada ufka kadar sürer.
+- **Kanal** ve **dere** de tıklayarak ya da çekerek konur, uzun kenar boyunca uzanır.
+- **Su yüzeyi** zemini kazmaz: kendi yaptığın çukurun üstüne koymak içindir.
 
 ## Köprü kurmak
 **Zemin › Köprü çiz** içinden birini seç (ahşap, tahta yaya geçidi, taş, çelik), bir kıyıdan öbür kıyıya çiz, çift tıkla bitir. **Çiz › Köprü** de aynısıdır.

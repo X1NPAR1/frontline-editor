@@ -675,10 +675,21 @@ The **Smooth** brush takes edges and steps away and keeps the height of the hill
 ## Drawing rivers, streams and canals
 Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or like with a pen, straight or curved. It digs its bed and banks into the ground by itself. On the right you set the width, the depth, how gentle the bank is, how far the water lies below it and the look of the bed.
 - **Water surface:** runs downhill, or stays at the same height all along.
+- **Fill inside:** draw at least three points and choose **Fill inside** in the bar above. The shape closes and fills with water; its shore is just the line you drew. Later the same setting is on the right.
+- **Close the loop:** the water runs all around and leaves an island.
 - **Branch:** bring one end into another river and the water meets at the same height.
 - Soldiers wade through water up to 44 units deep; deeper places get no automatic path points.
 - The ground of original maps cannot change, so there the water only lies on the surface and no bed is dug.
 - Behind the walls of original maps the ground is often only painted. Put a soldier, vehicle or waypoint there and the program lays unseen solid ground and walking paths under it.
+
+## Putting a lake, pond, basin or sea
+In **Ground › Put a lake or a sea** choose the shape first: round, natural, bean, square, L, T, U or **Draw it myself**. Then choose the water and click the map, or drag from corner to corner to give the size yourself.
+- The ground fits itself to the water: the bed is dug, the bank evened, and on a hillside it becomes an easy slope. Move or delete the water and the ground is as before.
+- Shape, width and length are on the right. Drag a yellow point and the shore follows.
+- Bring the end of a stream to the lake and their water meets at the same height.
+- A **sea** that touches the edge of the map goes on to the horizon.
+- **Canal** and **stream** are put down the same way and run along the longer side.
+- **Sheet of water** does not dig: put it over a hollow of your own.
 
 ## Building a bridge
 Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, steel), draw it from bank to bank and double click to end. **Draw › Bridge** does the same.

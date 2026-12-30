@@ -1,4 +1,5 @@
 /** Bridges drawn over a river like a road. Whatever is put on them (men, cars, roads) stands on the deck. */
+import { wetFar } from './lake.ts'
 import { prism, box, Xf } from './mapfile.ts'
 import type { Brush, Sides, V3 } from './mapfile.ts'
 import { linePts } from './world.ts'
@@ -60,11 +61,11 @@ export function bridgeBrushes(o: Obj, g: Ground): Brush[] {
 }
 /** a bridge at every place where a road runs through a river and has none yet */
 export function bridgesFor(p: Project, line = 'wood'): Project {
-  const R = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ o, P: linePts(o) as XY[] })).filter(q => q.P.length > 1), have = p.objs.filter(o => o.t === 'bridge' && !o.hidden).map(o => linePts(o) as XY[]), q = { ...p, objs: [...p.objs] }
+  const R = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => { const P = linePts(o) as XY[]; return { o, P, far: wetFar(o, P) } }).filter(q => q.P.length > 1), have = p.objs.filter(o => o.t === 'bridge' && !o.hidden).map(o => linePts(o) as XY[]), q = { ...p, objs: [...p.objs] }
   for (const r of p.objs) if (r.t === 'road' && !r.hidden) { const P = linePts(r) as XY[]; for (const v of R) {
-    const reach = v.o.d.w / 2 + (v.o.d.bank ?? 120) * .85; let from = -1; for (let i = 0; i <= P.length; i++) {
-      const wet = i < P.length && nearest(P[i][0], P[i][1], v.P).d < reach; if (wet) { if (from < 0) from = i; continue } if (from < 0) continue
-      const L = P.slice(Math.max(0, from - 1), Math.min(P.length, i + 1)); const s = from; from = -1; if (L.length < 3 || !L.some(a => nearest(a[0], a[1], v.P).d < v.o.d.w / 2) || s === 0 && i === P.length) continue
+    const reach = (v.o.d.bank ?? 120) * .85; let from = -1; for (let i = 0; i <= P.length; i++) {
+      const wet = i < P.length && v.far(P[i][0], P[i][1]) < reach; if (wet) { if (from < 0) from = i; continue } if (from < 0) continue
+      const L = P.slice(Math.max(0, from - 1), Math.min(P.length, i + 1)); const s = from; from = -1; if (L.length < 3 || !L.some(a => v.far(a[0], a[1]) < 0) || s === 0 && i === P.length) continue
       const mid = L[Math.floor(L.length / 2)]; if (have.some(h => nearest(mid[0], mid[1], h).d < 160)) continue
       const K = L.filter((_, j) => j === 0 || j === L.length - 1 || j % 3 === 0), b = newObj(q, 'bridge', [Math.round(L[0][0]), Math.round(L[0][1]), 0], 0, { line, w: Math.max(BRIDGES[line].w, Math.round((r.d.w ?? 220) + 48)), arch: BRIDGES[line].arch, rail: BRIDGES[line].rail, bend: 60, pts: K.map(a => [Math.round(a[0] - L[0][0]), Math.round(a[1] - L[0][1])]) }); q.objs.push(b); have.push(L)
     } } }

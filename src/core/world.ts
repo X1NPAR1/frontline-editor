@@ -13,6 +13,7 @@ import { deckAt, decksOf } from './bridge.ts'
 import type { Deck } from './bridge.ts'
 import { evenly, isLoop, nearest, simplify, smooth } from './lines.ts'
 import type { Pt, XY } from './lines.ts'
+import { inLake, isLake, isRing, slabs, spans, wetFar, within } from './lake.ts'
 import { mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
 import type { MountLay } from './mount.ts'
 import { wingFar, wingOf } from './cellarshape.ts'
@@ -66,7 +67,7 @@ export const rawPts = (o: Obj): Pt[] => { const x = new Xf(o.yaw, [o.p[0], o.p[1
 /** the line as it is built: bends included */
 /** roads and rivers: even steps, round by default */
 export const flows = (t: string) => t === 'road' || t === 'river'
-export const linePts = (o: Obj): XY[] => { const P = rawPts(o), k = o.d.bend ?? (flows(o.t) ? 100 : 0); if (flows(o.t)) return P.length < 2 ? [] : k ? evenly(smooth(P, k), 64) : densify(P.map(p => [p[0], p[1]] as XY), 64); return P.length < 3 || !k ? P.map(p => [p[0], p[1]]) : simplify(smooth(P, k, !!o.d.closed), 2.5) }
+export const linePts = (o: Obj): XY[] => { const R = rawPts(o), P = isRing(o) && !isLoop(R) ? [...R, R[0]] : R, k = o.d.bend ?? (flows(o.t) ? 100 : 0); if (flows(o.t)) return P.length < 2 ? [] : k ? evenly(smooth(P, k), 64) : densify(P.map(p => [p[0], p[1]] as XY), 64); return P.length < 3 || !k ? P.map(p => [p[0], p[1]]) : simplify(smooth(P, k, !!o.d.closed), 2.5) }
 const curved = (o: Obj) => (o.d.pts?.length ?? 0) > 2 && (o.d.bend ?? 0) > 0
 export const houseSize = (o: Obj) => [o.d.w as number, o.d.l as number]
 /** what a house covers around its origin: the main block and its extension */
@@ -110,7 +111,7 @@ export const edgeBrushes = (o: Obj, g: Ground): Brush[] => borderBrushes({ ...o,
 /** where rivers leave the map: the nearest one, how far its water is, and which way the dry land lies */
 export function shoreOf(g: Ground, x: number, y: number): { d: number; bank: number; s: number; nx: number; ny: number } | null {
   let r: ReturnType<typeof shoreOf> = null
-  for (const q of g.rivers) { const m = nearest(x, y, q.P), d = m.d - q.half; if (r && r.d <= d) continue; const a = q.P[m.i], b = q.P[m.i + 1] ?? a, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0 ? -1 : 1, S = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t; r = { d, bank: q.o.d.bank ?? 120, s: S, nx: -(b[1] - a[1]) / l * side, ny: (b[0] - a[0]) / l * side } }
+  for (const q of g.rivers) { const m = nearest(x, y, q.P), lake = isLake(q.o), d = lake ? wetFar(q.o, q.P)(x, y) : m.d - q.half; if (r && r.d <= d) continue; if (lake) { const l = (d < 0 ? -1 : 1) * (m.d || 1); r = { d, bank: q.o.d.bank ?? 120, s: q.S[0], nx: (x - m.p[0]) / l, ny: (y - m.p[1]) / l }; continue } const a = q.P[m.i], b = q.P[m.i + 1] ?? a, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, side = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) < 0 ? -1 : 1, S = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t; r = { d, bank: q.o.d.bank ?? 120, s: S, nx: -(b[1] - a[1]) / l * side, ny: (b[0] - a[0]) / l * side } }
   // on the bank that closes a river behind the outline nothing is wet
   if (r && r.d < r.bank && g.fine && g.bare(x, y) > r.s + 14) return { ...r, d: r.bank }
   return r
@@ -191,7 +192,7 @@ export class Ground {
     for (let i = 0; i < own.length; i++) if (own[i] < 1e9) this.h[i] = lvl[i]
     this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
-    const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => ({ P: linePts(o), r: o.d.w / 2 + (o.d.bank ?? 120) })).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((distToLine(x, y, q.P)[0] - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
+    const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => { const P = linePts(o); return { P, far: wetFar(o, P), r: o.d.bank ?? 120 } }).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((q.far(x, y) - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
     this.dig(p, net); if (near || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o)))) this.fills = fillsOf(p, this, full, foot); this.pave(p, foot); this.decks = decksOf(p, this)
   }
   /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
@@ -220,35 +221,59 @@ export class Ground {
   F = 4
   rivers: Course[] = []; fine: Float64Array | null = null; n2 = 0; cell2 = 0; low = 0; surf: Float32Array | null = null
   /** squares of 8 fine cells that differ from the coarse ground */
-  cut: Uint8Array | null = null; beds = new Map<string, Float32Array>()
+  cut: Uint8Array | null = null; /** those that differ but are as plain as the coarse ground: the middle of a lake */ dug: Uint8Array | null = null; beds = new Map<string, Float32Array>()
   dig(p: Project, net = 1) {
-    this.low = Infinity; for (const h of this.h) this.low = Math.min(this.low, h); const R = p.objs.filter(o => o.t === 'river' && !o.hidden && linePts(o).length > 1); if (!R.length) return
-    /* long wide rivers and many houses together are too many faces for the compiler: then the net is a little coarser */ const wet = R.reduce((s, o) => { const P = linePts(o); let l = 0; for (let i = 0; i + 1 < P.length; i++) l += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return s + l * (o.d.w + 2 * (o.d.bank ?? 120)) }, 0); const built = p.objs.filter(o => o.t === 'house' || o.t === 'building').length; if (wet > 4.5e6 && built >= 12) this.F = wet > 22e6 && built >= 20 ? 1 : 2; this.F = Math.max(1, Math.round(this.F * net))
+    this.reach = farReach(p, this.half)
+    this.low = Infinity; for (const h of this.h) this.low = Math.min(this.low, h); const R = p.objs.filter(o => o.t === 'river' && !o.hidden && linePts(o).length > 1).sort((a, b) => +isLake(b) - +isLake(a)) /* lakes first: rivers run into them */; if (!R.length) return
+    /* long wide rivers and many houses together are too many faces for the compiler: then the net is a little coarser */ const wet = R.reduce((s, o) => { const P = linePts(o); let l = 0; for (let i = 0; i + 1 < P.length; i++) l += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return s + l * ((isLake(o) ? 200 : o.d.w) + 2 * (o.d.bank ?? 120)) }, 0); const built = p.objs.filter(o => o.t === 'house' || o.t === 'building').length; if (wet > 4.5e6 && built >= 12) this.F = wet > 22e6 && built >= 20 ? 1 : 2; this.F = Math.max(1, Math.round(this.F * net))
     const F = this.F, n = this.n2 = (this.n - 1) * F + 1, c = this.cell2 = this.cell / F, X = (i: number) => i * c - this.half, h = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = this.sample(this.h, X(i), X(j))
-    const surf = this.surf = new Float32Array(n * n).fill(-1e9), m = (n - 1) / 8, cut = this.cut = new Uint8Array(Math.ceil(m) ** 2), M = Math.ceil(m), raw = Float64Array.from(h), G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1)
+    const surf = this.surf = new Float32Array(n * n).fill(-1e9), m = (n - 1) / 8, cut = this.cut = new Uint8Array(Math.ceil(m) ** 2), M = Math.ceil(m), dug = this.dug = new Uint8Array(M * M), mark = (S: Uint8Array, I: number) => { const i = I % n, j = (I - i) / n; for (const a of i % 8 ? [i >> 3] : [(i >> 3) - 1, i >> 3]) for (const b of j % 8 ? [j >> 3] : [(j >> 3) - 1, j >> 3]) if (a >= 0 && b >= 0 && a < M && b < M) S[b * M + a] = 1 }, raw = Float64Array.from(h), G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1)
     for (const o of R) {
-      const q = course(o, this, this.rivers), { P, S, half } = q, bank = o.d.bank ?? 120, r = half + bank, D = new Float32Array(n * n).fill(1e9), Z = new Float32Array(n * n), hit: number[] = []
-      for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; for (let i = G(Math.min(a[0], b[0]) - r); i <= G(Math.max(a[0], b[0]) + r); i++) for (let j = G(Math.min(a[1], b[1]) - r); j <= G(Math.max(a[1], b[1]) + r); j++) { const x = X(i), y = X(j), t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), I = j * n + i; if (d > r || d >= D[I]) continue; if (D[I] === 1e9) hit.push(I); D[I] = d; Z[I] = S[k] + (S[k + 1] - S[k]) * t } }
+      const q = course(o, this, this.rivers), { P, S, half } = q, bank = o.d.bank ?? 120, lake = isLake(o), r = half + bank, D = new Float32Array(n * n).fill(1e9), Z = new Float32Array(n * n), hit: number[] = []
+      if (lake) this.pool(q, { h, raw, surf, cut, dug, mark, hit, D, Z, G, X })
+      else for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; for (let i = G(Math.min(a[0], b[0]) - r); i <= G(Math.max(a[0], b[0]) + r); i++) for (let j = G(Math.min(a[1], b[1]) - r); j <= G(Math.max(a[1], b[1]) + r); j++) { const x = X(i), y = X(j), t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), I = j * n + i; if (d > r || d >= D[I]) continue; if (D[I] === 1e9) hit.push(I); D[I] = d; Z[I] = S[k] + (S[k + 1] - S[k]) * t } }
       const bed = o.d.bed ?? 'fe/ground_stones', B = bed ? this.beds.get(bed) ?? this.beds.set(bed, new Float32Array(n * n)).get(bed)! : null, soft = Math.min(bank, 70)
-      for (const I of hit) {
+      if (!lake) for (const I of hit) {
         const d = D[I], s = Z[I]; let z: number; if (d < half) { const t = Math.min(1, (half - d) / (half * .6)); z = s - o.d.deep * t * (2 - t) + (((Math.imul(I + 7, 2654435761) >>> 16) % 1000) / 1000 - .5) * Math.min(7, o.d.deep * .14) * t /* a bed is never flat; q3map also breaks on long flat strips */; surf[I] = Math.max(surf[I], s) } else { const t = 1 - (d - half) / bank; z = s + (raw[I] - s) * (1 - t * t) }
         h[I] = Math.min(h[I], z); if (raw[I] < s && d < r) h[I] = Math.max(h[I], d < half ? -1e9 : Math.min(z, s + 4)); this.low = Math.min(this.low, h[I]); if (B) B[I] = Math.max(B[I], 255 * clamp(d < half ? 1 : 1 - (d - half) / soft, 0, 1))
         if (Math.abs(h[I] - raw[I]) > .01 || B && B[I] > 4) { const i = I % n, j = (I - i) / n; for (const a of i % 8 ? [i >> 3] : [(i >> 3) - 1, i >> 3]) for (const b of j % 8 ? [j >> 3] : [(j >> 3) - 1, j >> 3]) if (a >= 0 && b >= 0 && a < M && b < M) cut[b * M + a] = 1 }
       }
       /* behind the outline of the map the river is gone: it bends away behind a bank on which the trees of the border stand */
       const E = edgeOf(p), L = E && (E.d.cards?.length || E.d.deco && E.d.deco !== 'none') ? edgeLine(E) : []
-      if (L.length > 3) for (const I of hit) {
+      if (L.length > 3 && (!lake || E!.d.trim)) for (const I of hit) {
         const i = I % n, x = X(i), y = X((I - i) / n); if (inLine(x, y, L)) continue; const out = distToLine(x, y, L)[0], up = (a: number, b: number) => { const t = clamp((out - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }, a = up(-30, 170), b = up(120, 620), side = D[I] < half ? 1 : 1 - ((D[I] - half) / bank) ** 2, top = Z[I] + 46 * a + (24 + (E!.d.hill ?? 0) * .5) * b
-        const z = h[I] + (Math.max(h[I], top) - h[I]) * a * side; if (z <= h[I]) continue; h[I] = z; if (B) B[I] *= 1 - a; if (z > Z[I] + 2) surf[I] = -1e9
+        const z = h[I] + (Math.max(h[I], top) - h[I]) * a * side; if (z <= h[I]) continue; h[I] = z; if (lake) mark(cut, I); if (B) B[I] *= 1 - a; if (z > Z[I] + 2) surf[I] = -1e9
       }
       this.rivers.push(q)
     }
     this.fine = h
   }
+  /** The bed of a lake. Its shore is the drawn line. From there the bed goes down, and on the other side the bank goes up to the land, on a hillside as an easy slope. The deep middle keeps the coarse net. */
+  private pool(q: Course, A: { h: Float64Array; raw: Float64Array; surf: Float32Array; cut: Uint8Array; dug: Uint8Array; mark: (S: Uint8Array, I: number) => void; hit: number[]; D: Float32Array; Z: Float32Array; G: (v: number) => number; X: (i: number) => number }) {
+    const { o, P } = q, { h, raw, surf, D, Z, G, X, hit } = A, n = this.n2, s = q.S[0], bank = o.d.bank ?? 120, drop = Math.max(4, o.d.drop ?? 20), deep = o.d.deep, xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
+    let top = s, pit = s; for (let j = G(y0 - bank - 900); j <= G(y1 + bank + 900); j++) for (let i = G(x0 - bank - 900); i <= G(x1 + bank + 900); i++) { top = Math.max(top, raw[j * n + i]); pit = Math.min(pit, raw[j * n + i]) }
+    const out = bank + clamp(Math.max(top - s - drop, pit < s ? s + 4 - pit : 0) / .6, 0, 900), r = Math.max(out, 200), wet = new Uint8Array(n * n)
+    for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; for (let i = G(Math.min(a[0], b[0]) - r); i <= G(Math.max(a[0], b[0]) + r); i++) for (let j = G(Math.min(a[1], b[1]) - r); j <= G(Math.max(a[1], b[1]) + r); j++) { const x = X(i), y = X(j), t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), I = j * n + i; if (d > r || d >= D[I]) continue; if (D[I] === 1e9) hit.push(I); D[I] = d } }
+    let mid = 0; for (let j = G(y0); j <= G(y1); j++) for (const [a, b] of spans(P, X(j))) for (let i = G(a); i <= G(b); i++) { const x = X(i), I = j * n + i; if (x <= a || x >= b || wet[I]) continue; wet[I] = 1; if (D[I] === 1e9) { hit.push(I); D[I] = r } mid = Math.max(mid, D[I]) }
+    const run = clamp(mid * .6, 8, Math.min(200, 40 + bank)), N = this.n, rough = new Float32Array(N * N), F = this.F; for (let j = Math.floor(G(y0) / F); j <= Math.ceil(G(y1) / F); j++) for (let i = Math.floor(G(x0) / F); i <= Math.ceil(G(x1) / F); i++) rough[j * N + i] = (((Math.imul(j * N + i + 7, 2654435761) >>> 16) % 1000) / 1000 - .5) * Math.min(7, deep * .14)
+    const name = o.d.bed ?? 'fe/ground_stones', B = name ? this.beds.get(name) ?? this.beds.set(name, new Float32Array(n * n)).get(name)! : null, soft = Math.min(bank, 70)
+    for (const I of hit) {
+      const d = D[I], i = I % n, j = (I - i) / n; Z[I] = s; let plain = false
+      if (wet[I]) { const t = Math.min(1, d / run); h[I] = s - deep * t * (2 - t) + this.sample(rough, X(i), X(j)) * t; surf[I] = s; plain = t === 1; if (B) B[I] = 255 }
+      else { if (d > out) { D[I] = 1e9; continue } const t = 1 - Math.min(1, d / bank), z = s + drop * (1 - t * t) + Math.max(0, d - bank) * .6; h[I] = raw[I] < s ? Math.max(raw[I], s + 4 - Math.max(0, d - bank) * .6) : Math.min(raw[I], z); if (B) B[I] = Math.max(B[I], 255 * clamp(1 - d / soft, 0, 1)) }
+      this.low = Math.min(this.low, h[I]); if (Math.abs(h[I] - raw[I]) > .01 || B && B[I] > 4) A.mark(plain ? A.dug : A.cut, I)
+    }
+  }
+  /** how far the land goes on behind the field */
+  reach = 0
   /** earth that stands against walls and houses */
   fills: Fill[] = []
   /** how deep the river is here, 0 on dry land */
   deep(x: number, y: number) { if (!this.surf || !this.fine || this.deck(x, y) !== null) return 0; const i = clamp(Math.round((x + this.half) / this.cell2), 0, this.n2 - 1), j = clamp(Math.round((y + this.half) / this.cell2), 0, this.n2 - 1), I = j * this.n2 + i; return Math.max(0, this.surf[I] - this.fine[I]) }
+  /** can a soldier wade here: no deeper than his hips, and in a lake not on its steep side */
+  wade(x: number, y: number) { const d = this.deep(x, y); if (d > 44) return false; if (d <= 0 && !this.lakes.length) return true; return !this.lakes.some(q => { const f = nearest(x, y, q.P).d; if (f > 40 && !inLake(q.P, x, y)) return false; return [[16, 0], [0, 16]].some(([a, b]) => Math.abs(this.bare(x + a, y + b) - this.bare(x - a, y - b)) > 26) }) }
+  /** the filled ones among the rivers */
+  get lakes() { return this.rivers.filter(q => isLake(q.o)) }
   /** pavements stand on the ground: whatever is put there stands on them */
   walks: Run[] = []; private paved: ((x: number, y: number) => boolean) | null = null
   pave(p: Project, foot?: Footprint) {
@@ -269,7 +294,7 @@ export class Ground {
 export interface Course { o: Obj; P: XY[]; S: number[]; half: number; ends: [boolean, boolean] }
 /** the line of a river and the height of its water */
 export function course(o: Obj, g: Ground, before: Course[] = []): Course {
-  const P = linePts(o), N = P.length, half = o.d.w / 2, loop = isLoop(P), W = 4, ends: [boolean, boolean] = [false, false]
+  const P = linePts(o), N = P.length, half = isLake(o) ? 0 : o.d.w / 2, loop = isLoop(P), W = 4, ends: [boolean, boolean] = [false, false]
   if (g.floor) { g.from(o.p[2]); return { o, P, S: P.map(p => g.at(p[0], p[1]) + 3), half, ends } }
   const low = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; return Math.min(...[-1, 0, 1].map(k => g.sample(g.h, p[0] + x * k * (half + 30), p[1] + y * k * (half + 30)))) })
   const win = (L: number[], f: (q: number[]) => number) => L.map((_, i) => f(L.slice(Math.max(0, i - W), i + W + 1))), drop = o.d.drop ?? 20
@@ -277,16 +302,17 @@ export function course(o: Obj, g: Ground, before: Course[] = []): Course {
   if (o.d.level === 'flat' || loop) { const m = Math.min(...S); S = S.map(() => m) } else if (S[0] >= S[N - 1]) for (let i = 1; i < N; i++) S[i] = Math.min(S[i], S[i - 1]); else for (let i = N - 2; i >= 0; i--) S[i] = Math.min(S[i], S[i + 1])
   S = S.map(v => v + (o.p[2] || 0))
   // where it runs into another river both have the same water
-  ;[0, N - 1].forEach((e, k) => { for (const q of before) { const m = nearest(P[e][0], P[e][1], q.P); if (loop || m.d > q.half + 40) continue; ends[k] = true; const z = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t, r = Math.min(N - 1, 12); for (let j = 0; j <= r; j++) { const i = k ? e - j : j, t = j / Math.max(1, r); S[i] = z + (S[i] - z) * t } break } })
+  ;[0, N - 1].forEach((e, k) => { for (const q of before) { const m = nearest(P[e][0], P[e][1], q.P); if (loop || (isLake(q.o) ? wetFar(q.o, q.P)(P[e][0], P[e][1]) : m.d - q.half) > 40) continue; ends[k] = true; const z = q.S[m.i] + ((q.S[m.i + 1] ?? q.S[m.i]) - q.S[m.i]) * m.t, r = Math.min(N - 1, 12); for (let j = 0; j <= r; j++) { const i = k ? e - j : j, t = j / Math.max(1, r); S[i] = z + (S[i] - z) * t } break } })
   return { o, P, S, half, ends }
 }
 /** the water of a river: what one sees, and the body one wades in */
 export function riverPrims(o: Obj, g: Ground, shown = false): Prim[] {
   const q = g.rivers.find(r => r.o.id === o.id) ?? course(o, g); let { P, S } = q; const { half } = q; if (P.length < 2) return []
+  if (isLake(o)) return lakePrims(q, g, shown)
   const out: Prim[] = [], over = g.floor ? 0 : Math.min(40, (o.d.bank ?? 120) * .45), loop = isLoop(P), far = half + over
   if (!loop && !g.floor) { const add = (a: XY, b: XY): XY => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, L = g.half - 1; return [clamp(a[0] + (a[0] - b[0]) / l * far, -L, L), clamp(a[1] + (a[1] - b[1]) / l * far, -L, L)] }; if (!q.ends[0]) { P = [add(P[0], P[1]), ...P]; S = [S[0], ...S] } if (!q.ends[1]) { const n = P.length; P = [...P, add(P[n - 1], P[n - 2])]; S = [...S, S[n - 1]] } }
   // a branch ends at the edge of the river it runs into
-  q.ends.forEach((e, k) => { if (!e) return; const tip = k ? P[P.length - 1] : P[0], m = g.rivers.find(r => r !== q && nearest(tip[0], tip[1], r.P).d <= r.half + 40); if (!m) return; const D = densify(P, 16); S = D.map(v => { const n = nearest(v[0], v[1], P); return S[n.i] + ((S[n.i + 1] ?? S[n.i]) - S[n.i]) * n.t }); P = D; const inside = (v: XY) => nearest(v[0], v[1], m.P).d < m.half - 24; while (P.length > 2 && inside(k ? P[P.length - 1] : P[0])) { P = k ? P.slice(0, -1) : P.slice(1); S = k ? S.slice(0, -1) : S.slice(1) } })
+  q.ends.forEach((e, k) => { if (!e) return; const tip = k ? P[P.length - 1] : P[0], m = g.rivers.find(r => r !== q && wetFar(r.o, r.P)(tip[0], tip[1]) <= 40); if (!m) return; const D = densify(P, 16); S = D.map(v => { const n = nearest(v[0], v[1], P); return S[n.i] + ((S[n.i + 1] ?? S[n.i]) - S[n.i]) * n.t }); P = D; const far = wetFar(m.o, m.P), inside = (v: XY) => far(v[0], v[1]) < -24; while (P.length > 2 && inside(k ? P[P.length - 1] : P[0])) { P = k ? P.slice(0, -1) : P.slice(1); S = k ? S.slice(0, -1) : S.slice(1) } })
   const N = P.length, cols = Math.max(2, Math.min(8, Math.ceil(far * 2 / 256) + 1)), side = P.map((p, i) => { const a = i ? P[i - 1] : loop ? P[N - 2] : p, b = i < N - 1 ? P[i + 1] : loop ? P[1] : p, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as XY })
   let L = 0; const rows = P.map((p, i) => { if (i) L += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); return Array.from({ length: cols }, (_, j) => { const c = (j / (cols - 1) * 2 - 1) * far, x = p[0] + side[i][0] * c, y = p[1] + side[i][1] * c; return [x, y, g.floor ? g.at(x, y) + 3 : S[i], L / 256, c / 256, 255, 255, 255, 255] as PVert }) })
   for (let i = 0; i < rows.length - 1; i += 12) out.push(...keepGround([new Patch(o.d.tex, rows.slice(i, i + 13), 8).up()], g.gone))
@@ -299,6 +325,22 @@ export function riverPrims(o: Obj, g: Ground, shown = false): Prim[] {
     const z = (v: XY) => S[i] - 1 + (S[j] - S[i]) * ((v[0] - a[0]) * (b[0] - a[0]) + (v[1] - a[1]) * (b[1] - a[1])) / l / l
     out.push(prism(C, Math.floor(Math.min(S[i], S[j]) - o.d.deep - 24), Math.abs(S[i] - S[j]) < .5 ? Math.min(S[i], S[j]) - 1 : C.map(z), 'common/water'))
   }
+  return out
+}
+/** the water of a lake: a level sheet and the bodies one wades in */
+function lakePrims(q: Course, g: Ground, shown: boolean): Prim[] {
+  const rings = [0, 640, 1792, g.reach / 2 + 512, g.reach]
+  const { o, P, S } = q, s = S[0], H = g.half - 1, step = g.floor ? 64 : 256, waves = o.d.tex === 'sfx/ship_ocean' /* its swell draws back from the shore */, L = slabs(P, g.floor ? 0 : Math.min(waves ? 160 : 40, (o.d.bank ?? 120) * .45)), A = g.floor ? L : within(L, H), sheet: Patch[] = [], far: Patch[] = [], out: Prim[] = [], V = (x: number, y: number, z = s) => [x, y, z, x / 256, -y / 256, 255, 255, 255, 255] as PVert
+  for (const [y0, y1, a, b, c, d] of A) {
+    const nu = Math.max(1, Math.ceil(Math.max(b - a, d - c) / step)), nv = Math.max(1, Math.ceil((y1 - y0) / step)), at = (u: number, v: number) => { const t = v / nv, l = a + (c - a) * t, r = b + (d - b) * t, x = l + (r - l) * u / nu, y = y0 + (y1 - y0) * t; return V(x, y, g.floor ? g.at(x, y) + 3 : s) }
+    for (let u = 0; u < nu; u += 8) for (let v = 0; v < nv; v += 8) sheet.push(new Patch(o.d.tex, Array.from({ length: Math.min(8, nu - u) + 1 }, (_, i) => Array.from({ length: Math.min(8, nv - v) + 1 }, (_, j) => at(u + i, v + j))), 8).up())
+  }
+  out.push(...keepGround(sheet, g.gone)); if (g.floor) return out
+  // a sea that reaches the end of the field goes on behind it, until the land far away comes up again
+  const on = (a: XY, b: XY) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 256); if (l > 4) for (let u = 0; u < n; u += 8) far.push(new Patch(o.d.tex, Array.from({ length: Math.min(8, n - u) + 1 }, (_, i) => { const t = (u + i) / n; return rings.map(k => V((a[0] + (b[0] - a[0]) * t) * (1 + k / H), (a[1] + (b[1] - a[1]) * t) * (1 + k / H))) }), 64).up()) }
+  for (const [y0, y1, a, b, c, d] of A) { if (y0 <= -H) on([a, y0], [b, y0]); if (y1 >= H) on([c, y1], [d, y1]); if (a <= -H && c <= -H) on([a, y0], [c, y1]); if (b >= H && d >= H) on([b, y0], [d, y1]) }
+  out.push(...keepGround(far, g.gone, false)); if (shown) return out
+  for (const [y0, y1, a, b, c, d] of A) { const C = hull(([[a, y0], [b, y0], [d, y1], [c, y1]] as XY[]).map(p => [Math.round(p[0]), Math.round(p[1])] as XY)); if (C.length > 2) out.push(prism(C, Math.floor(s - o.d.deep - 24), s - 1, 'common/water')) }
   return out
 }
 /** convex outline, counter clockwise, without points that lie on a side */
@@ -324,7 +366,7 @@ export function splitGround(P: Patch[], name: (sh: string, k: number) => string 
 export function layersOf(p: Project, g: Ground): MountLay[] {
   if (!g.mount) return []; const T = p.terrain, free = new Float32Array(g.h.length).fill(1)
   for (const w of T.w) for (let i = 0; i < free.length; i++) if (w[i]) free[i] *= 1 - w[i] / 255
-  for (const o of p.objs) if ((o.t === 'road' || o.t === 'river') && !o.hidden) { const P = linePts(o), r = o.t === 'road' ? halfRoad(o) + 70 : o.d.w / 2 + (o.d.bank ?? 120); if (P.length > 1) g.near(P, r + 200, (i, x, y) => { free[i] = Math.min(free[i], clamp((distToLine(x, y, P)[0] - r) / 200, 0, 1)) }) }
+  for (const o of p.objs) if ((o.t === 'road' || o.t === 'river') && !o.hidden) { const P = linePts(o), road = o.t === 'road', r = road ? halfRoad(o) + 70 : o.d.bank ?? 120, far = road ? (x: number, y: number) => distToLine(x, y, P)[0] : wetFar(o, P); if (P.length > 1) g.near(P, r + 200 + (road ? 0 : o.d.w / 2), (i, x, y) => { free[i] = Math.min(free[i], clamp((far(x, y) - r) / 200, 0, 1)) }) }
   return mountLays(g.n, g.cell, g.h, g.mount, g.snowy!, /snow/.test(T.paint[0]), free)
 }
 export function terrainPatches(p: Project, g: Ground): Patch[] {
@@ -351,7 +393,7 @@ export function terrainPatches(p: Project, g: Ground): Patch[] {
     let l = 0; for (const [sh, w] of g.beds) lay(sh, 1.5 + up + l++ * .25, (i, j) => w[j * N2 + i])
   }
   for (let a = 0; a < n - 1; a += S) for (let b = 0; b < n - 1; b += S) {
-    if (f) { let any = false; for (let u = 0; u < F && !any; u++) for (let v = 0; v < F; v++) if (g.cut![(b * F / 8 + v) * M + a * F / 8 + u]) { any = true; break } if (any) { for (let u = 0; u < F; u++) for (let v = 0; v < F; v++) if (a * F / 8 + u < M && b * F / 8 + v < M) small(a * F / 8 + u, b * F / 8 + v); continue } }
+    if (f) { let any = false; for (let u = 0; u < F && !any; u++) for (let v = 0; v < F; v++) if (g.cut![(b * F / 8 + v) * M + a * F / 8 + u] || g.dug![(b * F / 8 + v) * M + a * F / 8 + u]) { any = true; break } if (any) { for (let u = 0; u < F; u++) for (let v = 0; v < F; v++) if (a * F / 8 + u < M && b * F / 8 + v < M) small(a * F / 8 + u, b * F / 8 + v); continue } }
     patch(T.paint[0], a, b, 0, () => 255, 256)
     if (T.slope) { // steep ground gets its own look
       const lim = T.slopeA ?? 25, st = (k: number) => { const i = k % n, j = (k - i) / n, h = (x: number, y: number) => g.h[Math.max(0, Math.min(n - 1, y)) * n + Math.max(0, Math.min(n - 1, x))], d = Math.max(Math.abs(h(i + 1, j) - g.h[k]), Math.abs(g.h[k] - h(i - 1, j)), Math.abs(h(i, j + 1) - g.h[k]), Math.abs(g.h[k] - h(i, j - 1))) / g.cell, q = Math.atan(d) * 180 / Math.PI; return Math.round(255 * Math.max(0, Math.min(1, (q - lim + 7) / 10))) }
@@ -376,11 +418,11 @@ export function farGround(p: Project, g: Ground): Patch[] {
   // fine steps only where a river crosses the edge: many thin strips are too much for the compiler
   const M = f ? Math.ceil(m / 8) : 0, side = (at: (k: number) => [number, number]) => { for (let k = 0; k < m;) { const [i, j] = at(k + .5), thin = f && g.cut![Math.min(M - 1, Math.floor(j / 8)) * M + Math.min(M - 1, Math.floor(i / 8))]; ring.push(at(k)); k += f && !thin ? g.F : 1 } }
   side(k => [k, 0]); side(k => [m, k]); side(k => [m - k, m]); side(k => [0, m - k])
-  const mean = ring.reduce((s, [i, j]) => s + h[j * n + i], 0) / ring.length, D = [0, 640, 1792, far / 2 + 512, far], out: Patch[] = []
+  const sea = g.lakes, open = ring.map(([i, j]) => sea.some(q => inLake(q.P, (i * c - H) * .998, (j * c - H) * .998))), mean = ring.reduce((s, [i, j]) => s + h[j * n + i], 0) / ring.length, D = [0, 640, 1792, far / 2 + 512, far], out: Patch[] = []
   const lay = (sh: string, lift: number, al: (i: number, j: number) => number, base = false, uv?: (x: number, y: number, z: number) => [number, number]) => {
     for (let k = 0; k < ring.length; k += 8) {
       const L = Array.from({ length: 9 }, (_, q) => ring[(k + q) % ring.length]).slice(0, Math.min(9, ring.length - k + 1)), a = L.map(([i, j]) => al(i, j)); if (!base && !a.some(v => v > 4)) continue
-      const R = (base ? D : D.slice(0, 3)).map((d, r) => L.map(([i, j], q) => { const x = (i * c - H) * (1 + d / H), y = (j * c - H) * (1 + d / H), t = clamp(d / 1792, 0, 1), z = h[j * n + i], Z = z + (mean - z) * t * t * (3 - 2 * t); return [x, y, Z + lift, ...(uv ? uv(x, y, Z) : [x / 256, -y / 256]), 255, 255, 255, base ? 255 : Math.round(a[q] * [1, .6, 0][r])] as PVert }))
+      const R = (base ? D : D.slice(0, 3)).map((d, r) => L.map(([i, j], q) => { const x = (i * c - H) * (1 + d / H), y = (j * c - H) * (1 + d / H), t = open[(k + q) % ring.length] ? 0 /* the sea goes on to the horizon */ : clamp(d / 1792, 0, 1), z = h[j * n + i], Z = z + (mean - z) * t * t * (3 - 2 * t); return [x, y, Z + lift, ...(uv ? uv(x, y, Z) : [x / 256, -y / 256]), 255, 255, 255, base ? 255 : Math.round(a[q] * [1, .6, 0][r])] as PVert }))
       out.push(new Patch(sh, R, 64).up())
     }
   }
@@ -509,14 +551,14 @@ export const FILLMAX = 2000
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint, /** only inside of this outline */ ring?: XY[]): Placed[] {
   const mix = PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
   const gap = own.length ? Math.max(44, Math.min(210, Math.max(...M.map(q => q[2])) * 1.6)) : mix.gap, dens = Math.max(10, o.d.dens ?? 100), R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = gap * 100 / dens, reach = Math.hypot(W2, D) + 900, sum = M.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
-  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => ({ P: linePts(q), w: (q.d.w ?? 24) / 2 + (q.t === 'river' ? 20 : walkOf(q)) })).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12 })
+  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => { const P = linePts(q); return { P, w: (isLake(q) ? 0 : (q.d.w ?? 24) / 2) + (q.t === 'river' ? 20 : walkOf(q)), far: isLake(q) ? wetFar(q, P) : null as null | ((x: number, y: number) => number) } }).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12, far: null })
   // a dense wood lets its crowns grow into each other
   const near = .8 * Math.max(.45, Math.min(1, 100 / dens)), C: [number, number][] = [], taken = new Set<number>()
   for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); if (!ring || inLine(q[0], q[1], ring)) C.push([q[0], q[1]]) }
   for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [C[i], C[j]] = [C[j], C[i]] }
   const free = (i: number, r: number) => { const [px, py] = C[i], pad = r ? Math.max(24, r * .55) : 10; if (g.gone(px, py)) return false
     if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) return false
-    return !lines.some(l => distToLine(px, py, l.P)[0] < l.w + pad) && (!r || !big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + r) * near)) }
+    return !lines.some(l => (l.far ? l.far(px, py) : distToLine(px, py, l.P)[0]) < l.w + pad) && (!r || !big.some(b => Math.hypot(b[0] - px, b[1] - py) < (b[2] + r) * near)) }
   // everybody gets his share: the one furthest behind picks the next place. A kind that finds no room any more holds the small ones back too, or they would fill the whole wood
   const top = ring ? FILLMAX : 900, all = Math.min(top, C.length), K = M.map(q => ({ m: q[0], r: q[2], want: all * q[1] / sum, n: 0, at: 0, full: false })).sort((a, b) => b.r - a.r), T = K.filter(q => q.r), W = K.filter(q => !q.r)
   for (const L of [T, W]) for (;;) {

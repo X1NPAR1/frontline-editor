@@ -188,7 +188,7 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Mountains and ranges with one click or stroke, and far mountains round the map
 - Walls, fences and roads from a few points, with smooth bends and junctions that build themselves
 - Pavements, and every road texture of the game
-- Hills, painted ground, rivers and canals that dig their own bed, bridges
+- Hills, painted ground, rivers, canals, lakes and seas that dig their own bed, bridges
 - Trees, bushes and woods, weather, fog, light
 - Summer or winter for the whole map with one choice
 - Buildings of France, Britain, Germany and the Soviet Union; windows and shutters one by one
