@@ -48,7 +48,7 @@ export const EASY: Record<string, Q[]> = {
   alarm: [q('shot', 'Ateş edersem alarm', 'Alarm when I shoot'), q('see', 'Kaçtan görürlerse?', 'Seen from how far?', { steps: [[0, ['Hiç', 'Never']], [400, ['Yakından', 'Near']], [900, ['Uzaktan', 'Far']]] }), q('hurt', 'Biri yaralanırsa alarm', 'Alarm when one is hurt'), q('quiet', 'O ana kadar sakin dursunlar', 'Calm until then'), q('tones', 'Alarm çalınca hangi sesler gelsin?', 'Which sounds come with the alarm?')],
   relief: [q('ais', 'Kimler gelsin?', 'Who comes?'), q('min', 'En az kaç kişi kalayım?', 'Keep at least how many?'), q('total', 'Toplam kaç kişi gelsin? (0: sınırsız)', 'How many in all? (0: no limit)'), q('from', 'Nereden gelsinler?', 'Where from?'), q('fcov', 'Siperden sipere ilerlesin', 'Moves from cover to cover')],
   light: [q('power', 'Ne kadar parlak?', 'How bright?'), q('color', 'Renk', 'Colour'), q('corona', 'Parıltısı görünsün', 'Shows a glow')], fx: [q('fx', 'Ne görünsün?', 'What is shown?'), q('every', 'Kaç saniyede bir?', 'How often?'), q('off', 'Başta kapalı', 'Off at first')],
-  noise: [q('sound', 'Hangi ses?', 'Which sound?'), q('mode', 'Nasıl çalsın?', 'How does it play?'), q('vol', 'Ne kadar yüksek?', 'How loud?')],
+  noise: [q('sound', 'Hangi ses?', 'Which sound?'), q('mode', 'Nasıl çalsın?', 'How does it play?'), q('range', 'Ne kadar uzaktan duyulsun?', 'Heard from how far?'), q('vol', 'Ne kadar yüksek?', 'How loud?')],
 }
 /** these are pulled on the map or came with the model: no need to talk about them */
 const SIZES = new Set(['w', 'l', 'h', 'seed', 'rooms', 'sx', 'sy', 'sz'])

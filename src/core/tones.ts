@@ -13,7 +13,7 @@ export const TONE: Field[] = [
   { k: 'sec', l: ['Kaç saniye çalsın', 'How many seconds'], f: 'range', def: 20, min: 1, max: 600, unit: 'sn', show: TIMED },
   { k: 'sig', l: ['Hangi sinyal sustursun', 'Which signal stops it'], f: 'text', def: 'sus', show: SIGNED, help: ['Senaryoda bir olaya “Sinyal gönder” ekle ve aynı adı yaz.', 'Add “Send a signal” to an event in the scenario with the same name.'] },
   { k: 'wait', l: ['Kaç saniye sonra başlasın', 'Starts after'], f: 'range', def: 0, min: 0, max: 120, unit: 'sn' },
-  { k: 'range', l: ['Ne kadar uzaktan duyulsun', 'Heard from how far'], f: 'range', def: 8000, min: 200, max: 15000, step: 100, adv: true },
+  { k: 'range', l: ['Ne kadar uzaktan duyulsun', 'Heard from how far'], f: 'range', unit: 'birim', def: 8000, min: 200, max: 15000, step: 100, adv: true },
   { k: 'vol', l: ['Ses gücü', 'Volume'], f: 'range', def: 100, min: 5, max: 100, step: 5, unit: '%', adv: true }]
 export type Tone = Record<string, any>
 export const toneOf = (a: Tone): Tone => ({ ...Object.fromEntries(TONE.map(f => [f.k, f.def])), ...a })
