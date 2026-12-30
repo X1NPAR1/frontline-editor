@@ -1484,6 +1484,7 @@ newtask()
 	if (isdefined (self.fe_captive))
 		self.fe_letgo = 1;
 	self notify ("fe_newtask");
+	self unlook ();
 	if (isdefined (self.fe_dragging))
 	{
 		self.fe_dragging = undefined;
@@ -2662,7 +2663,15 @@ walk (id, pace, quiet, press)
 			spot = self slot_at (w, came);
 			came = w.org;
 		}
+		self unlook ();
 		self go_there (w, spot);
+		if (isdefined (w.look) && distance (self.origin, w.org) < w.r + 160)
+		{
+			self thread look_way (w.look);
+			// the way goes on: he is seen turning first
+			if (w.next.size && !isdefined (w.acts))
+				wait (0.8);
+		}
 		if (w.nofight || quiet)
 			self.pacifist = self.fe_unit.calm;
 		pulse ("at" + self.fe + ">" + id);
@@ -2681,6 +2690,38 @@ walk (id, pace, quiet, press)
 	if (self.goalradius < 128)
 		self.goalradius = old;
 	self free_stance ();
+}
+
+// he looks where the arrow of the point shows, until he goes on, gets another order or sees an enemy
+look_way (yaw)
+{
+	self notify ("fe_unlook");
+	self endon ("fe_unlook");
+	self endon ("death");
+	self.fe_look = yaw;
+	println ("FE LOOK ", self.fe, " ", yaw);
+	was = 0;
+	while (1)
+	{
+		foe = 0;
+		if (isdefined (self.enemy) && !self.pacifist && self cansee (self.enemy))
+			foe = 1;
+		if (!foe)
+			self orientmode ("face angle", yaw);
+		else if (!was)
+			self orientmode ("face default");
+		was = foe;
+		wait (0.25);
+	}
+}
+
+unlook ()
+{
+	if (!isdefined (self.fe_look))
+		return;
+	self notify ("fe_unlook");
+	self.fe_look = undefined;
+	self orientmode ("face default");
 }
 
 go_there (w, spot)
@@ -13517,7 +13558,9 @@ alarm (id)
 					list[i].fe_was = list[i].origin;
 				}
 				// he keeps looking the way he was placed, or the way he walks
-				if (distance (list[i].origin, list[i].fe_was) > 3)
+				if (isdefined (list[i].fe_look))
+					list[i].fe_yaw = list[i].fe_look;
+				else if (distance (list[i].origin, list[i].fe_was) > 3)
 				{
 					list[i] orientmode ("face default");
 					list[i].fe_yaw = list[i].angles[1];

@@ -85,6 +85,7 @@ Her kural üç parçadır: **ne olunca**, **hangi şartla**, **ne yapılsın**. 
 - **Olay ekle** de ve ne yapılacağını seç. Olaylar 1, 2, 3 diye sırayla yapılır; biri bitmeden sıradaki başlamaz. Okla sırayı değiştir.
 - **Ne zaman başlasın: Öncekiyle aynı anda** dersen ikisi birlikte başlar (2a, 2b). Sıradaki, ikisi de bitince başlar.
 - Yol noktasındaki olayda **Kendisi**, oraya varan asker ya da araçtır.
+- **Asker noktaya gelince nereye baksın:** yol noktasını seç, **Buraya gelen asker** kısmında **Okun baktığı yöne dönsün** de. Noktada bir ok ve duran bir asker görünür. Mavi halkayı tutup çevir ya da **Yön** kısmına derece yaz. Yolu devam eden asker önce döner, sonra yürür; düşman görürse düşmana döner.
 - **Olaya olay bağla:** Senaryo'da olayın altındaki **Buna bağlı olaylar** bölümünü kullan. *Başlayınca* dersen hemen onunla birlikte, *bitince* dersen sırayla olur.
 - **Var olan olayı bir şeyin başı yap:** olayı aç, **Bir şeye bağla…** de, neyin hangi anında başlayacağını seç. **Ayır** bağı koparır.
 - Bir bağlı olay bir kez çalışır. Her varışta ya da her girişte çalışsın istersen **Kaç kez: Her seferinde** seç. Şartı tutmayan olay atlanır, sıra durmaz.
@@ -789,6 +790,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Çizdiğin şeklin içini doldur:** Yapı sayfasında **Duvar, blok** altından **Ağaç sırası** ya da **Çalı sırası** ile en az üç köşe çiz, sonra **Çizdiğin şeklin içi: Dolsun** de. Açık kalan kenar kendiliğinden kapanır. İçinin sıklığı ayrı ayarlanır. Bitkiler evlerin, yolların ve suyun üstüne taşmaz. Bir şeklin içine en çok 2000 bitki konur.
 - **Kendi karışımın:** alanı seç, **Hangileri olsun?** altından ağaç, çalı ve çimen işaretle. Ağaç ve çalı sırasında, harita sınırında da aynı seçim vardır.
 - **2D ağaç ve çalı görselleri:** *Bitki* sayfasından birini seç, haritada tıklayarak çiz, çift tıkla bitir. Uzaktan bakılacak yerlere koy; yakından düz bir resim olduğu anlaşılır ve içinden geçilir.
+- **Çalının içinden kim geçebilsin:** 2D perdeyi, çalı ya da ağaç sırasını veya çalı çitini seç, sağda **İçinden kim geçebilsin?** kısmından seç. **Yalnız askerler** dersen Alman da dost asker de içinden yürür, oyuncu çalının önünde durur. Kurşun her durumda geçer. Boş hâli (**Olduğu gibi**) eskisi gibidir.
 
 ## Dağ
 
@@ -953,6 +955,14 @@ Kum torbası, varil, sandık, araç ve duvar gibi arkasına saklanılabilen şey
 - Üstteki çubuktan **Boya** ya da **Sil** ve fırçanın boyunu seç. **Ctrl** basılıyken tersini yapar. **Hepsini sil** bütün caulk boyasını kaldırır. Esc bitirir.
 
 ## Orijinal görevi değiştirmek
+
+**Haritanın ışığı.** Orijinal ya da dışarıdan açtığın haritada *Işık, ses* sayfasını aç, **Haritanın ışığı** bölümüne bak.
+
+1. Hazır havalardan birini seç (Sabah, Öğle, Kapalı, Akşam, Gece) ya da güneşi, gölgeyi, lambaları tek tek ayarla.
+2. **Işığı göster**’e bas. Hesap ilk seferinde bir iki dakika sürer, sonra editörde görürsün. **Oyna** aynı ışığı kullanır.
+3. Beğenmezsen **Özgün ışığa dön**.
+
+**Tek bir şeyin ışığı.** Eşya, duvar, blok, ev, bina ya da haritadan ayırdığın parçayı seç. **Üstündeki ışık** 1 iken olduğu gibidir; 0,5 yarısı kadar, 2 iki kat aydınlıktır. **Üstündeki ışığın rengi** ile kızartabilir, mavileştirebilirsin.
 Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar. İki yol var:
 
 - **Görevin tamamı:** askerler, tetikler, araçlar, sahneler ve betikler birlikte gelir. Bir varlığa tıklayınca bütün ayarlarını, neye bağlı olduğunu ve betiklerde geçtiği satırları görürsün.

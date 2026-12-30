@@ -25,7 +25,11 @@ import { parseXAnim } from '../core/xanim.ts'
 import { LEAN, cureOf, withCure } from '../core/cure.ts'
 import { buildKeys, swapEnts } from '../core/swap.ts'
 import { cutBox, findPiece, lookOf } from '../core/cut.ts'
-import { BuildError, compileBase, compileMap, exportPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
+import { lightOf, relitOf } from '../core/lightset.ts'
+import { Bsp } from '../core/bsp.ts'
+import { tintMap } from '../core/tint.ts'
+import type { Tint } from '../core/tint.ts'
+import { BuildError, compileBase, compileMap, litBase, exportPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
 import { readKept } from '../core/planedit.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
@@ -66,7 +70,8 @@ async function takeGuest(o: { file: string; m: string; whole: boolean; script: b
     return { p, lost: r.lost.map(n => n.replace(/^textures\//, '')).slice(0, 200), script: r.files.some(q => q.name === `maps/${o.m}.gsc`) }
   } catch (e: any) { guest = was; return e instanceof GuestError ? { why: e.why } : { why: 'build', log: String(e?.message ?? e).slice(0, 400) } } finally { cur = null }
 }
-const dirs = () => ({ game: S.game, tools: path.join(S.game, 'Tools', 'bin'), runtime: path.join(res, 'game/_fe.gsc'), wavs: P('sounds', 'x').slice(0, -2), pics: P('pics', 'x').slice(0, -2) })
+let lit0: { m: string; b: Bsp } | null = null
+const dirs = () => ({ game: S.game, tools: path.join(S.game, 'Tools', 'bin'), runtime: path.join(res, 'game/_fe.gsc'), wavs: P('sounds', 'x').slice(0, -2), pics: P('pics', 'x').slice(0, -2), cache: P('light', 'x').slice(0, -2) })
 const send = (ch: string, d: any) => { if (!win.isDestroyed()) win.webContents.send(ch, d) }
 
 /** The build tools look for a folder called "Call of Duty" in the path. */
@@ -153,6 +158,11 @@ const H: Record<string, (...a: any[]) => any> = {
   guestPick: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'Call of Duty', extensions: ['bsp', 'map', 'pk3'] }] })).filePaths[0]; return f ? H.guestLook(f) : null }, guestLook: (f: string) => { try { return lookInto(f) } catch (e: any) { return { why: e?.why ?? 'read' } } },
   guestOpen: takeGuest, guestUse: (id: string) => useGuest(id), guestStop: () => cur?.abort(), guestScripts: () => guest ? (v => { try { return v.list('maps/', '.gsc') } finally { v.close() } })(Vfs.of(guest)) : [],
   importWhole: (m: string) => (useGuest(''), importWhole(G(), m)), scripts: () => G().fs.list('', '.gsc'), texts: () => gameTexts(G().fs).all, script: (n: string) => G().text(n),
+  /** the pages shown last, with other light on some pieces */
+  baseTint: (m: string, T: Tint[]) => { const b = lit0?.m === m ? lit0.b : G().bsp(m); return lightPages(T.length ? new Bsp(tintMap(new Uint8Array(b.v.buffer, b.v.byteOffset, b.v.byteLength), T)) : b) },
+  baseLight: (m: string) => lightOf(G().bsp(m).ents[0] ?? {}),
+  /** the lit pages of a ready map with another light, for looking at them in the editor; null: stopped */
+  relit: async (m: string, r: unknown) => { const want = relitOf(r); lit0 = null; if (!want) return lightPages(G().bsp(m)); if (cur) return null; const ac = cur = new AbortController(), tg = toolGame(); try { const b = await litBase(G(), m, want, { ...dirs(), game: tg, tools: path.join(tg, 'Tools/bin') }, (s, l, f) => send('relit', f), ac.signal); if (b) lit0 = { m, b }; return b && lightPages(b) } catch { return null } finally { if (cur === ac) cur = null } },
   importBase: (m: string, men: boolean) => (useGuest(''), 0) || importBase(G(), m, { men }), cutFind: (m: string, at: [number, number, number], all: boolean) => findPiece(G().bsp(m), at, all), cutMesh: (m: string, d: any) => meshes(G().bsp(m), 0, 2048, { box: cutBox(d), earth: d.earth, at: d.c }), cutLay: (m: string, C: any) => layMeshes(G().bsp(m), C), cutLook: (m: string, d: any) => lookOf(G().bsp(m), cutBox(d), d.earth), baseMesh: (m: string) => { const b = G().bsp(m); return { world: meshes(b, 0), light: lightPages(b), nodes: b.ents.filter(e => /^node_/.test(e.classname) && e.origin).map(e => { const o = e.origin.split(' ').map(Number); return [o[0], o[1], o[2] - 24] }) } }, sky: (sh: string) => G().sky(sh), basePart: (m: string, n: number) => meshes(G().bsp(m), n, 0),
   levelshot: (m: string) => { const p = G().pixels('levelshots/' + m); if (!p) return ''; if ('jpg' in p) return 'data:image/jpeg;base64,' + Buffer.from(p.jpg).toString('base64'); const s = shrink(p as any), b = nativeImage.createFromBitmap(Buffer.from(swap(s.data)), { width: s.pw, height: s.ph }); return b.toDataURL() },
   index: () => G().index(), model: (n: string, lod = 0) => { try { return G().load(n, lod) } catch { return null } },

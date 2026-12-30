@@ -88,6 +88,8 @@ Example: *when the player enters the zone*, *only if 3 enemies are alive*, *brin
 - Press **Add an event** and choose what happens. Events run as 1, 2, 3; the next starts when the one before is over. Change the order with the arrows.
 - With **At the same time as the one before** both start together (2a, 2b), and the next waits for both.
 - In an event of a waypoint, **himself** is the soldier or vehicle that got there.
+- **Which way a soldier looks at a waypoint:** select the waypoint and choose **Turns the way the arrow points** under **A soldier who gets here**. An arrow and a standing man appear. Turn the blue ring or type degrees under **Direction**. If his way goes on he turns first, then walks; if he sees an enemy he turns to him.
+- **Who can walk through leaves:** select a 2D screen, a row of bushes or trees or a hedge and choose under **Who can walk through it?** With **Only soldiers** Germans and allies walk through and the player is stopped. Bullets always go through.
 - **Tie an event to an event:** use **Events tied to this one** in the scenario. *When it starts* means at once along with it, *when it is over* means in order.
 - **Make an event the start of something:** open it, press **Tie it to something…** and choose the thing and its moment. **Untie** takes the tie away.
 - A tied event runs once. Turn on **Every time** to run it at every arrival or entry. An event whose condition does not hold is skipped, the rest goes on.
@@ -922,6 +924,14 @@ Things a man can hide behind (sandbags, barrels, crates, vehicles, walls) get co
 - Choose **Paint** or **Erase** and the size of the brush in the bar at the top. Holding **Ctrl** does the opposite. **Erase all** removes all caulk. Esc ends it.
 
 ## Changing an original mission
+
+**The light of the map.** In an original map, or one you opened from outside, go to the *Light, sound* page and look at **Light of the map**.
+
+1. Choose a mood (Morning, Noon, Overcast, Evening, Night) or set the sun, the shadows and the lamps one by one.
+2. Press **Show the light**. The first time takes a minute or two, then you see it in the editor. **Play** uses the same light.
+3. **Back to the original light** undoes it all.
+
+**Light of a single thing.** Select an object, a wall, a block, a house, a building or a piece you cut out of the map. **Light on it** is 1 as it is, 0.5 half as bright, 2 twice as bright. **Colour of the light on it** makes it redder or bluer.
 **Edit an original mission** on the start screen opens any of the 27 missions, in one of two ways:
 
 - **The whole mission:** soldiers, triggers, vehicles, scenes and scripts come along. Click an entity to see all its keys, what it is linked to and the script lines that use it.

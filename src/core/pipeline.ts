@@ -1,22 +1,27 @@
 /** Runs the official tools on a built project and proves each step. */
 import { endOf, inkFile, inkTga, own } from './ending.ts'
 import { textFiles } from './strings.ts'
-import { litShort } from './entlump.ts'
+import { litShort, writeEnts } from './entlump.ts'
+import { cutBox } from './cut.ts'
+import { cutTints, lumDds, lumEnts, lumModel, lumSkin, tintMap } from './tint.ts'
+import { relitOf } from './lightset.ts'
+import type { Relit } from './lightset.ts'
+import { relight, relitKeep } from './relight.ts'
 import { isWinter, winterBsp, winterNames } from './season.ts'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
-import { build, calmModel, calmSkin, glowModel, tableName, quietName } from './compile.ts'
+import { build, calmModel, calmSkin, skinModel, glowModel, tableName, quietName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import { GLOWS } from './schema.ts'
 import type { Project } from './schema.ts'
-import { cardShaders, ownShaders } from './world.ts'
+import { cardShaders, ownShaders, softShaders } from './world.ts'
 import { Vfs, zip } from './vfs.ts'
 import { Bsp } from './bsp.ts'
-import { writeBsp } from './base.ts'
+import { entText, writeBsp } from './base.ts'
 import { Brush, dot, mapText, planeOf } from './mapfile.ts'
 import type { Ent, Prim, V3 } from './mapfile.ts'
 
@@ -32,12 +37,12 @@ function once(exe: string, args: string[], cwd: string, onLine: (s: string) => v
     const f = (b: Buffer) => { const s = b.toString('latin1'); out += s; s.split(/[\r\n]+/).filter(Boolean).forEach(onLine) }; c.stdout.on('data', f); c.stderr.on('data', f); c.on('error', rej); c.on('close', code => res({ code: code ?? -1, out })); signal?.addEventListener('abort', () => c.kill())
   })
 }
-export interface Dirs { game: string; tools: string; runtime: string; wavs?: string; /** pictures of the user */ pics?: string }
+export interface Dirs { game: string; tools: string; runtime: string; wavs?: string; /** pictures of the user */ pics?: string; /** where finished work is kept */ cache?: string }
 /** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number; net?: number; faint?: number } = {}): Built {
-  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...loadFiles(p, A, d)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
+  const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...lumFiles(b, A), ...loadFiles(p, A, d)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
   else { fs.writeFileSync(path.join(maps, p.map + '.map'), b.map, 'latin1'); fs.writeFileSync(path.join(maps, p.map + '.gsc'), b.gsc, 'latin1') }
@@ -47,6 +52,14 @@ export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolea
 /** copies of models that do not pulse, made on this computer from the user's own game */
 function calmFiles(b: Built, A: Game) {
   const o = new Map<string, Uint8Array>(); for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const q = calmModel(src); o.set('xmodel/fe_calm_' + m, q.data); for (const s of q.skins) { const f = A.fs.read('skins/' + s); if (f) o.set('skins/' + calmSkin(s), f) } }
+  return [...o].map(([name, data]) => ({ name, data }))
+}
+/** copies of models in a light of their own, made on this computer from the user's own game */
+function lumFiles(b: Built, A: Game) {
+  const o = new Map<string, Uint8Array>(); for (const { k } of b.ents) { if (!k.fe_lum || !k.model) continue; const rgb = k.fe_lum.split(' ').map(Number), to = lumModel(k.model, rgb), src = o.has(to) ? null : A.fs.read(k.model); if (!src) continue
+    // a picture that cannot be changed keeps its name
+    const put = new Map<string, Uint8Array | null>(), name = (s: string) => { if (!put.has(s)) { const f = A.fs.read('skins/' + s); put.set(s, f && lumDds(f, rgb)) } return put.get(s) ? lumSkin(s, rgb) : s }
+    o.set(to, skinModel(src, name).data); for (const [s, d] of put) if (d) o.set('skins/' + lumSkin(s, rgb), d) }
   return [...o].map(([name, data]) => ({ name, data }))
 }
 /** pulsing copies of models, made on this computer from the user's own game */
@@ -76,6 +89,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
   if (p.season === 'winter' || [p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road' || x.t === 'mount') || p.env.farm || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push(ownFile('fe_ground', ownShaders()))
   if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card') || (x.t === 'mount' && x.d.grow)) || p.env.farm) o.push(ownFile('fe_cards', cardShaders()))
+  if (b.soft?.length) o.push(ownFile('fe_soft', softShaders(b.soft)))
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]
 }
@@ -112,10 +126,20 @@ export function hideFace(b: { ents: Ent[] }, at: V3): { q: Prim; f: number } | n
 /** original map: the stock file with our entity list; q3map only runs for things that were added */
 /** Every map brings these along, and of files with one name the tools and the game read only one. So the name follows the content: a map of an older version cannot hide what is new. */
 export const ownFile = (name: string, text: string) => ({ name: `scripts/${name}_${createHash('sha1').update(text).digest('hex').slice(0, 8)}.shader`, data: Buffer.from(text, 'latin1') })
+/** the ready map with the light the user wants; null: its own */
+export async function litBase(A: Game, base: string, r: Relit | null, d: Dirs, log: Log, signal?: AbortSignal) {
+  if (!r) return null; const bin = d.tools
+  return relight(A.bsp(base), base, r, path.join(d.game, 'Main', 'maps'), d.cache ?? null, async (f, part) => { log('light', '', .1 + part * .4); const q = await litShort(f, () => run(path.join(bin, 'flare.exe'), ['-Fast', '-sundiffusesamples', '4', f], bin, s => log('light', s, .1 + part * .4), signal)); if (q.code !== 0) throw new BuildError('light', q.out.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)) })
+}
 export async function compileBase(p: Project, built: Built, A: Game, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const f = path.join(mapsDir(p, d.game), p.map + '.bsp'), side = p.whole ? { ...p, map: 'fe_w_' + p.map } : p, main = path.join(d.game, 'Main', 'maps', side.map); let add: Bsp | null = null, r: Awaited<ReturnType<typeof compileMap>> = { warn: [], hidden: 0, soups: 0, indexes: 0, light: 0 }
   if (built.helper) { if (p.whole) { fs.mkdirSync(path.dirname(main), { recursive: true }); fs.writeFileSync(main + '.map', built.map, 'latin1') } r = await compileMap(side, { ...built, ents: built.helper }, d, quality, log, signal); add = new Bsp(fs.readFileSync(main + '.bsp')); if (p.whole) for (const x of ['.map', '.bsp', '.prt', '.lin', '.q3map.log']) fs.rmSync(main + x, { force: true }) }
-  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); log('bsp', '', .8); const out = writeBsp(A.bsp(p.base!), [...built.keep!, ...own], add, built.cuts); const sh = A.bsp(p.base!).shaders; fs.writeFileSync(f, isWinter(p) ? winterBsp(out, winterNames(sh, A).names, sh) : out); return r
+  const own = built.ents.filter(e => !e.prims.length && e.k.classname !== 'light').map(e => e.k); const want = relitOf(p.env.relit), lit = await litBase(A, p.base!, want, d, log, signal), T = cutTints(p.objs, cutBox), b0 = lit ?? A.bsp(p.base!), b1 = T.length ? new Bsp(tintMap(new Uint8Array(b0.v.buffer, b0.v.byteOffset, b0.v.byteLength), T)) : b0; log('bsp', '', .8); const E1 = [...(lit ? relitKeep(built.keep!, lit, want!) : built.keep!), ...own], out = writeBsp(b1, E1.some(e => e.fe_lum) ? lumEnts(E1) : E1, add, built.cuts); const sh = A.bsp(p.base!).shaders; fs.writeFileSync(f, isWinter(p) ? winterBsp(out, winterNames(sh, A).names, sh) : out); return r
+}
+/** things with a light of their own: in the finished file */
+export function ownLight(file: string, built: Built) {
+  const T = built.tints ?? [], b = fs.readFileSync(file), E = new Bsp(b).ents, m = E.some(e => e.fe_lum); if (!T.length && !m) return
+  const t = Buffer.from(tintMap(b, T)); fs.writeFileSync(file, m ? writeEnts(t, entText(lumEnts(E)).replace(/\0$/, '')) : t)
 }
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const base = path.join(d.game, 'Main', 'maps', p.map), bin = d.tools, tail = (s: string) => s.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)
@@ -130,5 +154,6 @@ export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fa
   log('vis', '', .25); r = await run(path.join(bin, 'q3map.exe'), ['-vis', ...(quality === 'fast' ? ['-fast'] : []), base + '.map'], bin, s => log('vis', s, .3), signal); if (r.code !== 0) throw new BuildError('vis', tail(r.out))
   log('light', '', .4); r = await litShort(base + '.bsp', () => run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-sundiffusesamples', quality === 'fast' ? '4' : ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6', base + '.bsp'], bin, s => log('light', s, .55), signal))
   const b = new Bsp(fs.readFileSync(base + '.bsp')); if (r.code !== 0 || !b.lump[1].len && !p.base) throw new BuildError('light', tail(r.out))
+  ownLight(base + '.bsp', built)
   return { warn, hidden, soups: b.soups.length, indexes: b.soups.reduce((s, q) => s + q.ni, 0), light: b.lump[1].len }
 }

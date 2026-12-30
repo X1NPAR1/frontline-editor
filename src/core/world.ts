@@ -38,6 +38,9 @@ export const OWNCARD: Record<string, string> = { 'fe/card_leafy': 'normandy/foli
 export const cardLight = (sun: number, sunc: number[], amb: number, ambc: number[]) => [0, 1, 2].map(i => Math.round(255 * clamp(sun * sunc[i] * .28 + amb * ambc[i] * .9, .06, 1))) as V3
 /** a name for a second copy of a texture; snow@x and snow_x are two different ones */
 export const copyName = (sh: string) => sh.split('/').pop()!.replace(/@/g, '_at_').replace(/\W/g, '_')
+/** a picture on something nobody bumps into */
+export const softOf = (sh: string) => 'fe/soft_' + sh.replace(/\W+/g, '_')
+export const softShaders = (l: string[]) => l.map(m => `textures/${softOf(m)}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}.tga\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t}\r\n}\r\n`).join('\r\n')
 export const cardShaders = () => Object.entries(OWNCARD).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nomarks\r\n\tsurfaceparm nolightmap\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap clampy textures/${m}.tga\r\n\t\trgbgen vertex\r\n\t\talphaFunc GE128\r\n\t\tdepthWrite\r\n\t}\r\n}\r\n`).join('\r\n')
 /** the game draws layers of one kind in any order: those of a mountain say themselves which comes first (whole numbers only, it cuts off the rest) */
 const MOUNTSORT: Record<string, number> = { 'fe/mount_rock': 8, 'fe/mount_rockb': 9, 'fe/mount_snow': 10 }

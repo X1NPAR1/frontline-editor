@@ -6,7 +6,7 @@ import { gateHalf, gateLook, wallParts } from './gate.ts'
 import { CELL, linePts, worldPos } from './world.ts'
 import { evenly } from './lines.ts'
 import type { Ground } from './world.ts'
-import { LINES } from './schema.ts'
+import { LEAFY, LINES } from './schema.ts'
 import type { L, Obj } from './schema.ts'
 import { inArea } from './area.ts'
 import { trenchNodes } from './trench.ts'
@@ -60,7 +60,7 @@ export function facesOf(o: Obj, g: Ground, D: Deps): Face[] {
   const at = worldPos(g, o), X = new Xf(o.yaw, at), F: Face[] = []
   const box = (x0: number, y0: number, x1: number, y1: number, h: number) => { const S: [L, V3, number, number][] = [[['Ön', 'Front'], [x0, y0, 0], x1 - x0, 90], [['Sağ', 'Right'], [x1, y0, 0], y1 - y0, 180], [['Arka', 'Back'], [x1, y1, 0], x1 - x0, 270], [['Sol', 'Left'], [x0, y1, 0], y1 - y0, 0]]; S.forEach(([l, a, len, yw], i) => { const w = X.pt(a), yaw = (yw + o.yaw + 720) % 360, r = yaw * Math.PI / 180; F.push({ k: 's' + i, l, a: [w[0], w[1]], d: [Math.sin(r), -Math.cos(r)], len, yaw, h, ends: [true, true] }) }) }
   if (o.t === 'wall') {
-    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire', 'barricade'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; if (K.net || K.group === 'card') return F /* a picture of trees far away stops no bullet */; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
+    const K = LINES[o.d.line], row = K.group === 'row', h = row ? (['sandbag', 'wire', 'barricade'].includes(o.d.line) ? 38 : 0) : o.d.h, half = row ? 15 : K.w / 2; if (K.net || K.group === 'card' || LEAFY(o.d) && o.d.pass) return F /* a picture of trees far away stops no bullet */; let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]; if ((o.d.bend ?? 0) > 0 && o.d.pts?.length > 2) P = evenly(P, 100)
     if (h) for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 24) continue; const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l, yaw = Math.atan2(dy, dx) * 180 / Math.PI, first = !o.d.closed && i === 0, last = !o.d.closed && i === P.length - 2, n = P.length > 2 ? ` ${i + 1}` : ''
       F.push({ k: i + 'a', l: ['Bir yanı' + n, 'One side' + n], a: [b[0] - dy * half, b[1] + dx * half], d: [-dx, -dy], len: l, yaw: (yaw - 90 + 720) % 360, h, ends: [last, first] }, { k: i + 'b', l: ['Öbür yanı' + n, 'Other side' + n], a: [a[0] + dy * half, a[1] - dx * half], d: [dx, dy], len: l, yaw: (yaw + 90 + 720) % 360, h, ends: [first, last] }) }
   } else if (o.t === 'rubble' || o.t === 'block') box(-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2, o.d.h)

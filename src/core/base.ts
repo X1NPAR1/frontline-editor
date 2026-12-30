@@ -121,7 +121,7 @@ export function floorOf(b: Bsp, C: Cuts['out'] = []): Floor { const f = new Floo
 export const stay = (m: Mesh, C: Cuts['out']): Uint32Array => { if (!C.length) return m.idx; const l: number[] = []; for (let i = 0; i < m.idx.length; i += 3) if (!leaves(C, m.sh, m.pos, m.idx[i] * 3, m.idx[i + 1] * 3, m.idx[i + 2] * 3)) l.push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); return l.length === m.idx.length ? m.idx : Uint32Array.from(l) }
 
 /* ---- writing: the stock file with another entity list and extra solid parts */
-const entText = (l: Ent[]) => l.map(e => '{\n' + Object.entries(e).map(([k, v]) => `"${k}" "${v}"`).join('\n') + '\n}\n').join('') + '\0'
+export const entText = (l: Ent[]) => l.map(e => '{\n' + Object.entries(e).map(([k, v]) => `"${k}" "${v}"`).join('\n') + '\n}\n').join('') + '\0'
 /** `ents` is the final list; models of the helper map are appended and `*n` of its entities shifted. Model 0 of the helper becomes one solid part. */
 export function writeBsp(b: Bsp, ents: Ent[], add: Bsp | null, cuts?: Cuts): Uint8Array {
   const src = new Uint8Array(b.v.buffer, b.v.byteOffset, b.v.byteLength), L: Uint8Array[] = b.lump.map(l => src.slice(l.off, l.off + l.len)), list = ents.slice()
