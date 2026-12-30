@@ -4,7 +4,7 @@ import { ACTS, EVENTS } from '../src/core/blocks.ts'
 import { check } from '../src/core/check.ts'
 import { build as compile } from '../src/core/compile.ts'
 import { newEvent, newObj, newProject } from '../src/core/defaults.ts'
-import { listDoors } from '../src/core/doors.ts'
+import { keptShut, listDoors, putKeep } from '../src/core/doors.ts'
 import { COVMAX, coverIds, coverPlan } from '../src/core/posts.ts'
 import { coverGroups, eventsOf, newScene, putScene } from '../src/core/quick.ts'
 import { defaults } from '../src/core/schema.ts'
@@ -77,4 +77,15 @@ test('a map full of things still has ways in the empty street between two places
   O('wp', 3600, 0); O('point', 1200, 0); O('point', 2400, 0)
   const m = compile(p, NOGAME).map, N = [...m.matchAll(/"classname" "node_[^}]*?"origin" "(\S+) (\S+)/g)].map(q => [+q[1], +q[2]]); assert.ok(N.length <= 2048 && N.length > 1700, String(N.length))
   for (let x = 700; x < 3600; x += 200) assert.ok(N.some(q => Math.hypot(q[0] - x, q[1]) < 260), `no way at ${x}`)
+})
+test('a locked door that is to stay shut is told to the men who take the house', () => {
+  const { p, O } = make(), h = O('house', 0, 500, 0, { w: 384, l: 288, fl: 1, dkind: 'locked' }), s = O('soldier', 0, -300, 90, { ai: G, count: 3 }); start(p, [act('capture', { u: s.id, o: h.id })])
+  assert.ok(!/keepshut/.test(compile(p, NOGAME).gsc)); const k = listDoors(h)[0].key, q = putKeep(p, h.id, k, true); assert.ok(keptShut(q.objs.find(o => o.id === h.id)!, k)); assert.ok(!keptShut(h, k))
+  assert.equal(compile(q, NOGAME).gsc.match(/d\.keepshut = 1/g)?.length, 1); h.d.dkeep = true; assert.ok(compile(p, NOGAME).gsc.match(/d\.keepshut = 1/g)!.length >= 1)
+})
+test('going from cover to cover is asked for in every step that sends men somewhere', () => {
+  const { p, O } = make(), u = O('soldier', 0, 0, 90, { count: 2 }), h = O('house', 0, 1200, 0), w = O('wp', 0, 600), s = O('cover', 200, 600), g = (a: any) => { p.events = []; start(p, [a]); return compile(p, NOGAME).gsc }
+  assert.match(g(act('go', { u: u.id, w: w.id, safe: true })), /a_go \([^)]*"safe"\)/); assert.doesNotMatch(g(act('go', { u: u.id, w: w.id })), /"safe"/)
+  assert.match(g(act('capture', { u: u.id, o: h.id, safe: true })), /a_capture \([^)]*"safe"\)/); assert.doesNotMatch(g(act('capture', { u: u.id, o: h.id })), /"safe"/)
+  assert.match(g(act('cover', { u: u.id, l: [s.id], press: 'safe' })), /a_cover \([^)]*"safe"\)/)
 })

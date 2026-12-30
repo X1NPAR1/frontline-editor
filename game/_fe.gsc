@@ -1091,7 +1091,7 @@ take_over (q)
 	}
 	else if (q.kind == "go")
 	{
-		self thread walk (q.a, q.b, 0);
+		self thread walk (q.a, q.b, 0, q.press);
 		self.fe_did = q;
 	}
 	else if (q.kind == "attack")
@@ -1495,6 +1495,8 @@ newtask()
 	self.fe_gar = undefined;
 	self.fe_way = undefined;
 	self.fe_press = undefined;
+	self.fe_safe = undefined;
+	self eyes_open();
 	self.fe_halt = undefined;
 	self.fe_gate = undefined;
 	self.fe_to = undefined;
@@ -2625,9 +2627,10 @@ group_way (w)
 	return u.said[key];
 }
 
-walk (id, pace, quiet)
+walk (id, pace, quiet, press)
 {
 	self newtask();
+	self.fe_press = press;
 	self endon ("death");
 	self endon ("fe_newtask");
 	old = self.goalradius;
@@ -2686,6 +2689,12 @@ go_there (w, spot)
 	org = w.org;
 	if (isdefined (spot))
 		org = spot;
+	if (self is_safe())
+	{
+		r = self.goalradius;
+		self safe_way (org, w.r + 160);
+		self.goalradius = r;
+	}
 	if (isdefined (n) && !isdefined (spot))
 		self setgoalnode (n);
 	else
@@ -2822,15 +2831,18 @@ loop_rest (from, gap, rnd, sig, n)
 	}
 }
 
-a_go (u, w, pace)
+a_go (u, w, pace, press)
 {
 	self till_born (u);
 	list = self movers (u);
 	for (i = 0; i < list.size; i++)
 	{
-		list[i] thread walk (w, pace, 0);
+		list[i] thread walk (w, pace, 0, press);
 		if (isdefined (list[i]) && isalive (list[i]))
+		{
 			list[i] did ("go", w, pace);
+			list[i].fe_did.press = press;
+		}
 	}
 }
 
@@ -2914,7 +2926,7 @@ cap_open (z, o, men, more)
 	z.fe_doors = undefined;
 }
 
-a_capture (u, id, o, then, call, sec)
+a_capture (u, id, o, then, call, sec, press)
 {
 	z = area_of (o);
 	if (!isdefined (z))
@@ -2962,6 +2974,7 @@ a_capture (u, id, o, then, call, sec)
 			if (!isdefined (men[i].fe_cap) || men[i].fe_cap != mark)
 			{
 				men[i] newtask();
+				men[i].fe_press = press;
 				men[i] did ("capture", o);
 				men[i].fe_cap = mark;
 				men[i] thread cap_man (z, spots, mark, mine.size);
@@ -3112,7 +3125,7 @@ cap_gate (o, man)
 		if (k != "locked")
 			return undefined;
 		k = distance (d.org, man.origin);
-		if (k < far)
+		if (k < far && !isdefined (d.keepshut))
 		{
 			far = k;
 			best = d;
@@ -3132,7 +3145,7 @@ cap_inner (o, man, tried)
 		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]) || isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
 			continue;
 		d = level.fe_door[list[i].target];
-		if (isdefined (d.inn) || list[i] door_kind() != "locked")
+		if (isdefined (d.inn) || isdefined (d.keepshut) || list[i] door_kind() != "locked")
 			continue;
 		was = false;
 		for (k = 0; k < tried.size; k++)
@@ -3227,6 +3240,12 @@ cap_man (z, spots, mark, turn)
 			}
 			self setgoalpos (to);
 			wait (0.8 + randomfloat (0.6));
+			continue;
+		}
+		// carefully: no step before it is quiet at the last cover
+		if (self is_safe())
+		{
+			self safe_way (to, 420, 1);
 			continue;
 		}
 		// half of them run while the others shoot
@@ -4531,9 +4550,9 @@ chain_go (z)
 	self thread near_cover (z);
 }
 
-a_cover (u, id, o, call)
+a_cover (u, id, o, call, press)
 {
-	self a_garrison (u, id, o, "", 0, 1, call, "", "kick", "", 0);
+	self a_garrison (u, id, o, "", 0, 1, call, "", "kick", "", 0, press);
 }
 
 // somebody who is just being brought gets the order too
@@ -4804,6 +4823,139 @@ without (men, k)
 	return out;
 }
 
+// Carefully to a place that is under fire: into the next cover on the way, there he fights until nobody aims at him any more,
+// then on to the one after it, and the last of them is the place itself. With no enemy about he simply walks on
+safe_way (to, near, one)
+{
+	bad = [];
+	n = undefined;
+	hops = 0;
+	still = 0;
+	start = gettime();
+	self.fe_safe = 1;
+	wait (randomfloat (0.4));
+	while (distance (self.origin, to) > near && gettime() < start + 180000 && still < 14)
+	{
+		d = distance (self.origin, to);
+		foe = self foe_near (2600);
+		if (!isdefined (foe) || !(self cansee (foe)) && distance (self.origin, foe.origin) > 1100 && !isdefined (hurt))
+		{
+			self.fe_covmine = undefined;
+			self.fe_covrun = undefined;
+			n = undefined;
+			was = self.origin;
+			self.goalradius = 48;
+			self setgoalpos (to);
+			wait (0.6);
+			if (distance (was, self.origin) < 6)
+				still++;
+			else
+				still = 0;
+			continue;
+		}
+		hurt = undefined;
+		// half of them stay down and shoot while the others run
+		run = 0;
+		all = 0;
+		ai = getaiarray (self.team);
+		for (i = 0; i < ai.size; i++)
+			if (isalive (ai[i]) && isdefined (ai[i].fe_safe) && distance (ai[i].origin, self.origin) < 1200)
+			{
+				all++;
+				if (ai[i] != self && isdefined (ai[i].fe_covrun))
+					run++;
+			}
+		if (isdefined (n) && all > 1 && run * 2 >= all)
+		{
+			wait (0.4 + randomfloat (0.4));
+			continue;
+		}
+		a = vectortoangles (foe.origin - self.origin);
+		q = undefined;
+		for (g = 0; g < 2 && !isdefined (q); g++)
+		{
+			k = 340 + g * 260;
+			if (k > d - 60)
+				k = d - 60;
+			mid = self.origin + maps\_utility::vectormultiply (vectornormalize (to - self.origin), k);
+			q = self cover_pick (mid, a[1], mid, 330 + g * 200, n, bad);
+			if (isdefined (q) && distance (q.origin, to) > d - 70)
+				q = undefined;
+		}
+		if (!isdefined (q))
+		{
+			// open ground: a short run straight on
+			println ("FE SAFE open ", self.fe, " left ", d);
+			self.fe_covmine = undefined;
+			self.fe_covrun = 1;
+			was = self.origin;
+			self.goalradius = 60;
+			self setgoalpos (to);
+			wait (1.4 + randomfloat (0.5));
+			self.fe_covrun = undefined;
+			if (distance (was, self.origin) < 24)
+				still = still + 3;
+			if (isdefined (one))
+				break;
+			continue;
+		}
+		n = q;
+		still = 0;
+		hops++;
+		self cover_take (n);
+		println ("FE SAFE ", hops, " ", self.fe, " ", n.origin, " left ", d);
+		if (!isdefined (self foe_near (450)))
+			self eyes_shut();
+		slow = 0;
+		for (t = 0; t < 60 && slow < 9 && distance (self.origin, n.origin) > 48; t++)
+		{
+			was = self.origin;
+			wait (0.25);
+			if (distance (was, self.origin) < 5)
+				slow++;
+			else
+				slow = 0;
+		}
+		self eyes_open();
+		self.fe_covrun = undefined;
+		if (distance (self.origin, n.origin) > 48)
+		{
+			bad[bad.size % 8] = n;
+			continue;
+		}
+		// he is there: down, and he shoots until it gets quieter
+		came = gettime();
+		quiet = gettime();
+		hp = self.health;
+		wait (0.8 + randomfloat (0.6));
+		while (gettime() < came + 14000 && gettime() < quiet + 2200)
+		{
+			foe = self foe_near (2600);
+			if (isdefined (foe) && self cansee (foe))
+				quiet = gettime();
+			if (self.health < hp)
+			{
+				hp = self.health;
+				hurt = 1;
+				quiet = gettime();
+			}
+			wait (0.35);
+		}
+		println ("FE SAFE on ", self.fe, " after ", gettime() - came);
+		if (isdefined (one))
+			break;
+	}
+	self.fe_covmine = undefined;
+	self.fe_covrun = undefined;
+	if (!isdefined (one))
+	{
+		self.fe_safe = undefined;
+		println ("FE SAFE end ", self.fe, " hops ", hops, " left ", distance (self.origin, to));
+	}
+}
+
+is_safe() { return isdefined (self.fe_press) && self.fe_press == "safe"; }
+
 post_hold (p, stay, list, o)
 {
 	self endon ("death");
@@ -4813,6 +4965,8 @@ post_hold (p, stay, list, o)
 	self.fe_post = p;
 	self.fe_stays = stay;
 	p.man = self;
+	if (self is_safe())
+		self safe_way (p.org, 230);
 	if (!isdefined (self.fe_press) || self.fe_press != "stop")
 		self thread push_on (self.fe_press);
 	if (isdefined (self.fe_gate))
@@ -16268,7 +16422,7 @@ shut_in (o, men)
 		v = men[0].origin - d.bc;
 		if (positive (v[0] * d.bx[0] + v[1] * d.bx[1]) < d.bw && positive (v[1] * d.bx[0] - v[0] * d.bx[1]) < d.bl)
 			return undefined;
-		if (k != "locked" || isdefined (level.fe_kept[list[i].target]))
+		if (k != "locked" || isdefined (d.keepshut) || isdefined (level.fe_kept[list[i].target]))
 			continue;
 		if (distance (d.org, men[0].origin) < far)
 		{

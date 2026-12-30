@@ -20,6 +20,11 @@ export interface DoorInfo { key: string; l: L; kind: string; /** a doorway witho
 const setOf = (o: Obj, key: string) => /^bi-/.test(key) ? { d: cellarOf(o, pitOf(o)).d, k: bare(key).slice(1) } : { d: o.d, k: bare(key) }
 export const startsOpen = (o: Obj, key: string): boolean => { const { d, k } = setOf(o, key); return !!(d.dset?.[k]?.dup ?? d.dup) }
 export const wayOf = (o: Obj, key: string): Way => { const { d, k } = setOf(o, key); return d.dset?.[k]?.dway ?? d.dway ?? '' }
+/** soldiers who take the house leave this one shut */
+export const keptShut = (o: Obj, key: string): boolean => { const { d, k } = setOf(o, key); return !!(d.dset?.[k]?.dkeep ?? d.dkeep) }
+export function putKeep(p: Project, id: string, key: string, dkeep: boolean): Project {
+  return { ...p, objs: p.objs.map(o => { if (o.id !== id) return o; const { d, k } = setOf(o, key), dset = { ...(d.dset ?? {}), [k]: { ...(d.dset?.[k] ?? {}), dkeep } }; return /^bi-/.test(key) ? setCellar(o, pitOf(o), { dset }) : { ...o, d: { ...o.d, dset } } }) }
+}
 /** which way one door opens */
 export function putWay(p: Project, id: string, key: string, dway: Way): Project {
   return { ...p, objs: p.objs.map(o => { if (o.id !== id) return o; if (o.t === 'door' || o.t === 'gate') return { ...o, d: { ...o.d, dway } }; const { d, k } = setOf(o, key), dset = { ...(d.dset ?? {}), [k]: { ...(d.dset?.[k] ?? {}), dway } }; return /^bi-/.test(key) ? setCellar(o, pitOf(o), { dset }) : { ...o, d: { ...o.d, dset } } }) }

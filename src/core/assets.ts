@@ -1,6 +1,7 @@
 import { OWNBUILD, ownPiece } from './ownbuild.ts'
 import { OWNROAD } from './roadtex.ts'
-import { OWNCARD, OWNDECAL, OWNMAT, ownShaders } from './world.ts'
+import { OWNCARD, OWNDECAL, OWNMAT, ownShaders, solidTest } from './world.ts'
+import { grounded } from './view.ts'
 /** Index over the user's own game files. Nothing from the game is shipped with the editor. */
 import { HEROES } from './schema.ts'
 import { speeches } from './speech.ts'
@@ -117,6 +118,12 @@ export class Game implements Assets {
   /** ready to be drawn and built: one picture on every place */
   private flat = new Map<string, Prim[]>()
   settled(id: string): Prim[] { let l = this.flat.get(id); if (!l) { const p = this.piece(id); this.flat.set(id, l = p ? oneFace(p.prims, s => this.image(s)?.alpha ?? 0, s => this.size(s), p.tris) : []) } return l }
+  covs = new Map<string, Piece['nodes']>()
+  /** the covers of a building, on its floors: the game keeps them somewhere above and lets them drop when it starts */
+  floored(id: string) {
+    let N = this.covs.get(id); if (N) return N; const b = this.building(id); if (!b) return []; const hit = solidTest(b.prims.filter((q): q is Brush => q instanceof Brush))
+    N = b.nodes.filter(n => /cover|conceal/.test(n.cls)).map(n => { const q = grounded(hit, () => 0, n, 100); return q && q.cls === n.cls ? q : n }); this.covs.set(id, N); return N
+  }
   building(id: string) { const p = this.piece(id), d = this.defs.find(q => q.id === id); if (!p || !d) return null; const x = (d.box[3] - d.box[0]) / 2, y = (d.box[4] - d.box[1]) / 2; return { prims: this.settled(id), ents: p.ents, nodes: p.nodes, box: [-x, -y, x, y] } }
   character(id: string) { return [...(this.fs.text(`aitype/${id}.gsc`) ?? '').matchAll(/character\\(\w+)::main/g)][0]?.[1] ?? null }
   /** the weapon in the hands of a soldier type */

@@ -7,7 +7,8 @@ import { WALL_T, buildHouse, hatchNo, pitOf, layOf, openings, planOf, stairOf, s
 import { bodOf } from './cellar.ts'
 import { FURN, GRID, HALF, MINWALL, RUGS, STAIRWALL, STAIR_D, emptyFloor, frame, nextNo, sizeOf, snap, stairParts, stairRect } from './plan.ts'
 import type { Hole, PFloor, PItem, PRoom, PStair, PWall, Plan, Rect, Region } from './plan.ts'
-import { F, TURNED, furnitureBox } from './rooms.ts'
+import { BUILT } from './built.ts'
+import { F, TURNED, furnitureBox, lieUp } from './rooms.ts'
 import { insideOf, room4, stretches } from './cellarshape.ts'
 
 export const inner = (o: Obj): [number, number] => [o.d.w / 2 - WALL_T, o.d.l / 2 - WALL_T]
@@ -83,8 +84,22 @@ export function setRoom(o: Obj, f: number, x: number, y: number, c: Partial<PRoo
 /** the look of one room on every other room of this storey */
 export function sameEverywhere(o: Obj, f: number, x: number, y: number): Plan { const r = roomAt(o, f, x, y); if (!r) return fullPlan(o); const { wall, floor, ceil } = r.set; let q = o; for (const s of layOf(withPlan(o, fullPlan(o))).floors[f].regions) q = withPlan(q, setRoom(q, f, s.set.x, s.set.y, { wall, floor, ceil })); return fullPlan(q) }
 
-export const boxOf = (i: PItem): Rect => { const sw = Math.round(i.yaw / 90) % 2; if (i.m[0] === '#') { const w = (i.w ?? (RUGS[i.m] ?? PLATS[i.m])?.w ?? 100) / 2, l = (i.l ?? (RUGS[i.m] ?? PLATS[i.m])?.l ?? 60) / 2, a = sw ? l : w, b = sw ? w : l; return [i.x - a, i.y - b, i.x + a, i.y + b] } const b = furnitureBox({ model: i.m, p: [i.x, i.y, 0], ang: [0, i.yaw, 0], scale: 1, solid: true }); return b ? [b[0], b[2], b[1], b[3]] : [i.x - 8, i.y - 8, i.x + 8, i.y + 8] }
+export const boxOf = (i: PItem): Rect => { const sw = Math.round(i.yaw / 90) % 2; if (i.m[0] === '#') { const w = (i.w ?? (RUGS[i.m] ?? PLATS[i.m])?.w ?? 100) / 2, l = (i.l ?? (RUGS[i.m] ?? PLATS[i.m])?.l ?? 60) / 2, a = sw ? l : w, b = sw ? w : l; return [i.x - a, i.y - b, i.x + a, i.y + b] } const b = furnitureBox({ model: i.m, p: [i.x, i.y, 0], ang: [i.lay ? i.tilt ?? 0 : 0, i.yaw, i.lay ? i.roll ?? 0 : 0], scale: 1, solid: true }); return b ? [b[0], b[2], b[1], b[3]] : [i.x - 8, i.y - 8, i.x + 8, i.y + 8] }
 const flatBig = (i: PItem) => i.z < 1 && i.m[0] !== '#' && !!F[i.m]
+/** how high the stairs are at this place of the storey they start in, and which way they climb there; null beside them */
+export function stairTop(o: Obj, f: number, x: number, y: number): { h: number; dir: [number, number]; a: number } | null {
+  const st = stairOf(o); if (!st || o.d.cellar || f < 0 || f >= o.d.fl - 1 || !(o.d.plan as Plan | undefined)?.stair) return null; const run = st.run ?? 11, Q = stairParts(st, o.d.w / 2, o.d.l / 2, WALL_T); if (!Q.body.some(r => x > r[0] && x < r[2] && y > r[1] && y < r[3])) return null
+  const rise = (zOf(o, f + 1) - zOf(o, f)) / STEPS, w = st.w ?? STAIR_D, L = Q.lane; let best: { d: number; h: number; dir: [number, number]; a: number } | null = null
+  for (let k = 0; k + 1 < L.length; k++) { const [a, b] = [L[k], L[k + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dir: [number, number] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], s = Math.max(0, Math.min(l, (x - a[0]) * dir[0] + (y - a[1]) * dir[1])), d = Math.hypot(x - a[0] - dir[0] * s, y - a[1] - dir[1] * s), last = k > 0 && k + 2 === L.length, mid = !!st.shape && k > 0 && !last, n = !st.shape ? s / run : mid ? 8 : last ? s < w / 2 ? 8 : 8 + (s - w / 2) / run : Math.min(8, s / run), flat = !!st.shape && (mid || (last ? s < w / 2 : s > 8 * run)); if (!best || d < best.d - .1) best = { d, h: Math.min(STEPS, n + 1) * rise, dir, a: flat ? 0 : Math.atan2(rise, run) * 180 / Math.PI } }
+  return best
+}
+/** a thing on the stairs lies on the steps, leaning as they do */
+export function onStairs(o: Obj, f: number, i: PItem): PItem | null {
+  if (!F[i.m] || BUILT[i.m] || i.m[0] === '#') return null; const s = stairTop(o, f, i.x, i.y); if (!s) return null; const yaw = Math.round(i.yaw / 90) * 90, q = yaw * Math.PI / 180, fw = Math.cos(q) * s.dir[0] + Math.sin(q) * s.dir[1], lf = Math.cos(q) * s.dir[1] - Math.sin(q) * s.dir[0], r: PItem = { ...i, yaw: (yaw + 360) % 360, z: 0, lay: true, seat: true, tilt: Math.round(-fw * s.a), roll: Math.round(lf * s.a) }; r.up = Math.round((s.h - lieUp(r)) * 10) / 10; return r
+}
+/** higher, lower, on its side: as the user wants it, wherever it stands */
+export function poseItem(o: Obj, f: number, id: number, c: Partial<PItem>): Plan { const p = fullPlan(o); return onFloor(p, f, q => ({ ...q, items: q.items.map(i => { if (i.id !== id) return i; const n: PItem = { ...i, lay: true, ...c }; delete n.seat; if (!n.up && !n.tilt && !n.roll) { delete n.lay; delete n.up; delete n.tilt; delete n.roll } return n }) })) }
+export function seatItem(o: Obj, f: number, id: number): Plan | Fail { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id), n = i && onStairs(o, f, i); return n ? onFloor(p, f, q => ({ ...q, items: q.items.map(k => k.id === id ? n : k) })) : ['Önce merdivenin üstüne sürükle.', 'Drag it onto the stairs first.'] }
 /** where a thing really goes: back to the wall when it is close, small things on the table below them, pictures on the wall */
 export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
   const Q = o.d.area ? room4(o.d.area, i.x, i.y) : null, [bw, bl] = inner(o), [wx, wy, iw, il] = Q ?? [-bw, -bl, bw, bl], L0 = layOf(withPlan(o, fullPlan(o))).floors[f], K = FURN.find(q => q.m === i.m), r: PItem = { ...i }, walls: { s: number; v: number }[] = []; if (!L0) return r
@@ -100,7 +115,8 @@ export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
   if (typeof K?.on === 'number') { const d = /oval/.test(i.m) ? 3.2 : .4; r.z = K.on; r.yaw = YAW[near.s]; if (near.s % 2) r.x = near.v + (near.s === 1 ? -d : d); else r.y = near.v + (near.s === 2 ? -d : d); return r }
   if (K?.on === 'top') { const t = fullPlan(o).floors[f].items.filter(q => q.id !== i.id && flatBig(q)).find(q => { const b = boxOf(q); return i.x > b[0] && i.x < b[2] && i.y > b[1] && i.y < b[3] }); r.z = t ? F[t.m][3] : 0; return r }
   r.z = 0; if (!free) { const g = F[i.m]; if (g && far(near) < Math.max(g[1], -g[0], 24) + 30 && !/chair|table1?$|coffee|barrel|crate/.test(i.m) || g && /walltable|desk|preparing/.test(i.m) && far(near) < 60) { r.yaw = (YAW[near.s] + (TURNED.has(i.m) ? 180 : 0)) % 360; const back = near.v + (near.s === 1 || near.s === 2 ? -1 : 1) * (2.5 - g[0]); if (near.s % 2) r.x = back; else r.y = back } }
-  const b = boxOf(r); for (const q of walls) { const e = q.s === 0 ? q.v + 2 - b[1] : q.s === 1 ? q.v - 2 - b[2] : q.s === 2 ? q.v - 2 - b[3] : q.v + 2 - b[0]; if (q.s === 0 || q.s === 3 ? e > 0 : e < 0) { if (q.s % 2) r.x += e; else r.y += e } } return r
+  const b = boxOf(r); for (const q of walls) { const e = q.s === 0 ? q.v + 2 - b[1] : q.s === 1 ? q.v - 2 - b[2] : q.s === 2 ? q.v - 2 - b[3] : q.v + 2 - b[0]; if (q.s === 0 || q.s === 3 ? e > 0 : e < 0) { if (q.s % 2) r.x += e; else r.y += e } }
+  const up = !r.lay || r.seat ? onStairs(o, f, r) : null; if (up) return up; if (r.seat) for (const k of ['seat', 'lay', 'up', 'tilt', 'roll'] as const) delete r[k]; return r
 }
 const DOORWAY: Fail = ['Kapının önünü kapatıyor. Kalabilir, ama askerler buradan geçemeyebilir.', 'It blocks a doorway. It may stay, but soldiers may not get past.']
 /** what is wrong with a thing at that place, or null. With `must` only what makes it impossible: a barricade before the stairs or a door is allowed, one is only told */

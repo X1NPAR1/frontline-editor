@@ -9,7 +9,13 @@ export const F: Record<string, [number, number, number, number]> = { armoir: [-8
 /** models whose head end lies in front: against a wall they stand the other way round */
 export const TURNED = new Set(['bed_bunk'])
 /** the room a piece of furniture takes: x, y, z from and to */
-export const furnitureBox = (p: Placed): number[] | null => { const g = F[p.model]; if (!g) return null; const r = p.ang[1] * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), X = [g[0], g[1]].flatMap(a => [-g[2], g[2]].map(b => [a * c - b * s, a * s + b * c])), x = X.map(q => q[0]), y = X.map(q => q[1]); return [p.p[0] + Math.min(...x), p.p[0] + Math.max(...x), p.p[1] + Math.min(...y), p.p[1] + Math.max(...y), p.p[2], p.p[2] + g[3]] }
+export function tippedBox(m: string, pitch: number, yaw: number, roll: number): number[] | null {
+  const g = F[m]; if (!g) return null; const R = Math.PI / 180, sp = Math.sin(pitch * R), cp = Math.cos(pitch * R), sy = Math.sin(yaw * R), cy = Math.cos(yaw * R), sr = Math.sin(roll * R), cr = Math.cos(roll * R), X = [cp * cy, cp * sy, -sp], Y = [sr * sp * cy - cr * sy, sr * sp * sy + cr * cy, sr * cp], Z = [cr * sp * cy + sr * sy, cr * sp * sy - sr * cy, cr * cp], P = [g[0], g[1]].flatMap(a => [-g[2], g[2]].flatMap(b => [0, g[3]].map(c => [0, 1, 2].map(k => a * X[k] + b * Y[k] + c * Z[k]))))
+  return [0, 1, 2].flatMap(k => [Math.min(...P.map(v => v[k])), Math.max(...P.map(v => v[k]))])
+}
+/** what lifts a thing that lies on its side so far that nothing of it is in the floor */
+export const lieUp = (i: { m: string; lay?: boolean; tilt?: number; roll?: number }): number => i.lay && (i.tilt || i.roll) ? -(tippedBox(i.m, i.tilt ?? 0, 0, i.roll ?? 0)?.[4] ?? 0) : 0
+export const furnitureBox = (p: Placed): number[] | null => { const g = F[p.model]; if (!g) return null; if (p.ang[2] || Math.abs(p.ang[0]) > 25) { const b = tippedBox(p.model, p.ang[0], p.ang[1], p.ang[2])!; return b.map((v, k) => v + p.p[k >> 1]) } const r = p.ang[1] * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), X = [g[0], g[1]].flatMap(a => [-g[2], g[2]].map(b => [a * c - b * s, a * s + b * c])), x = X.map(q => q[0]), y = X.map(q => q[1]); return [p.p[0] + Math.min(...x), p.p[0] + Math.max(...x), p.p[1] + Math.min(...y), p.p[1] + Math.max(...y), p.p[2], p.p[2] + g[3]] }
 
 /** model, distance from the wall (null: back against it), sideways, turned by, height above the floor (over 0: lies on something) */
 type It = [m: string, out: number | null, lat: number, r?: number, z?: number, pitch?: number]

@@ -50,7 +50,7 @@ export function glow(o: Obj, h: House, p: Part): B6[] {
     return []
   }
   const i = F.items.find(q => q.id === p.id); if (!i) return []
-  const up = isPlat(i) ? 0 : deckAt(F.items, i.x, i.y), b = E.boxOf(i), m = [...h.props, ...h.built].filter(q => Math.hypot(q.p[0] - i.x, q.p[1] - i.y) < 3 && Math.abs(q.p[2] - z - i.z - up) < 24).map(furnitureBox).find(Boolean), lo = z + i.z + up, hi = m ? m[5] : lo + (isPlat(i) ? sizeOfPlat(i).h : i.m[0] === '#' ? i.h ?? 4 : 28)
+  const up = isPlat(i) ? 0 : deckAt(F.items, i.x, i.y), b = E.boxOf(i), m = [...h.props, ...h.built].filter(q => Math.hypot(q.p[0] - i.x, q.p[1] - i.y) < 3 && (i.lay ? q.p[2] > z - 8 && q.p[2] < z + hOf(o, p.f) : Math.abs(q.p[2] - z - i.z - up) < 24)).map(furnitureBox).find(Boolean), lo = m && i.lay ? m[4] : z + i.z + up, hi = m ? m[5] : lo + (isPlat(i) ? sizeOfPlat(i).h : i.m[0] === '#' ? i.h ?? 4 : 28)
   return [[b[0] - 1.5, b[1] - 1.5, lo, b[2] + 1.5, b[3] + 1.5, Math.max(hi, lo + 3) + 1.5]]
 }
 /** the border of a room: the sides of its rectangles that no other one touches */

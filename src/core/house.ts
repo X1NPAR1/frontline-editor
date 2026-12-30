@@ -10,7 +10,7 @@ import type { Sink } from './skin.ts'
 import { buried, gableOf, inOf, isStone, isTimber, outOf, sinkOf } from './skin.ts'
 import { houseDoors, houseRects, slab } from './world.ts'
 import { BUILT, builtBrushes } from './built.ts'
-import { furnishRoom, furnitureBox } from './rooms.ts'
+import { furnishRoom, furnitureBox, lieUp } from './rooms.ts'
 import type { Placed } from './rooms.ts'
 import { EYE, HALF, RUGS, STAIR_D, WAY_H, emptyFloor, frame, layFloor, sizeOf, stairParts, stairRect, stairWalls, tiles } from './plan.ts'
 import type { PFloor, PItem, PStair, PWall, Plan, Rect, Region } from './plan.ts'
@@ -21,7 +21,7 @@ import type { Bay, Put as Lay } from './facade.ts'
 import { LEAVES } from './windows.ts'
 import { BURNT, MARK, addFire, addSmoke, floorMark, noRuin, pile, plug, rng } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
-import { dress, onShut, smashes, winBox, winEff } from './windows.ts'
+import { dress, onShut, smashes, winBox, winEff, winTop } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { Patch } from './mapfile.ts'
 import { Xf } from './mapfile.ts'
@@ -291,6 +291,11 @@ export function hatchNo(o: Obj): Rect[] {
 }
 
 /** half the width of a window in concrete: a field bunker has one long slit */
+/** the piece of wall a window sits in, for moving it by hand; `dir`: seen from outside the wall runs to the right (1) or to the left. Null: its size cannot be changed */
+export function winRoom(o: Obj, key: string): { bw: number; fh: number; top: number; dir: 1 | -1; hw: number; lo: number; hi: number; dx: number } | null {
+  const m = /^(a?)(\d)-(\d+)-(\d+)$/.exec(key), u = m && units(o)[m[1] ? 1 : 0]; if (o.t !== 'house' || !m || !u || o.d.style === 'concrete' || o.d.style === 'field') return null; const s = +m[2], f = +m[3], len = lenOf(u, s) - (s % 2 ? 2 * WALL_T : 0); if (![1, 5, 7].includes(bayOf(o, s, f, +m[4], m[1]))) return null
+  const bw = len / bays(lenOf(u, s)), { hw, lo, hi, dx } = winBox(o, bw, key); return { bw, fh: hOf(o, f), top: winTop(o, f), dir: s < 2 ? 1 : -1, hw, lo, hi, dx }
+}
 const slitHw = (o: Obj, bw: number) => o.d.style === 'field' ? Math.max(24, bw / 2 - 10) : 34
 export function openings(o: Obj, s: number, f: number): { b: number; c: number; hw: number; k: number; lo?: number }[] {
   const u = units(o)[0], len = s % 2 ? u.l - 2 * WALL_T : u.w, k0 = bays(lenOf(u, s)), bw = len / k0, bunker = isConc(o.d.style), wd = winDim(o, bw).hw
@@ -597,11 +602,11 @@ function unit(o: Obj, u: Unit, H: House) {
   function fill(f: number, z: number) {
     const F = lay!.floors[f], mine: Placed[] = []
     for (const q of F.items) {
-      if (Math.abs(q.x) > W - t || Math.abs(q.y) > L - t || area && !insideOf(area, q.x, q.y) || F.at(q.x, q.y)?.set.shut || (f || low || deep) && q.z < 60 && inHole(q.x, q.y)) continue; const up = isPlat(q) ? 0 : deckAt(F.items, q.x, q.y), p: V3 = [X + q.x, Y + q.y, z + q.z + up]
-      if (isPlat(q)) { const P = platParts(q), top = q.sh || F.at(q.x, q.y)?.set.floor || M.floor; for (const r of P.rows) put(box(X + r.r[0], Y + r.r[1], z, X + r.r[2], Y + r.r[3], z + r.h, { side: M.trim, top, bottom: CAULK })).deck = true; if (P.slope) put(prism(P.slope.q.map(v => [X + v[0], Y + v[1]]), z, P.slope.h.map(v => z + v), 'common/clip')).deck = true; for (const r of P.sides) (H.edges ??= []).push([X + r[0], X + r[2], Y + r[1], Y + r[3], z, z + sizeOfPlat(q).h]); const zr = z + sizeOfPlat(q).h; for (const r of railRuns(q, F.items, (x, y) => Math.abs(x) > W - t - 1 || Math.abs(y) > L - t - 1 || !!area && !insideOf(area, x, y) || F.strips.some(v => x > v.x0 - 1 && x < v.x1 + 1 && y > v.y0 - 1 && y < v.y1 + 1))) { (H.edges ??= []).push([X + r[0], X + r[2], Y + r[1], Y + r[3], z, zr + RAIL.h]); for (const e of railParts(r, zr)) put(box(X + e.r[0], Y + e.r[1], e.z0, X + e.r[2], Y + e.r[3], e.z1, BM)).deck = true } const s = sizeOfPlat(q), sw = Math.abs(Math.round(q.yaw / 90)) % 2, a = (sw ? s.l : s.w) / 2 + 6, b = (sw ? s.w : s.l) / 2 + 6; busy.push([f, p[0] - a, p[1] - b, p[0] + a, p[1] + b]); continue }
+      if (Math.abs(q.x) > W - t || Math.abs(q.y) > L - t || area && !insideOf(area, q.x, q.y) || F.at(q.x, q.y)?.set.shut || (f || low || deep) && q.z < 60 && inHole(q.x, q.y)) continue; const up = isPlat(q) ? 0 : deckAt(F.items, q.x, q.y), p: V3 = [X + q.x, Y + q.y, z + q.z + up + (q.lay ? q.up ?? 0 : 0)]
+      if (isPlat(q)) { const P = platParts(q), top = q.sh || F.at(q.x, q.y)?.set.floor || M.floor; for (const r of P.rows) put(box(X + r.r[0], Y + r.r[1], z, X + r.r[2], Y + r.r[3], z + r.h, { side: M.trim, top, bottom: CAULK })).deck = true; for (const s of P.slopes) put(prism(s.q.map(v => [X + v[0], Y + v[1]]), z, s.h.map(v => z + v), 'common/clip')).deck = true; for (const r of P.sides) (H.edges ??= []).push([X + r[0], X + r[2], Y + r[1], Y + r[3], z, z + sizeOfPlat(q).h]); const zr = z + sizeOfPlat(q).h; for (const r of railRuns(q, F.items, (x, y) => Math.abs(x) > W - t - 1 || Math.abs(y) > L - t - 1 || !!area && !insideOf(area, x, y) || F.strips.some(v => x > v.x0 - 1 && x < v.x1 + 1 && y > v.y0 - 1 && y < v.y1 + 1))) { (H.edges ??= []).push([X + r[0], X + r[2], Y + r[1], Y + r[3], z, zr + RAIL.h]); for (const e of railParts(r, zr)) put(box(X + e.r[0], Y + e.r[1], e.z0, X + e.r[2], Y + e.r[3], e.z1, BM)).deck = true } const s = sizeOfPlat(q), sw = Math.abs(Math.round(q.yaw / 90)) % 2, a = (sw ? s.l : s.w) / 2 + 6, b = (sw ? s.w : s.l) / 2 + 6; busy.push([f, p[0] - a, p[1] - b, p[0] + a, p[1] + b]); continue }
       if (q.m[0] === '#') { const w = (q.w ?? RUGS[q.m]?.w ?? 100) / 2, l = (q.l ?? RUGS[q.m]?.l ?? 60) / 2, sw = Math.round(q.yaw / 90) % 2, a = sw ? l : w, b = sw ? w : l; put(box(p[0] - a, p[1] - b, p[2], p[0] + a, p[1] + b, p[2] + (q.h ?? .5), q.sh || RUGS[q.m]?.sh || M.trim)).deck = up > 0 && (q.h ?? .5) < 19; continue }
       if (BUILT[q.m]) { const it: Placed = { model: q.m, p, ang: [0, ((Math.round(q.yaw / 90) * 90) % 360 + 360) % 360, 0], scale: 1, solid: q.z < 60 }, b = furnitureBox(it)!; furnished([it], true); if (it.solid) { mine.push(it); busy.push([f, b[0], b[2], b[1], b[3]]) } continue }
-      const it: Placed = { model: q.m, p, ang: [q.tilt ?? 0, q.yaw, 0], scale: 1, solid: false }, b = furnitureBox(it); it.solid = !!b && q.z < 60 && b[5] - b[4] > 8 && (q.z < 1 || /crate/.test(q.m)); H.props.push(it); if (it.solid) { mine.push(it); busy.push([f, b![0], b![2], b![1], b![3]]) }
+      p[2] += lieUp(q); const it: Placed = { model: q.m, p, ang: [q.tilt ?? 0, q.yaw, q.lay ? q.roll ?? 0 : 0], scale: 1, solid: false }, b = furnitureBox(it); it.solid = !!b && q.z < 60 && b[5] - b[4] > 8 && (q.z < 1 || /crate/.test(q.m)); H.props.push(it); if (it.solid && b![4] < z + 60) { mine.push(it); busy.push([f, b![0], b![2], b![1], b![3]]) }
     }
     const taken = mine.filter(q => q.p[2] < z + 20 + deckAt(F.items, q.p[0] - X, q.p[1] - Y)).map(q => furnitureBox(q)!); H.covers = H.covers.filter(c => c.out || Math.abs(c.o[2] - z) > 4 || !taken.some(b => c.o[0] > b[0] - 14 && c.o[0] < b[1] + 14 && c.o[1] > b[2] - 14 && c.o[1] < b[3] + 14))
     for (const g of F.regions) {

@@ -20,6 +20,16 @@ export function settle<T extends Spot>(hit: Hit, c: T): T {
   const [x, y] = dir(c.yaw); for (let d = 2; d <= 32; d += 2) { const o: V3 = [c.o[0] - x * d, c.o[1] - y * d, c.o[2]]; if (!hit(o[0], o[1], o[2], 16)) return { ...c, o } }
   return c
 }
+/** What is under his feet: a cover never hangs in the air. A little too high or too low it is put on the floor; with the floor far below there is nothing to hide behind any more, so it is only a point on the way; over a hole there is none at all */
+export function grounded<T extends Spot>(hit: Hit, ground: (x: number, y: number, top: number) => number, c: T, deep = 160): T | null {
+  const [x, y, z] = c.o, top = z + 10, e = ground(x, y, top); let f = e <= top ? e : -1e9
+  // only what lies under open air is a floor: beside a wall the look begins inside it
+  let open = false; for (let q = top; q > Math.max(f, z - deep); q -= 1) if (!hit(x, y, q, 3, -1, 0)) open = true; else if (open) { f = q; break }
+  if (!open) return c
+  if (f < z - deep) return null
+  const d = f - z; if (Math.abs(d) < 1.5) return c
+  return { ...c, o: [x, y, Math.round(f * 10) / 10] as V3, ...(d < -75 && /cover_/.test(c.cls ?? '') ? { cls: 'node_pathnode' } : {}) }
+}
 export function mend<T extends Spot>(hit: Hit, c0: T, free: (o: V3) => boolean): T {
   const c = settle(hit, c0)
   if (!/cover_/.test(c.cls ?? '') || sees(hit, c) > 1) return c

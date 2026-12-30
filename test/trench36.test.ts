@@ -50,3 +50,4 @@ test('the way behind a broken wall gets held sides and a floor', () => {
     { const Z = w.edge.flatMap(q => q.rows.flat()).map(v => v[2]); assert.ok(Math.min(...Z) > -1 && Math.max(...Z) < 133, `${Math.min(...Z)} ${Math.max(...Z)}`) }; h.d.soilside = ''; h.d.soilpath = ''; const e = gapPrims(gapsOf(p.objs, g), g, landUnder(g)); assert.equal(e.solid.length + e.edge.length, 0)
   }
 })
+test('a trench deeper than a man has covers only at the ends of its sides', () => { const { g } = map([[0, 0], [[0, 0], [1200, 0]], { deep: 90 }]), n = trenchNodes(g.trenches, 0); assert.ok(n.covers.length >= 2, String(n.covers.length)); for (const c of n.covers) assert.ok(/left|right/.test(c.cls) || c.o[2] > -63, JSON.stringify(c)) })

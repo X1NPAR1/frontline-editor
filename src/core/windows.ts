@@ -4,6 +4,7 @@ import { winDim, winKind } from './facade.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import type { L, Obj, Project } from './schema.ts'
 import { toBatches } from './tris.ts'
+import { hOf } from './storey.ts'
 
 const NW = 'normandy/windows/', FW = 'industrial/glass_nosight@fwindow'
 /** painted windows: one picture on a solid pane, nobody sees or shoots through */
@@ -20,10 +21,12 @@ export const LEAVES: { id: string; sh: string; pair?: boolean; l: L }[] = [
 /** what the user chose for one window; nothing chosen: as the building has it */
 export interface WinSet { pane?: string; shut?: string; leaf?: string; /** closed shutters that open: 'key' by the player and the scenario, 'ev' by the scenario alone, 'evo' the same but open at first */ move?: string; /** a casing round it, see FRAMES */ frame?: string; /** size and place, only in a house of one's own: width, height, sill above the floor, to the side */ ww?: number; wh?: number; wz?: number; wx?: number }
 export const FRAMES: { id: string; sh: string; l: L }[] = [{ id: 'wood', sh: 'normandy/trim/wood@trim_beam1', l: ['Koyu ahşap', 'Dark wood'] }, { id: 'white', sh: 'normandy/trim/wood@trim_strip2', l: ['Açık ahşap', 'Light wood'] }, { id: 'stone', sh: 'normandy/trim/rock@windowborder_7', l: ['Taş', 'Stone'] }, { id: 'brick', sh: 'normandy/trim/brick@bricktrim2_altworn', l: ['Tuğla', 'Brick'] }]
+/** how high the upper edge of a window may be; a high storey leaves more room */
+export const winTop = (o: Obj, f: number): number => Math.max(122, hOf(o, f) - 14)
 /** the opening in a part of a wall `bw` wide, `dx` away from its middle */
 export function winBox(o: Obj, bw: number, key: string): { hw: number; lo: number; hi: number; dx: number; own: boolean } {
   const d = winDim(o, bw), S = o.d.winset; if (!S) return { ...d, dx: 0, own: false }; const s: WinSet = { ...S['*'], ...Object.fromEntries(Object.entries(S[key] ?? {}).filter(q => q[1] !== undefined && q[1] !== null)) }, n = (v: any) => typeof v === 'number' && Number.isFinite(v); if (!n(s.ww) && !n(s.wh) && !n(s.wz) && !n(s.wx)) return { ...d, dx: 0, own: false }
-  const hw = Math.max(10, Math.min(bw / 2 - 10, n(s.ww) ? s.ww! / 2 : d.hw)), h = Math.max(20, Math.min(112, n(s.wh) ? s.wh! : d.hi - d.lo)), lo = Math.max(8, Math.min(122 - h, n(s.wz) ? s.wz! : d.lo)), m = Math.max(0, bw / 2 - 10 - hw); return { hw, lo, hi: lo + h, dx: Math.max(-m, Math.min(m, n(s.wx) ? s.wx! : 0)), own: true }
+  const hw = Math.max(10, Math.min(bw / 2 - 10, n(s.ww) ? s.ww! / 2 : d.hw)), top = winTop(o, +(/^a?\d-(\d+)/.exec(key)?.[1] ?? 0)), h = Math.max(20, Math.min(top - 10, n(s.wh) ? s.wh! : d.hi - d.lo)), lo = Math.max(8, Math.min(top - h, n(s.wz) ? s.wz! : d.lo)), m = Math.max(0, bw / 2 - 10 - hw); return { hw, lo, hi: lo + h, dx: Math.max(-m, Math.min(m, n(s.wx) ? s.wx! : 0)), own: true }
 }
 export const SHUTS: [string, L][] = [['open', ['Açık', 'Open']], ['none', ['Yok', 'None']], ['closed', ['Kapalı', 'Closed']]]
 /** the setting of one window: its own, else that of the whole building */
