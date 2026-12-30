@@ -6,7 +6,7 @@ import type { Piece } from './bsp.ts'
 import { WATERMILL, WEIR } from './ownparts.ts'
 import type { Raw } from './ownparts.ts'
 type P2 = [number, number]
-const W = 'normandy/walls/', STONE = W + 'rock@ext_stonewall1a', PLASTER = W + 'plaster@ext_stuccowall1a', INNER = W + 'plaster@basewall_common2a', EDGE = W + 'rock@churchwall1', SHINGLE = 'normandy/roof/wood@shingles1', BOARD = 'normandy/floors/wood@barnboard1', PLANK = 'normandy/floors/wood@barnboard1rd', BEAM = 'normandy/trim/wood@trim_beam1', STRIP = 'normandy/trim/wood@trim_strip1', GRIND = W + 'rock@oldrock', SILL = 'global_use/concrete@sidewalk_trimmoss', GLASS = 'normandy/windows/glass_nosight@window1a', DOOR = 'normandy/doors/wood@wooddoor1', COBBLE = 'normandy/floors/rock@fresh_cobble'
+const W = 'normandy/walls/', STONE = W + 'rock@ext_stonewall1a', PLASTER = W + 'plaster@ext_stuccowall1a', INNER = W + 'plaster@basewall_common2a', EDGE = W + 'rock@churchwall1', SHINGLE = 'normandy/roof/wood@shingles1', BOARD = 'normandy/floors/wood@barnboard1', PLANK = 'normandy/floors/wood@barnboard1rd', BEAM = 'normandy/trim/wood@trim_beam1', STRIP = 'normandy/trim/wood@trim_strip1', GRIND = W + 'rock@oldrock', SILL = 'global_use/concrete@sidewalk_trimmoss', GLASS = 'normandy/windows/glass_nosight@window1a', DOOR = 'normandy/doors/wood@wooddoor1', COBBLE = 'normandy/floors/rock@fresh_cobble', DARK = 'industrial/metal@blackpipe', ROPE = 'normandy/trim/concrete@trim_dark'
 /** a brush between two outlines with the same number of corners; every face looks outward by itself */
 export function loft(a: V3[], b: V3[], sh: string | ((i: number) => string), cap: [string, string] = [typeof sh === 'string' ? sh : sh(0), typeof sh === 'string' ? sh : sh(0)]): Brush {
   const all = [...a, ...b], c = [0, 1, 2].map(i => all.reduce((s, v) => s + v[i], 0) / all.length) as V3
@@ -76,6 +76,20 @@ function post(): Piece {
   B.push(upright(ring(8, 8, 0).map(v => [v[0], E - 22 + v[1]] as P2), -156, -70, BEAM), box(-10, -70, F, 10, -58, E - 10, BEAM), ...sails(-156, E - 22, 206, .3), ...stones(0, -8, F, 38), loft(ring(8, 5, F + 28, 0, -8), ring(8, 5, E - 10, 0, -8), BEAM))
   return { prims: B, tris: [], ents: [door(-25.5, 25.5, Y - 3, F + 1, 96.5), model('crate_misc1', [-62, -76, F], 15), model('barrel_grey', [62, -78, F]), ...lamp([40, 34, E - 12])], nodes: [node(0, g + n * d + 34, 24), node(0, g + 80, F - 24), node(0, Y + 28, F + 24), node(0, Y - 34, F + 24), node(62, 30, F + 24), node(-62, 30, F + 24)] }
 }
+/** a stone well: ring and coping, dark water in it, a crank under a small roof. Nobody falls in, a lid that is not seen closes it */
+function well(): Piece {
+  const B: Brush[] = [], R = 36, r = 25, C = 39, c = 23, H = 30, T = 35, seg = (a: number, b: number, z0: number, z1: number, sh: string) => { const o0 = ring(8, a, z0), i0 = ring(8, b, z0), o1 = ring(8, a, z1), i1 = ring(8, b, z1); for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; B.push(loft([o0[i], o0[j], i0[j], i0[i]], [o1[i], o1[j], i1[j], i1[i]], sh)) } }
+  seg(R, r, -60, H, STONE); seg(C, c, H, T, SILL); B.push(loft(ring(8, r + 1, -8), ring(8, r + 1, 10), DARK), loft(ring(8, c + 1, H - 2), ring(8, c + 1, T), 'common/clip'))
+  // posts with braces, the beam between them, roof of shingles
+  const E = 92, P = 30; for (const x of [-P, P]) { B.push(box(x - 3, -3, T, x + 3, 3, E, BEAM)); const s = Math.sign(x); B.push(loft([[x - s * 3, -2, E - 22], [x - s * 3, 2, E - 22], [x - s * 3, 2, E - 16], [x - s * 3, -2, E - 16]], [[x - s * 17, -2, E - 4], [x - s * 17, 2, E - 4], [x - s * 13, 2, E], [x - s * 13, -2, E]], STRIP)); B.push(loft([[x - 2, -26, E], [x - 2, 26, E], [x - 2, 0, E + 24]], [[x + 2, -26, E], [x + 2, 26, E], [x + 2, 0, E + 24]], BOARD)) }
+  B.push(box(-P - 8, -3, E - 4, P + 8, 3, E, BEAM), box(-P - 8, -3, E + 20, P + 8, 3, E + 25, BEAM))
+  for (const s of [-1, 1]) { const q = (x: number): V3[] => [[x, s * 34, E - 6], [x, 0, E + 25], [x, 0, E + 30], [x, s * 34, E - 1]]; B.push(loft(q(-P - 10), q(P + 10), SHINGLE)) }
+  // the roller with its crank, the rope and the bucket
+  const A = 64, roll = (x0: number, x1: number, q: number, sh: string) => { const l = (x: number): V3[] => ring(8, q, 0).map(v => [x, v[0], A + v[1]]); B.push(loft(l(x0), l(x1), sh)) }
+  roll(-P + 3, P - 3, 4.5, BEAM); roll(P + 3, P + 9, 1.5, STRIP); B.push(box(P + 8, -1.5, A - 12, P + 10, 1.5, A + 1.5, STRIP), box(P + 10, -1.5, A - 12, P + 18, 1.5, A - 9, STRIP)); roll(-5, 5, 5.5, ROPE)
+  B.push(box(-.7, 4, T + 14, .7, 5.4, A, ROPE), loft(ring(8, 5, T + 2, 0, 4.7), ring(8, 6.5, T + 12, 0, 4.7), PLANK), box(-6, 4, T + 12, 6, 5.4, T + 14, STRIP))
+  return { prims: B, tris: [], ents: [], nodes: [] }
+}
 const raw = (r: Raw): Piece => ({ tris: [], prims: r.b.map(F => new Brush(F.map(f => ({ p: [f.slice(1, 4), f.slice(4, 7), f.slice(7, 10)] as [V3, V3, V3], sh: r.sh[f[0]], t: [...f.slice(10, 15), 0, 0, 0, 0] })))), nodes: r.e.filter(e => e.c.startsWith('node_')).map(e => ({ cls: e.c, o: e.o as V3, yaw: e.y })), ents: r.e.filter(e => !e.c.startsWith('node_')).map((e): Ent => ({ k: e.c === 'light' ? { classname: 'light', origin: e.o.join(' '), light: e.l ?? '60', _color: e.col ?? '1 .8 .5' } : { classname: e.c, model: 'xmodel/' + e.m, origin: e.o.join(' '), angles: `0 ${e.y} 0`, modelscale: String(e.s ?? 1) }, prims: [] })) })
 const water = (): Piece => { const p = raw(WATERMILL); p.ents.push(door(-24.5, 24.5, -154, 13, 96.5), door(-97.5, -50.5, 154, 13, 96.5)); return p }
 const def = (id: string, tr: string, en: string, x: number, y: number, h: number, enter: boolean): BuildingDef => ({ id, map: 'own', box: [-x, -y, -90, x, y, h], ground: 0, name: [tr, en], tags: ['own'], enter })
@@ -85,5 +99,6 @@ export const OWNBUILD: { d: BuildingDef; make: () => Piece }[] = [
   { d: def('own_towermill', 'Taş yel değirmeni', 'Stone windmill', 170, 170, 620, true), make: tower },
   { d: def('own_postmill', 'Ahşap yel değirmeni', 'Wooden windmill', 128, 170, 450, true), make: post },
   { d: def('own_watermill', 'Su değirmeni (çarklı)', 'Water mill with a wheel', 292, 170, 460, true), make: water },
-  { d: def(WEIRID, 'Dere başı ve sonu: taş kemer', 'Start and end of a stream: stone arch', 20, 350, 200, false), make: () => raw(WEIR) }]
+  { d: def(WEIRID, 'Dere başı ve sonu: taş kemer', 'Start and end of a stream: stone arch', 20, 350, 200, false), make: () => raw(WEIR) },
+  { d: def('own_well', 'Kuyu (taş, çıkrıklı)', 'Well with a crank', 42, 40, 124, false), make: well }]
 export const ownPiece = (id: string): Piece | null => OWNBUILD.find(q => q.d.id === id)?.make() ?? null

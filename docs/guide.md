@@ -588,7 +588,7 @@ The page **Ideas** at the top has four parts:
 
 ## Mills and the stone arch
 
-**Buildings > Buildings > Mills, streams** has a stone windmill, a wooden windmill and a water mill with a wheel. You can go into all three. **Start and end of a stream: stone arch** is clicked onto a stream you have drawn: it stands across it at the height of the water. Put one at the start of the stream and one at its end. Place the water mill on the bank with its wheel towards the water.
+**Buildings > Buildings > Mills, well** has a stone well with a crank, a stone windmill, a wooden windmill and a water mill with a wheel. You can go into all three mills. **Start and end of a stream: stone arch** is clicked onto a stream you have drawn: it stands across it at the height of the water. Put one at the start of the stream and one at its end. Place the water mill on the bank with its wheel towards the water.
 
 ## Houses on a slope, textures of walls and rooms
 - **One side in the earth?** The back, front, right or left leans on high earth that falls along the sides. Windows and doors under it become wall. When the earth is one storey high (136) a door of the upper storey leads out onto it. If no door is left below, one opens on the opposite side.
@@ -1075,3 +1075,17 @@ Drag the little person onto the map to walk around in it.
 - It never takes the place of a model of the game, even with the same name.
 - **Play** and the shared file bring the model along. If you give somebody the `.femap` file, they have to add the same model to their program too.
 - The source files sent to GitHub do not hold your own models; they may be the work of someone else.
+
+## Let an AI do it
+Write "Look at my map and put a well in the garden" and it happens on the open map. You need **Claude Desktop** or **Claude Code** on your computer. The account is yours; Frontline Editor knows nothing of it.
+
+1. The **F** sign at the left › **Settings** › **Artificial intelligence: May connect**.
+2. Press **How to connect**, choose your program, press **Copy**.
+3. **Claude Desktop:** in Claude open Settings › Developer › Edit Config. Paste into the file, save it, close Claude and open it again.
+   **Claude Code:** paste the copied line into the command window and press Enter.
+4. With your map open in Frontline Editor tell Claude what you want.
+
+- **It can:** read the map, take pictures of it, find and place objects, houses, vehicles, soldiers, walls and roads, move and delete them, change settings, light and weather, add events to the scenario and run **Check**.
+- **It cannot:** save, delete files, send to GitHub, start the game, write script or move what you have locked.
+- **Not what you wanted?** One **Undo** takes back one job.
+- **Safety:** only programs on this computer can connect, and only with the secret key. Do not share the copied text. If you did, press **Change the key**. When you are done choose **May not connect**.

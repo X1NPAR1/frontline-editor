@@ -340,3 +340,6 @@ nav.views .paneb{margin-left:10px;border-left:1px solid var(--ln);font-size:16px
 .ownm{display:flex;flex-direction:column;gap:10px;min-width:min(460px,80vw)}.ownm p{margin:0}.ownl{height:340px;display:flex;flex-direction:column;min-height:0}.ownr{display:flex;align-items:center;gap:10px;height:42px;padding:0 8px;cursor:pointer;border-radius:var(--r)}.ownr:hover{background:var(--p2)}.ownr.off{opacity:.55;cursor:default}.ownr span{display:flex;flex-direction:column;min-width:0}.ownr b,.ownr small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:1800px){.topl.more~.vtools,.vtools:has(~.topl.more){top:62px}.topl.more~.linebar,.linebar:has(~.topl.more){top:112px}}
 @media(max-width:1640px){.dock .selbar{gap:2px}.dock .selbar>b{display:none}.dock .selbar button{padding-left:8px;padding-right:8px;gap:5px}}
+.aiset{display:grid;gap:8px;justify-items:start}.aiset .f{width:100%}.aiset .tip,.aihow .tip{margin:0}
+.aihow{display:grid;gap:12px;justify-items:start;min-width:0;grid-template-columns:minmax(0,1fr)}.aihow ol{margin:0;padding-left:20px;display:grid;gap:6px}.aihow p{margin:0}
+.aicode{margin:0;width:100%;max-height:190px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;background:#0004;border:1px solid #ffffff1c;border-radius:6px;padding:10px;font:12.5px/1.5 Consolas,monospace}

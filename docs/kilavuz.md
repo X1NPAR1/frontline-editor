@@ -601,7 +601,7 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 
 ## Değirmen ve taş kemer
 
-**Yapı > Binalar > Değirmen, dere** bölümünde taş yel değirmeni, ahşap yel değirmeni ve çarklı su değirmeni var. Üçünün de içine girilir. **Dere başı ve sonu: taş kemer** ise çizdiğin derenin üstüne tıklanarak konur: enine ve su yüksekliğinde oturur. Derenin başına bir tane, sonuna bir tane koy. Su değirmenini çarkı suya bakacak şekilde kıyıya koy.
+**Yapı > Binalar > Değirmen, kuyu** bölümünde çıkrıklı taş kuyu, taş yel değirmeni, ahşap yel değirmeni ve çarklı su değirmeni var. Değirmenlerin üçünün de içine girilir. **Dere başı ve sonu: taş kemer** ise çizdiğin derenin üstüne tıklanarak konur: enine ve su yüksekliğinde oturur. Derenin başına bir tane, sonuna bir tane koy. Su değirmenini çarkı suya bakacak şekilde kıyıya koy.
 
 ## Yamaçtaki ev, duvar ve oda dokuları
 - **Bir yanı toprağa gömülsün mü?** Evin arkası, önü, sağı ya da solu toprağa dayanır. Toprak yanlarda alçalır, karşıda düz kalır. Gömülen pencere ve kapıların yerine duvar gelir. Toprak bir kat boyuysa (136) üst kattan kapıyla yamaca çıkılır. Alt katta kapı kalmazsa karşı yana bir kapı açılır.
@@ -1108,3 +1108,17 @@ Küçük adamı haritaya sürükleyip bırakırsan haritada yürürsün.
 - Oyundaki bir modelle aynı adı taşısa da onun yerine geçmez.
 - **Oyna** ve **Paylaşılabilir dosya** modeli kendisi ekler. `.femap` dosyasını başkasına verirsen o kişi aynı modeli kendi programına da eklemelidir.
 - GitHub'a gönderilen kaynak dosyalarda kendi modellerin bulunmaz; başkasının emeği olabilir.
+
+## Yapay zekâya yaptır
+"Haritama bak, bahçeye kuyu koy" yaz, açık haritanda yapsın. Bunun için bilgisayarında **Claude Desktop** ya da **Claude Code** kurulu olmalı; hesap senin hesabındır, Frontline Editor hesabını bilmez.
+
+1. Soldaki **F** simgesi › **Ayarlar** › **Yapay zekâ: Bağlanabilsin**.
+2. **Nasıl bağlanır?** düğmesine bas, programını seç, **Kopyala** de.
+3. **Claude Desktop:** Claude'da Ayarlar › Geliştirici › Yapılandırmayı düzenle. Açılan dosyaya yapıştır, kaydet, Claude'u kapatıp aç.
+   **Claude Code:** Kopyalanan satırı komut penceresine yapıştır, Enter'a bas.
+4. Frontline Editor'da haritan açıkken Claude'a ne istediğini yaz.
+
+- **Yapabildikleri:** haritayı okur, resmini çeker, eşya, ev, araç, asker, duvar, yol arar ve koyar, taşır, siler, ayarını değiştirir, ışığı ve havayı ayarlar, senaryoya olay ekler, **Denetle**'yi çalıştırır.
+- **Yapamadıkları:** kaydedemez, dosya silemez, GitHub'a gönderemez, oyunu başlatamaz, betik yazamaz, kilitlediğin şeyi taşıyamaz.
+- **Beğenmedin mi?** Her işi tek **Geri al** ile döner.
+- **Güvenlik:** Yalnız bu bilgisayardaki programlar, yalnız gizli anahtarla bağlanır. Kopyaladığın yazıyı kimseyle paylaşma. Paylaştıysan **Anahtarı değiştir** de. İşin bitince **Bağlanamasın** seç.

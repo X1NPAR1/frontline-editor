@@ -11,7 +11,7 @@ import { orphans } from '../core/owned.ts'
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { manyTones } from '../core/tones.ts'
-import { manyRelief, oldDoors, oldFollow, oldLoops } from '../core/schema.ts'
+import { manyRelief, speakEnglish, oldDoors, oldFollow, oldLoops } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
 import { firstProject } from '../core/defaults.ts'
 import { withPlayer } from '../core/fixes.ts'
@@ -51,6 +51,7 @@ useS.subscribe((s, q) => { if (s.p === q.p) return; const o = carryHoles(q.p.obj
 // whoever opens an event while the scenario is a window over the map stays on the map
 useS.subscribe((s, q) => { if (s.pane && s.view === 'story' && (q.view !== 'story' || !q.pane)) useS.setState({ view: 'map' }) })
 export const get = useS.getState, set = useS.setState
+useS.subscribe((s, q) => { if (s.settings !== q.settings) speakEnglish(s.settings?.lang === 'en') })
 export const T = (l: L | undefined) => l ? l[get().settings?.lang === 'en' ? 1 : 0] : ''
 export const useT = () => { const e = useS(s => s.settings?.lang === 'en'); return (l: L | undefined) => l ? l[e ? 1 : 0] : '' }
 export const t2 = (tr: string, en: string) => get().settings?.lang === 'en' ? en : tr

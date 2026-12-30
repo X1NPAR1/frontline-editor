@@ -33,12 +33,14 @@ const has = (l: string[]) => { let s = SETS.get(l); if (!s) SETS.set(l, s = new 
 const known = new WeakMap<Index, Map<string, string[]>>()
 const listOf = (c: AiCtx, f: Field): string[] | null => { const k = f.f === 'ais' ? 'ai' : f.f; let m = known.get(c.ix); if (!m) known.set(c.ix, m = new Map()); if (!m.has(k)) { const l = KNOWN(c, f); if (!l) return null; m.set(k, l) } return m.get(k)! }
 function refOk(c: AiCtx, v: string): boolean { return !v || v[0] === '@' || (v[0] === '#' ? c.p.objs.some(o => tagsOf(o.d).includes(v.slice(1))) : c.p.objs.some(o => o.id === v.split(':')[0]) || c.p.events.some(e => e.id === v) || c.p.talks.some(t => t.id === v)) }
+/** the skies are those of the game */
+const optsOf = (c: AiCtx, f: Field): [string, L][] => f.k === 'sky' && !f.opts?.length ? c.ix.skies.map(s => [s, [s, s]]) : f.opts ?? []
 /** one value, as the table allows it; a number outside of its limits is brought to the limit and told */
 function value(c: AiCtx, f: Field, v: any, where: string, notes: string[]): any {
   const what = `${where}: "${f.k}"`
   if (HARD.has(f.f)) return bad(`${what} is set in a window of its own. Ask the user to do it.`)
   if (f.f === 'bool') return typeof v === 'boolean' ? v : bad(`${what} must be true or false.`)
-  if (f.f === 'sel' || f.f === 'steps') { const l = f.opts ?? []; if (!l.length) return ['string', 'number'].includes(typeof v) ? v : bad(`${what} must be text.`); const h = l.find(o => String(o[0]) === String(v)); return h ? h[0] : bad(`${what} must be one of: ${l.slice(0, 60).map(o => JSON.stringify(o[0])).join(', ')}.`) }
+  if (f.f === 'sel' || f.f === 'steps') { const l = optsOf(c, f); if (!l.length) return ['string', 'number'].includes(typeof v) ? v : bad(`${what} must be text.`); const h = l.find(o => String(o[0]) === String(v)); return h ? h[0] : bad(`${what} must be one of: ${l.slice(0, 60).map(o => JSON.stringify(o[0])).join(', ')}.`) }
   if (['num', 'range', 'opt', 'objn'].includes(f.f)) { if (f.f === 'opt' && v === null) return null; const n = num(v, what), lo = f.min ?? -1e6, hi = f.max ?? 1e6, q = Math.max(lo, Math.min(hi, f.f === 'objn' ? Math.round(n) : n)); if (q !== n) notes.push(`${what}: ${n} is outside ${lo}…${hi}, ${q} was used.`); return q }
   if (LISTS.has(f.f)) { if (!Array.isArray(v) || v.length > 60 || v.some(x => typeof x !== 'string')) return bad(`${what} must be a list of text.`); const l = f.f === 'ais' ? listOf(c, f) : null; for (const x of v) { if (l && !has(l).has(aiBase(x))) bad(`${what}: "${x}" is not a soldier of the game.${near(x, l)}`); if (f.f === 'refs' && !refOk(c, x)) bad(`${what}: there is no "${x}" on the map.`) } return [...v] }
   if (f.f === 'color') { if (Array.isArray(v) && Array.isArray(f.def) && v.length === f.def.length) return v.map((x, i) => num(x, `${what}[${i}]`)); return typeof v === 'string' && (f.def === undefined || typeof f.def === 'string') ? str(v, what, 40) : bad(`${what} must look like ${JSON.stringify(f.def)}.`) }
@@ -55,7 +57,7 @@ const round = (n: number) => Math.round(n * 10) / 10
 /** what a table says, short enough to be read */
 function told(f: Field, c: AiCtx, d?: Record<string, any>) {
   const now = d ? f.get ? f.get(d) : d[f.k] ?? f.def : undefined
-  return { key: f.k, label: f.l[c.lang], type: HARD.has(f.f) ? 'only by hand' : f.f === 'range' || f.f === 'num' || f.f === 'opt' ? 'number' : f.f === 'bool' ? 'true or false' : LISTS.has(f.f) ? `list of ${f.f}` : f.f, ...(f.to ? { points_to: f.to } : {}), ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.unit ? { unit: f.unit === 'birim' ? 'game units' : f.unit === 'sn' ? 'seconds' : f.unit } : {}), ...(f.opts && !HARD.has(f.f) ? { options: Object.fromEntries(f.opts.slice(0, 60).map(o => [String(o[0]), o[1][c.lang]])) } : {}), ...(f.w && typeof f.w !== 'function' ? { true: f.w[0][c.lang], false: f.w[1][c.lang] } : {}), ...(d ? { value: now } : f.def !== undefined ? { default: f.def } : {}), ...(f.help ? { help: f.help[1].slice(0, 240) } : {}) }
+  return { key: f.k, label: f.l[c.lang], type: HARD.has(f.f) ? 'only by hand' : f.f === 'range' || f.f === 'num' || f.f === 'opt' ? 'number' : f.f === 'bool' ? 'true or false' : LISTS.has(f.f) ? `list of ${f.f}` : f.f, ...(f.to ? { points_to: f.to } : {}), ...(f.min !== undefined ? { min: f.min } : {}), ...(f.max !== undefined ? { max: f.max } : {}), ...(f.unit ? { unit: f.unit === 'birim' ? 'game units' : f.unit === 'sn' ? 'seconds' : f.unit } : {}), ...(f.opts && !HARD.has(f.f) ? { options: Object.fromEntries(optsOf(c, f).slice(0, 60).map(o => [String(o[0]), o[1][c.lang]])) } : {}), ...(f.w && typeof f.w !== 'function' ? { true: f.w[0][c.lang], false: f.w[1][c.lang] } : {}), ...(d ? { value: now } : f.def !== undefined ? { default: f.def } : {}), ...(f.help ? { help: f.help[1].slice(0, 240) } : {}) }
 }
 const nameOf = (o: Obj, c: AiCtx) => o.name || (o.t === 'prop' ? String(o.d.model) : o.t === 'vehicle' ? VEH[o.d.veh]?.l[c.lang] : '') || KINDS[o.t].l[c.lang]
 const absolute = (o: Obj): number[][] => { const a = o.yaw * Math.PI / 180, s = Math.sin(a), k = Math.cos(a); return ((o.d.pts ?? []) as number[][]).map(q => [round(o.p[0] + q[0] * k - q[1] * s), round(o.p[1] + q[0] * s + q[1] * k)]) }
@@ -84,10 +86,10 @@ function piece(c: AiCtx, put: string): { t: string; d: Record<string, any>; name
   if (g === 'model') { const m = c.ix.models.find(q => q.n === n); if (!m) return bad(`The game has no model "${n}".${near(n, c.ix.models.map(q => q.n))} Use search.`); const z = obstacleOf(n)?.z; return { t: 'prop', d: { model: n, ...(z ? { z } : {}) }, name: '' } }
   if (g === 'house') { const h = PRESET_HOUSES.find(q => q.id === n) ?? bad(`There is no ready house "${n}". Use search.`); return { t: 'house', d: structuredClone(h.d), name: h.l[c.lang] } }
   if (g === 'building') { const b = c.ix.buildings.find(q => q.id === n && !q.old) ?? bad(`There is no original building "${n}". Use search.`); return { t: 'building', d: { b: n }, name: b.name[c.lang] } }
-  if (g === 'vehicle') return VEH[n] ? { t: 'vehicle', d: { veh: n }, name: '' } : bad(`There is no vehicle "${n}". There are: ${Object.keys(VEH).join(', ')}.`)
+  if (g === 'vehicle') return Object.hasOwn(VEH, n) ? { t: 'vehicle', d: { veh: n }, name: '' } : bad(`There is no vehicle "${n}". There are: ${Object.keys(VEH).join(', ')}.`)
   if (g === 'soldier') return c.ix.ai.some(q => q.id === n) ? { t: 'soldier', d: { ai: n }, name: '' } : bad(`The game has no soldier "${n}".${near(n, c.ix.ai.map(q => q.id))} Use search.`)
   if (g === 'scene') { const s = SCN.find(q => q.id === n) ?? bad(`There is no scene "${n}". Use search.`); return { t: 'live', d: { scn: n }, name: s.l[c.lang] } }
-  if (g === 'kind') return KINDS[n] && !NOTPUT.has(n) ? { t: n, d: {}, name: '' } : bad(`"${n}" cannot be placed. Kinds: ${Object.keys(KINDS).filter(k => !NOTPUT.has(k)).join(', ')}.`)
+  if (g === 'kind') return Object.hasOwn(KINDS, n) && !NOTPUT.has(n) ? { t: n, d: {}, name: '' } : bad(`"${n}" cannot be placed. Kinds: ${Object.keys(KINDS).filter(k => !NOTPUT.has(k)).join(', ')}.`)
   return bad(`"${put}" is not understood. Use the "put" of a search result, for example "model:well".`)
 }
 const TABLE: Record<string, Record<string, Block>> = { event: EVENTS, condition: CONDS, step: ACTS }
@@ -128,7 +130,7 @@ export function runAi(name: string, a: Record<string, any>, c: AiCtx): AiOut {
     for (const [k, K] of Object.entries(KINDS)) if (!NOTPUT.has(k)) add('kind', k, K.l[c.lang], K.l.join(' ')); for (const m of c.ix.models) if (m.cat !== 'hidden') { const l = obstacleName(m.n); add('model', m.n, l ? l[c.lang] : m.n.replace(/_/g, ' '), (l?.join(' ') ?? '') + ' ' + (obstacleOf(m.n)?.more ?? '')) }
     if (a.in === 'texture') for (const x of c.ix.tex) add('texture', x, x); if (a.in === 'sound') for (const s of c.ix.sounds) add('sound', s.name, s.name, s.kind)
     const rank = (s: string) => { const w = s.split(/\s+/); return W.reduce((n, q) => n + (w.includes(q) ? 3 : w.some(x => x.startsWith(q)) ? 2 : s.includes(q) ? 1 : -99), 0) }, hit = R.map(r => ({ r, n: rank(r.s) })).filter(q => q.n > 0).sort((x, y) => y.n - x.n || x.r.s.length - y.r.s.length)
-    return { out: { found: hit.length, results: hit.slice(0, lim).map(({ r: { s: _s, g, ...q } }) => ({ group: g, ...q })), ...(hit.length ? {} : { hint: 'Nothing found. Names of models are English; try another word, for example "well" for a water well.' }) } }
+    return { out: { found: hit.length, results: hit.slice(0, lim).map(({ r: { s: _s, g, ...q } }) => ({ group: g, ...q })), ...(hit.length ? {} : { hint: 'Nothing found. Names of models are English; try another word.' }) } }
   }
   const many = (v: any, k: string): any[] => Array.isArray(v) && v.length && v.length <= AIMAX ? v : bad(`"${k}" must be a list with 1 to ${AIMAX} entries.`)
   if (name === 'place_objects') {

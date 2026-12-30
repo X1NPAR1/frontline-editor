@@ -43,7 +43,7 @@ export function AiSet() {
   return <section className="aiset"><Choice f={{ l: ['Yapay zekâ', 'Artificial intelligence'], w: [['Bağlanabilsin', 'May connect'], ['Bağlanamasın', 'May not connect']] }} v={on} on={flip} />
     {!on && <p className="tip">{t(['Bağlanırsa “bahçeye kuyu koy” yazman yeter; açık haritada senin yerine yapar. Kendi Claude programını kullanırsın.', 'Once connected you just write “put a well in the garden” and it does so on the open map. You use your own Claude program.'])}</p>}
     {on && i?.error && <p className="note">{t(['Bağlantı açılamadı. Programı kapatıp yeniden aç.', 'The connection could not be opened. Close the program and open it again.'])}</p>}
-    {on && i?.on && <button className="btn" onClick={() => set({ modal: 'ai' })}><Icon n="link" s={16} />{t(['Nasıl bağlanır?', 'How to connect'])}</button>}</section>
+    {on && i?.on && <button className="btn" onClick={() => set({ modal: 'ai' })}><Icon n="help" s={16} />{t(['Nasıl bağlanır?', 'How to connect'])}</button>}</section>
 }
 export function AiHow() {
   const t = useT(), [i, si] = useState<any>(null), [k, sk] = useState<'desktop' | 'code'>('desktop'); useEffect(() => { let live = true; call('aiInfo').then(r => { if (live) si(r) }); const u = window.fe.on('aiSeen', (n: number) => si((q: any) => q && { ...q, last: n })); return () => { live = false; u() } }, [])
