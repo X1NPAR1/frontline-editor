@@ -33,6 +33,10 @@ public static class Fe {
   static void Put(ZipArchive z, string name, byte[] d) { using (Stream s = z.CreateEntry(name.Replace('\\', '/'), CompressionLevel.Fastest).Open()) s.Write(d, 0, d.Length); }
   static int Str(byte[] b, int o) { while (b[o] != 0) o++; return o + 1; }
   // a copy of a model of the game with another skin (things that shine because the player should use them)
+  static byte[] Bare(byte[] b) {
+    int o = 26; for (int i = 0; i < 3; i++) o = Str(b, o + 4); o += 4; int at = o, n = BitConverter.ToInt32(b, o); o += 4; for (int i = 0; i < n; i++) o += 4 + BitConverter.ToInt32(b, o) * 48 + 36;
+    MemoryStream m = new MemoryStream(); m.Write(b, 0, at); m.Write(new byte[4], 0, 4); m.Write(b, o, b.Length - o); return m.ToArray();
+  }
   static byte[] Skin(byte[] b, string skin, bool some) {
     int o = 26, lods = 0; for (int i = 0; i < 3; i++) { o += 4; int a = o; o = Str(b, o); if (o - a > 1) lods++; }
     o += 4; int n = BitConverter.ToInt32(b, o); o += 4; for (int i = 0; i < n; i++) o += 4 + BitConverter.ToInt32(b, o) * 48 + 36;
@@ -59,7 +63,7 @@ public static class Fe {
     int n = 0; string tmp = to + ".new"; if (File.Exists(tmp)) File.Delete(tmp);
     using (ZipArchive z = ZipFile.Open(tmp, ZipArchiveMode.Create)) {
       if (Directory.Exists(dir)) foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) { Put(z, f.Substring(dir.Length + 1), File.ReadAllBytes(f)); n++; }
-      if (File.Exists(list)) foreach (string l in File.ReadAllLines(list)) { string[] q = l.Split('|'); if (q.Length < 3) continue; byte[] d = Read(main, q[1]); if (d == null) { Console.WriteLine("? " + q[1]); continue; } Put(z, q[2], q[0] == "skin" || q[0] == "reskin" ? Skin(d, q[3], q[0] == "reskin") : q[0] == "tint" ? Tint(d, q[3]) : q[0] == "scroll" ? L1.GetBytes(Regex.Replace(L1.GetString(d), @"(\\texureScrollScale\\)[^\\]*", delegate(Match x) { return x.Groups[1].Value + q[3]; }, RegexOptions.IgnoreCase)) : d); n++; }
+      if (File.Exists(list)) foreach (string l in File.ReadAllLines(list)) { string[] q = l.Split('|'); if (q.Length < 3) continue; byte[] d = Read(main, q[1]); if (d == null) { Console.WriteLine("? " + q[1]); continue; } Put(z, q[2], q[0] == "skin" || q[0] == "reskin" ? Skin(d, q[3], q[0] == "reskin") : q[0] == "bare" ? Bare(d) : q[0] == "tint" ? Tint(d, q[3]) : q[0] == "scroll" ? L1.GetBytes(Regex.Replace(L1.GetString(d), @"(\\texureScrollScale\\)[^\\]*", delegate(Match x) { return x.Groups[1].Value + q[3]; }, RegexOptions.IgnoreCase)) : d); n++; }
     }
     if (File.Exists(to)) File.Delete(to); File.Move(tmp, to); return n;
   }

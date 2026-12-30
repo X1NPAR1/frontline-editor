@@ -16,7 +16,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import os from 'node:os'
 import { quickTracks, rolling, spares, wheelSkin } from './wheels.ts'
-import { build, calmModel, calmSkin, skinModel, glowModel, tableName, quietName } from './compile.ts'
+import { airModel, airName, build, calmModel, calmSkin, skinModel, glowModel, tableName, quietName } from './compile.ts'
 import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import { GLOWS } from './schema.ts'
@@ -45,7 +45,7 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
 /** everything a mission needs that the tables do not hold: copies of models and pictures, the loading picture, files of the user. It goes into the game and into the file that is shared */
-export function extras(p: Project, b: Built, A: Game, d: Dirs): NonNullable<Built['extra']> { b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...runFiles(b, A), ...lumFiles(b, A), ...clothFiles(b, A), ...loadFiles(p, A, d)); { const have = new Set(b.extra.map(f => f.name)); b.extra.push(...ownFiles(usedOwn(b), A.fs).filter(f => !have.has(f.name))) } if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); return b.extra }
+export function extras(p: Project, b: Built, A: Game, d: Dirs): NonNullable<Built['extra']> { b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...airFiles(b, A), ...runFiles(b, A), ...lumFiles(b, A), ...clothFiles(b, A), ...loadFiles(p, A, d)); { const have = new Set(b.extra.map(f => f.name)); b.extra.push(...ownFiles(usedOwn(b), A.fs).filter(f => !have.has(f.name))) } if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); return b.extra }
 export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number; net?: number; faint?: number } = {}): Built {
   const b = build(p, A, opt); b.extra = extras(p, b, A, d); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
@@ -61,6 +61,7 @@ function calmFiles(b: Built, A: Game) {
   const o = new Map<string, Uint8Array>(); for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const q = calmModel(src); o.set('xmodel/fe_calm_' + m, q.data); for (const s of q.skins) { const f = A.fs.read('skins/' + s); if (f) o.set('skins/' + calmSkin(s), f) } }
   return [...o].map(([name, data]) => ({ name, data }))
 }
+const airFiles = (b: Built, A: Game) => (b.air ?? []).flatMap(m => { const src = A.fs.read('xmodel/' + m); return src ? [{ name: 'xmodel/' + airName(m), data: airModel(src) }] : [] })
 /** copies of vehicles whose wheels turn, made on this computer from the user's own game */
 function runFiles(b: Built, A: Game) {
   const o = new Map<string, Uint8Array>(), h = b.run?.includes('vehicle_halftrack') && A.fs.read('vehicles/germanhalftrack'); if (h) o.set('vehicles/fe_halftrack', Buffer.from(quickTracks(Buffer.from(h).toString('latin1')), 'latin1')); for (const m of b.run ?? []) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const off = spares(m, n => A.fs.read(n)), q = skinModel(src, (s, at) => off.has(at) ? s : wheelSkin(s)); o.set('xmodel/' + rolling(m), q.data); for (const s of q.skins) { const f = A.fs.read('skins/' + s); if (f) o.set('skins/' + wheelSkin(s), f) } }
@@ -118,6 +119,7 @@ export function plainFiles(p: Project, A: Game, d: Dirs): { files: { name: strin
   { const done = new Set<string>(), put = (l: string) => { if (!done.has(l)) { done.add(l); copies.push(l) } }; for (const { k } of b.ents) { if (!k.fe_lum || !k.model || isOwn(k.model.replace(/^xmodel\//, ''))) continue; const rgb = k.fe_lum.split(' ').map(Number), src = A.fs.read(k.model); if (!src) continue; const S = skinModel(src, s => { const f = A.fs.read('skins/' + s); return f && lumDds(f, rgb) ? lumSkin(s, rgb) : s }).skins; put(`reskin|${k.model}|${lumModel(k.model, rgb)}|${S.map(s => s + '>' + lumSkin(s, rgb)).join(';')}`); for (const s of S) put(`tint|skins/${s}|skins/${lumSkin(s, rgb)}|${rgb.join(',')}`) } }
   if (b.run?.includes('vehicle_halftrack')) copies.push('scroll|vehicles/GermanHalfTrack|vehicles/fe_halftrack|5.5')
   for (const m of b.run ?? []) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const off = spares(m, n => A.fs.read(n)), k = skinModel(src, (s, at) => off.has(at) ? s : wheelSkin(s)).skins; copies.push(`reskin|xmodel/${m}|xmodel/${rolling(m)}|${[...k.map(s => s + '>' + wheelSkin(s)), ...[...off].map(q => '!' + q)].join(';')}`); for (const s of k) copies.push(`copy|skins/${s}|skins/${wheelSkin(s)}`) }
+  for (const m of b.air ?? []) copies.push(`bare|xmodel/${m}|xmodel/${airName(m)}`)
   for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const k = calmModel(src).skins; copies.push(`skin|xmodel/${m}|xmodel/fe_calm_${m}|${k[0] ? calmSkin(k[0]).replace(/\.dds$/, '') : m}`); for (const s of k) copies.push(`copy|skins/${s}|skins/${calmSkin(s)}`) }
   return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(litNames(b.map), 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
 }

@@ -1056,7 +1056,13 @@ dress (u)
 		self.fe_slot = u.slots;
 		u.slots++;
 	}
-	self thread task (u);
+	if (isdefined (u.fe_covnext) && !isdefined (u.cap))
+	{
+		self setgoalpos (self.origin);
+		self thread cover_new (u.fe_covnext);
+	}
+	else
+		self thread task (u);
 	if (isdefined (u.reinf) && u.vacant.size)
 	{
 		d = u.vacant[0];
@@ -1341,6 +1347,11 @@ task (u)
 		return;
 	}
 	self setgoalpos (self.origin);
+	if (isdefined (level.fe_relief) && isdefined (level.fe_relief[u.id]) && level.fe_relief[u.id].hops.size && !isdefined (self.fe_relshut))
+	{
+		self.fe_relshut = 1;
+		self thread relief_shut (level.fe_relief[u.id]);
+	}
 	if (isdefined (u.job))
 	{
 		println ("FE JOB new man ", self.fe);
@@ -1484,6 +1495,7 @@ newtask()
 	if (isdefined (self.fe_captive))
 		self.fe_letgo = 1;
 	self notify ("fe_newtask");
+	self.fe_folout = undefined;
 	self unlook ();
 	if (isdefined (self.fe_dragging))
 	{
@@ -1948,6 +1960,7 @@ follow_covers (dist, how, num, side)
 	tried = 0;
 	n = undefined;
 	bad = [];
+	under = indoors (last);
 	println ("FE FOLLOW covers ", self.fe, " ", dist);
 	wait (randomfloat (0.6));
 	while (!isdefined (self.fe_covm) || self.fe_covm == "")
@@ -1984,6 +1997,13 @@ follow_covers (dist, how, num, side)
 			continue;
 		}
 		run = undefined;
+		// he has left the house, or gone into one: they come along
+		roof = indoors (p);
+		if (roof != under)
+		{
+			under = roof;
+			due = 0;
+		}
 		foe = self foe_near (2500);
 		sees = isdefined (foe) && self cansee (foe);
 		if (sees && due && due < gettime() + 5000)
@@ -1996,6 +2016,9 @@ follow_covers (dist, how, num, side)
 				yaw = a[1];
 			}
 			f = anglestoforward ((0, yaw + turn, 0));
+			self.fe_folout = undefined;
+			if (!roof)
+				self.fe_folout = 1;
 			q = cover_pick (p + (f[0] * dist * 0.55, f[1] * dist * 0.55, 0), yaw, p, dist * 1.25 + 90, n, bad);
 			last = p;
 			due = gettime() + 12000 + randomint (12000);
@@ -2005,7 +2028,7 @@ follow_covers (dist, how, num, side)
 				self cover_take (n);
 				println ("FE FOLCOV ", self.fe, " ", n.type, " ", n.origin, " player ", p);
 			}
-			else if (!isdefined (n) || distance (n.origin, p) > dist * 1.25 + 90)
+			else if (!isdefined (n) || distance (n.origin, p) > dist * 1.25 + 90 || !roof && (cover_room (n) != "" || cover_apart (n, p)))
 			{
 				// nothing to hide behind here: a place on his own side
 				n = undefined;
@@ -2288,6 +2311,9 @@ cover_pick (to, yaw, mid, far, old, bad)
 		h = cover_room (all[i]);
 		if (h == "leaf")
 			continue;
+		// he follows somebody who is out in the open: he does not stay behind in a house
+		if (h != "" && isdefined (self.fe_folout))
+			continue;
 		if (h == "win")
 			d = d - 160;
 		else if (h == "open")
@@ -2329,10 +2355,19 @@ cover_pick (to, yaw, mid, far, old, bad)
 		c = bullettrace (mid + (0, 0, 60), n.origin + (0, 0, 60), false, undefined);
 		if (c["fraction"] > 0.95)
 			return n;
-		if (!isdefined (second))
+		// far off on the other side of a house he would be left behind
+		if (!isdefined (second) && !(isdefined (self.fe_folout) && distance (mid, n.origin) > 360))
 			second = n;
 	}
 	return second;
+}
+
+// the cover lies far from the player with a wall between them
+cover_apart (n, p)
+{
+	if (distance (p, n.origin) <= 360)
+		return false;
+	return !bullettracepassed (p + (0, 0, 60), n.origin + (0, 0, 60), false, undefined);
 }
 
 // goes with somebody else, or with the player on one side of him. When that one is gone he returns to his task
@@ -2760,6 +2795,13 @@ go_there (w, spot)
 		}
 		if (still == 24 || still == 60)
 			self setgoalpos (org);
+		// still no way and nobody to fight: as long as nobody looks he goes on from a place near the point
+		if (still > 60 && still % 8 == 0 && !(isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy)) && self go_past (org))
+		{
+			still = 0;
+			last = self.origin;
+			self setgoalpos (org);
+		}
 		if (still > 120)
 		{
 			println ("FE WARN stuck ", self.fe, " ", w.id, " ", distance (self.origin, org));
@@ -3000,6 +3042,11 @@ a_capture (u, id, o, then, call, sec, press)
 	moved = begin;
 	tried = [];
 	z.fe_house = o;
+	// they were sent into it before and nobody is left in there: who has another order by now is not called back
+	if (!isdefined (level.fe_capof))
+		level.fe_capof = [];
+	clean = isdefined (level.fe_capof[o + "/" + u]) && !cap_foes (z, "allies").size;
+	level.fe_capof[o + "/" + u] = 1;
 	println ("FE CAPTURE ", o, " by ", u, " foes ", cap_foes (z, "allies").size);
 	while (1)
 	{
@@ -3011,9 +3058,13 @@ a_capture (u, id, o, then, call, sec, press)
 		{
 			if (isdefined (men[i].fe_lame))
 				continue;
-			// also those who come later; who got another order in the meantime keeps that one
-			if (!isdefined (men[i].fe_cap) || men[i].fe_cap != mark)
+			if (clean && isdefined (men[i].fe_did) && men[i].fe_did.kind != "capture" && men[i].team == "allies")
+				continue;
+			// also those who come later; who got another order in the meantime keeps that one, and of two such orders the newer one has him
+			if (!isdefined (men[i].fe_captop) || men[i].fe_captop < mark || men[i].fe_captop == mark && isdefined (men[i].fe_capre))
 			{
+				men[i].fe_captop = mark;
+				men[i].fe_capre = undefined;
 				men[i] newtask();
 				men[i].fe_press = press;
 				men[i] did ("capture", o);
@@ -3058,9 +3109,7 @@ a_capture (u, id, o, then, call, sec, press)
 			{
 				println ("FE CAPTURE breaks ", q);
 				self a_kick (u, q, "near", "kick", u, 3, "auto", "", 0, 0);
-				for (i = 0; i < mine.size; i++)
-					if (isalive (mine[i]))
-						mine[i].fe_cap = undefined;
+				cap_again (mine);
 				continue;
 			}
 		}
@@ -3082,9 +3131,7 @@ a_capture (u, id, o, then, call, sec, press)
 				tried[tried.size] = q;
 				println ("FE CAPTURE breaks inside ", q);
 				self a_kick (u, q, "near", "kick", u, 3, "auto", "", 0, 0);
-				for (i = 0; i < mine.size; i++)
-					if (isalive (mine[i]))
-						mine[i].fe_cap = undefined;
+				cap_again (mine);
 				continue;
 			}
 		}
@@ -3138,9 +3185,17 @@ a_capture (u, id, o, then, call, sec, press)
 	if (then == "follow")
 		self a_follow (u, "@player", "", 280, 1);
 	else if (then == "hold" && spots.size)
-		self a_garrison (u, id, o, "", 1, 0, 0, "", "kick", "", 0);
+		self a_garrison (u, id, o, "", 1, 0, 0, "", "kick", "", 0, undefined, list);
 	else if (then == "hold")
 		self a_defend (u, o, 300);
+}
+
+// the door is broken in: they go on, but not those who were called away meanwhile
+cap_again (men)
+{
+	for (i = 0; i < men.size; i++)
+		if (isalive (men[i]) && (!isdefined (men[i].fe_did) || men[i].fe_did.kind == "capture"))
+			men[i].fe_capre = 1;
 }
 
 // the door from outside that is nearest to him, as long as every one of them is shut for good; also one that somebody else was to break in, he may be dead
@@ -4395,11 +4450,13 @@ post_best (g, home)
 }
 
 // men take position in a house or an area; one of them may work a machine gun
-a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn, press)
+a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn, press, only)
 {
 	if (call)
 		self bring_men (u);
 	men = self free_men (u);
+	if (isdefined (only))
+		men = only;
 	if (!men.size)
 	{
 		println ("FE POST nobody");
@@ -4508,7 +4565,7 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn, press)
 	for (i = 0; i < list.size && men.size; i++)
 	{
 		// a place held by a man who came earlier stays his
-		if (isdefined (given[i]) || !post_free (list[i], men[0]) || post_side (list[i]) == "leaf")
+		if (isdefined (given[i]) || !post_free (list[i], men[0]) || post_side (list[i]) == "leaf" || post_awaited (id, i))
 			continue;
 		k = near_man (men, list[i].org);
 		men[k].fe_way = 1;
@@ -4534,7 +4591,11 @@ a_garrison (u, id, o, m, relief, stay, call, dr, dhow, dw, turn, press)
 a_covnear (u, call)
 {
 	if (call)
-		self bring_men (u);
+	{
+		q = spawnstruct();
+		q.near = 1;
+		cover_call (u, q);
+	}
 	list = self free_men (u);
 	if (!list.size)
 		println ("FE COVNEAR nobody");
@@ -4593,7 +4654,75 @@ chain_go (z)
 
 a_cover (u, id, o, call, press)
 {
-	self a_garrison (u, id, o, "", 0, 1, call, "", "kick", "", 0, press);
+	if (call)
+	{
+		q = spawnstruct();
+		q.id = id;
+		q.o = o;
+		q.press = press;
+		cover_call (u, q);
+	}
+	self a_garrison (u, id, o, "", 0, 1, 0, "", "kick", "", 0, press);
+}
+
+// Nobody waits for the last one of them: who is there goes to his cover at once, and who comes later goes there the moment he is born.
+// Before, the first ones walked about until the last one had found a moment to appear unseen, and the next steps waited too
+cover_call (u, q)
+{
+	list = [];
+	hurry (u);
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		k = level.fe_u[level.fe_unitids[i]];
+		if ((k.id == u || isdefined (k.tags[u])) && !isdefined (k.crew) && (!isdefined (k.came) || isdefined (k.coming) && k.coming > 0))
+		{
+			k.fe_covnext = q;
+			list[list.size] = k;
+		}
+	}
+	for (i = 0; i < list.size; i++)
+		if (!isdefined (list[i].came))
+			level thread unit_spawn (list[i]);
+	if (list.size)
+		level thread cover_called (list, q);
+}
+
+cover_called (list, q)
+{
+	for (t = 0; t < 1800; t++)
+	{
+		wait (0.1);
+		n = 0;
+		for (i = 0; i < list.size; i++)
+			if (!isdefined (list[i].came) || isdefined (list[i].coming) && list[i].coming > 0)
+				n++;
+		if (!n)
+			break;
+	}
+	// those of a later wave do what their own settings say
+	wait (0.5);
+	for (i = 0; i < list.size; i++)
+		if (isdefined (list[i].fe_covnext) && list[i].fe_covnext == q)
+			list[i].fe_covnext = undefined;
+}
+
+cover_new (q)
+{
+	self endon ("death");
+	println ("FE COVER new man ", self.fe);
+	if (isdefined (q.near))
+		self a_covnear ("@self", 0);
+	else
+		self a_garrison ("@self", q.id, q.o, "", 0, 1, 0, "", "kick", "", 0, q.press);
+}
+
+// the place belongs to somebody who is still on his way into the level
+post_awaited (id, i)
+{
+	if (!isdefined (level.fe_posts[id].who[i]) || !isdefined (level.fe_u[level.fe_posts[id].who[i]]))
+		return false;
+	k = level.fe_u[level.fe_posts[id].who[i]];
+	return isdefined (k.fe_covnext) && isdefined (k.fe_covnext.id) && k.fe_covnext.id == id && isdefined (k.coming) && k.coming > 0;
 }
 
 // somebody who is just being brought gets the order too
@@ -6135,10 +6264,8 @@ gun_stay (g, m)
 		wait (1);
 		if (!isdefined (g) || !(self gun_mine (m)) || isdefined (self getturret()))
 			continue;
-		foe = self foe_near (260);
-		if (isdefined (foe) && self cansee (foe))
-			continue;
-		wait (0.5);
+		// whoever comes near, his place is at the gun
+		wait (0.3);
 		if (isdefined (g) && self gun_mine (m) && !isdefined (self getturret()))
 			self gun_mount (g, m);
 	}
@@ -12435,7 +12562,8 @@ a_shutman (u, o, w, stay, call)
 	v = guy.origin - best.org;
 	if (!best.inner && v[0] * best.out[0] + v[1] * best.out[1] > 0)
 		s = 1;
-	spot = floor_at (best.org + (best.out[0] * 40 * s, best.out[1] * 40 * s, -20));
+	// on his own floor: from further up the look would end on the floor above
+	spot = floor_by (best.org + (best.out[0] * 40 * s, best.out[1] * 40 * s, -30));
 	// the place he holds in the house is his again afterwards
 	did = undefined;
 	if (isdefined (guy.fe_did) && guy.fe_did.kind == "post")
@@ -16059,6 +16187,29 @@ room_beside (mid, n, along, s)
 }
 
 // until he is there, or as close as he gets
+go_past (org)
+{
+	if (man_seen (self.origin))
+		return false;
+	all = all_nodes();
+	best = undefined;
+	far = 420;
+	for (i = 0; i < all.size; i++)
+	{
+		o = all[i].origin;
+		d = distance (o, org);
+		if (d >= far || o[2] - org[2] > 60 || org[2] - o[2] > 60 || distance (o, self.origin) < 200 || !roomy (o) || man_seen (o))
+			continue;
+		far = d;
+		best = o;
+	}
+	if (!isdefined (best))
+		return false;
+	println ("FE GO past ", self.fe, " ", self.origin, " -> ", best);
+	self jump_to (best + (0, 0, 4));
+	return true;
+}
+
 arrive (p)
 {
 	still = 0.0;
@@ -16500,6 +16651,7 @@ hop_one (c, then, w, new, q, late)
 	{
 		// he found no way to the wall: better no jump than one in the open field
 		println ("FE HOP lost ", self.fe, " ", distance (self.origin, c.org));
+		self.fe_hoplost = 1;
 		c.busy = undefined;
 		self notify ("fe_hopfree");
 		self.pacifist = calm;
@@ -17353,6 +17505,114 @@ relief_way (r)
 }
 
 // an order at a point of his route ends the way: what the reinforcements do there no longer counts
+// where a man of the relief is wanted right now; nothing when he is to stay where he is
+relief_goal (r)
+{
+	d = self.fe_did;
+	if (isdefined (d))
+	{
+		if (d.kind == "go")
+		{
+			w = d.a;
+			if (isdefined (self.fe_to))
+				w = self.fe_to;
+			if (isdefined (level.fe_wp[w]))
+				return level.fe_wp[w].org;
+			return undefined;
+		}
+		if (d.kind == "follow" || d.kind == "attack")
+			return level.player.origin;
+		if (d.kind == "near" && isdefined (d.a) && isdefined (level.fe_org[d.a]))
+			return level.fe_org[d.a];
+		if (d.kind == "post" && isdefined (self.fe_post))
+			return self.fe_post.org;
+		return undefined;
+	}
+	if (isdefined (self.fe_to) && isdefined (level.fe_wp[self.fe_to]))
+		return level.fe_wp[self.fe_to].org;
+	if (self.fe_step < 3 && !r.to.size || self.fe_step == 3 && r.there == "follow")
+		return level.player.origin;
+	return self.fe_goal;
+}
+
+// He was born behind a wall or on high ground, and no path leads from there to where he is wanted. As soon as he stands about he goes
+// to the place to jump, and on the other side he carries on with the order he had
+relief_shut (r)
+{
+	self endon ("death");
+	old = self.origin;
+	still = 0;
+	tries = 0;
+	busy = 0;
+	while (!isdefined (self.fe_hopped))
+	{
+		wait (1);
+		if (isdefined (self.fe_siegehop))
+		{
+			busy++;
+			if (busy > 45)
+				self.fe_siegehop = undefined;
+			continue;
+		}
+		busy = 0;
+		if (!isdefined (self.fe_step))
+			self.fe_step = 0;
+		if (isdefined (self.fe_busy) || distance (self.origin, old) > 40 || isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy))
+		{
+			still = 0;
+			old = self.origin;
+			continue;
+		}
+		still++;
+		if (still < 3)
+			continue;
+		goal = self relief_goal (r);
+		if (!isdefined (goal) || distance (goal, self.origin) < 150)
+			continue;
+		best = undefined;
+		far = 900;
+		for (i = 0; i < r.hops.size; i++)
+		{
+			c = level.fe_climb[r.hops[i]];
+			if (!isdefined (c))
+				continue;
+			f = anglestoforward ((0, c.yaw, 0));
+			// down from high ground: it is enough that he is wanted further down
+			if (!(c.dz < -20 && goal[2] < self.origin[2] + c.dz * 0.5 && (self.origin[0] - c.org[0]) * f[0] + (self.origin[1] - c.org[1]) * f[1] < c.fwd * 0.5))
+				c = climb_side (c, self.origin, goal);
+			if (!isdefined (c) || distance (self.origin, c.org) >= far)
+				continue;
+			k = self.origin[2] - c.org[2];
+			t = bullettrace (self.origin + (0, 0, 40), c.org + (0, 0, 40), false, undefined);
+			if (t["fraction"] < 0.97 && (still < 6 || k > 50 || k < -50))
+				continue;
+			far = distance (self.origin, c.org);
+			best = c;
+		}
+		if (!isdefined (best))
+			continue;
+		still = 0;
+		tries++;
+		d = self.fe_did;
+		if (isdefined (d) && d.kind == "go" && isdefined (self.fe_to))
+			d.a = self.fe_to;
+		println ("FE RELIEF shut in ", self.fe, " ", tries, " ", far);
+		self newtask();
+		if (tries > 1 && !isdefined (best.busy) && !man_seen (self.origin) && !man_seen (best.org) && roomy (best.org))
+			self teleport (best.org + (0, 0, 2), (0, best.yaw, 0));
+		if (!isdefined (best.fe_wait))
+			best.fe_wait = 0;
+		self siege_jump (best);
+		if (isdefined (d))
+			self thread take_over (d);
+		else if (!isdefined (self.fe_unit.job) && self.fe_step >= 2 && isdefined (self.fe_goal))
+			self relief_there (r);
+		else if (!isdefined (self.fe_hopped))
+			self thread task (self.fe_unit);
+		old = self.origin;
+	}
+}
+
 relief_orders()
 {
 	self endon ("death");
@@ -22441,6 +22701,7 @@ siege_hop (s)
 siege_jump (best)
 {
 	best.fe_wait++;
+	self.fe_siegehop = 1;
 	self thread siege_hopleft (best);
 	self.goalradius = 24;
 	self setgoalpos (best.org);
@@ -22461,6 +22722,7 @@ siege_jump (best)
 	if (distance (self.origin, best.org) > near)
 	{
 		println ("FE SIEGE nohop ", self.fe, " ", distance (self.origin, best.org));
+		self.fe_siegehop = undefined;
 		self notify ("fe_hopover");
 		return;
 	}
@@ -22468,10 +22730,13 @@ siege_jump (best)
 	q.gap = 0;
 	q.next = 0;
 	self.fe_siegehop = 1;
+	self.fe_hoplost = undefined;
 	self hop_one (best, "task", "", 0, q, 0);
 	self.fe_siegehop = undefined;
-	self.fe_hopped = 1;
 	self notify ("fe_hopover");
+	if (isdefined (self.fe_hoplost))
+		return;
+	self.fe_hopped = 1;
 	println ("FE SIEGE hopped ", self.fe, " ", self.origin);
 }
 

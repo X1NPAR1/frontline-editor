@@ -536,7 +536,7 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
   return keepGround([...out, ...(kerb ? walkPatches(o, g.walks, (x, y) => g.bare(x, y)) : [])], g.decks.length ? (x, y) => g.gone(x, y) || g.deck(x, y, -6) !== null : g.gone)
 }
 
-export interface Placed { model: string; p: V3; ang: [number, number, number]; scale: number; solid: boolean }
+export interface Placed { model: string; p: V3; ang: [number, number, number]; scale: number; solid: boolean; /** half the width of what stops men: the leaves of a shrub reach much further than its stems */ core?: number; /** men walk through: the stem that the game itself has in the model goes too */ air?: boolean }
 /** a row whose inside is sown as well closes by itself */
 const shut = (o: Obj): Obj => o.d.fill && GROWS(o.d) && o.d.pts?.length > 2 && !o.d.closed ? { ...o, d: { ...o.d, closed: true } } : o
 export function rowModels(o: Obj, g: Ground, /** wider steps when there would be too many */ wide = 1): Placed[] {
@@ -550,7 +550,7 @@ export function rowModels(o: Obj, g: Ground, /** wider steps when there would be
   const R = rng(hash(o.id)), out: Placed[] = []
   for (let i = 0; i + 1 < P.length; i++) {
     const [a, b] = [P[i], P[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, (r.half ? Math.ceil : Math.round)(l / r.step)), yaw = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
-    for (let j = 0; j < k; j++) { const t = r.half && k > 1 && l > r.half * 2 ? (r.half + (l - 2 * r.half) * j / (k - 1)) / l : (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: next(), p: [x, y, g.at(x, y) + (r.z ?? (r.turn ? -3 : 0))], ang: [r.tilt ?? 0, r.turn ? R() * r.turn : r.half ? yaw - 90 : r.jit ? yaw + 90 + (R() - .5) * 24 : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true }) }
+    for (let j = 0; j < k; j++) { const t = r.half && k > 1 && l > r.half * 2 ? (r.half + (l - 2 * r.half) * j / (k - 1)) / l : (j + .5) / k, x = a[0] + (b[0] - a[0]) * t + (R() - .5) * 2 * r.jit, y = a[1] + (b[1] - a[1]) * t + (R() - .5) * 2 * r.jit; out.push({ model: next(), p: [x, y, g.at(x, y) + (r.z ?? (r.turn ? -3 : 0))], ang: [r.tilt ?? 0, r.turn ? R() * r.turn : r.half ? yaw - 90 : r.jit ? yaw + 90 + (R() - .5) * 24 : yaw, 0], scale: r.turn ? .85 + R() * .35 : 1, solid: true, ...(r.turn && r0.step ? { core: Math.max(24, r.step * .5 + r.jit) } : {}) }) }
   }
   return out
 }

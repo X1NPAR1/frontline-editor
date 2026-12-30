@@ -87,6 +87,7 @@ export class Game implements Assets {
     if (!this.trees) { this.trees = new Map(); for (const x of this.fs.list('animtrees/').filter(q => q.endsWith('.atr')).sort((a, b) => +b.includes('generic_human') - +a.includes('generic_human'))) { const b = this.fs.read(x); if (b) for (const w of Buffer.from(b).toString('latin1').replace(/\/\/.*/g, '').toLowerCase().match(/[a-z_][a-z0-9_]*/g) ?? []) if (!this.trees.has(w)) this.trees.set(w, x.replace(/^animtrees\//, '').replace(/\.atr$/, '')) } }
     return this.trees.get(n.toLowerCase()) ?? null
   }
+  stops(n: string) { return !!this.fs.read('collmaps/' + n + '.map') }
   pulses(n: string) { const b = this.fs.read('xmodel/' + n); return !!b && /objective(_masked)?@/.test(Buffer.from(b).toString('latin1')) }
   model(n: string) { let m = this.models.get(n); if (m === undefined) { const b = this.fs.read('xmodel/' + n); try { const q = b && parseXModel(b); m = q ? { mins: q.mins, maxs: q.maxs, coll: q.collTris > 0 } : null; if (m && (m.maxs[0] - m.mins[0] < 1 || [0, 1, 2].every(k => Math.abs(m!.maxs[k] + m!.mins[k]) < .1 && Math.abs(m!.maxs[k] - m!.maxs[0]) < .1))) { // many models only store a sphere: measure the mesh
       const g = loadModel(n, x => this.fs.read(x)); const lo: any = [1e9, 1e9, 1e9], hi: any = [-1e9, -1e9, -1e9]; for (const s of g.surfs) for (let i = 0; i < s.pos.length; i++) { lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); hi[i % 3] = Math.max(hi[i % 3], s.pos[i]) } if (hi[0] > lo[0]) { m.mins = lo; m.maxs = hi } } } catch { m = null } this.models.set(n, m!) } return m! }
