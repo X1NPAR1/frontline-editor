@@ -6,6 +6,7 @@ import { evenly } from './lines.ts'
 import type { Ground } from './world.ts'
 import { LINES } from './schema.ts'
 import type { L, Obj } from './schema.ts'
+import { inArea } from './area.ts'
 import { Xf } from './mapfile.ts'
 import type { V3 } from './mapfile.ts'
 import { buildHouse, units } from './house.ts'
@@ -35,7 +36,7 @@ export const AREAMAX = 80
 export function zoneCovers(o: Obj, g: Ground, hit?: (x: number, y: number, z: number, r?: number, step?: number, high?: number) => boolean): Cov[] {
   const at = worldPos(g, o), X = new Xf(o.yaw, at), gap = Math.max(60, o.d.gap ?? 84), cols = Math.max(1, Math.round((o.d.l - 8) / gap)), rows = Math.max(1, Math.round(o.d.w / Math.max(gap, 100))), f = o.yaw * Math.PI / 180, c = Math.cos(f), s = Math.sin(f), out: Cov[] = []; g.from(o.p[2])
   for (let i = 0; i < rows; i++) for (let j = 0; j < cols && out.length < AREAMAX; j++) {
-    const q = X.pt([-o.d.w / 2 + o.d.w * (i + .5) / rows, -o.d.l / 2 + o.d.l * (j + .5) / cols, 0]); if (g.gone(q[0], q[1])) continue; const z = g.at(q[0], q[1]) + (g.floor ? 0 : o.p[2]); let cov: string = o.d.cov ?? 'auto'
+    const q = X.pt([-o.d.w / 2 + o.d.w * (i + .5) / rows, -o.d.l / 2 + o.d.l * (j + .5) / cols, 0]); if (g.gone(q[0], q[1]) || o.d.area && !inArea(o, q[0], q[1])) continue; const z = g.at(q[0], q[1]) + (g.floor ? 0 : o.p[2]); let cov: string = o.d.cov ?? 'auto'
     if (cov === 'auto') { // knee, chest and head height in front of the man; beside him to the left and to the right
       const see = (side: number, lo: number, hi: number) => !!hit && [22, 34].some(d => hit(q[0] + c * d - s * side, q[1] + s * d + c * side, z, 5, lo, hi))
       cov = see(0, 60, 70) ? !see(40, 60, 70) ? 'left' : !see(-40, 60, 70) ? 'right' : 'conceal_stand' : see(0, 42, 56) ? 'stand' : see(0, 14, 34) ? 'crouch' : 'conceal' }

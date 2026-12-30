@@ -2,6 +2,8 @@
 import * as THREE from 'three'
 import type { XModel } from '../core/xmodel.ts'
 import type { XAnim } from '../core/xanim.ts'
+import { fixedScene, stageOf, startOf } from '../core/scenes.ts'
+import type { Scene, Start } from '../core/scenes.ts'
 import type { Batch } from '../core/tris.ts'
 import type { Mesh } from '../core/base.ts'
 import { pose, skin } from '../core/pose.ts'
@@ -60,6 +62,16 @@ export async function actorGroup(all: string[], anim = 'patrolstand_idle', frame
   const key = all.join() + anim + '@' + frame; let p = protos.get(key)
   if (!p) protos.set(key, p = (async () => { const ms = (await Promise.all(models.map(getModel))).filter(Boolean) as XModel[], a = await getAnim(anim); if (!ms.length) return null; const body = ms.reduce((x, y) => y.bones.length > x.bones.length ? y : x), P = pose(body, a, frame), g = new THREE.Group(); for (const m of ms) { const s = skin(m, P); g.add(surfGroup(m, s.pos, s.nrm)) } const h = P.get('tag_weapon_right'), w = gun && h ? await modelGroup(gun) : null; if (w && h) { w.position.set(...h.p); w.quaternion.set(...h.r); g.add(w) } return g })())
   return p.then(g => g?.clone() ?? null)
+}
+/** a scene of the original missions as it plays in the game: every man, the table and the parachute on their own places. `men`: the models of each man */
+export async function sceneGroup(S: Scene, men: string[][]): Promise<THREE.Group> {
+  const G = new THREE.Group(), T = S.roles.map(async r => startOf(await getAnim(r.loop[0]))), all = await Promise.all(T), rad = Math.PI / 180, W = new Map([false, true].map(f => { const i = S.roles.flatMap((r, k) => !!r.fig === f ? [k] : []); return [f, stageOf(i.map(k => S.roles[k].loop[0]), i.map(k => all[k]), !!S.chute, fixedScene(S))] as const }))
+  const put = (x: THREE.Object3D | null, w: ReturnType<typeof stageOf>, at?: Start) => { if (!x) return; const q = new THREE.Group(); q.position.set(...w.p); q.rotation.z = w.yaw * rad; if (at) { x.position.set(at.p[0], at.p[1], at.p[2]); x.rotation.z = at.yaw * rad } q.add(x); G.add(q) }
+  await Promise.all(S.roles.map(async (r, i) => { const w = W.get(!!r.fig)!, gun = men[i].find(m => m.startsWith('gun:'))?.slice(4); put(await actorGroup(men[i].filter(m => !r.bare || !m.startsWith('gun:')), r.loop[0]), w, all[i])
+    if (r.loop.includes('pisser_pissidle') && gun) { const [b, x] = await Promise.all([getModel('piss_sequence_gunpose').then(m => m?.bones.find(q => q.name.toLowerCase() === 'tag_gun')), modelGroup(gun)]); if (b && x) { x.position.set(...b.wpos); x.quaternion.set(...b.wrot); put(x, w) } } }))
+  const w = W.get(false)!; for (const m of S.props ?? []) { const x = await modelGroup(m), b = S.tag && (await getModel(S.tag[0]))?.bones.find(q => q.name.toLowerCase() === S.tag![1].toLowerCase()); if (x && b) { x.position.set(...b.wpos); x.quaternion.set(...b.wrot) } put(x, w) }
+  if (S.chute) { const a = `hanginggear_${S.chute}_idle`; put(await actorGroup([`parachute_animrig_${S.chute}guy`], a), w, startOf(await getAnim(a))) }
+  return G
 }
 export class ActorPlayer {
   g = new THREE.Group(); private ms: XModel[] = []; private parts: THREE.Group[] = []; private body: XModel | null = null; a: XAnim | null = null

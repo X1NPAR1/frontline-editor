@@ -1,4 +1,5 @@
 /** Project -> solid geometry. Shared by the 3D view (triangles) and the compiler (.map text). */
+import { areaPts, inPoly } from './area.ts'
 import { sandbags } from './sandbags.ts'
 import { CARDS, PLANTS, SPECIES } from './plants.ts'
 import { Brush, Patch, Xf, box, prism, CAULK, cornersOf, planeOf } from './mapfile.ts'
@@ -549,12 +550,12 @@ export function fillModels(o0: Obj, g: Ground, objs: Obj[], foot?: Footprint): P
 /** how many plants one filled shape may have */
 export const FILLMAX = 2000
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint, /** only inside of this outline */ ring?: XY[]): Placed[] {
-  const mix = PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
+  const A = ring ? null : areaPts(o), mix = PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
   const gap = own.length ? Math.max(44, Math.min(210, Math.max(...M.map(q => q[2])) * 1.6)) : mix.gap, dens = Math.max(10, o.d.dens ?? 100), R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = gap * 100 / dens, reach = Math.hypot(W2, D) + 900, sum = M.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
   const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => { const P = linePts(q); return { P, w: (isLake(q) ? 0 : (q.d.w ?? 24) / 2) + (q.t === 'river' ? 20 : walkOf(q)), far: isLake(q) ? wetFar(q, P) : null as null | ((x: number, y: number) => number) } }).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12, far: null })
   // a dense wood lets its crowns grow into each other
   const near = .8 * Math.max(.45, Math.min(1, 100 / dens)), C: [number, number][] = [], taken = new Set<number>()
-  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); if (!ring || inLine(q[0], q[1], ring)) C.push([q[0], q[1]]) }
+  for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (A ? !inPoly(A, u, v) : o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); if (!ring || inLine(q[0], q[1], ring)) C.push([q[0], q[1]]) }
   for (let i = C.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [C[i], C[j]] = [C[j], C[i]] }
   const free = (i: number, r: number) => { const [px, py] = C[i], pad = r ? Math.max(24, r * .55) : 10; if (g.gone(px, py)) return false
     if (boxes.some(b => { const dx = px - b.q.p[0], dy = py - b.q.p[1], i = dx * b.c - dy * b.s, j = dx * b.s + dy * b.c, e = pad + (b.ex ? Math.max(b.ex.w, b.ex.l) : 0); return i > b.b[0] - e && i < b.b[2] + e && j > b.b[1] - e && j < b.b[3] + e })) return false

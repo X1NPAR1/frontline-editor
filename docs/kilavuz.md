@@ -116,10 +116,24 @@ Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Ne yapılsın:** tuş göster (oyuncunun kendi tuşu yazılır, `[%s]` yerine gelir), bir silahı al, görevi listeden sil, yana eğilme ve yerden mermi alma izni, pusulada dostlar, oyuncuyu ya da aracı sars, miğferi uçsun, eşyayı fırlat, film oynat. Film her zaman son iş olmalı: oyun film başlayınca bölümü kapatır.
 - **Ses çal** içindeki **Sonraki iş: Ses bitince yapılsın** dersen sıradaki iş sesin bitmesini bekler.
 
+## Alanın şeklini çiz
+Bölge, savaş bölgesi, alarm bölgesi, bitki alanı, siper alanı ve mayın tarlası istediğin şekilde olabilir.
+- **Koymadan önce:** listenin üstünden şekli seç (yuvarlak, doğal, fasulye, kare, L, T, U), haritaya tıkla ya da köşeden köşeye çek. **Kendim çizeyim** dersen basılı tutup çevresini kalem gibi çiz; ya da köşelere tek tek tıkla, çift tıkla bitir.
+- **Koyduktan sonra:** alanı seç. Sarı topu çekince köşe yer değiştirir, küçük mavi top yeni köşe yapar, sarı topa çift tıklayınca köşe silinir.
+- **Alanın şekli** bölümünden hazır bir şekle geçebilir ya da baştan çizebilirsin. Alanın ayarları ve olayları aynı kalır.
+
+## Mesafeler ve halkalar
+Uzaklıklar metreyle yazılır, yanında neye benzediği söylenir. Alarmı, sesi, takip eden askeri ya da bir olaydaki mesafeyi seçince halkası haritada görünür. Halkadaki topu çekerek de değiştirebilirsin; **Halkayı göster** görünümü halkaya götürür. Seçimi bırakınca halka kaybolur.
+
 ## Hazır sahneler
 **Sahne kur › Hazır sahne ekle** içinde elliden çok hazır sahne vardır: tank dalgası, tank ekibi, pusu, esir kurtarma, telsiz, bomba, uçaklar. Birini seç, yerine tıkla, ne zaman başlayacağını söyle. Koyduğun sahne kendi başına çalışmaz; seçtiğin anı bekler. **Şu sahne bitince** dersen sahneler birbirini izler. Her parçasını sonradan değiştirebilirsin.
 
 Asker sekmesindeki **Sahneler** bölümü küçük canlandırmaları koyar: havan ekibi, satranç oynayan nöbetçiler, yaralılar, sıhhiye. **Oyuncu yaklaşınca bozulsun** ayarıyla askerler irkilip savaşmaya başlar.
+
+### Canlı sahneler
+**Asker › Sahneler** listesindeki sahneler (dama oynayanlar, duvar dibindeki nöbetçi, yaralılar, paraşütüyle asılı kalan asker…) oyunda tam editörde gördüğün yerde ve duruşta oynar. Dama masası katıdır, içinden geçilmez.
+- Sahnedeki askerlere **etiket**, can ve ekranda görünen ad verebilirsin. Etiketle senaryoda hepsine birden emir verilir.
+- Asılı paraşütçüyü ağacın ya da kulenin yanına koy, **Ne kadar yukarıda asılsın?** ile yukarı kaldır. Paraşütü ve ipleri üstünde gelir, sallanır.
 
 ### Orijinal görevlerden sahneler
 Listenin başındaki **Orijinal görevlerden** kümesi, oyunun kendi görevlerinde gördüğün anları kurulu getirir:
@@ -403,7 +417,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 ## Kapılar tek tek
 - **Hangi kapı kırılsın?** Sahnede **Kapıyı kırsın** deyince binadaki kapılar adıyla sıralanır: Ön kapı, Arka kapı, İç kapı... Adın üstüne gelince o kapı haritada parlar. Haritada kapının kendisine de tıklayabilirsin.
 - **İçeride kapı yoksa:** başında **+** olan boş geçişi seç. Program oraya bir kapı koyar ve asker onu kırar.
-- Yeni koyduğun evin ve binanın kapıları **kilitli** gelir; onları senaryo açar (**Kapıyı aç / kapat**, **Kapıyı kırsın**). Oyuncu F ile açsın istersen binanın kapı ayarını *F ile açılır* yap. Kilitli kapıda F ses çıkarmaz. Eski haritalardaki kapılar olduğu gibi kalır.
+- Yeni koyduğun evin ve binanın kapıları **kilitli** gelir, evin içindeki kapılar da; onları senaryo açar (**Kapıyı aç / kapat**, **Kapıyı kırsın**). Oyuncu F ile açsın istersen binanın kapı ayarını *F ile açılır* yap. Kilitli kapıda F ses çıkarmaz. Eski haritalardaki kapılar olduğu gibi kalır.
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
 - **Oyun başında kapı: Açık dursun:** seçtiğin kapı oyun başlarken açıktır, asker de oyuncu da geçer. F ile açılan kapıyı oyuncu yine kapatabilir. Hep açık kalsın istersen o kapıyı aynı listede Açılmasın ve Kırılmasın yap.
 - **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.

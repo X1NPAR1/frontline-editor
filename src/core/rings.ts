@@ -31,7 +31,7 @@ export const OBJRINGS: Record<string, Rule[]> = {
   siege: [{ k: 'r', l: ['ele geçirilecek yer', 'the place they want to take'], c: DANGER, of: d => d.goal === 'allies' ? d.near || '@self' : d.to || '@self', on: d => d.goal !== 'player' },
     { k: 'away', l: ['sana bundan yakında ortaya çıkmazlar', 'they never appear closer to you than this'], c: BORN, of: PLAYER }],
   live: [{ k: 'near', l: ['buraya girersen sahne bozulur', 'come this close and the scene breaks off'], c: NEAR, on: d => d.near > 0 }],
-  alarm: [{ k: 'r', l: ['alarm bölgesi', 'the alarm area'], c: DANGER }, { k: 'see', l: ['buraya girersen seni görür', 'he sees you in here'], c: EYES, of: d => d.who, on: d => d.see > 0, half: 69 }],
+  alarm: [{ k: 'r', l: ['alarm bölgesi', 'the alarm area'], c: DANGER, on: d => !d.area }, { k: 'see', l: ['buraya girersen seni görür', 'he sees you in here'], c: EYES, of: d => d.who, on: d => d.see > 0, half: 69 }],
   relief: [{ k: 'rad', l: ['bu halkadan uzağa gitmezler', 'they do not go farther than this'], c: STAY, of: d => d.go === 'place' ? d.to : '@player' }],
   noise: [{ k: 'range', l: ['sesi buraya kadar duyulur', 'heard up to here'], c: SOUND }],
 }

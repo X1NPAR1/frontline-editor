@@ -117,10 +117,24 @@ They appear in the Expert view, or after **Show all** in a list.
 - **What to do:** show a key (the player's own key is written in place of `[%s]`), take one weapon, remove an objective, allow leaning and picking up ammo, friends on the compass, jolt the player or a vehicle, a helmet flies off, throw an object, play a film. A film must always be the last thing: the game closes the level when it starts.
 - With **Go on when it is over** in **Play a sound** the next action waits for the end of the sound.
 
+## Drawing the shape of an area
+Zones, battle areas, alarm areas, plants, cover areas and minefields can have any shape.
+- **Before you put it down:** choose the shape above the list (round, natural, bean, square, L, T, U) and click the map or drag from corner to corner. With **Draw it myself** hold and draw its outline like with a pen, or click the corners and finish with a double click.
+- **Afterwards:** select the area. Pull a yellow ball to move a corner; a small blue ball makes a new one, a double click on a yellow ball removes it.
+- **Shape of the area** changes it to a ready shape or lets you draw it again. Its settings and events stay.
+
+## Distances and rings
+Distances are in metres, with a hint of what that is like. Select an alarm, a sound, a man who follows or a distance in an event and its ring shows on the map. Pull the ball on the ring to change it; **Show the ring** takes the view there. The ring goes away with the selection.
+
 ## Ready scenes
 **Make a scene › Add a ready scene** holds more than fifty: tank waves, tank hunters, ambushes, freeing a prisoner, a radio, bombs, planes. Choose one, click its place and say when it starts. It does nothing by itself until that moment. Choose the end of another scene and they follow each other. Every part can be changed afterwards.
 
 **Scenes** in the Soldiers tab places small performances: a mortar team, guards playing chess, wounded men, medics. Set **Broken off when the player is this near** and the men are startled and start to fight.
+
+### Living scenes
+The scenes under **Soldiers › Scenes** (men playing at a table, the guard at the wall, the wounded, the man hanging from his parachute …) play in the game exactly where and how the editor shows them. The table is solid.
+- The men of a scene can have **tags**, health and a name on screen. With a tag the scenario gives orders to all of them.
+- Put the hanging paratrooper beside a tree or a steeple and lift him with **How high up does he hang?**. His parachute and its lines come with him and swing.
 
 ### Scenes from the original missions
 The group **From the original missions** at the top of the list brings moments you know from the game, ready to use:
@@ -392,7 +406,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 ## Doors one by one
 - **Which door gets broken?** When a scene asks for a door, the doors of the building are listed by name: Front door, Back door, Inner door... Point at a name and that door lights up on the map. You can also click the door itself.
 - **No door inside?** Pick an empty doorway, marked with **+**. The program puts a door there and the soldier breaks it.
-- The doors of a new house or building are **locked** and the scenario opens them (**Open / close a door**, **Break the door**). For doors the player opens with F, change the door setting of the building. F on a locked door makes no sound. Doors of older maps stay as they were.
+- The doors of a new house or building are **locked**, those inside of a house too, and the scenario opens them (**Open / close a door**, **Break the door**). For doors the player opens with F, change the door setting of the building. F on a locked door makes no sound. Doors of older maps stay as they were.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
 - **At the start the door: Stands open:** this door is open when the mission begins, for soldiers and the player. A door that opens with F can be shut again. To keep it open for good, switch off both Opens and Breaks for it.
 - **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.

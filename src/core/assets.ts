@@ -20,6 +20,9 @@ import { WEAPONS } from './compile.ts'
 import { dress, mend, type Mend } from './dress.ts'
 import { oneFace } from './oneface.ts'
 import { parseXAnim, wayOf } from './xanim.ts'
+import { startOf } from './scenes.ts'
+import type { Start } from './scenes.ts'
+import { qrot } from './xmodel.ts'
 import type { Assets, ModelInfo } from './compile.ts'
 import { floorOf, keepRaw, solidsOf } from './base.ts'
 import { softTris, underTri } from './softfloor.ts'
@@ -58,6 +61,16 @@ export class Game implements Assets {
   alias(n: string) { return this.al.get(n.toLowerCase()) ?? null }
   /** how a man moves while an animation plays, every twentieth of a second */
   animWay(n: string): [number, number][] { const b = this.fs.read('xanim/' + n); return b ? wayOf(parseXAnim(b)) : [] }
+  /** where an animation puts its man */
+  animStart(n: string): Start { const b = this.fs.read('xanim/' + n); return startOf(b ? parseXAnim(b) : null) }
+  /** the boxes of the table two men play at, and the crate one of them sits on, seen from the origin of the scene */
+  tableOf(rig: string, node: string, tag: string): number[][] {
+    const rd = (x: string) => this.fs.read(x), out = new Map<string, number[]>(); try {
+      const m = loadModel(rig, rd), n = loadModel(node, rd).bones.find(b => b.name.toLowerCase() === tag.toLowerCase()); if (!n) return []
+      for (const s of m.surfs) { const k = s.bone.length / (s.pos.length / 3); for (let v = 0; v < s.pos.length / 3; v++) { const name = m.bones[s.bone[v * k]].name, q = qrot(n.wrot, [s.pos[v * 3], s.pos[v * 3 + 1], s.pos[v * 3 + 2]]).map((c, i) => c + n.wpos[i]), b = out.get(name) ?? [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; out.set(name, b); for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], q[i]); b[i + 3] = Math.max(b[i + 3], q[i]) } } }
+    } catch { return [] }
+    return [...out.values()].filter(b => b[2] < 4 && [0, 1, 2].every(i => b[i + 3] - b[i] > 12))
+  }
   hasAnim(n: string) { return this.fs.has('xanim/' + n) && !!this.animTree(n) }
   private trees?: Map<string, string>
   /** a soldier can only play what his own list names; figures may use the lists of the original missions */

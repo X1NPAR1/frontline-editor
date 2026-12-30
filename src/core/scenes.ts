@@ -4,6 +4,20 @@ import type { L } from './schema.ts'
 export interface Role { ai: string; loop: string[]; /** played once when the scene is disturbed */ out?: string; /** hands stay empty */ bare?: boolean; /** lies there for good */ dead?: boolean; /** a figure without a mind: its animations are not in the list of real soldiers */ fig?: boolean }
 export interface Scene { id: string; l: L; from: string; roles: Role[]; props?: string[]; /** the prop stands on this point of an unseen model */ tag?: [string, string]; mortar?: boolean; chute?: string; snd?: string }
 const G = 'axis_wehrmacht_soldier_kar98k', GM = 'axis_wehrmacht_soldier_mp40', GO = 'axis_wehrmacht_officer_mp40', U = 'ally_airborne_garand_82nd', UO = 'ally_airborne_officer_thompson', R = 'ally_russianarmy_mosin', RP = 'ally_russianarmy_officer_ppsh', M = 'ally_airborne_medic', B = 'ally_britishairborne_enfield'
+/** where an animation puts its man, seen from the origin of the scene */
+export interface Start { p: number[]; yaw: number }
+export const startOf = (a: { delta: { pos: number[][]; yaw: number[][] } } | null): Start => { const q = a?.delta.yaw[0]; return { p: a?.delta.pos[0] ?? [0, 0, 0], yaw: q ? 2 * Math.atan2(q[2], q[3]) * 180 / Math.PI : 0 } }
+/** how high a man hangs above the place he was put on */
+export const HANGS = 48
+/** The original animations were made around far points of the original maps. This brings a scene to the chosen place:
+ *  one man stands exactly there and looks along the arrow, several stand around it. Everything as seen from the place, before its own turn. */
+export function stageOf(first: string[], S: Start[], chute = false, fixed = false): { p: [number, number, number]; yaw: number } {
+  if (fixed || !S.length || first[0] === LIES) return { p: [0, 0, 0], yaw: 0 }
+  const yaw = S.length === 1 ? -S[0].yaw : 0, f = yaw * Math.PI / 180, m = [0, 1].map(k => S.reduce((s, q) => s + q.p[k], 0) / S.length)
+  return { p: [m[1] * Math.sin(f) - m[0] * Math.cos(f), 0 - m[0] * Math.sin(f) - m[1] * Math.cos(f), chute ? HANGS - S[0].p[2] : 0], yaw }
+}
+/** a scene around a thing that stands on the map keeps its own places */
+export const fixedScene = (S: Pick<Scene, 'id' | 'mortar'>) => !!S.mortar || S.id === 'fixgun'
 /** how a man lies who is dragged later */
 export const LIES = 'wounded_dragged_idle'
 export const SCN: Scene[] = [

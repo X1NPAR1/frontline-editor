@@ -284,6 +284,8 @@ export function InScenes({ o }: { o: Obj }) {
 /** everything that is drawn by hand, in one place */
 const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Bölge', 'Zone'], s: ['Basılı tut, köşeden köşeye çek', 'Hold and drag from corner to corner'], icon: 'zone', tool: { k: 'place', t: 'zone', d: {} } },
+  { l: ['Bölge, kendi şeklin', 'Zone, your own shape'], s: ['Basılı tut, çevresini kalem gibi çiz', 'Hold and draw its outline like with a pen'], icon: 'pen', tool: { k: 'line', t: 'zone', d: {}, pts: [] } },
+  { l: ['Bitki alanı, kendi şeklin', 'Plants, your own shape'], s: ['Çevresini çiz, içi bitkiyle dolar', 'Draw the outline, plants fill it'], icon: 'tree', tool: { k: 'line', t: 'plants', d: {}, pts: [] } },
   { l: ['Yol', 'Road'], s: ['Tıkla tıkla ilerle ya da kalem gibi çiz', 'Click along, or draw like with a pen'], icon: 'road', tool: { k: 'line', t: 'road', d: { line: 'dirtroad', w: 220 }, pts: [] } },
   { l: ['Duvar', 'Wall'], s: ['Tıkla tıkla ilerle, çift tık bitirir', 'Click along, double click ends it'], icon: 'wall', tool: { k: 'line', t: 'wall', d: { line: 'stone' }, pts: [] } },
   { l: ['Nehir', 'River'], s: ['Yatağı kendiliğinden kazılır', 'Its bed is dug by itself'], icon: 'river', tool: { k: 'line', t: 'river', d: { tex: 'sfx/stalingradwater', w: 480, deep: 96, bank: 180, bend: 100 }, pts: [] } },
@@ -293,6 +295,7 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Görünmez duvar', 'Invisible wall'], s: ['Oyuncu ya da askerler geçemez', 'Stops the player or the soldiers'], icon: 'border', tool: { k: 'line', t: 'border', d: {}, pts: [] } },
   { l: ['Kapıya görünmez duvar', 'Invisible wall in a door'], s: ['Parlayan kapı ya da pencereye tıkla', 'Click a shining door or window'], icon: 'door', tool: { k: 'place', t: 'border', d: {} } },
   { l: MINES.l, s: MINEPEN.s, icon: 'pen', tool: { k: 'line', t: 'zone', d: { ...MINEPEN.d }, name: MINES.l[0], pts: [] } },
+  { l: ['Siper alanı, kendi şeklin', 'Cover area, your own shape'], s: ['Çevresini çiz, içi siperle dolar', 'Draw the outline, it fills with cover'], icon: 'pen', tool: { k: 'line', t: 'coverzone', d: {}, pts: [] } },
   { l: ['Siper alanı', 'Cover area'], s: ['Çiz: askerler orada saklanıp ateş eder', 'Draw it: soldiers hide and fire there'], icon: 'cover', tool: { k: 'place', t: 'coverzone', d: {} } },
   { l: ['Zemin ekle', 'Add ground'], s: ['Haritanın dışına da çiz: zemin oraya kadar büyür', 'Draw outside the map too: the ground grows as far as that'], icon: 'plus', tool: { k: 'caulk', hole: true, off: true, r: 72 } },
   { l: ['Zemini sil', 'Erase ground'], s: ['Üstünden geç: zemin orada hiç yokmuş gibi olur', 'Brush over it: as if there had never been ground'], icon: 'trash', tool: { k: 'caulk', hole: true, r: 72 } },
@@ -300,7 +303,7 @@ const DRAW: { l: L; s: L; icon: string; tool: any }[] = [
   { l: ['Caulk blok', 'Caulk block'], s: ['Basılı tutup çiz: boyanmaz, arkasını kapatır', 'Hold and draw: not drawn, hides what is behind'], icon: 'prop', tool: { k: 'place', t: 'block', d: { look: 'caulk' } } }]
 export function DrawButton() {
   const t = useT(), scn = useS(s => s.scn), tool = useS(s => s.tool), [m, sm] = useState(false); useEffect(() => { if (!m) return; const f = () => sm(false); addEventListener('click', f); return () => removeEventListener('click', f) }, [m]); if (scn) return null
-  const on = DRAW.find(d => d.tool.k === tool.k && d.tool.t === (tool as any).t && (tool.k !== 'place' || d.tool.d.look === tool.d.look) && (tool.k !== 'caulk' || !!d.tool.hole === !!tool.hole && !!d.tool.off === !!tool.off))
+  const on = DRAW.find(d => d.tool.k === tool.k && d.tool.t === (tool as any).t && (tool.k !== 'place' || d.tool.d.look === tool.d.look) && (tool.k !== 'line' || tool.t !== 'zone' || !!tool.d.fx === !!d.tool.d.fx) && (tool.k !== 'caulk' || !!d.tool.hole === !!tool.hole && !!d.tool.off === !!tool.off))
   return <div className="mw">{on ? <button className="btn drawb lit" onClick={() => set({ tool: { k: 'select' } })}><Icon n={on.icon} />{t(on.l)}<Icon n="x" s={14} /></button> : <button className="btn drawb" onClick={e => { e.stopPropagation(); sm(!m) }}><Icon n="pen" />{t(['Çiz', 'Draw'])}<Icon n="down" s={13} /></button>}{m && <div className="menu">{DRAW.map(d => <button key={d.l[1]} onClick={() => set({ tool: { ...structuredClone(d.tool), ...(d.tool.name ? { name: t(d.l) } : {}) }, sel: [] })}><Icon n={d.icon} s={19} /><span>{t(d.l)}<small>{t(d.s)}</small></span></button>)}</div>}</div>
 }
 /** button on the map: a new scene, or one of those that are there */

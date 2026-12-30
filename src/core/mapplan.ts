@@ -1,4 +1,5 @@
 /** A ready map drawn as a survey sheet: height lines, water, roads, houses and woods. Drawn from the map itself, so it never lies. */
+import { edgePts } from './area.ts'
 import { Kit } from './mapkit.ts'
 import type { P2 } from './mapkit.ts'
 const SUMMER = { land: '#dfe0bd', out: '#cfd3aa', line: '#b9a878', wood: '#9db77c', field: '#c9d29a', water: '#8fb9c6', shore: '#6d9cab', road: '#fffaf0', edge: '#8d7f62', house: '#8a3b2c', wall: '#6d6248', rail: '#4c463b' }, WINTER = { land: '#eef1f1', out: '#dfe5e7', line: '#c3cdd2', wood: '#b3c4c2', field: '#e4e9ea', water: '#a5c0cd', shore: '#7d9dac', road: '#ffffff', edge: '#8c979c', house: '#7c3f33', wall: '#77828a', rail: '#454b50' }
@@ -7,7 +8,7 @@ export function planSvg(k: Kit): string {
   const r = Math.round, at = (P: P2[], close = false) => P.map((q, i) => (i ? 'L' : 'M') + r(q[0]) + ' ' + r(-q[1])).join('') + (close ? 'Z' : ''), out: string[] = [], path = (d: string, a: string) => { if (d) out.push(`<path d="${d}" ${a}/>`) }
   path(at(k.edge, true), `fill="${C.land}"`)
   out.push(`<g clip-path="url(#c)">`)
-  for (const o of k.p.objs) if (o.t === 'plants') { const [w, l] = [o.d.w, o.d.l], wood = !['meadow', 'scrub'].includes(o.d.mix); if (!wood && w * l > 6e6) continue; out.push(o.d.round === false ? `<rect x="${r(o.p[0] - w / 2)}" y="${r(-o.p[1] - l / 2)}" width="${w}" height="${l}" rx="60" fill="${wood ? C.wood : C.field}" fill-opacity=".8"/>` : `<ellipse cx="${o.p[0]}" cy="${-o.p[1]}" rx="${w / 2}" ry="${l / 2}" fill="${wood ? C.wood : C.field}" fill-opacity=".8"/>`) }
+  for (const o of k.p.objs) if (o.t === 'plants') { const [w, l] = [o.d.w, o.d.l], wood = !['meadow', 'scrub'].includes(o.d.mix); if (!wood && w * l > 6e6) continue; out.push(o.d.area ? `<polygon points="${edgePts(o).map(q => `${r(o.p[0] + q[0])},${r(-o.p[1] - q[1])}`).join(' ')}" fill="${wood ? C.wood : C.field}" fill-opacity=".8"/>` : o.d.round === false ? `<rect x="${r(o.p[0] - w / 2)}" y="${r(-o.p[1] - l / 2)}" width="${w}" height="${l}" rx="60" fill="${wood ? C.wood : C.field}" fill-opacity=".8"/>` : `<ellipse cx="${o.p[0]}" cy="${-o.p[1]}" rx="${w / 2}" ry="${l / 2}" fill="${wood ? C.wood : C.field}" fill-opacity=".8"/>`) }
   const n = T.n, top = Math.max(...T.h), low = Math.min(...T.h); let d = ''; for (let z = Math.ceil(low / 60) * 60 + 30; z < top; z += 60) for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
     const h = [T.h[j * n + i], T.h[j * n + i + 1], T.h[(j + 1) * n + i + 1], T.h[(j + 1) * n + i]], Q: P2[] = [[0, 0], [1, 0], [1, 1], [0, 1]], c: P2[] = []; for (let e = 0; e < 4; e++) { const f = (e + 1) % 4; if (h[e] > z !== h[f] > z) { const t = (z - h[e]) / (h[f] - h[e]); c.push([(i + Q[e][0] + (Q[f][0] - Q[e][0]) * t) * T.cell - H, (j + Q[e][1] + (Q[f][1] - Q[e][1]) * t) * T.cell - H]) } } for (let e = 0; e + 1 < c.length; e += 2) d += at([c[e], c[e + 1]]) }
   path(d, `stroke="${C.line}" stroke-width="13" fill="none"`)

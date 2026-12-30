@@ -2133,7 +2133,14 @@ near_cover (zone, press, far)
 		{
 			to = self.origin;
 			if (isdefined (zone) && why == "first" && !isdefined (self.fe_roaming))
-				to = home + (randomfloat (z.w * 2) - z.w, randomfloat (z.l * 2) - z.l, 0);
+				for (i = 0; i < 12; i++)
+				{
+					x = randomfloat (z.w * 2) - z.w;
+					y = randomfloat (z.l * 2) - z.l;
+					to = home + (x * z.c - y * z.s, x * z.s + y * z.c, 0);
+					if (inside ((to[0], to[1], z.org[2]), z))
+						break;
+				}
 			if (why == "nearer")
 			{
 				f = anglestoforward ((0, yaw, 0));
@@ -13028,7 +13035,7 @@ alarm (id)
 		if (isdefined (level.fe_shotn) && level.fe_shotn != n)
 		{
 			n = level.fe_shotn;
-			if (a.shot && distance (level.fe_shotorg, a.org) < a.r)
+			if (a.shot && alarm_in (a, level.fe_shotorg))
 				why = "shot";
 		}
 		look = false;
@@ -13065,12 +13072,20 @@ in_front (g, org)
 	return f[0] * v[0] + f[1] * v[1] > 0.35;
 }
 
+// the area of an alarm is a circle, or the outline that was drawn; it reaches down a slope as well
+alarm_in (a, org)
+{
+	if (!isdefined (a.z))
+		return distance (org, a.org) < a.r;
+	return inside ((org[0], org[1], a.org[2]), a.z);
+}
+
 alarm_men (a)
 {
 	list = level ents (a.who);
 	out = [];
 	for (i = 0; i < list.size; i++)
-		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && (a.all || distance (list[i].origin, a.org) < a.r))
+		if (issentient (list[i]) && list[i] != level.player && isalive (list[i]) && (a.all || alarm_in (a, list[i].origin)))
 			out[out.size] = list[i];
 	return out;
 }
@@ -20103,15 +20118,27 @@ objleft (n, key, l, u, say, star)
 
 a_reverb (room, mix) { level.player setreverb (room, mix, 3); }
 
+// the floor under a place. The trace begins just above it: from high up it would end on the roof
+scene_ground (org)
+{
+	t = bullettrace (org + (0, 0, 40), org - (0, 0, 3000), false, undefined);
+	return t["position"];
+}
+
 // ---- living scenes: every man plays his list from one common origin
 scene_role (u)
 {
 	self endon ("death");
-	org = ground_at (self.origin + (0, 0, 30));
+	// a man who hangs is not brought down to the ground
+	if (isdefined (u.sc_at))
+		org = u.sc_at;
+	else
+		org = scene_ground (self.origin);
 	ang = (0, u.sc_yaw, 0);
 	self.dontavoidplayer = 1;
 	self.goalradius = 8;
 	self setgoalpos (org);
+	org = org + u.sc_shift;
 	if (u.sc_bare || u.sc_dead)
 		self animscripts\shared::putguninhand ("none");
 	key = u.sc;
@@ -20131,6 +20158,7 @@ scene_role (u)
 		n delete();
 		if (u.sc_prop == "xmodel/chessgame_animrig")
 			level.fe_pieces[u.sc] = p;
+		scene_table (u.sc, true);
 	}
 	// his rifle leans beside him until he needs it
 	if (isdefined (u.sc_lean))
@@ -20221,6 +20249,19 @@ chute_hang (model, org, ang)
 }
 #using_animtree ("generic_human");
 
+// nobody walks through the table; before the scene is there nothing is in the way
+scene_table (sc, on)
+{
+	t = getentarray ("fe_tbl_" + sc, "targetname");
+	for (i = 0; i < t.size; i++)
+	{
+		if (on)
+			t[i] solid();
+		else
+			t[i] notsolid();
+	}
+}
+
 scene_fire (u, org)
 {
 	self endon ("death");
@@ -20245,7 +20286,7 @@ scene_alarm (u, org)
 	self endon ("death");
 	self thread scene_hurt (u);
 	if (u.sc_near > 0)
-		level thread scene_watch (u, org);
+		level thread scene_watch (u, org - u.sc_shift);
 	level waittill ("fe_scene" + u.sc);
 	self notify ("fe_scenebreak");
 	self shell_gone();
@@ -20701,24 +20742,33 @@ hunt_away (org, w)
 }
 
 // ---- a figure of an original scene (wounded, dead, on the phone): moves, but does not think
+// a wounded or dead man comes with the others of his tag
+figure_tag (tag, id)
+{
+	level endon ("fe_fig" + id);
+	level waittill ("fe_fig" + tag);
+	level notify ("fe_fig" + id);
+}
+
 figure (f, org, yaw)
 {
 	if (f.start == "event")
+	{
+		if (isdefined (f.tag))
+			for (i = 0; i < f.tag.size; i++)
+				level thread figure_tag (f.tag[i], f.id);
 		level waittill ("fe_fig" + f.id);
+	}
 	else
 		wait (0.2 + f.delay);
-	d = spawn ("script_model", ground_at (org + (0, 0, 30)));
+	d = spawn ("script_model", scene_ground (org));
 	d.angles = (0, yaw, 0);
 	d [[level.fe_char[f.ai]]]();
 	d [[f.tree]]();
-	// some of these animations were made round a far point of the original map: bring them to the chosen place
-	o = d.origin;
+	// these animations were made round a point of the original map: this brings them to the chosen place
+	o = d.origin + f.sc_shift;
 	at = getstartorigin (o, d.angles, level.fe_anim[f.sc_loop[0]]);
-	println ("FE FIGURE ", f.sc_loop[0], " ", at - o);
-	if (distance ((at[0], at[1], 0), (o[0], o[1], 0)) > 60)
-		o = (o[0] * 2 - at[0], o[1] * 2 - at[1], o[2]);
-	if (at[2] - d.origin[2] > 60 || d.origin[2] - at[2] > 60)
-		o = (o[0], o[1], o[2] * 2 - at[2]);
+	println ("FE FIGURE ", f.sc_loop[0], " ", at - d.origin);
 	k = 0;
 	while (isdefined (d))
 	{
