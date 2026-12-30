@@ -679,6 +679,22 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 
 **Fences made of boards** (Build › Wall, block) are real boards, not a picture: a farm fence with three rails, posts with two rails, a crooked one, upright slats and a closed board screen. **How old and broken** tilts, breaks and drops the boards. One can see through the open ones, so soldiers do not use them as cover.
 
+### Trenches, trench roads and roads through hills
+
+**Trench:** choose **Trench** under **Draw**, or one of its kinds under **Buildings > Walls, blocks**: wickerwork, planks, stone, bare earth. Click along on the map and double click to end. It is dug into the ground by itself.
+- Touch an older trench with the end of a new one: they join and the side between them opens. They may cross as well.
+- Free ends come up a slope. Choose **Ends at a wall** for **Its start** or **Its end** to close them.
+- **How deep?** Fire standing, fire kneeling or out of sight. With the first two, soldiers fire over the edge; the green marks show where they stand.
+- The floor can have boards. **Check** tells you about a trench without a way out, one that is too short or one that runs under a house.
+
+**A road like a trench:** click any road and choose **Wickerwork** or **Planks** for **What about its sides?** Ready ones are under **Ground > Draw a road**. The road keeps its own look and width.
+
+**Road through a hill:** **Draw > Road through a hill**. Draw it from one side of a hill to the other: it goes straight through, with a bank on both sides. On a road you already have, choose **Cut straight through it**.
+
+**Sunken road:** **Draw > Sunken road**. It runs below the ground and comes up at both ends. Depth, steepness and look of the banks are under all settings.
+
+**The way behind a broken wall:** click the broken place or its wall. **Left and right of the way** can be a gentle bank, upright earth, wickerwork, planks or stone, and **The way itself** can have trodden earth, boards or cobbles.
+
 ## The shape of the map
 A map does not have to be square. The two buttons at the top of the **Ground** page are the easiest way:
 - **Draw the ground myself:** draw round the map like with a pen. The ground takes exactly that shape, what lies outside is gone and trees stand along the edge.

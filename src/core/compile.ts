@@ -50,6 +50,9 @@ import type { Leaf2 } from './shutters.ts'
 import { CLEAR, CLEARNIGHT, dress, dropLeaves, freeSpot, freeWindow, pulledSpot, plugDoor, shutTight, winEff, winOf } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { OWN, bodOf, cellarOf, digsOf } from './cellar.ts'
+import { gapsOf } from './earthgap.ts'
+import { landUnder } from './earth.ts'
+import { gapPrims, isTrench, trenchDigs, trenchNodes, trenchPrims } from './trench.ts'
 import { lidState } from './hatch.ts'
 import { baseNet } from './basenet.ts'
 import { ANTENNA, GHOST } from './kit.ts'
@@ -268,13 +271,15 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const B = p.base ? A.base?.(p.base, cutsOf(p.objs).out) ?? null : null, g = new Ground(p, foot, B?.floor, opt.net), G = new Gsc(p, A, g, !!opt.trace), ents: Ent[] = [], world: Prim[] = [], fallen = fallsOf(p), live = openWalls(p.objs.filter(o => !o.hidden)).map(o => o.t === 'house' && o.d.bod && (p.base || fallen.has(o.id)) ? { ...o, d: { ...o.d, bod: '' } } : o), by = new Map(p.objs.map(o => [o.id, o]))
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
-  const digs = digsOf(live), soil = digGround(terrainPatches(p, g), digs), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
+  const held: Brush[] = []
+  const digs = [...digsOf(live), ...trenchDigs(g.trenches)], soil = digGround(terrainPatches(p, g), digs), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
   world.push(...soil.filter(q => q.sh !== 'common/caulk'), ...caulkFloors(soil.filter(q => q.sh === 'common/caulk'), (x, y) => busyAt.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - y)), 1e9)))
+  { const w = gapPrims(gapsOf(live, g), g, landUnder(g)); world.push(...w.solid, ...w.edge); held.push(...w.solid) }
   const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
   // coarse light is enough out there: fine light would fill the light store of the engine
   const thin = (q: Patch) => { const n = `fe/far_${copyName(q.sh)}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : /mountain/.test(n) ? 'rock' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else return; q.sh = n }; land.forEach(thin)
   let hill = -Infinity; { const F = farPeaks(p, half, farReach(p, half), g.rimZ()); F.forEach(thin); F.push(...farCards(p, g, cardCol)); for (const q of F) for (const r of q.rows) for (const v of r) hill = Math.max(hill, v[2]); land.push(...F) }
-  world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine) lo = Math.min(lo, g.low); for (const o of live) if (bodOf(o)) lo = Math.min(lo, worldPos(g, o)[2] - 190)
+  world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine || g.trenches.length) lo = Math.min(lo, g.low); for (const o of live) if (bodOf(o)) lo = Math.min(lo, worldPos(g, o)[2] - 190)
   const planes = live.filter(o => o.t === 'vehicle' && VEH[o.d.veh]?.air), planned = JSON.stringify([p.events.filter(e => e.enabled), live.map(o => [o.d.acts ?? 0, o.d.bacts ?? 0])]), flying = !p.base && (planes.some(o => o.d.move) || /"t":"(fly|planedo)"/.test(planned))
   const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + (flying ? 4400 : 2600), hill + 400, ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
   const holes = !p.base && !!groundOf(p).gone?.length, stood = holes ? builtOn(live, foot) : null, housed = holes ? builtOn(live, foot, ['house', 'building']) : null
@@ -291,7 +296,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   }
   const rim = edgeOf(p), rimL = rim ? edgeLine(rim) : null
   // ---- things
-  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean; up?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = []
+  const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean; up?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = held
   /** places in the houses that furniture shuts in */
   const lost: V3[] = []
   // woods together stay below what the tools and the game can hold
@@ -389,7 +394,8 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       case 'mount': world.push(...mountCards(o, g, live, whiteLand, cardCol)); break // the mountain is in the ground already, its plants come below
       case 'river': world.push(...riverPrims(o, g)); break
       case 'bridge': { world.push(...bridgeBrushes(o, g)); const d = deckOf(o, g); if (d) for (const v of deckNodes(d)) nodes.push({ cls: 'node_pathnode', o: v, yaw: 0, way: true }); break }
-      case 'road': world.push(...digGround(roadPatches(o, g, live), digs)); break
+      case 'road': world.push(...digGround(roadPatches(o, g, live), isTrench(o) ? digsOf(live) : digs)); if (!isTrench(o)) break // the same sides as a trench
+      case 'trench': { const k = g.trenches.findIndex(t => t.o.id === o.id); if (k < 0) break; const T = g.trenches, b = trenchPrims(T, k, (x, y) => g.bare(x, y), trenchDigs(T)), n = trenchNodes(T, k); world.push(...b.solid, ...b.floor, ...b.edge); blocks.push(...b.solid); for (const v of n.way) nodes.push({ cls: 'node_pathnode', o: v, yaw: 0, way: true }); break }
       case 'border': { const w = borderBrushes(o, g), one = o.d.who === 'axis' || o.d.who === 'allies', bz = borderBase(o, g), low = (q: number[]) => bz ?? g.at(q[0], q[1]); if (one) { const L = linePts(o), Q = o.d.closed && L.length > 2 ? [...L, L[0]] : L, len = Q.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - Q[i][0], q[1] - Q[i][1]), 0), D = evenLine(Q, Math.max(1, Math.min(12, Math.round(len / 90)))), E2 = evenLine(Q, Math.max(1, Math.min(32, Math.round(len / 60)))), r = Math.round(Math.max(56, len / 24 + 10)); D.forEach((q, i) => moves.push(`\tmaps\\_fe::ban ("${o.id}", ${i}, (${N(q[0])}, ${N(q[1])}, ${N(low(q) - 20)}), ${r}, ${N(o.d.h ?? 340)}, "${o.d.who}");`)); E2.slice(1).forEach((q, i) => moves.push(`\tmaps\\_fe::ban_line ("${o.id}", ${i}, ${[E2[i], q].map(v => `(${N(v[0])}, ${N(v[1])}, ${N(low(v))})`).join(', ')});`)); moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", ${o.d.off ? 0 : 1});`) } else if (o.d.off || usedBy.has(o.id)) { E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1 }, w); if (o.d.off) moves.push(`\tthread maps\\_fe::a_wallon ("${o.id}", 0);`) } else world.push(...w); break }
       case 'block': { if (o.d.shove) shoveIt(o, at, o.yaw, [-o.d.w / 2, -o.d.l / 2], [o.d.w / 2, o.d.l / 2]); const x = new Xf(o.yaw, at), pr = blockPrims(o).map(b => b.moved(x)); if (o.d.live || o.d.glass || usedBy.has(o.id)) { const c = at.map(Math.round) as V3; if (o.d.glass) { E('trigger_damage', null, 0, { targetname: 'fe_glass', target: 'fe_' + o.id }, [box(-o.d.w / 2 - 4, -o.d.l / 2 - 4, 0, o.d.w / 2 + 4, o.d.l / 2 + 4, o.d.h + 2, 'common/trigger').moved(x)]); glass.push(o) } E('script_brushmodel', null, 0, { targetname: 'fe_' + o.id, spawnflags: 1, ...(o.d.hide ? { script_noteworthy: 'fe_hide' } : {}) }, [...pr, box(c[0] - 4, c[1] - 4, c[2] - 4, c[0] + 4, c[1] + 4, c[2] + 4, 'common/origin')]) } else world.push(...pr); blocks.push(...pr); break }
       case 'water': { const x = new Xf(o.yaw, at); world.push(...waterPrims(o).map(b => b.moved(x))); break }
@@ -711,7 +717,7 @@ const flak = new Set<string>(); let chutes = false
   for (const c of coverGroups(sided, placed)) gen.push(`\tmaps\\_fe::cover_side ((${c.o.map(N).join(', ')}), "${c.side === 'axis' ? 'allies' : 'axis'}", ${Math.ceil(c.r + 30)});`)
   for (const n of nodes) if (!n.name && !n.way && g.wade(n.o[0], n.o[1]) && !close(n.o, 40) && !hit(n.o[0], n.o[1], n.o[2], 14)) add(n)
   // where people walk, fight or live
-  const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover', 'coverzone', 'climb'].includes(o.t) || o.t === 'vwp' && (!o.d.links?.length || (o.d.acts ?? []).some((q: Act) => ['unload', 'garrison'].includes(q.t))) /* where a truck stops and its men get out */).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road' || o.t === 'bridge') hot.push(...linePts(o))
+  const hot = live.filter(o => ['wp', 'soldier', 'zone', 'player', 'building', 'house', 'mg', 'point', 'spawnpt', 'relief', 'block', 'use', 'vehicle', 'cover', 'coverzone', 'climb'].includes(o.t) || o.t === 'vwp' && (!o.d.links?.length || (o.d.acts ?? []).some((q: Act) => ['unload', 'garrison'].includes(q.t))) /* where a truck stops and its men get out */).map(o => [o.p[0], o.p[1]] as [number, number]); for (const o of live) if (o.t === 'wall' || o.t === 'road' || o.t === 'bridge' || o.t === 'trench') hot.push(...linePts(o))
   // a defence with walls to jump: the way from where they come to the wall and on to the goal
   for (const o of live) if (o.t === 'siege' || o.t === 'relief' && o.d.hops?.length) { const at = (i: any) => by.get(i), H = ((o.d.hops ?? []) as string[]).map(at).filter((q): q is Obj => !!q).slice(0, 12), aim = o.t === 'relief' ? at(o.d.go === 'place' ? o.d.to?.[0] : '') ?? live.find(q => q.t === 'player') ?? o : at(o.d.goal === 'place' ? o.d.to : o.d.goal === 'allies' ? o.d.near : '') ?? o, way = (a: Obj, b: Obj) => { const d = Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]), k = Math.ceil(d / 200); for (let i = 1; i < k; i++) hot.push([a.p[0] + (b.p[0] - a.p[0]) * i / k, a.p[1] + (b.p[1] - a.p[1]) * i / k]) }; for (const h of H) { for (const f of o.t === 'relief' && !o.d.from?.length ? [o] : ((o.d.from ?? []) as string[]).map(at)) if (f && Math.hypot(f.p[0] - h.p[0], f.p[1] - h.p[1]) < 4000) way(f, h); way(h, aim) } }
   // along the links between waypoints

@@ -44,7 +44,7 @@ class Over extends Kit {
       if (o.hidden) continue
       if (o.t === 'house') this.quads.push(...this.quadsOf(o, houseRects(o)).map(q => ({ q, o }))); else if (o.t === 'building') this.quads.push(...this.quadsOf(o, [foot?.(o) ?? [-300, -300, 300, 300]]).map(q => ({ q, o })))
       else if (['block', 'water', 'rubble'].includes(o.t)) this.quads.push(...this.quadsOf(o, [[-o.d.w / 2, -o.d.l / 2, o.d.w / 2, o.d.l / 2]]).map(q => ({ q, o })))
-      else if (o.t === 'road' || o.t === 'bridge') { const P = linePts(o) as P2[]; if (P.length > 1) { const r = { P, src: P, half: o.d.w / 2 + (o.d.walk ?? 0), rail: o.t === 'bridge' }; this.roads.push(r); if (o.t === 'road') this.real.push(r) } }
+      else if (o.t === 'road' || o.t === 'bridge' || o.t === 'trench') { const P = linePts(o) as P2[]; if (P.length > 1) { const r = { P, src: P, half: o.d.w / 2 + (o.d.walk ?? 0), rail: o.t === 'bridge' }; this.roads.push(r); if (o.t === 'road') this.real.push(r) } }
       else if (o.t === 'river') { const P = linePts(o) as P2[]; if (o.d.fill) { const xs = P.map(q => q[0]), ys = P.map(q => q[1]); this.lakes.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), [...P, P[0]] as any, o.d.bank ?? 120] as any) } else if (P.length > 1) this.waters.push({ P, half: o.d.w / 2, bank: o.d.bank ?? 120 }) }
       else if (o.t === 'wall') { let P = linePts(o) as P2[]; if (o.d.closed && P.length > 2) P = [...P, P[0]]; if (P.length > 1) this.walls.push(P) }
       else if (o.t === 'plants') this.green.push(o)

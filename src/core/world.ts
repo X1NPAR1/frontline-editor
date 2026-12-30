@@ -8,6 +8,9 @@ import type { Prim, PVert, V3 } from './mapfile.ts'
 import { GROWS, LINES } from './schema.ts'
 import type { Obj, Project, Terrain, Vec } from './schema.ts'
 import { OWNROAD, ROADS, roadLook, roadUV } from './roadtex.ts'
+import { cutBeside, cutHeights, cutsHill, heldRoad, sideRise, uneven } from './roadcut.ts'
+import { floorAt, isTrench, trenchesOf } from './trench.ts'
+import type { Trench } from './trench.ts'
 import { frames, halfRoad, RISE, walkGrid, walkOf, walkPatches, walkRuns } from './walks.ts'
 import type { Run } from './walks.ts'
 import { plankFence } from './planks.ts'
@@ -171,7 +174,7 @@ export class Ground {
     this.mounts(p); const raw = Float64Array.from(this.h), at = (x: number, y: number) => this.sample(raw, x, y)
     let bot = Infinity, top = -Infinity; for (const h of raw) { bot = Math.min(bot, h); top = Math.max(top, h) } const bumpy = top - bot > 60, before = bumpy ? Float64Array.from(raw) : null
     let banks = bumpy ? new Banks(raw.length) : null
-    for (const o of p.objs) if (o.t === 'road' && !o.hidden) {
+    for (const o of p.objs) if (o.t === 'road' && !o.hidden && !cutsHill(o)) {
       const P = linePts(o); if (P.length < 2) continue
       const w = halfRoad(o) + 40, R = P.length > 8 ? 4 : 1, hs = P.map((_, i) => { let s = 0, c = 0; for (let k = -R; k <= R; k++) { const q = P[i + k]; if (q) { s += at(...q); c++ } } return s / c })
       this.near(P, w + 220, (i, x, y) => { const [d, s, t] = distToLine(x, y, P), z = hs[s] + (hs[s + 1] - hs[s]) * t, k = clamp(1 - (d - w) / 220, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k) })
@@ -197,6 +200,7 @@ export class Ground {
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => { const P = linePts(o); return { P, far: wetFar(o, P), r: o.d.bank ?? 120 } }).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((q.far(x, y) - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
     const held = holdBack(p, this, full); this.dig(p, net); if (near || held.length || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o)))) this.fills = fillsOf(p, this, full, foot, held); this.pave(p, foot); this.decks = decksOf(p, this)
+    if (p.objs.some(o => isTrench(o) && !o.hidden)) { this.trenches = trenchesOf(p.objs, linePts, (x, y) => this.bare(x, y)); for (const t of this.trenches) for (const q of t.P) this.low = Math.min(this.low, q.za, q.zb) }
   }
   /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
   mount: Float64Array | null = null; snowy: Float32Array | null = null; /** how stony a planted hill is */ stony: Float32Array | null = null
@@ -227,10 +231,11 @@ export class Ground {
   cut: Uint8Array | null = null; /** those that differ but are as plain as the coarse ground: the middle of a lake */ dug: Uint8Array | null = null; beds = new Map<string, Float32Array>()
   dig(p: Project, net = 1) {
     this.reach = farReach(p, this.half)
-    this.low = Infinity; for (const h of this.h) this.low = Math.min(this.low, h); const R = p.objs.filter(o => o.t === 'river' && !o.hidden && linePts(o).length > 1).sort((a, b) => +isLake(b) - +isLake(a)) /* lakes first: rivers run into them */; if (!R.length) return
-    /* long wide rivers and many houses together are too many faces for the compiler: then the net is a little coarser */ const wet = R.reduce((s, o) => { const P = linePts(o); let l = 0; for (let i = 0; i + 1 < P.length; i++) l += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return s + l * ((isLake(o) ? 200 : o.d.w) + 2 * (o.d.bank ?? 120)) }, 0); const built = p.objs.filter(o => o.t === 'house' || o.t === 'building').length; if (wet > 4.5e6 && built >= 12) this.F = wet > 22e6 && built >= 20 ? 1 : 2; this.F = Math.max(1, Math.round(this.F * net))
+    this.low = Infinity; for (const h of this.h) this.low = Math.min(this.low, h); const R = p.objs.filter(o => o.t === 'river' && !o.hidden && linePts(o).length > 1).sort((a, b) => +isLake(b) - +isLake(a)) /* lakes first: rivers run into them */, ways = p.objs.filter(o => cutsHill(o) && !o.hidden && linePts(o).length > 1); if (!R.length && !ways.length) return
+    /* long wide rivers and many houses together are too many faces for the compiler: then the net is a little coarser */ const wet = R.reduce((s, o) => { const P = linePts(o); let l = 0; for (let i = 0; i + 1 < P.length; i++) l += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return s + l * ((isLake(o) ? 200 : o.d.w) + 2 * (o.d.bank ?? 120)) }, 0) + ways.reduce((s, o) => { const P = linePts(o); let l = 0; for (let i = 0; i + 1 < P.length; i++) l += Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); return s + l * (halfRoad(o) * 2 + 400) }, 0); const built = p.objs.filter(o => o.t === 'house' || o.t === 'building').length; if (wet > 4.5e6 && built >= 12) this.F = wet > 22e6 && built >= 20 ? 1 : 2; this.F = Math.max(1, Math.round(this.F * net))
     const F = this.F, n = this.n2 = (this.n - 1) * F + 1, c = this.cell2 = this.cell / F, X = (i: number) => i * c - this.half, h = new Float64Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = this.sample(this.h, X(i), X(j))
-    const surf = this.surf = new Float32Array(n * n).fill(-1e9), m = (n - 1) / 8, cut = this.cut = new Uint8Array(Math.ceil(m) ** 2), M = Math.ceil(m), dug = this.dug = new Uint8Array(M * M), mark = (S: Uint8Array, I: number) => { const i = I % n, j = (I - i) / n; for (const a of i % 8 ? [i >> 3] : [(i >> 3) - 1, i >> 3]) for (const b of j % 8 ? [j >> 3] : [(j >> 3) - 1, j >> 3]) if (a >= 0 && b >= 0 && a < M && b < M) S[b * M + a] = 1 }, raw = Float64Array.from(h), G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1)
+    const surf = this.surf = new Float32Array(n * n).fill(-1e9), m = (n - 1) / 8, cut = this.cut = new Uint8Array(Math.ceil(m) ** 2), M = Math.ceil(m), dug = this.dug = new Uint8Array(M * M), mark = (S: Uint8Array, I: number) => { const i = I % n, j = (I - i) / n; for (const a of i % 8 ? [i >> 3] : [(i >> 3) - 1, i >> 3]) for (const b of j % 8 ? [j >> 3] : [(j >> 3) - 1, j >> 3]) if (a >= 0 && b >= 0 && a < M && b < M) S[b * M + a] = 1 }, raw = h.slice(), G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1)
+    if (ways.length) { this.carve(p, ways, h, I => mark(cut, I)); raw.set(h) }
     for (const o of R) {
       const q = course(o, this, this.rivers), { P, S, half } = q, bank = o.d.bank ?? 120, lake = isLake(o), r = half + bank, D = new Float32Array(n * n).fill(1e9), Z = new Float32Array(n * n), hit: number[] = []
       if (lake) this.pool(q, { h, raw, surf, cut, dug, mark, hit, D, Z, G, X })
@@ -250,6 +255,29 @@ export class Ground {
       this.rivers.push(q)
     }
     this.fine = h
+  }
+  /** trenches: `at` gives their floor, `bare` the land as it was before */
+  trenches: Trench[] = []
+  trench(x: number, y: number) { return this.trenches.length ? floorAt(this.trenches, x, y) : null }
+  /** those roads, with the height at each of their points */
+  ways: { o: Obj; P: XY[]; Z: number[] }[] = []
+  /** Roads that go through a hill or lie lower than the land: a level bed, and sides as steep as was asked for. Where another road comes in, the side is easy to walk. */
+  private carve(p: Project, L: Obj[], h: Float64Array, mark: (I: number) => void) {
+    const n = this.n2, c = this.cell2, X = (i: number) => i * c - this.half, G = (v: number) => clamp(Math.round((v + this.half) / c), 0, n - 1), land = h.slice(), at = (x: number, y: number) => this.sample(land, x, y, n, c), bed = new Uint8Array(n * n), all = p.objs.filter(o => o.t === 'road' && !o.hidden)
+    const Q = all.map(o => ({ o, P: linePts(o), w: halfRoad(o) })).filter(q => q.P.length > 1); let top = -Infinity; for (const z of land) top = Math.max(top, z); let bot = top; for (const z of land) bot = Math.min(bot, z)
+    for (const o of L) {
+      const P = densify(linePts(o), 64), half = halfRoad(o) + Math.max(26, c * 1.42), rise = sideRise(o.d), fill = o.d.through === 'cut', loop = isLoop(P), J = roadJoints(o, all), open = [0, P.length - 1].map((i, k) => !loop && !(J[k] && L.some(q => q !== o && (q.d.sunk ?? 0) > 0 && nearest(P[i][0], P[i][1], linePts(q)).d < halfRoad(q) + 80))) as [boolean, boolean]
+      const Z = cutHeights(P, o.d, at, open), other = Q.filter(q => q.o !== o && q.P.some(a => nearest(a[0], a[1], P).d < q.w + half + 900)), lo = Math.min(...Z), hi = Math.max(...Z), r = half + Math.min(3000, Math.max(top - lo, fill ? hi - bot : 0) / Math.min(rise, .4) + 60), D = new Float32Array(n * n).fill(1e9), W = new Float32Array(n * n), hit: number[] = []
+      for (let k = 0; k + 1 < P.length; k++) { const [a, b] = [P[k], P[k + 1]], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy || 1; for (let i = G(Math.min(a[0], b[0]) - r); i <= G(Math.max(a[0], b[0]) + r); i++) for (let j = G(Math.min(a[1], b[1]) - r); j <= G(Math.max(a[1], b[1]) + r); j++) { const x = X(i), y = X(j), t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / l2, 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), I = j * n + i; if (d > r || d >= D[I]) continue; if (D[I] === 1e9) hit.push(I); D[I] = d; W[I] = Z[k] + (Z[k + 1] - Z[k]) * t } }
+      this.ways.push({ o, P, Z })
+      const name = o.d.cutlook ?? 'normandy/ground/dirt_earthbase', B = name ? this.beds.get(name) ?? this.beds.set(name, new Float32Array(n * n)).get(name)! : null
+      for (const I of hit) {
+        const i = I % n, x = X(i), y = X((I - i) / n), was = h[I], e = D[I] - half; if (e > 0 && Math.abs(was - W[I]) <= e * Math.min(rise, .4) - 20) continue
+        let k = rise; if (k > .4) for (const q of other) { const t = clamp((nearest(x, y, q.P).d - q.w - 20) / 90, 0, 1); k = Math.min(k, .4 + (rise - .4) * t * t * (3 - 2 * t)) }
+        const z = cutBeside(was, W[I], e + uneven(x, y, e), k, fill && !bed[I]); if (e <= 0) bed[I] = 1; if (Math.abs(z - was) < .01) continue
+        h[I] = z; this.low = Math.min(this.low, z); mark(I); if (B && Math.abs(z - was) > 1) { const v = 255 * clamp(Math.abs(z - was) / 14, 0, 1); if (v > B[I]) B[I] = v }
+      }
+    }
   }
   /** The bed of a lake. Its shore is the drawn line. From there the bed goes down, and on the other side the bank goes up to the land, on a hillside as an easy slope. The deep middle keeps the coarse net. */
   private pool(q: Course, A: { h: Float64Array; raw: Float64Array; surf: Float32Array; cut: Uint8Array; dug: Uint8Array; mark: (S: Uint8Array, I: number) => void; hit: number[]; D: Float32Array; Z: Float32Array; G: (v: number) => number; X: (i: number) => number }) {
@@ -289,9 +317,9 @@ export class Ground {
   /** bridges: whatever is put on one stands on its deck */
   decks: Deck[] = []
   deck(x: number, y: number, pad = 0) { return this.decks.length ? deckAt(this.decks, x, y, pad) : null }
-  at(x: number, y: number) { const z = this.deck(x, y); if (z !== null && (!this.floor || z < this.ref)) return z; return this.bare(x, y) + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
+  at(x: number, y: number) { const z = this.deck(x, y); if (z !== null && (!this.floor || z < this.ref)) return z; const t = this.trench(x, y); if (t !== null) return t; return this.bare(x, y) + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
   /** as high as it was before the earth behind broken places was opened: what hangs on a wall is measured from there */
-  before(x: number, y: number) { if (!this.fills.some(f => f.was)) return this.at(x, y); const d = this.deck(x, y); if (d !== null && (!this.floor || d < this.ref)) return d; let z = this.under(x, y); for (const f of this.fills) if (x >= f.box[0] && y >= f.box[1] && x <= f.box[2] && y <= f.box[3]) { const q = (f.was ?? f.at)(x, y); if (q !== null && q > z) z = q } return z + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
+  before(x: number, y: number) { if (!this.fills.some(f => f.was)) return this.at(x, y); const d = this.deck(x, y); if (d !== null && (!this.floor || d < this.ref)) return d; const t = this.trench(x, y); if (t !== null) return t; let z = this.under(x, y); for (const f of this.fills) if (x >= f.box[0] && y >= f.box[1] && x <= f.box[2] && y <= f.box[3]) { const q = (f.was ?? f.at)(x, y); if (q !== null && q > z) z = q } return z + (this.paved && !this.floor && this.paved(x, y) ? RISE + 2 : 0) }
   bare(x: number, y: number) { let z = this.under(x, y); for (const f of this.fills) if (x >= f.box[0] && y >= f.box[1] && x <= f.box[2] && y <= f.box[3]) { const q = f.at(x, y); if (q !== null && q > z) z = q } return z }
   /** without the earth against walls and houses */
   private under(x: number, y: number) { return !this.floor && this.fine ? this.sample(this.fine, x, y, this.n2, this.cell2) : this.floor ? this.floor.at(x, y, this.ref) ?? (this.ref < 1e8 ? this.ref - 72 : 0) : this.sample(this.h, x, y) }
@@ -487,7 +515,8 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
   const look = lookOf(o), kerb = walkOf(o) > 0, soft = !hardRoad(o), w = o.d.w / 2, half = look.half !== undefined, cols = half ? [-1, -.62, 0, .62, 1] : soft ? [-1, -.62, -.2, .2, .62, 1] : [-1, -.6, -.2, .2, .6, 1], al = cols.map(c => !soft ? 255 : Math.abs(c) === 1 ? look.own && look.fit ? 90 : 0 : Math.abs(c) > .5 ? look.own ? 255 : 235 : 255), loop = isLoop(P)
   // earth ends at the kerb of a paved road
   const paved = soft ? roads.filter(q => q.id !== o.id && hardRoad(q)).map(q => ({ P: linePts(q), w: q.d.w / 2 })).filter(q => q.P.length > 1 && P.some(p => nearest(p[0], p[1], q.P).d < q.w + w + 64)) : []
-  P = densify(P, J.some(q => q?.side) || paved.length ? 24 : 64)
+  const held = heldRoad(o), low = (x: number, y: number) => floorAt(g.trenches, x, y, 8) ?? g.bare(x, y)
+  P = densify(P, held || J.some(q => q?.side) || paved.length ? 24 : 64)
   // a side road lies under the road it joins; roads that cross never lie in the same plane
   const lift = 2.2 + (J.some(q => q?.side) ? 0 : .75) + (Math.max(0, roads.findIndex(q => q.id === o.id)) % 3) * .25
   const M = kerb ? [] : meets.get(o.id) ?? [], fitW = (x: number, y: number) => { let k = 1; for (const q of M) if (q) { const s = Math.max(0, 1 - Math.hypot(x - q.m[0], y - q.m[1]) / Math.max(q.from, 160)); k += (q.w / o.d.w - 1) * s * s * (3 - 2 * s) } return k }
@@ -495,7 +524,7 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
   const mouth = (x: number, y: number) => { let k = 1; for (const q of J) if (q?.side && !q.k && !kerb) { const d = nearest(x, y, q.P).d - q.w / 2, r = Math.max(60, w * .9); if (d < r) k = Math.max(k, d < 0 ? 1 + .85 * Math.max(0, 1 + d / (q.w / 2)) : 1 + .85 * (1 - d / r) ** 2) } return k }
   const N = P.length, ends = new Set([0, N - 1]), F = frames(P).map((f, i) => ({ ...f, i })).filter(f => ends.has(f.i) || [1, -1].every(c => nearest(f.p[0] + f.nx * c * w, f.p[1] + f.ny * c * w, P).d > w - 1.5)), rows: PVert[][] = F.map(({ i, ...f }) => {
     const p = f.p, k = mouth(p[0], p[1]) * fitW(p[0], p[1]), end = soft && !loop && (i === 0 && !J[0] || i === N - 1 && !J[1]) ? 0 : 1
-    return cols.map((c, j) => { const x = p[0] + f.nx * c * w * k, y = p[1] + f.ny * c * w * k; let z = g.bare(x, y); for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, ...(look.fit ? roadUV(look, run.at + run.dir * f.l, run.dir * c, w * 2, kerb) : roadUV(look, run.at + run.dir * f.l, run.dir * c * k, w * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
+    return cols.map((c, j) => { const x = p[0] + f.nx * c * w * k, y = p[1] + f.ny * c * w * k; let z = held ? low(x, y) : g.bare(x, y); if (!held) for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, ...(look.fit ? roadUV(look, run.at + run.dir * f.l, run.dir * c, w * 2, kerb) : roadUV(look, run.at + run.dir * f.l, run.dir * c * k, w * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
   })
   const top = soft && look.own ? look.own : look.sh, out: Patch[] = []; for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(top, rows.slice(i, i + 13), 8).up())
   return keepGround([...out, ...(kerb ? walkPatches(o, g.walks, (x, y) => g.bare(x, y)) : [])], g.decks.length ? (x, y) => g.gone(x, y) || g.deck(x, y, -6) !== null : g.gone)
@@ -591,7 +620,7 @@ export const FILLMAX = 2000
 export function plantModels(o: Obj, g: Ground, objs: Obj[], foot?: Footprint, /** only inside of this outline */ ring?: XY[]): Placed[] {
   const A = ring ? null : areaPts(o), mix: { gap: number; m: [string, number][] } = o.d.kinds ?? PLANTS[o.d.mix] ?? PLANTS.meadow, own = ((o.d.own ?? []) as string[]).filter(n => SPECIES[n]), M: [string, number, number][] = (own.length ? own.map(n => [n, SPECIES[n].r ? 1 : 2] as [string, number]) : mix.m).map(q => [q[0], q[1], SPECIES[q[0]].r])
   const gap = own.length ? Math.max(44, Math.min(210, Math.max(...M.map(q => q[2])) * 1.6)) : mix.gap, dens = Math.max(10, o.d.dens ?? 100), R = rng((o.d.seed ?? 1) * 7919 + 13), W2 = o.d.w / 2, D = o.d.l / 2, X = new Xf(o.yaw, [o.p[0], o.p[1], 0]), out: Placed[] = [], step = gap * 100 / dens, reach = Math.hypot(W2, D) + 900, sum = M.reduce((s, q) => s + q[1], 0), big: [number, number, number][] = []; g.from(o.p[2])
-  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge'].includes(q.t)).map(q => { const P = linePts(q); return { P, w: (isLake(q) ? 0 : (q.d.w ?? 24) / 2) + (q.t === 'river' ? 20 : walkOf(q)), far: isLake(q) ? wetFar(q, P) : null as null | ((x: number, y: number) => number) } }).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12, far: null })
+  const boxes = objs.filter(q => !q.hidden && ['house', 'building', 'block', 'water', 'rubble'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < reach).map(q => { const b = q.t === 'building' ? foot?.(q) ?? [-250, -250, 250, 250] : [-q.d.w / 2, -q.d.l / 2, q.d.w / 2, q.d.l / 2], a = -q.yaw * Math.PI / 180; return { q, b, c: Math.cos(a), s: Math.sin(a), ex: q.d.annex } }), lines = objs.filter(q => !q.hidden && ['road', 'wall', 'river', 'bridge', 'trench'].includes(q.t)).map(q => { const P = linePts(q); return { P, w: (isLake(q) ? 0 : (q.d.w ?? 24) / 2) + (q.t === 'river' || q.t === 'trench' ? 20 : walkOf(q)), far: isLake(q) ? wetFar(q, P) : null as null | ((x: number, y: number) => number) } }).filter(q => q.P.length > 1); if (ring) lines.push({ P: ring, w: 12, far: null })
   // a dense wood lets its crowns grow into each other
   const near = .8 * Math.max(.45, Math.min(1, 100 / dens)), C: [number, number][] = [], taken = new Set<number>()
   for (let y = -D + step / 2; y < D; y += step) for (let x = -W2 + step / 2; x < W2; x += step) { const u = x + (R() - .5) * step * .95, v = y + (R() - .5) * step * .95; if (A ? !inPoly(A, u, v) : o.d.round && (u / W2) ** 2 + (v / D) ** 2 > 1) continue; const q = X.pt([u, v, 0]); if (!ring || inLine(q[0], q[1], ring)) C.push([q[0], q[1]]) }

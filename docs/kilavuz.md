@@ -714,6 +714,20 @@ Oyundaki bütün yol dokuları toprak, taş, asfalt ve kar diye gruplanır. Doku
 
 **Kaldırımlı yol:** **Zemin › Yol çiz › Kaldırımlı yol**. Ortası yol, iki yanı yükseltilmiş kaldırım olur. Başka bir yolun kaldırımını da sağdaki **Kaldırım** bölümünden aç: dar, orta, geniş; iki yanda, yalnız solda ya da sağda; altında kaldırımın dokusu. Yan yolun geldiği yerde ve evin altında kendiliğinden açılır. Asker ve eşya kaldırımın üstüne oturur.
 
+### Siper hendeği, siper yolu ve yarma yol
+
+**Siper hendeği (Brecourt'taki gibi):** **Çiz**'den **Siper hendeği**'ni ya da **Yapı > Duvar, blok**'tan bir türünü seç: örme dal, tahta kaplama, taş, çıplak toprak. Haritada tıkla tıkla ilerle, çift tıkla bitir. Toprağa kendisi kazılır.
+- Yeni bir siperin ucunu eskisine değdir: birleşir, aradaki duvar kendiliğinden açılır. Ortadan da kesişebilir.
+- Boş uçlar yokuşla yukarı çıkar. **Başı** ya da **Sonu** için **Duvarla kapansın** seçersen kapanır.
+- **Ne kadar derin?** Ayakta ateş, çömelerek ateş ya da tam gizli. İlk ikisinde askerler kenardan ateş eder; yeşil işaretler durdukları yerlerdir.
+- Tabanı tahta döşenebilir. Çıkışı olmayan, çok kısa ya da evin altından geçen siperi **Denetle** söyler.
+
+**Siper gibi yol:** herhangi bir yola tıkla, **Kenarları nasıl olsun?** için **Örme dal** ya da **Tahta kaplama** seç. Hazırı **Zemin > Yol çiz**'dedir: **Örgülü siper yolu**, **Tahtalı siper yolu**. Yolun kendi dokusu ve genişliği kalır.
+
+**Tepeyi yaran yol:** **Çiz > Tepeyi yaran yol**. Tepenin bir yanından öbür yanına çiz: yol içinden dümdüz geçer, iki yanda yamaç kalır. Var olan yolda **Önüne tepe çıkarsa ne yapsın?** için **İçini yarıp dümdüz geçsin** seç.
+
+**Çukur yol:** **Çiz > Çukur yol**. Zeminden aşağıda gider, iki ucu kendiliğinden yukarı çıkar. Ne kadar aşağıda olacağını, yamaçların dikliğini ve dokusunu **Bütün ayarlar**'dan ayarlarsın.
+
 ## Haritaya biçim vermek
 Harita kare olmak zorunda değil. En kolayı **Zemin** sayfasının en üstündeki iki düğme:
 - **Zemini kendim çizeyim:** haritayı kalem gibi çevrele. Zemin tam o biçimi alır; dışında kalan yer yok olur, kenarına ağaç dizilir.
@@ -808,7 +822,7 @@ Bir duvarı baştan kırık göstermek için olay ya da bomba gerekmez.
 
 Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayacağı ve ne kadar derine indiği ayarlanır. Derinliği az verirsen duvar delinmez, yalnız oyulur. Tutup sürükleyince başka yere taşınır, silince duvar eski hâline döner. Adam boyu kırıktan askerler geçer. Oyunun orijinal haritasının kendi duvarlarına çizilmez, senin koyduğun yapılara çizilir.
 
-**Duvarın arkası toprak doluysa:** kırık yerdeki toprak kendiliğinden kalkar. Kırık yere tıkla, **Arkasındaki toprak** için **Açılsın** ya da **Kalsın** seç. **Dümdüz geçit** arkaya düz yol açar, **Yokuşla yukarı çıksın** toprağın üstüne çıkan bir yokuş yapar. Yanların ne kadar yumuşak ineceğini de buradan ayarlarsın.
+**Duvarın arkası toprak doluysa:** kırık yerdeki toprak kendiliğinden kalkar. Kırık yere tıkla, **Arkasındaki toprak** için **Açılsın** ya da **Kalsın** seç. **Dümdüz geçit** arkaya düz yol açar, **Yokuşla yukarı çıksın** toprağın üstüne çıkan bir yokuş yapar. Yanların ne kadar yumuşak ineceğini de buradan ayarlarsın. **Geçidin sağı ve solu** yumuşak yamaç, dik toprak, örme dal, tahta ya da taş olur; **Geçidin yolu** ezilmiş toprak, tahta ya da taş döşenir. Aynı ayarlar duvarın kendisine tıklayınca da çıkar.
 
 **Duvarın bir bölümünü ayırmak:** duvarı seç, **Bölümünü ayır**'a bas. Fareyle gösterdiğin bölüm sarı parlar; tıkla ya da duvar boyunca sürükleyip istediğin kadarını seç. Ayrılan bölümün türü, yüksekliği ve toprağı artık yalnız kendisine aittir.
 

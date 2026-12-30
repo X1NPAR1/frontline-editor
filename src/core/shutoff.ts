@@ -45,7 +45,7 @@ function closed(o: Obj, A: Stock, from: number): boolean {
 }
 /** what one can stand on to get higher */
 const STEP = new Set(['prop', 'block', 'house', 'building', 'rubble', 'vehicle', 'ladder', 'climb', 'bridge', 'wall', 'mg', 'flak', 'horn', 'cut'])
-const LARGE = new Set(['road', 'river', 'plants', 'border', 'edge', 'mount', 'farm'])
+const LARGE = new Set(['road', 'river', 'plants', 'border', 'edge', 'mount', 'farm', 'trench'])
 /** the buildings of a map nobody can get into, where nothing of the author stands inside and no event uses them */
 export function shutOff(p: Project, A: Stock, up: (o: Obj, box: number[]) => number = () => 0): Set<string> {
   const R0 = new Set<string>(), live = p.objs.filter(o => !o.hidden), T = live.filter(o => ['house', 'building'].includes(o.t) && !o.d.noin && o.d.seal !== false && !o.d.garrison && !o.d.bod && !(o.t === 'house' && bodOf(o))); if (!T.length) return R0

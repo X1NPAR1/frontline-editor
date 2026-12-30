@@ -7,6 +7,11 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 | Denenen | Sonuç |
 |---|---|
 | 0.35.0: birim testleri, 802 sınama | geçti |
+| 0.36.0: siper hendeği | oyunda bakıldı: örme dal, tahta, taş, kavşak, köşe, tahta zemin, engebe; 3 asker içine girip durdu |
+| 0.36.0: örgülü ve tahtalı siper yolu | tahtalı olan oyunda, örgülü olan editörde bakıldı |
+| 0.36.0: tepeyi yaran yol, çukur yol | oyunda bakıldı, 3 asker tepenin içinden geçti; sürülen araçla denenmedi |
+| 0.36.0: kırık duvarın arkasındaki geçidin yanları ve yolu | oyunda örme dal + toprak, tahta + tahta yokuş, çıplak toprak yamaç; taş yanlar yalnız derlendi |
+| 0.36.0: birim testleri | geçti: 823 |
 | 0.35.0: arkası toprak dolu duvarda kırık yer, düz geçit ve yokuş; ikişer asker geçirildi | geçti; düz geçitten 900 birim öteye, yokuştan toprağın üstüne çıktılar |
 | 0.35.0: duvardan bölüm ayırma, tıklayarak ve sürükleyerek; ayrılan bölüm ayrı tür ve yükseklikle oyunda | geçti |
 | 0.35.0: kapı yönü, evde içeri ve dışarı, tek başına kapıda iki yan, açık duran | geçti; hazır oyun binalarında ve demir kapıda oyunda denenmedi |

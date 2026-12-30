@@ -9,6 +9,7 @@ import type { Ground } from './world.ts'
 import { LINES } from './schema.ts'
 import type { L, Obj } from './schema.ts'
 import { inArea } from './area.ts'
+import { trenchNodes } from './trench.ts'
 import { Xf } from './mapfile.ts'
 import type { V3 } from './mapfile.ts'
 import { buildHouse, units } from './house.ts'
@@ -17,7 +18,7 @@ export type Side = 'both' | 'allies' | 'axis'
 export interface Cov { cls: string; o: V3; yaw: number; side: Side; /** stands on something, not on the ground: only where there is a floor */ up?: boolean }
 export const SIDES: [string, L][] = [['both', ['Herkes', 'Everyone']], ['axis', ['Yalnız Almanlar', 'Germans only']], ['allies', ['Yalnız dostlar', 'Allies only']]]
 export interface Deps { model(n: string): { mins: ArrayLike<number>; maxs: ArrayLike<number> } | null; building(id: string): { cls: string; o: V3; yaw: number }[] | null }
-export const COVKINDS = ['gate', 'wall', 'block', 'rubble', 'house', 'building', 'prop']
+export const COVKINDS = ['gate', 'wall', 'block', 'rubble', 'house', 'building', 'prop', 'trench', 'road']
 /** the house a gun stands in: whoever is sent to it has to get through the doors */
 export function gunHouse(o: Obj, objs: Obj[], g: Ground, boxOf: (q: Obj) => ArrayLike<number> | null | undefined): string {
   const a = worldPos(g, o)
@@ -85,6 +86,7 @@ export const handOf = (o: Obj, g: Ground, D: Deps): HandCov[] => o.d.cv?.own ?? 
 /** the covers of a wall with its gateways, and those behind the pillars of a gateway */
 export function coversIn(o: Obj, objs: Obj[], g: Ground, D: Deps): Cov[] {
   const S = o.d.cv ?? {}
+  if (o.t === 'trench' || o.t === 'road') { const k = g.trenches.findIndex(t => t.o.id === o.id); return S.off || k < 0 ? [] : trenchNodes(g.trenches, k).covers }
   if (o.t === 'gate') { if (S.off || o.d.slim) return []; const W = (o.d.w ?? 224) / 2, t = gateLook(o, objs).w / 2 + 5 + 17, x = new Xf(o.yaw, worldPos(g, o)); return [-1, 1].flatMap(sx => [-1, 1].map(sy => { const q = x.pt([sx * t, sy * (W + 13), 0]); return { cls: 'node_cover_' + (sx === sy ? 'left' : 'right'), o: [q[0], q[1], g.at(q[0], q[1])] as V3, yaw: ((sx > 0 ? 180 : 0) + o.yaw + 720) % 360, side: (S.side ?? 'both') as Side } })) }
   if (o.t !== 'wall') return coversOf(o, g, D); const P = wallParts(o, objs); if (P.length === 1 && P[0] === o) return coversOf(o, g, D)
   const G = objs.filter(q => q.t === 'gate' && !q.hidden)

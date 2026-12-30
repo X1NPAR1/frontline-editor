@@ -5,7 +5,9 @@ import type { PVert } from './mapfile.ts'
 import type { Obj, Project } from './schema.ts'
 import { LINES } from './schema.ts'
 import { sinkAt, sinkOf } from './skin.ts'
-import { dip, gapFn, gapLines, gapsOf } from './earthgap.ts'
+import { digGround } from './groundcut.ts'
+import type { Dig } from './groundcut.ts'
+import { dip, gapFn, gapLines, gapReach, gapsOf, heldSide } from './earthgap.ts'
 import type { Gap } from './earthgap.ts'
 import { distToLine, houseRects, linePts } from './world.ts'
 import type { Footprint, Ground } from './world.ts'
@@ -89,6 +91,8 @@ function seen(x: number, y: number, P: XY[], S: number[], loop: boolean) {
 const lengths = (P: XY[]) => { const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return S }
 const same = (a: XY, b: XY, e = 1) => Math.hypot(a[0] - b[0], a[1] - b[1]) < e
 const rounded = (o: Obj): { P: XY[]; loop: boolean } => { let P = linePts(o); const shut = P.length > 1 && same(P[0], P[P.length - 1]), loop = shut || !!o.d.closed && P.length > 2; if (loop && !shut) P = [...P, P[0]]; return { P, loop } }
+/** the land without the earth against walls */
+export const landUnder = (g: Ground) => lowOf(g)
 const lowOf = (g: Ground) => (x: number, y: number) => g.sample(g.fine ?? g.h, x, y, g.fine ? g.n2 : g.n, g.fine ? g.cell2 : g.cell)
 /** the walls of the houses near a place, as lines */
 const outlines = (sites: Site[], box: Box) => { const L: [XY, XY][] = [], C: XY[] = []; for (const q of sites) for (const b of q.B) { const K = ([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] as XY[]).map(([u, v]): XY => [q.o.p[0] + u * q.c - v * q.s, q.o.p[1] + u * q.s + v * q.c]); if (K.every(k => k[0] < box[0]) || K.every(k => k[0] > box[2]) || K.every(k => k[1] < box[1]) || K.every(k => k[1] > box[3])) continue; C.push(...K); K.forEach((k, i) => L.push([k, K[(i + 1) % 4]])) } return { L, C } }
@@ -217,11 +221,16 @@ export function fillsOf(p: Project, g: Ground, full: Float64Array | null, foot?:
 }
 /** the same look as the ground under it: its base and everything painted there */
 export function fillPatches(p: Project, g: Ground): Patch[] {
-  const T = p.terrain, out: Patch[] = []
-  for (const f of g.fills) for (const m of f.mesh) {
+  const T = p.terrain, out: Patch[] = [], faces: Patch[] = [], bare = gapsOf(p.objs, g).filter(q => q.side === 'bare'), soft = (x: number, y: number) => bare.reduce((m, q) => { const dx = x - q.x, dy = y - q.y, u = Math.abs(dy * q.c - dx * q.s), v = Math.abs(dx * q.c + dy * q.s); return v > 1400 ? m : Math.max(m, 255 * Math.max(0, Math.min(1, (q.half + q.run - u) / 40))) }, 0)
+  const put = (m: P3[][], out: Patch[]) => {
     const face = !!(m as any).face, lay = (sh: string, lift: number, al: (x: number, y: number) => number) => { let any = al === ALL; const rows = m.map(r => r.map(([x, y, z]) => { const a = Math.round(al(x, y)); if (a > 4) any = true; return [x, y, z + lift, face ? (x + y) / 256 : x / 256, face ? -z / 256 : -y / 256, 255, 255, 255, a] as PVert })); if (any) { const q = new Patch(sh, rows, 8); out.push(face ? q : q.up()) } }
-    lay(T.paint[0], .4, ALL); if (!face) T.paint.slice(1).forEach((sh, l) => { if (T.w[l]) lay(sh, .9 + l * .25, (x, y) => g.sample(T.w[l], x, y)) })
+    lay(T.paint[0], .4, ALL); if (!face) T.paint.slice(1).forEach((sh, l) => { if (T.w[l]) lay(sh, .9 + l * .25, (x, y) => g.sample(T.w[l], x, y)) }); if (!face && bare.length) lay('normandy/ground/dirt_earthbase', 2, soft)
   }
-  return out
+  for (const f of g.fills) for (const m of f.mesh) put(m, (m as any).face ? faces : out)
+  // between held sides the earth is one clean strip of its own
+  const low = lowOf(g), held = gapsOf(p.objs, g).filter(q => heldSide(q.side)), digs: Dig[] = [], own: Patch[] = []
+  for (const q of held) { const { k, end } = gapReach(q, g, low); if (end < 16) continue; const at = (u: number, v: number): XY => [q.x - q.s * u + q.c * v * k, q.y + q.c * u + q.s * v * k], w = q.half + 5, R: XY[] = [at(-w, -2), at(-w, end + 24), at(w, end + 24), at(w, -2)], c = at(0, end / 2); digs.push({ x: c[0], y: c[1], yaw: 0, w: 0, l: 0, poly: (R[1][0] - R[0][0]) * (R[2][1] - R[0][1]) - (R[1][1] - R[0][1]) * (R[2][0] - R[0][0]) > 0 ? R : [...R].reverse() })
+    if (!q.ramp) continue; const m = Math.ceil((end + 24) / 16), n = Math.max(2, Math.ceil(w / 14)), rows = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j): P3 => { const v = (end + 24) * i / m, u = -w + 2 * w * j / n, e = at(u, v), h = at(Math.max(-q.half + .1, Math.min(q.half - .1, u)), v), l = low(...h), t = g.bare(...h); return [e[0], e[1], t > l + .5 ? t : l - .5] })); for (let i = 0; i < m; i += 8) for (let j = 0; j < n; j += 8) if (n - j > 0) put(rows.slice(i, i + 9).map(r => r.slice(j, j + 9)), own) }
+  return digs.length ? [...digGround(out, digs), ...faces, ...own] : [...out, ...faces]
 }
 const ALL = () => 255

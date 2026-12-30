@@ -12,7 +12,7 @@ function things(p: Project, wide: number): { P: XY[]; r: number }[] {
   const L: { P: XY[]; r: number }[] = []
   for (const o of p.objs) {
     if (o.hidden) continue; const at: XY = [o.p[0], o.p[1]], d = o.d
-    if (o.t === 'road' || o.t === 'bridge') L.push({ P: linePts(o), r: (d.w ?? 256) / 2 + wide })
+    if (o.t === 'road' || o.t === 'bridge' || o.t === 'trench') L.push({ P: linePts(o), r: (d.w ?? 256) / 2 + wide })
     else if (o.t === 'house' || o.t === 'building') L.push({ P: [at], r: Math.hypot(d.w ?? (d.box?.[2] ?? 250) * 2, d.l ?? (d.box?.[3] ?? 250) * 2) / 2 + wide * .7 })
     else if (o.t === 'wall') L.push({ P: linePts(o), r: wide * .45 })
     else if (['player', 'soldier', 'wp', 'vwp', 'mg', 'flak', 'use', 'item', 'live', 'spawnpt'].includes(o.t) || o.t === 'vehicle' && !VEH[d.veh]?.air) L.push({ P: [at], r: wide * .75 })
