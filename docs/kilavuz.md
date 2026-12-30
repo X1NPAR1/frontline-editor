@@ -1015,6 +1015,7 @@ Orijinal ya da dışarıdan açılmış haritada üstteki **Haritadan parça se�
 - **Taşı, Döndür, Çoğalt, Sil** haritanın altındaki düğmelerdedir. Yerinden alınan parçanın eski yerine çevredeki toprak döşenir; istemezsen **Boşalan yere zemin döşensin**i kapat. Yerinde duran bir parçayı çoğaltırsan asıl parça kalır, kopyası yeni yere gider.
 - Silinen parçanın yerinde kırmızı kutu durur. Onu seçip **Geri getir** dersen parça döner.
 - **Dokuları** altında parçanın resimleri vardır; istediğinin yerine başkasını seç.
+- **Boyu:** sağdaki **Büyüt, küçült** her yanını birlikte değiştirir. Yalnız enini, boyunu ya da yüksekliğini değiştirmek için kırmızı, yeşil, mavi küpleri çek. Dörtte birinden dört katına kadar olur. İçinden geçilmez yeri de aynı boya gelir. **Özgün hâline döndür** eski boyunu verir.
 - Çim, toprak ve yol yerinde kalır. Onları da almak için **İçindeki zemin de gelsin**i aç.
 - Kapı, eşya ve asker ayrı nesnelerdir. **İçindeki … nesneyi de seç** onları da birlikte taşımanı sağlar.
 - Parça eski ışığıyla gelir: gölgesi yeni yerine göre değişmez. Oyun haritanın askerlerin yürüdüğü yollarını bir kez yeniden hesaplar, ilk **Oyna** bu yüzden biraz daha uzun sürer.
@@ -1091,3 +1092,19 @@ Küçük adamı haritaya sürükleyip bırakırsan haritada yürürsün.
 - **Denetle** sayfası hatayı düz cümleyle yazar. Satıra tıklayınca ilgili nesneye gidersin.
 - Oyun yazı tipinde ğ, ş, ı ve İ yoktur; bu harfler oyunda g, s, i olarak çıkar.
 - Askerlerin yürüyebildiği nokta sayısı sınırlıdır (2048). Çok büyük haritada uzak yerlerde asker yürüyemeyebilir.
+
+## Şimdilik gizle, aynılarını seç
+- **Şimdilik gizle:** Bir şey görüşünü mü kapatıyor? Seç, altta **Gizle** de; ya da sağ tıkla, **Şimdilik gizle** de. Yalnız editörde kaybolur, oyunda yerinde durur. Üstteki **Gizlenenleri göster** hepsini geri getirir.
+- **Orijinal haritanın çatısı, duvarı:** üstüne sağ tıkla, **Bu parçayı şimdilik gizle** ya da **Bu binayı şimdilik gizle** de.
+- **Aynılarını seç:** Bir eşya, bina, araç ya da asker seçiliyken altta **Aynılarını seç** de. Haritada aynısından ne kadar varsa hepsi seçilir; birlikte taşır, siler ya da ayarını değiştirirsin. Kilitliler seçilmez.
+
+## Kendi modelini ekle
+1. **Eşya** sayfasında **Benim modellerim**, sonra **Kendi modelini ekle** de.
+2. İndirdiğin **PK3 dosyasını** seç. Dosyalar açıksa içinde `xmodel` olan **klasörü** seç.
+3. İstediklerini işaretle, **Ekle** de. Haritaya tıkla, konur.
+
+- Model Call of Duty (2003) için yapılmış olmalı. Call of Duty 2 ve sonrasının modelleri kullanılamaz; listede yazar.
+- Dokusu ve çarpışması birlikte gelir. Çarpışması olmayan model kutu gibi katı olur.
+- Oyundaki bir modelle aynı adı taşısa da onun yerine geçmez.
+- **Oyna** ve **Paylaşılabilir dosya** modeli kendisi ekler. `.femap` dosyasını başkasına verirsen o kişi aynı modeli kendi programına da eklemelidir.
+- GitHub'a gönderilen kaynak dosyalarda kendi modellerin bulunmaz; başkasının emeği olabilir.

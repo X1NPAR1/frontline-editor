@@ -16,8 +16,13 @@ export function sees(hit: Hit, c: Spot): number {
 /** puts a cover right: a man too far behind the edge comes nearer, one who would face a wall or a shut window gets a plain place to pass */
 /** too near to the sandbags or the wall in front of him the engine takes the point for one inside it and no path leads there: he steps back until a man fits */
 export function settle<T extends Spot>(hit: Hit, c: T): T {
-  if (!/cover_|conceal/.test(c.cls ?? '') || !hit(c.o[0], c.o[1], c.o[2], 15)) return c
-  const [x, y] = dir(c.yaw); for (let d = 2; d <= 32; d += 2) { const o: V3 = [c.o[0] - x * d, c.o[1] - y * d, c.o[2]]; if (!hit(o[0], o[1], o[2], 16)) return { ...c, o } }
+  // a sill below his knee counts too
+  const free = (x: number, y: number, r: number) => !hit(x, y, c.o[2], r) && !hit(x, y, c.o[2], r, 4, 18)
+  if (!/cover_|conceal/.test(c.cls ?? '') || free(c.o[0], c.o[1], 15.9)) return c
+  const [x, y] = dir(c.yaw)
+  // a wall at his shoulder: a hand's breadth to the side is enough
+  for (let d = 1; d <= 3; d++) for (const s of [1, -1]) { const o: V3 = [c.o[0] - y * s * d, c.o[1] + x * s * d, c.o[2]]; if (free(o[0], o[1], 16)) return { ...c, o } }
+  for (let d = 2; d <= 32; d += 2) { const o: V3 = [c.o[0] - x * d, c.o[1] - y * d, c.o[2]]; if (free(o[0], o[1], 16)) return { ...c, o } }
   return c
 }
 /** What is under his feet: a cover never hangs in the air. A little too high or too low it is put on the floor; with the floor far below there is nothing to hide behind any more, so it is only a point on the way; over a hole there is none at all */

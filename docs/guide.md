@@ -982,6 +982,7 @@ In an original map or one opened from outside press **Choose a piece of the map*
 - **Move, Rotate, Duplicate, Delete** are the buttons below the map. The ground around is laid over the place a piece was taken from; switch off **Lay ground over the empty place** if you do not want that. Duplicate a piece that is still in its place and the original stays while the copy goes elsewhere.
 - A red box marks the place of a deleted piece. Select it and press **Bring back** to return the piece.
 - **Its textures** lists the pictures of the piece; choose another one for any of them.
+- **Its size:** **Larger, smaller** on the right changes all of it together. To change only its length, width or height pull the red, green and blue cubes. From a quarter up to four times. What cannot be walked through gets the same size. **Back to the original** undoes it.
 - Grass, dirt and roads stay. Switch on **The ground inside belongs to it** to take them along.
 - Doors, objects and soldiers are things of their own. **Choose the … objects inside too** lets you move them together.
 - A piece keeps its old light: its shadows do not change with the new place. The game works out the paths of the soldiers once more, so the first **Play** takes a little longer.
@@ -1058,3 +1059,19 @@ Drag the little person onto the map to walk around in it.
 - The **Check** page explains each problem in plain words. Click a line to go to the object.
 - The game font has no ğ, ş, ı and İ; they appear as g, s, i.
 - The game allows 2048 path nodes. On a very large map soldiers may not be able to walk in far corners.
+
+## Hide for now, choose all like it
+- **Hide for now:** is something in your way? Select it and press **Hide** below, or right click it and choose **Hide for now**. It disappears in the editor only and stays in the game. **Show hidden** at the top brings everything back.
+- **A roof or wall of an original map:** right click it and choose **Hide this piece for now** or **Hide this building for now**.
+- **All like it:** with an object, building, vehicle or soldier selected press **All like it** below. Every one of the same sort on the map is selected, so you can move, delete or change them together. Locked ones stay out.
+
+## Add your own model
+1. On the **Objects** page choose **My models**, then **Add your own model**.
+2. Choose the **PK3 file** you downloaded. If the files are unpacked, choose the **folder** that has `xmodel` in it.
+3. Tick what you want and press **Add**. Click the map to place it.
+
+- The model has to be made for Call of Duty (2003). Models of Call of Duty 2 and later cannot be used; the list says so.
+- Its pictures and collision come along. A model without collision is solid like a box.
+- It never takes the place of a model of the game, even with the same name.
+- **Play** and the shared file bring the model along. If you give somebody the `.femap` file, they have to add the same model to their program too.
+- The source files sent to GitHub do not hold your own models; they may be the work of someone else.
