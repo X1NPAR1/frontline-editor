@@ -9,7 +9,7 @@ import { room as swing, solids } from './swing.ts'
 import type { Leaf } from './swing.ts'
 import { inward, wayHolds, wayTurn } from './doorside.ts'
 import { seqCode, sequences } from './owned.ts'
-import { caulkFloors, digGround, goneWalls } from './groundcut.ts'
+import { caulkFloors, digGround, seenGround } from './groundcut.ts'
 import { jumpPlan, jumps, sharesPlane } from './chute.ts'
 import type { Bsp } from './bsp.ts'
 import { wholeEnts } from './base.ts'
@@ -263,7 +263,7 @@ const usesSelf = (l: Act[]): boolean => (l ?? []).some(a => a.t === 'code' && /\
 
 /** what a scenario brings down as a whole */
 export function fallsOf(p: Project): Set<string> { const falls = new Set<string>(); const seek = (v: any) => { if (Array.isArray(v)) v.forEach(seek); else if (v && typeof v === 'object') { if (v.t === 'collapse' && v.a?.o && v.a.how !== 'burn') falls.add(v.a.o); Object.values(v).forEach(seek) } }; seek(p.events); for (const o of p.objs) { seek(o.d.acts); if (o.t === 'use' && o.d.how !== 'burn') (o.d.kills ?? []).forEach((k: string) => falls.add(k)) }; return falls }
-export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the fineness of the river beds */ net?: number; /** share of the plants that stays */ lean?: number } = {}): Built {
+export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: string; /** share of the fineness of the river beds */ net?: number; /** the faintest paint on the ground that is still laid, of 255 */ faint?: number; /** share of the plants that stays */ lean?: number } = {}): Built {
   p = holdBack(p); { const foot0 = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any; let g0: Ground | null = null; p = sealed(p, A, (o, b) => { if (p.base) return 128; g0 ??= new Ground(p, foot0); const a = worldPos(g0, o), x = new Xf(o.yaw, a); let m = 0; for (const e of [24, 80]) for (let i = 0; i <= 8; i++) for (const q of [[b[0] - e, b[1] + (b[3] - b[1]) * i / 8], [b[2] + e, b[1] + (b[3] - b[1]) * i / 8], [b[0] + (b[2] - b[0]) * i / 8, b[1] - e], [b[0] + (b[2] - b[0]) * i / 8, b[3] + e]]) { const w = x.pt([q[0], q[1], 0]); m = Math.max(m, g0!.at(w[0], w[1]) - a[2]) } return m < 9 ? 0 : m }) }
   const seqd = sequences(readyShutters(expand(p), o => A.windows?.(o.d.b)?.filter(q => !q.door) ?? [])); p = winterProject(seqd.p, id => !!A.hasAi?.(id)); const cold = isWinter(p)
   const foot = (o: Obj) => stretchBox(A.building(o.d.b)?.box, o.d) as any
@@ -272,7 +272,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const E = (cls: string, at: V3 | null, yaw: number | V3, k: Record<string, string | number> = {}, prims: Prim[] = []) => { const e: Record<string, string> = { classname: cls }; if (at) e.origin = S(at); if (typeof yaw !== 'number' || yaw) e.angles = typeof yaw === 'number' ? `0 ${N(yaw)} 0` : S(yaw); for (const [a, b] of Object.entries(k)) if (b !== '') e[a] = String(b); ents.push({ k: e, prims }) }
   // ---- ground and shell
   const held: Brush[] = []
-  const digs = [...digsOf(live), ...trenchDigs(g.trenches)], soil = digGround(terrainPatches(p, g), digs), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
+  const digs = [...digsOf(live), ...trenchDigs(g.trenches)], soil = seenGround(digGround(terrainPatches(p, g), digs), opt.faint), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
   world.push(...soil.filter(q => q.sh !== 'common/caulk'), ...caulkFloors(soil.filter(q => q.sh === 'common/caulk'), (x, y) => busyAt.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - y)), 1e9)))
   { const w = gapPrims(gapsOf(live, g), g, landUnder(g)); world.push(...w.solid, ...w.edge); held.push(...w.solid) }
   const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
@@ -282,9 +282,9 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   world.push(...land); let lo = Infinity, hi = -Infinity; for (const h of g.h) { lo = Math.min(lo, h); hi = Math.max(hi, h) } if (g.fine || g.trenches.length) lo = Math.min(lo, g.low); for (const o of live) if (bodOf(o)) lo = Math.min(lo, worldPos(g, o)[2] - 190)
   const planes = live.filter(o => o.t === 'vehicle' && VEH[o.d.veh]?.air), planned = JSON.stringify([p.events.filter(e => e.enabled), live.map(o => [o.d.acts ?? 0, o.d.bacts ?? 0])]), flying = !p.base && (planes.some(o => o.d.move) || /"t":"(fly|planedo)"/.test(planned))
   const sky = p.env.sky, zb = Math.floor(lo / 16) * 16 - 128, zt = Math.ceil(Math.max(hi + (flying ? 4400 : 2600), hill + 400, ...live.filter(jumps).map(o => jumpPlan(o, p, (x, y) => g.at(x, y)).mid[2] + 900)) / 16) * 16, step = 2048
-  const holes = !p.base && !!groundOf(p).gone?.length, stood = holes ? builtOn(live, foot) : null, housed = holes ? builtOn(live, foot, ['house', 'building']) : null
-  // erased ground: nobody walks into it, and whoever gets there all the same does not fall for ever
-  if (holes) { world.push(...goneWalls(groundOf(p), zb, zt, stood!)); E('trigger_hurt', null, 0, { dmg: 10000 }, [box(-half, -half, zb + 4, half, half, zb + 44, 'common/trigger')]) }
+  const holes = !p.base && !!groundOf(p).gone?.length, housed = holes ? builtOn(live, foot, ['house', 'building']) : null
+  // erased ground is nothing at all, no caulk and no hidden wall: whoever walks off falls, and does not fall for ever
+  if (holes) { E('trigger_hurt', null, 0, { dmg: 10000 }, [box(-half, -half, zb + 4, half, half, zb + 44, 'common/trigger')]) }
   if (!p.base) {
   const shell = (b: Brush) => { b.detail = false; world.push(b) }
   for (let a = -H; a < H; a += step) for (let b = -H; b < H; b += step) { const c = Math.min(H, a + step), d = Math.min(H, b + step); shell(box(a, b, zb - 16, c, d, zb, holes ? { side: 'common/caulk', top: sky } : 'common/caulk')); shell(box(a, b, zt, c, d, zt + 16, { side: 'common/caulk', bottom: sky })) }

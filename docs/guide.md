@@ -708,9 +708,9 @@ For a ready shape choose one in **Ground › Map outline** (square, long, round,
 - **Close the border:** on the *Ground* or *Plants* page press **Bushes**, **Trees** or **Bushes and trees**. The whole border is closed and the player cannot leave. Choose **Loose / Dense / Closed** below it, and **Choose the plants yourself** for other kinds. **Nothing** takes them away. A map without an outline gets a square one.
 - **More ground, less ground:** on the *Ground* page **Map size** is Small, Medium or Large; **A little smaller** and **A little larger** give the sizes between. A map does not have to be a square:
   - **Add ground:** draw outside the map too, the ground reaches there. You can go further than Large (up to twice as far).
-  - **Erase ground:** brush over a part and it is gone as if it had never been there; the game shows the sky. Roads, water and plants are cut as well.
+  - **Erase ground:** brush over a part and it is gone as if it had never been there; the game shows the sky. Roads, water and plants are cut as well. No caulk and no hidden wall stays there either: whoever steps off the edge falls and dies.
   - In the bar above choose the **brush** or **draw round an area**: everything inside your line is added or erased at once. **Ctrl** does the opposite, Ctrl+Z takes it back.
-  - The trees and the border around the map follow the new edge by themselves. Nobody can walk into the hole; a **block** or a building across it works as a bridge. Not available on original maps.
+  - The trees and the border around the map follow the new edge by themselves. To keep the player away from the edge, use **Close the border**. A **block** or a building across the hole works as a bridge. Not available on original maps.
 - **The border follows the shape:** when you erase ground, the trees around the map and the invisible border follow the edge of what is left. A border you drew by hand stays; **Fit the border to the shape of the map** moves that one too. Small holes in the middle do not change the border.
 - **Flat pictures behind it:** in the same place, adds or changes the distant woods behind the plants.
 - **Very large woods:** when sown areas hold more than 4500 plants together they are thinned out in the game, grass first. The check tells you.

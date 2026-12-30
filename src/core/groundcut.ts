@@ -52,6 +52,13 @@ export function cutGround(P: Patch[], T: Terrain): Patch[] {
     const key = (u: number, v: number) => `${Math.round((x[u] + x[u + 1]) / 2)} ${Math.round((y[v] + y[v + 1]) / 2)}`, fresh = rects(nu, nv, (u, v) => cut(u, v) && !no.has(sqAt(T, (x[u] + x[u + 1]) / 2, (y[v] + y[v + 1]) / 2)) && !laid.has(key(u, v))); for (const r of fresh) { part(CAULK, r); for (let u = r[0]; u < r[2]; u++) for (let v = r[1]; v < r[3]; v++) laid.add(key(u, v)) }
   } return out
 }
+/** What is painted on the ground lies over it as a layer of its own. Where nothing of a layer can be seen it is left out: on a map with much paint that was a third of all faces, and the map tool can only take so many. `least`: the faintest paint that counts, of 255 */
+export function seenGround(P: Patch[], least = 4): Patch[] {
+  return P.flatMap(q => {
+    const R = q.rows, nu = R.length - 1, nv = R[0].length - 1, on = (u: number, v: number) => Math.max(R[u][v][8], R[u + 1][v][8], R[u][v + 1][8], R[u + 1][v + 1][8]) > least; let n = 0; for (let u = 0; u < nu; u++) for (let v = 0; v < nv; v++) n += +on(u, v)
+    return n === nu * nv ? [q] : n ? rects(nu, nv, on).map(([a, b, c, d]) => new Patch(q.sh, R.slice(a, c + 1).map(r => r.slice(b, d + 1)), q.res)) : []
+  })
+}
 /** The game lets everything fall through a surface of caulk, so blocks with exactly the shape of the ground take its place. */
 export function caulkFloor(q: Patch, slack = .02): Brush[] {
   const R = q.rows, up = R[1][0][0] > R[0][0][0], right = R[0][1][1] > R[0][0][1], nu = R.length - 1, nv = R[0].length - 1, V = (u: number, v: number) => R[up ? u : nu - u][right ? v : nv - v], out: Brush[] = []
@@ -98,15 +105,6 @@ export function keepGround(P: Patch[], gone: (x: number, y: number) => boolean, 
     let any = false; for (let u = 0; u < nu && !any; u++) for (let v = 0; v < nv; v++) if (off(u, v)) { any = true; break } if (!any) { out.push(q); continue }
     for (const [a, b, c, d] of rects(nu, nv, (u, v) => !off(u, v))) out.push(new Patch(q.sh, R.slice(a, c + 1).map(r => r.slice(b, d + 1)), q.res))
   } return out
-}
-/** walls nobody sees where the ground ends, so that nobody walks into nothing. `free` says where something else carries on, like a bridge */
-export function goneWalls(T: Terrain, z0: number, z1: number, free: (x: number, y: number) => boolean): Brush[] {
-  if (!T.gone?.length) return []; const m = sqSide(T), h = m * SQ / 2, S = new Set(T.gone), no = (i: number, j: number) => i >= 0 && j >= 0 && i < m && j < m && S.has(j * m + i), out: Brush[] = []
-  // the wall stands on the side without ground
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let a = 0; a < m; a++) { let from = -1; for (let b = 0; b <= m; b++) {
-    const [i, j] = dx ? [a, b] : [b, a], on = b < m && no(i, j) && i + dx >= 0 && j + dy >= 0 && i + dx < m && j + dy < m && !no(i + dx, j + dy) && !free(i * SQ - h + SQ / 2 + dx * 40, j * SQ - h + SQ / 2 + dy * 40) && !free(i * SQ - h + SQ / 2, j * SQ - h + SQ / 2)
-    if (on) { if (from < 0) from = b; continue } if (from < 0) continue; const e = (dx || dy) > 0 ? (a + 1) * SQ - h : a * SQ - h, lo = Math.min(e, e - (dx || dy) * 16), hi = Math.max(e, e - (dx || dy) * 16), s = from * SQ - h, t = b * SQ - h; out.push(dx ? box(lo, s, z0, hi, t, z1, 'common/clip') : box(s, lo, z0, t, hi, z1, 'common/clip')); from = -1 } }
-  return out
 }
 /** The line of the border: a square inside the map, or, where ground was erased, the shape of what is left. */
 const rims = new WeakMap<object, [number, number][][]>()

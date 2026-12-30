@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newObj, newProject } from '../src/core/defaults.ts'
-import { CAULK, SQ, brushSquares, followRim, goneWalls, moveSquares, rimPoints, sqAt, sqPos, sqSide } from '../src/core/groundcut.ts'
-import { Ground, builtOn, edgeCards, edgeLine, edgeModels, farGround, inLine, plantModels, roadPatches, terrainPatches } from '../src/core/world.ts'
-import type { Patch } from '../src/core/mapfile.ts'
+import { CAULK, SQ, brushSquares, followRim, moveSquares, rimPoints, sqAt, sqPos, sqSide } from '../src/core/groundcut.ts'
+import { Ground, edgeCards, edgeLine, edgeModels, farGround, inLine, plantModels, roadPatches, terrainPatches } from '../src/core/world.ts'
+import { Brush, type Patch } from '../src/core/mapfile.ts'
+import { build, type Assets } from '../src/core/compile.ts'
 import type { Terrain } from '../src/core/schema.ts'
 const erase = (T: Terrain, f: (x: number, y: number) => boolean) => { const o: number[] = [], m = sqSide(T); for (let k = 0; k < m * m; k++) { const [x, y] = sqPos(T, k); if (f(x + SQ / 2, y + SQ / 2)) o.push(k) } return o }
 const cells = (l: Patch[]) => l.flatMap(q => q.rows.slice(1).flatMap((r, i) => r.slice(1).map((v, j) => [(q.rows[i][j][0] + v[0]) / 2, (q.rows[i][j][1] + v[1]) / 2])))
@@ -19,10 +20,11 @@ test('roads, plants and the far land end where the ground ends', () => {
   const R = cells(roadPatches(r, g, [r])); assert.ok(R.length > 20 && R.every(c => c[0] < 910)); assert.ok(R.some(c => c[0] > 780)); const P = plantModels(w, g, []); assert.ok(P.length > 20 && P.every(m => m.p[0] <= 900))
   const F = cells(farGround(p, g)); assert.ok(F.length && !F.some(c => c[0] > g.half + 700 && Math.abs(c[1]) < g.half)); assert.ok(F.some(c => c[0] < -g.half - 700))
 })
-test('nobody walks into nothing, but over a bridge', () => {
-  const p = newProject('t', 41), T = p.terrain; T.gone = erase(T, x => Math.abs(x) < 256); const at = (l: ReturnType<typeof goneWalls>, x: number, y: number) => l.some(b => b.planes().every(([n, d]) => n[0] * x + n[1] * y + n[2] * 50 <= d + .001)), W = goneWalls(T, 0, 100, () => false)
-  for (const y of [-1500, 0, 1500]) for (const x of [-248, 248]) assert.ok(at(W, x, y), `${x} ${y}`); assert.ok(!at(W, 264, 0) && !at(W, 0, 0)); assert.equal(W.length, 2)
-  const b = newObj(p, 'block', [0, 0, 0], 0, { w: 700, l: 200, h: 16 }), B = goneWalls(T, 0, 100, builtOn([b])); assert.ok(!at(B, 248, 0) && at(B, 248, 300) && at(B, -248, -300))
+const bare: Assets = { model: () => undefined, alias: () => [], building: () => null, size: () => [256, 256], hasAnim: () => true, hull: () => null, character: () => 'x' } as any
+test('no hidden wall and no caulk stands where ground was erased', () => {
+  const p = newProject('t', 41), T = p.terrain; T.gone = erase(T, x => Math.abs(x) < 256); const b = build(p, bare, {}), H = (T.n - 1) * T.cell / 2
+  const L = b.ents.filter(e => e.k.classname === 'worldspawn').flatMap(e => e.prims).filter(q => q instanceof Brush).map(q => (q as Brush).verts()).filter(v => { const X = v.map(a => a[0]), Y = v.map(a => a[1]); return Math.min(...X) > -260 && Math.max(...X) < 260 && Math.min(...Y) >= -H && Math.max(...Y) <= H })
+  assert.equal(L.length, 0); assert.equal(b.ents.filter(e => e.k.classname === 'trigger_hurt').length, 1)
 })
 test('the border has the shape of the ground', () => {
   const T = newProject('t', 65).terrain, H = (T.n - 1) * T.cell / 2 - 700; assert.deepEqual(rimPoints(T), [[-H, -H], [H, -H], [H, H], [-H, H]])

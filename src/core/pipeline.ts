@@ -36,7 +36,7 @@ export interface Dirs { game: string; tools: string; runtime: string; wavs?: str
 /** a changed original mission lives in its own folder next to Main, the game loads it with fs_game */
 export const modOf = (p: Project) => p.whole ? 'fe_' + p.base : 'Main'
 export const mapsDir = (p: Project, game: string) => path.join(game, modOf(p), 'maps')
-export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number; net?: number } = {}): Built {
+export function writeSources(p: Project, A: Game, d: Dirs, opt: { trace?: boolean; from?: string; lean?: number; net?: number; faint?: number } = {}): Built {
   const b = build(p, A, opt); b.extra = Object.entries(b.twins).map(([n, f]) => ({ name: `textures/${n}${path.extname(f)}`, data: A.fs.read(f)! })); b.extra.push(...glowFiles(b, A, p.map), ...calmFiles(b, A), ...loadFiles(p, A, d)); if (p.guest && A.guest) b.extra.push(...guestFiles(p, b, A)); if (p.whole && p.strs) b.extra.push(...textFiles(A.fs, p.strs).files.map(f => ({ name: f.name, data: Buffer.from(f.text, 'latin1') }))); const maps = mapsDir(p, d.game); const mod = path.join(d.game, modOf(p)), listed = path.join(mod, 'fe_files.txt'); if (p.whole) p.map = p.base!; fs.mkdirSync(maps, { recursive: true })
   if (b.gscs) { /* scripts of the last build go, saved games stay */ if (fs.existsSync(listed)) for (const n of fs.readFileSync(listed, 'latin1').split('\n')) if (/^[\w/-]+\.gsc$/.test(n)) fs.rmSync(path.join(mod, n), { force: true }); fs.writeFileSync(listed, scripts(b).map(q => q.name).join('\n')) }
   if (b.gscs) for (const f of scripts(b)) { const t = path.join(d.game, modOf(p), f.name); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, f.data) }
@@ -122,7 +122,8 @@ export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fa
   for (const e of ['.bsp', '.prt', '.lin']) fs.rmSync(base + e, { force: true })
   const bsp = () => run(path.join(bin, 'q3map.exe'), ['-samplesize', quality === 'full' ? ({ soft: '24', sharp: '8' } as Record<string, string>)[p.env.shq] ?? '16' : '32', base + '.map'], bin, s => log('bsp', s, .1), signal)
   log('bsp', '', 0); let r = await bsp(), hidden = 0
-  for (let m; hidden < 60 && (m = r.out.match(/Degenerate triangle.*ref pos = \((\S+) (\S+) (\S+)\)/)) && hideFace(built, [+m[1], +m[2], +m[3]]); hidden++) { fs.writeFileSync(base + '.map', mapText(built.ents), 'latin1'); r = await bsp() }
+  // it names one place at a time: when it stops there again, twice as many faces are hidden before the next try
+  for (let m, was = '', much = 1; hidden < 60 && (m = r.out.match(/Degenerate triangle.*ref pos = \((\S+) (\S+) (\S+)\)/)) && hideFace(built, [+m[1], +m[2], +m[3]]);) { hidden++; much = m[0] === was ? much * 2 : 1; was = m[0]; for (let i = 1; i < much && hidden < 60 && hideFace(built, [+m[1], +m[2], +m[3]]); i++) hidden++; fs.writeFileSync(base + '.map', mapText(built.ents), 'latin1'); r = await bsp() }
   fs.writeFileSync(base + '.q3map.log', r.out)
   if (fs.existsSync(base + '.lin') || /leaked/i.test(r.out)) throw new BuildError('leak', tail(r.out)); if (r.code !== 0 || !fs.existsSync(base + '.bsp')) throw new BuildError('bsp', tail(r.out))
   const warn = r.out.split(/[\r\n]+/).filter(l => /MAX_|not found|degenerate|duplicate plane|bad (brush|side)|couldn't|error/i.test(l)).slice(0, 20)

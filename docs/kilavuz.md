@@ -741,9 +741,9 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - **Harita sınırını kapat:** *Zemin* ya da *Bitki* sayfasında **Çalı**, **Ağaç** ya da **Çalı ve ağaç** düğmesine bas. Haritanın bütün çevresi kapanır, oyuncu dışarı çıkamaz. Altındaki **Seyrek / Sık / Tam kapalı** ile sıklığı seç, **Bitki türlerini kendin seç** ile bitkileri değiştir. **Boş** hepsini kaldırır. Haritanın bir biçimi yoksa kendiliğinden kare bir sınır konur.
 - **Zemini büyüt, küçült:** *Zemin* sayfasında **Harita boyu** Küçük, Orta ya da Büyük olur; **Biraz küçült** ve **Biraz büyüt** ara boylar verir. Harita kare kalmak zorunda değildir:
   - **Zemin ekle:** haritanın dışına da çiz, zemin oraya uzar. Büyük boydan ileri de gidebilirsin (en çok iki katı).
-  - **Zemini sil:** üstünden geç, orada zemin hiç var olmamış gibi olur ve oyunda gökyüzü görünür. Yol, su ve bitki de kesilir.
+  - **Zemini sil:** üstünden geç, orada zemin hiç var olmamış gibi olur ve oyunda gökyüzü görünür. Yol, su ve bitki de kesilir. Orada caulk ya da görünmez duvar da kalmaz: kenardan adım atan düşer ve ölür.
   - Üstteki şeritten **Fırça** ya da **Çevresini çiz** seçilir. Çevresini çizdiğin alanın içi bir seferde eklenir ya da silinir. **Ctrl** tersini yapar, Ctrl+Z geri alır.
-  - Çevredeki ağaçlar ve sınır yeni kenarı kendiliğinden izler. Kimse boşluğa yürüyemez; üstüne **blok** ya da bina koyarsan köprü gibi geçilir. Orijinal haritalarda kullanılamaz.
+  - Çevredeki ağaçlar ve sınır yeni kenarı kendiliğinden izler. Oyuncu kenara hiç yaklaşmasın istersen **Harita sınırını kapat** ile sınır koy. Boşluğun üstüne **blok** ya da bina koyarsan köprü gibi geçilir. Orijinal haritalarda kullanılamaz.
 - **Sınır şekle uyar:** zemini sildiğinde çevredeki ağaçlar ve görünmez sınır, kalan zeminin kenarını izler. Sınırı elle çizdiysen yerinde kalır; **Sınırı haritanın şekline uydur** düğmesi onu da uydurur. Haritanın ortasındaki küçük boşluklar sınırı değiştirmez.
 - **Arkada görünen 2D resimler:** aynı yerde, bitkilerin arkasına uzak orman resmi ekler ya da değiştirir.
 - **Çok büyük ormanlar:** alana serpilen bitkiler toplam 4500'ü geçerse oyunda kendiliğinden seyreltilir, önce otlar azalır. Denetim bunu söyler.
