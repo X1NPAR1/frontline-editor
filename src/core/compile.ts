@@ -1,4 +1,6 @@
+import { zOf } from './storey.ts'
 import { sealed } from './shutoff.ts'
+import { raised } from './step.ts'
 import { stageOf } from './scenes.ts'
 import { fineCode, mgBursts, mgKeys, tuneCall } from './fine.ts'
 import { lampAt, lampModel, lampOf } from './lamps.ts'
@@ -407,7 +409,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
         }
         for (const m of h.props) model({ ...m, p: x.pt(m.p), ang: [m.ang[0], m.ang[1] + o.yaw, m.ang[2]] }, down ? { ...o, d: {} } : junk.has(junkKey(o, m)) ? { ...o, id: junk.get(junkKey(o, m))!, d: {} } : undefined)
         for (const l of h.lights) E('light', x.pt(l.p), 0, { light: l.power, _color: hex(l.color).join(' '), overbrightShift: 1 })
-        const net = houseNet(o, h); for (const q of net.lost) lost.push(x.pt(q)); for (const n of h.nodes) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0, way: !h.fill.has(n) }); for (const n of net.ways) nodes.push({ cls: 'node_pathnode', o: x.pt(n), yaw: 0, way: true })
+        const net = houseNet(o, h); for (const q of net.lost) lost.push(x.pt(raised(o, q))); for (const n of h.nodes) nodes.push({ cls: 'node_pathnode', o: x.pt(raised(o, n)), yaw: 0, way: !h.fill.has(n) }); for (const n of net.ways) nodes.push({ cls: 'node_pathnode', o: x.pt(raised(o, n)), yaw: 0, way: true })
         wreck(o, h.ruin, x, false)
         break
       }
@@ -479,7 +481,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
     doorCode.push('\tr = spawnstruct();', `\tr.m = "${a.m}";`, `\tr.die = "${a.die}";`, `\tr.kall = ${a.kall ? 1 : 0};`, '\tr.guns = [];', ...sq.guns.map((q, i) => `\tr.guns[${i}] = "${q}";`), '\tr.gone = [];', ...[...new Set([...(a.gone ?? []) as string[], ...sq.gone])].map((q: string, i: number) => `\tr.gone[${i}] = "${junkName(q)}";`), `\tr.fire = "${F?.fx ?? ''}";`, `\tr.fn = ${F?.n ?? 0};`, `\tr.fsec = ${N(F?.every ?? 1)};`, `\tr.kz = "${a.kz}";`, `\tr.kme = ${a.kme ? 1 : 0};`, `\tr.kmen = ${a.kmen ? 1 : 0};`, `\tlevel.fe_ruin["${id}"] = r;`)
   }
   // sirens, calls and radios: each one with its place
-  const tone = (d: Tone, own?: Obj): string => { const k = own ? own.id + toneKey(d) : toneKey(d); let id = G.tones.get(k); if (id) return id; if (!d.snd) return ''; id = 't' + G.tones.size; G.tones.set(k, id); const f = by.get(d.from) ?? own, q = f && worldPos(g, f), up = !f ? 0 : f.t === 'horn' ? f.d.h - 14 : f === own ? 180 : f.t === 'house' ? f.d.fl * 136 - 40 : f.t === 'building' ? 160 : 50, ends = (x: string) => d.how !== 'once' && [x, 'both'].includes(d.stop)
+  const tone = (d: Tone, own?: Obj): string => { const k = own ? own.id + toneKey(d) : toneKey(d); let id = G.tones.get(k); if (id) return id; if (!d.snd) return ''; id = 't' + G.tones.size; G.tones.set(k, id); const f = by.get(d.from) ?? own, q = f && worldPos(g, f), up = !f ? 0 : f.t === 'horn' ? f.d.h - 14 : f === own ? 180 : f.t === 'house' ? zOf(f, f.d.fl) - 40 : f.t === 'building' ? 160 : 50, ends = (x: string) => d.how !== 'once' && [x, 'both'].includes(d.stop)
     doorCode.push('\tt = spawnstruct();', `\tt.snd = ${G.place(d.snd, d.range, d.vol, d.how === 'loop')};`, ...(q && d.from !== '@player' ? [`\tt.org = (${[q[0], q[1], q[2] + up].map(N).join(', ')});`] : []), `\tt.how = "${d.how}";`, `\tt.gap = ${N(d.gap)};`, `\tt.sec = ${ends('sec') ? N(d.sec) : 0};`, `\tt.sig = "${ends('sig') ? String(d.sig).replace(/["\\]/g, '') : ''}";`, `\tt.late = ${N(d.wait)};`, `\tlevel.fe_tone["${id}"] = t;`); return id }
   for (const d of tones(p)) tone(d)
   // ---- parts of walls that break: cut out of what stands there and made of loose pieces

@@ -12,7 +12,7 @@ Place buildings, soldiers and tanks, say what happens when, press Play.</p>
 
 <p align="center"><b><a href="#english">English</a> · <a href="#türkçe">Türkçe</a></b></p>
 
-![A village mission in the editor](docs/img/en/map.jpg)
+![One of the ready maps in the editor: a village at a stone bridge](docs/img/en/readymap.jpg)
 
 ---
 
@@ -56,15 +56,19 @@ New versions are announced inside the program.
 
 From here you start a new mission, open a file, look at the sample mission, or open one of the **27 original levels**.
 
+You can also **open a map from outside**: choose the `.bsp`, `.map` or `.pk3` of an old map and its scripts, sounds and textures are found by themselves.
+
 ## Your first mission in ten minutes
 
 The program offers five short tasks on the first start and ticks each line when you have done it. The same way by hand:
 
-1. **New mission.** You get an empty field with the player on it, or choose one of 16 ready maps: American, Soviet or British, summer or winter.
+1. **New mission.** You get an empty field with the player on it, or choose one of 16 ready maps: American, Soviet or British, summer or winter. They have land, streets, houses and water but no soldiers; the mission is yours.
 2. **Build › Buildings.** Click a farmhouse, then click the ground. It is furnished already.
 3. **Soldiers.** Choose a German and click behind the house. Right click the ground to send him somewhere.
 4. **Make a scene.** Choose *The player gets somewhere* and draw the area. Choose *Soldiers come* and click where they come from. Choose *Breaks a door in* and click the shining door. Press **Done**.
 5. **Check**, then **Play**. The map is built and the game opens on it.
+
+![Choosing a ready map](docs/img/en/maps.jpg)
 
 ## Tour of the program
 
@@ -73,6 +77,10 @@ The program offers five short tasks on the first start and ticks each line when 
 ![Map page](docs/img/en/map.jpg)
 
 On the left is what you can place, on the right what is on the map. Click once to select, then drag: nothing moves by accident. Things stand on the ground, floor or crate beneath them, and a tank on a hill leans with the slope. **From above**, **Open roofs** and **Walk inside** change the view.
+
+**Do the surroundings** fills the land round your village with woods, fields, farms or the traces of a battle. The program chooses the places, keeps the roads free, and takes everything away again with one press. Walls can carry earth on the side you choose, with square, round or natural edges.
+
+A building that is there only for its looks can be set so that **nobody enters it**. Then only its outside is built, which keeps the map light.
 
 The strip below the map works like the edge of a paper map: the square under the pointer (E4), the place in metres, the height, a scale and north. The same squares are drawn in the view from above.
 
@@ -90,7 +98,20 @@ A building can have a **cellar** too: down the stairs to an iron door, or throug
 
 Draw your own house: size, outer walls, inner walls, rooms, furniture, roof. The plan, the wall picture and the 3D view show the same house, and what you click shines in all three. Say what a room is and it furnishes itself. A finished house can be placed on any map or given to a friend as a file.
 
-![House workshop](docs/img/en/shop.jpg)
+![House workshop: choosing a window](docs/img/en/shop.jpg)
+
+- **Every storey has its own height**, from a low cottage to the ceiling of a mansion.
+- **The stairs** are placed, turned and sized: wide or narrow, steep or gentle.
+- **Raised floors:** a single step, a raised corner in the living room, a platform with its own steps. Soldiers walk up and furniture stands on them.
+- **The raid house** is ready to use: a soldier kicks the front door in, the team rushes through the hall and Germans wait in the rooms.
+
+![The raid house in the workshop, with a raised corner in the living room](docs/img/en/raid.jpg)
+
+### A scenario inside the house
+
+Go in and press **Make a scene here**. Click a room and the program measures it by itself: the scene starts when the player walks in. Then choose what happens, without ever leaving the house.
+
+![Making a scene inside a house](docs/img/en/inside.jpg)
 
 ### Soldiers
 
@@ -112,7 +133,7 @@ Answer *When?*, *But first* and *What happens?* right on the map. When a door, a
 
 ![The scene strip on the map](docs/img/en/scene.jpg)
 
-No idea yet? There are **78 ready scenes**: moments from the original missions, ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
+No idea yet? There are **84 ready scenes**: moments from the original missions, ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
 
 ![Ready scenes](docs/img/en/ready.jpg)
 
@@ -130,7 +151,7 @@ Levers, radios, documents, explosives, doors, ammunition. Choose the look from p
 
 ### Ready-made objectives
 
-![A radio that is the second objective](docs/img/en/job.jpg)
+![A radio that is an objective](docs/img/en/job.jpg)
 
 Everything about an objective is asked at the thing itself. You need no event in the scenario.
 
@@ -166,6 +187,12 @@ Press **Add event** and write what you want in your own words, such as “stays 
 ![The scenario as a list](docs/img/en/story.jpg)
 ![The scenario as a chart](docs/img/en/chart.jpg)
 
+### Ideas
+
+You do not know what to build? This page explains in short lessons how a good mission is made, gives you an idea with a beginning, a middle and an end, and looks at your map to say what is missing.
+
+![The ideas page](docs/img/en/ideas.jpg)
+
 ### Dialogue
 
 Every line of the original game is there by person, with text, sound and movement: Foley, Moody, Price and the others. Any soldier, radio or vehicle can say it, and you can add your own sounds.
@@ -183,8 +210,12 @@ Name, army, weapons at the start, weather and light, automatic saves.
 <details open>
 <summary><b>Building the map</b></summary>
 
-- Ready buildings of the original maps and 60 furnished houses
-- House workshop with inner walls, stairs, rooms, wallpaper and furniture
+- 16 ready maps, ready buildings of the original maps and 93 houses
+- House workshop with inner walls, stairs, rooms, wallpaper and furniture; height of each storey, size of the steps, raised floors
+- Cellars, tunnels and bunkers
+- Surroundings that the program lays out: woods, fields, farms, a battlefield
+- Buildings only for show, closed inside
+- Earth piled against walls, with the edge you choose
 - Mountains and ranges with one click or stroke, and far mountains round the map
 - Walls, fences and roads from a few points, with smooth bends and junctions that build themselves
 - Pavements, and every road texture of the game
@@ -214,6 +245,7 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Breaking doors in, with others in cover beside the door; jumping walls
 - Prisoners, wounded men, medics, mortar teams, paratroopers
 - Carrying a wounded American, British or Soviet soldier to a safe place, even under fire
+- Living scenes: guards who talk or rest, paratroopers who come down in the distance or hang in a tree
 - Stealth: guards who stay calm, alarm areas, sirens, a start without weapons
 </details>
 
@@ -370,15 +402,19 @@ Yeni sürüm çıkınca program haber verir.
 
 Buradan yeni görev başlatır, dosya açar, örnek göreve bakar ya da **27 orijinal bölümden** birini açarsın.
 
+**Dışarıdan harita** da açılır: eski bir haritanın `.bsp`, `.map` ya da `.pk3` dosyasını seç; betikleri, sesleri ve dokuları kendiliğinden bulunur.
+
 ## On dakikada ilk görevin
 
 İlk açılışta program beş kısa görev verir, yaptıkça her satıra tik koyar. Aynı yol elle şöyle:
 
-1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan, Sovyet ya da İngiliz, yaz ya da kış.
+1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan, Sovyet ya da İngiliz, yaz ya da kış. Bunlarda arazi, sokak, ev ve su vardır, asker yoktur; görevi sen kurarsın.
 2. **Yapı › Binalar.** Bir çiftlik evine, sonra zemine tıkla. İçi döşenmiş gelir.
 3. **Asker.** Bir Alman seç, evin arkasına tıkla. Bir yere göndermek için zemine sağ tıkla.
 4. **Sahne kur.** *Oyuncu bir yere gelince*yi seç, bölgeyi çiz. *Asker gelsin*i seç, nereden geleceğine tıkla. *Kapıyı kırsın*ı seç, parlayan kapıya tıkla. **Bitti**'ye bas.
 5. **Denetle**, sonra **Oyna**. Harita kurulur, oyun senin haritanla açılır.
+
+![Hazır harita seçmek](docs/img/tr/maps.jpg)
 
 ## Programı gezelim
 
@@ -387,6 +423,10 @@ Buradan yeni görev başlatır, dosya açar, örnek göreve bakar ya da **27 ori
 ![Harita sayfası](docs/img/tr/map.jpg)
 
 Solda haritaya koyabileceklerin, sağda haritadakiler durur. Önce tıklayıp seç, sonra sürükle: hiçbir şey kazayla kaymaz. Koyduğun şey altındaki zemine, kata ya da sandığa oturur; yokuştaki tank zemine göre yatar. **Üstten bak**, **Çatıyı aç** ve **İçinde yürü** görünümü değiştirir.
+
+**Çevreyi düzenle** köyünün etrafını orman, tarla, çiftlik ya da savaş izleriyle doldurur. Yerleri program seçer, yolları boş bırakır; beğenmezsen tek tıkla hepsini kaldırır. Duvarın istediğin yanına toprak yığılır; kenarı kare, yumuşak ya da doğal olur.
+
+Yalnız görüntü için duran binayı **kimse girmesin** diye ayarlayabilirsin. O zaman yalnız dışı kurulur, harita hafif kalır.
 
 Haritanın altındaki şerit kâğıt haritanın kenarı gibidir: farenin durduğu kare (E4), metre olarak yeri, yüksekliği, ölçek ve kuzey. Aynı kareler üstten bakışta da çizilir.
 
@@ -404,7 +444,20 @@ Binanın **bodrumu** da olabilir: merdivenle demir bir kapıya ya da yerdeki kap
 
 Kendi evini çiz: boyu, dış duvarı, iç duvarı, odaları, eşyası, çatısı. Plan, duvar resmi ve 3B görünüm aynı evi gösterir; tıkladığın yer üçünde de parlar. Odanın ne olduğunu söyle, kendi kendine döşensin. Biten evi her haritaya koyabilir, dosya olarak arkadaşına verebilirsin.
 
-![Ev atölyesi](docs/img/tr/shop.jpg)
+![Ev atölyesi: pencere seçmek](docs/img/tr/shop.jpg)
+
+- **Her katın yüksekliği ayrı:** alçak bir köy evi de olur, yüksek tavanlı bir konak da.
+- **Merdiven:** yerini, yönünü, basamağının genişliğini ve derinliğini sen seçersin.
+- **Yükselti:** tek basamak, oturma odasında yüksek bir köşe ya da kendi basamağı olan bir sahne. Askerler üstüne çıkar, eşya üstünde durur.
+- **Baskın evi** hazır gelir: asker ön kapıyı tekmeler, ekip hole dalar, Almanlar odalarda bekler.
+
+![Atölyede baskın evi, oturma odasının köşesinde yükselti](docs/img/tr/raid.jpg)
+
+### Evin içinde senaryo
+
+İçine gir, **Burada sahne kur** de. Odaya tıkla; alanı program kendisi ölçer ve oyuncu o odaya girince sahne başlar. Ne olacağını da evden hiç çıkmadan seçersin.
+
+![Evin içinde sahne kurmak](docs/img/tr/inside.jpg)
 
 ### Askerler
 
@@ -426,7 +479,7 @@ Kamyon, yarım paletli, motosiklet, tank, uçaksavar ve uçak. Hangi koltukta ki
 
 ![Haritadaki sahne şeridi](docs/img/tr/scene.jpg)
 
-Aklına bir şey gelmiyor mu? **78 hazır sahne** var: orijinal görevlerden anlar, pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
+Aklına bir şey gelmiyor mu? **84 hazır sahne** var: orijinal görevlerden anlar, pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
 
 ![Hazır sahneler](docs/img/tr/ready.jpg)
 
@@ -444,7 +497,7 @@ Bölgeler kendini anlatır: en üstte oyunda ne olacağını okursun, altında n
 
 ### Hazır görevler
 
-![İkinci görev olan bir telsiz](docs/img/tr/job.jpg)
+![Görev olan bir telsiz](docs/img/tr/job.jpg)
 
 Görevle ilgili her şey o eşyanın kendisinde sorulur. Senaryoda olay kurman gerekmez.
 
@@ -480,6 +533,12 @@ Her kural **ne olunca → hangi şartla → ne yapılsın** diye okunur. Hepsini
 ![Liste olarak senaryo](docs/img/tr/story.jpg)
 ![Şema olarak senaryo](docs/img/tr/chart.jpg)
 
+### Fikirler
+
+Ne yapacağını bilmiyor musun? Bu sayfa iyi bir görevin nasıl kurulduğunu kısa derslerle anlatır, başı, ortası ve sonu olan bir fikir verir, haritana bakıp eksiğini söyler.
+
+![Fikirler sayfası](docs/img/tr/ideas.jpg)
+
 ### Konuşma
 
 Oyunun bütün replikleri kişi kişi, metni, sesi ve hareketiyle burada: Foley, Moody, Price ve ötekiler. İstediğin asker, telsiz ya da araç söyler; kendi sesini de ekleyebilirsin.
@@ -497,8 +556,13 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 <details open>
 <summary><b>Haritayı kurmak</b></summary>
 
-- Orijinal haritalardan hazır binalar ve 60 döşenmiş ev
-- İç duvar, merdiven, oda, duvar kâğıdı ve eşyasıyla ev atölyesi
+- 16 hazır harita, orijinal haritalardan hazır binalar ve 93 ev
+- İç duvar, merdiven, oda, duvar kâğıdı ve eşyasıyla ev atölyesi; kat yüksekliği, basamak ölçüsü, yükselti
+- Bodrum, tünel ve sığınak
+- Tek tıkla dağ ve sıradağ, haritanın çevresinde uzak dağlar
+- Programın düzenlediği çevre: orman, tarla, çiftlik, savaş yeri
+- Yalnız görüntü için, içi kapalı binalar
+- Duvara yığılan, kenarını senin seçtiğin toprak
 - Birkaç noktayla duvar, çit ve yol; yumuşak kıvrım, kendiliğinden kurulan kavşak
 - Kaldırım ve oyundaki bütün yol dokuları
 - Tepe, boyanan zemin, yatağını kendi kazan nehir ve kanal, köprü
@@ -527,6 +591,7 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Yanında siper alanlarla kapı kırma, duvardan atlama
 - Esir, yaralı, sıhhiye, havan ekibi, paraşütçü
 - Amerikan, İngiliz ya da Sovyet yaralıyı ateş altında bile güvenli yere taşıtma
+- Yaşayan sahneler: sohbet eden ya da dinlenen nöbetçiler, uzakta inen ya da ağaçta asılı kalan paraşütçüler
 - Gizlilik: sakin duran nöbetçiler, alarm bölgesi, siren, silahsız başlangıç
 </details>
 

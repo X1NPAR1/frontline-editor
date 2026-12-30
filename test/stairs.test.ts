@@ -15,7 +15,7 @@ function look(d: any) {
   return { bad, doors: new Set(doors.map(g => g.key)).size, ramps: ramps.length }
 }
 test('no inner wall leaves a hole beside the stairs in any ready house', () => {
-  let n = 0; for (const p of PRESET_HOUSES) { if (!p.d.stairs || p.d.fl < 2 || p.d.damage) continue; const r = look(p.d), low = p.d.bod === 'stairs' ? 1 : 0; assert.deepEqual(r.bad, [], p.id); assert.equal(r.ramps, p.d.fl - 1 + low, p.id); assert.equal(r.doors, look({ ...p.d, stairs: false }).doors, p.id + ' keeps its walls'); if (r.doors) n++ } assert.ok(n > 30, 'houses with inner walls ' + n)
+  let n = 0; for (const p of PRESET_HOUSES) { if (!p.d.stairs || p.d.fl < 2 || p.d.damage || p.d.plan) continue; const r = look(p.d), low = p.d.bod === 'stairs' ? 1 : 0; assert.deepEqual(r.bad, [], p.id); assert.equal(r.ramps, p.d.fl - 1 + low, p.id); assert.equal(r.doors, look({ ...p.d, stairs: false }).doors, p.id + ' keeps its walls'); if (r.doors) n++ } assert.ok(n > 30, 'houses with inner walls ' + n)
 })
 test('the same holds for houses of any width and any number of rooms', () => {
   const lost: string[] = []; for (let w = 256; w <= 1200; w += 16) for (const rooms of [1, 2, 3, 4]) { const r = look({ style: 'brick', w, l: 320, fl: 2, roof: 'none', use: 'empty', rooms, stairs: true, seed: 3 }); assert.deepEqual(r.bad, [], `${w} ${rooms}`); const free = look({ style: 'brick', w, l: 320, fl: 2, roof: 'none', use: 'empty', rooms, stairs: false, seed: 3 }); if (r.doors !== free.doors) lost.push(`${w}/${rooms}: ${free.doors / 2} -> ${r.doors / 2}`) }

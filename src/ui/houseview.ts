@@ -1,4 +1,5 @@
 /** The small 3D picture of the house workshop: turn it with the mouse, look into one storey or at the whole house. */
+import { zOf } from '../core/storey.ts'
 import * as THREE from 'three'
 import { buildHouse, units } from '../core/house.ts'
 import { toBatches } from '../core/tris.ts'
@@ -75,11 +76,11 @@ export class HouseView {
   show(o: Obj, floor: number) {
     if (this.ink) { this.inkL = o.d.caulk ?? []; o = { ...o, d: { ...o.d, caulk: undefined } } }
     const h = buildHouse(o), n = ++this.n, g = new THREE.Group(), all = floor < 0, key = [o.d.w, o.d.l, o.d.fl, floor, o.d.annex?.w, o.d.annex?.l, o.d.annex?.side].join()
-    g.add(batchGroup(toBatches([...h.prims.filter(b => all || (b.lvl ?? 0) <= floor), ...h.doors.filter(d => all || d.mid[2] < (floor + 1) * 136 - 20).flatMap(d => d.prims)])))
+    g.add(batchGroup(toBatches([...h.prims.filter(b => all || (b.lvl ?? 0) <= floor), ...h.doors.filter(d => all || d.mid[2] < zOf(o, floor + 1) - 20).flatMap(d => d.prims)])))
     this.inkF = this.ink ? facesIn(h.prims.filter(b => all || (b.lvl ?? 0) <= floor)) : []; this.inkShow()
-    for (const m of h.props) if (all || m.p[2] < (floor + 1) * 136 - 12) modelGroup(m.model).then(x => { if (!x || this.n !== n) return; x.position.set(...m.p); x.rotation.set(m.ang[2] * rad, m.ang[0] * rad, m.ang[1] * rad, 'ZYX'); g.add(x); this.dirty = true })
+    for (const m of h.props) if (all || m.p[2] < zOf(o, floor + 1) - 12) modelGroup(m.model).then(x => { if (!x || this.n !== n) return; x.position.set(...m.p); x.rotation.set(m.ang[2] * rad, m.ang[0] * rad, m.ang[1] * rad, 'ZYX'); g.add(x); this.dirty = true })
     // openings take the mouse although there is nothing to see in them
-    for (const k of [...h.wins.map(w => w.key), ...h.gaps.map(q => q.key)]) for (const b of glow(o, h, k[0] === 'i' ? { t: 'hole', f: +k.split('-')[1], id: +k.split('-')[2] } : { t: 'bay', k })) if (all || b[2] < (floor + 1) * 136 - 12) { const m = new THREE.Mesh(new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]), new THREE.MeshBasicMaterial({ visible: false })); m.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); m.userData.key = k; g.add(m) }
+    for (const k of [...h.wins.map(w => w.key), ...h.gaps.map(q => q.key)]) for (const b of glow(o, h, k[0] === 'i' ? { t: 'hole', f: +k.split('-')[1], id: +k.split('-')[2] } : { t: 'bay', k })) if (all || b[2] < zOf(o, floor + 1) - 12) { const m = new THREE.Mesh(new THREE.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]), new THREE.MeshBasicMaterial({ visible: false })); m.position.set((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2); m.userData.key = k; g.add(m) }
     freeGroup(this.g); this.g.clear(); this.g.add(g); if (this.size !== key) { this.size = key; const U = units(o), X = [Math.min(...U.map(u => u.x - u.w / 2)), Math.max(...U.map(u => u.x + u.w / 2))], Y = [Math.min(...U.map(u => u.y - u.l / 2)), Math.max(...U.map(u => u.y + u.l / 2))]; this.tgt.set((X[0] + X[1]) / 2, (Y[0] + Y[1]) / 2, all ? o.d.fl * 68 : floor * 136 + 30); this.dist = Math.hypot(X[1] - X[0], Y[1] - Y[0], all ? o.d.fl * 136 + 120 : 90) * 1.8 * Math.max(1, 1.12 / this.c.aspect); if (!all) this.pol = Math.max(this.pol, 52) } this.dirty = true
   }
   dispose() { this.stop = true; this.ink = null; this.inkShow(); this.n++; this.mark('hi', []); this.mark('hv', []); this.ro.disconnect(); freeGroup(this.g); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove() }

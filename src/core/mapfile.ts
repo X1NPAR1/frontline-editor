@@ -46,6 +46,7 @@ export class Brush {
   /** width and height on which one whole picture is stretched */
   fit?: [number, number]
   /** a leaf of shutters on hinges: window and side */ shut?: string; /** a pane that breaks when it is shot: the window it is in */ smash?: string
+  /** part of a raised floor: men walk over it */ deck?: boolean
   /** storey it belongs to, 99 is the roof */
   lvl?: number
   constructor(faces: Face[]) { this.faces = faces }

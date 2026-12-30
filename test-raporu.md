@@ -2,10 +2,13 @@
 
 Yalnız gerçekten denenenler "geçti" sayılır. / Only what was really tried counts as passed.
 
-Son çalıştırma: 28 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
+Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
 
 | Denenen | Sonuç |
 |---|---|
+| 0.32.0: birim testleri, 768 sınama | geçti |
+| 0.32.0: baskın evi ile 200/168 yüksekliğinde üç katlı ev, yükselti ve geniş merdiven, oyunda görüntüyle | geçti, betik hatası 0 |
+| 0.32.0: evin içinde odaya ve kata göre alan, oyuncu hol, üst kat ve salondan geçirildi | geçti, her alan yalnız kendi yerinde başladı |
 | Birim testleri: dosya okuyucular, fırçalar, kaydet-aç, üretilen betik, yıkıntılar, oyun içi betik | geçti, 52/52 |
 | Örnek görev baştan sona, otomatik oyuncuyla | geçti, 0 betik hatası, bölüm sonu görüldü |
 | Oyna düğmesi: derle, yolları hazırla, oyunu aç | geçti, 132 sn |

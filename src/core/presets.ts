@@ -1,4 +1,5 @@
 /** Sixty buildings in the look of the three campaigns. Each one is only a set of options for the generator, so everything stays editable. */
+import { STARTS } from './planedit.ts'
 import type { L } from './schema.ts'
 import type { Hole, PItem, PRoom, PWall } from './plan.ts'
 import { bays } from './house.ts'
@@ -128,4 +129,5 @@ add('bunk', 'bk_house', 'Bodrumlu çiftlik evi', 'Farmhouse with a cellar', 'sto
   add('de', 'de_hill', 'Alman dağ evi', 'German hillside house', 'white', 576, 384, 3, 'gable', 'home', { rooms: 2, sink: '1', dkind: 'open', skin: { f0: S, f1: 'normandy/walls/concrete@dirtywhite_wallwthrd', f2: 'russia/walls/wood@shackwall1wtorn', gable: 'russia/walls/wood@shackwall1wtorn' }, pitch: .6 })
   add('uk', 'uk_timber', 'Ahşap iskeletli İngiliz evi', 'English timber-framed house', 'brick2', 480, 368, 2, 'gable', 'home', { rooms: 1, dkind: 'open', skin: { f0: 'normandy/walls/brick@redbrick1', f1: T, gable: T }, pitch: 1 })
 }
+{ const r = STARTS.find(q => q.id === 'raid')!; P.unshift({ id: 'us_raid', side: 'us', l: r.l, d: r.d }) }
 export const PRESET_HOUSES = P

@@ -1,3 +1,4 @@
+import { zOf } from '../src/core/storey.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildHouse, doorsOf, layOf, planOf, openings, FLOOR_H } from '../src/core/house.ts'
@@ -71,7 +72,7 @@ test('all ready buildings can be opened as a drawing', () => {
   for (const h of PRESET_HOUSES) { const o = { id: 'h', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: h.d } as any, q = E.withPlan(o, planOf(o)), a = buildHouse(o), b = buildHouse(q); assert.deepEqual(a.gaps.map(g => g.key).sort(), b.gaps.map(g => g.key).sort(), h.id); assert.deepEqual(a.doors.map(g => g.key).sort(), b.doors.map(g => g.key).sort(), h.id); assert.deepEqual(E.planIssues(q).filter(i => i.bad).map(i => i.l[1]), [], h.id) }
 })
 test('the houses to start with have no faults, every room can be walked to', () => {
-  for (const s of E.STARTS) { const o = { id: 'h', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: s.d } as any, h = buildHouse(o); assert.deepEqual(E.planIssues(o).map(i => i.l[1]), [], s.id); const F = layOf(o).floors; for (const [f, q] of F.entries()) for (const r of q.regions) assert.ok(h.nodes.some(n => Math.abs(n[2] - f * FLOOR_H) < 3 && q.at(n[0], n[1]) === r), s.id); houseWays(o, h) }
+  for (const s of E.STARTS) { const o = { id: 'h', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: s.d } as any, h = buildHouse(o); assert.deepEqual(E.planIssues(o).map(i => i.l[1]), [], s.id); const F = layOf(o).floors; for (const [f, q] of F.entries()) for (const r of q.regions) assert.ok(h.nodes.some(n => Math.abs(n[2] - zOf(o, f)) < 3 && q.at(n[0], n[1]) === r), s.id); houseWays(o, h) }
 })
 test('a smaller house drops what no longer fits, a saved one is read back', () => {
   let o = house({ w: 640, l: 480 }); o = E.withPlan(o, ok(E.addWall(o, 0, 'y', 200, -240, 240)).plan); o = E.withPlan(o, E.addItem(o, 0, 'couch', 280, 0).plan); const s = { ...o, d: { ...o.d, w: 320, l: 256 } }; assert.equal(layOf(s).floors[0].walls.length, 0); assert.ok(!buildHouse(s).props.some(p => p.model === 'couch'))

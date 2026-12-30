@@ -2,7 +2,8 @@
 import { Brush, CAULK, dot, stretchOf } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
 import type { Obj, Project } from './schema.ts'
-import { FLOOR_H, WALL_T, buildHouse, isConc, units } from './house.ts'
+import { zOf } from './storey.ts'
+import { WALL_T, buildHouse, isConc, units } from './house.ts'
 import { bodOf } from './cellar.ts'
 import { hideInside } from './seal.ts'
 import { dress, plugDoor, winEff } from './windows.ts'
@@ -69,6 +70,6 @@ export function outsideOf(A: Stock & { windows(id: string): WinSpot[] }, id: str
 /** the same for a house of the workshop, quick enough to do it while it is being changed: faces that look into a room are not drawn */
 export function outerFaces(o: Obj, l: Brush[]): Brush[] {
   if (o.d.roof === 'none' || o.d.burn && o.d.burn !== 'none' || isConc(o.d.style)) return l // one looks in from above or through the walls
-  const U = units(o).map(u => [u.x - u.w / 2 + WALL_T - 1, u.y - u.l / 2 + WALL_T - 1, u.x + u.w / 2 - WALL_T + 1, u.y + u.l / 2 - WALL_T + 1, u.fl * FLOOR_H - 2])
+  const U = units(o).map(u => [u.x - u.w / 2 + WALL_T - 1, u.y - u.l / 2 + WALL_T - 1, u.x + u.w / 2 - WALL_T + 1, u.y + u.l / 2 - WALL_T + 1, zOf(o, u.fl) - 2])
   return l.map(b => { const v = b.verts(), P = b.planes(); let any = false; const F = b.faces.map((f, i) => { if (/^(common|sky)\//.test(f.sh)) return f; const [n, d] = P[i], c = v.filter(q => Math.abs(dot(n, q) - d) < .15); if (c.length < 3) return f; if (!U.some(u => c.every(q => { const x = q[0] + n[0], y = q[1] + n[1], z = q[2] + n[2]; return x > u[0] && x < u[2] && y > u[1] && y < u[3] && z < u[4] }))) return f; any = true; return { ...f, sh: CAULK } }); if (!any) return b; const q = new Brush(F); q.detail = b.detail; q.fit = b.fit; q.lvl = b.lvl; q.shut = b.shut; q.smash = b.smash; return q })
 }

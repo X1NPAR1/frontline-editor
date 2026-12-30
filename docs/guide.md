@@ -415,7 +415,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 
 ## Make a house: draw your own
 
-Open **Make a house** on the left and choose a start (small house, two-storey house, large house, empty shell). The house is put on the map and the workshop opens: steps on the left, the plan from above in the middle, a 3D picture on the right. A chosen part shines in all three: the wall picture, the plan and the 3D picture. You can also click a window, door, room or thing in the 3D picture. You can also select a house on the map and press **Open in the house workshop**; its walls and rooms come along.
+Open **Make a house** on the left and choose a start (small house, two-storey house, large house, raid house, empty shell). The house is put on the map and the workshop opens: steps on the left, the plan from above in the middle, a 3D picture on the right. A chosen part shines in all three: the wall picture, the plan and the 3D picture. You can also click a window, door, room or thing in the 3D picture. You can also select a house on the map and press **Open in the house workshop**; its walls and rooms come along.
 
 1. **Size:** width, depth, storeys. Add the stairs, move them by clicking the plan, turn them round. Their railing can be left out.
 2. **Outside:** click a part of the outer wall and make it a window, door, shop window, wide gate or plain wall. For a door, *How far a door opens* sets the angle and a green slice shows it. The style and the extension are here too.
@@ -428,6 +428,20 @@ Open **Make a house** on the left and choose a start (small house, two-storey ho
 Walls shift by themselves so they never end in a window. A room nobody can enter, a thing before a door and an upper storey without stairs are marked on the plan; **Add a door** beside a closed room does it for you. A drawn house works like every other one: soldiers walk in it, open its doors and take position inside.
 
 Limits: walls are straight and at right angles. The inside of an extension is not drawn, it furnishes itself. Windows and outer doors stand in equal parts of the wall.
+
+### Height of the storeys, stairs and raised floors
+- **Height of the ground floor** and **Height of the upper storeys** are set apart in step 1. Walls, stairs, lamps, trims and the ways of the soldiers follow by themselves. The lowest value is a common house, 4.5 m has the high ceiling of a mansion or a shop.
+- **Stairs:** move them, turn them round, set the width and the depth of the steps. Shallow steps make the stairs steep and short, deep ones gentle and long. The program tells you when there is no room.
+- **Raised floors:** in step 5 choose **Single step**, **Raised floor** or **Platform with steps** from **Raised floor** and click the plan. Close to a wall it lies flush with it. Change its width, depth, height and texture. A high one gets steps at its front; turn it to choose the front. Things you put on it are lifted, and soldiers walk up too.
+
+### The raid house
+**Raid house** on the page **Make a house** is ready to use: the front door is kicked in, and there are a hall, a living room with a raised corner, a kitchen, a way out at the back and rooms above. The ready scene **A soldier kicks the door in** places the same house with a team and Germans: the men line up on both sides of the door, one kicks it open and they rush in.
+
+### Making a scenario inside a house
+1. Press **Make a scene inside** in the workshop, or choose the house on the map and press **Go inside**. The roof opens; choose the storey with the buttons above.
+2. Press **Make a scene here**. Choose **The player walks into a room** and click the room: the program measures it. **The player is on this storey** takes the whole floor.
+3. Choose what happens: soldiers come, a door is broken, somebody talks, an objective… All of it without leaving the house.
+4. The scenes made in this house stay in the bar above as buttons. **Change the house** takes you back to the workshop.
 
 ## Cellars and bunkers
 

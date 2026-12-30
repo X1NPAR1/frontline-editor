@@ -41,6 +41,6 @@ export function finishOf(style: string, use: string, n: number, ceil: string): F
   return { wall: q.w[Math.abs(n) % q.w.length], floor: q.f, ceil: q.c ?? ceil, dado: q.d, dh: q.d ? q.dh ?? 30 : undefined, fit: q.fit, rail: q.d ? bath ? CORNICE : c === 'farm' || c === 'plain' ? BEAM : RAIL : undefined, crown: q.crown, curtain: q.cur }
 }
 /** The light of the game is kept in squares of 16 units: panelling ends at the edge of one, or a dark band would show over it */
-export const dadoTop = (f: number, dh: number): number => { const z = f * 136; return Math.max(24, Math.round((z + dh + 2.5) / 16) * 16 - z) - 2.5 }
+export const dadoTop = (z: number, dh: number): number => { return Math.max(24, Math.round((z + dh + 2.5) / 16) * 16 - z) - 2.5 }
 /** houses with dark polished wood */
 export const isGrand = (style: string): boolean => ['grand', 'town'].includes(CLASS[style])

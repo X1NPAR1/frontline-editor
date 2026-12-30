@@ -1,5 +1,7 @@
 /** The house workshop: where a chosen part of the house is, so that plan, wall picture and 3D picture can all light it up, and which part lies under a point of the 3D picture. */
-import { BAYS, FLOOR_H, WALL_T, bayOf, bays, layOf, units } from './house.ts'
+import { deckAt, isPlat, sizeOfPlat } from './step.ts'
+import { floorAt, hOf, zOf } from './storey.ts'
+import { BAYS, WALL_T, bayOf, bays, layOf, units } from './house.ts'
 import type { House } from './house.ts'
 import { HALF } from './plan.ts'
 import type { Rect, Region } from './plan.ts'
@@ -33,13 +35,13 @@ const bounds = (P: number[][], g = 0): B6 => [0, 1, 2].map(k => Math.min(...P.ma
 export function glow(o: Obj, h: House, p: Part): B6[] {
   if (p.t === 'bay') {
     const m = bayKey(p.k), r = bayRect(o, p.k); if (!m || !r) return []
-    const z = m.f * FLOOR_H, y = SIDEYAW[m.s] * Math.PI / 180, c = Math.round(Math.cos(y)), s = Math.round(Math.sin(y)), D = leaves(h, p.k); if (D.length) return D
+    const z = zOf(o, m.f), y = SIDEYAW[m.s] * Math.PI / 180, c = Math.round(Math.cos(y)), s = Math.round(Math.sin(y)), D = leaves(h, p.k); if (D.length) return D
     const w = h.wins.find(q => q.key === p.k); if (w) return [bounds([-1, 1].flatMap(e => [5, -WALL_T - 2].flatMap(d => [-3, w.h + 3].map(v => [w.p[0] + c * d - s * e * (w.w / 2 + 3), w.p[1] + s * d + c * e * (w.w / 2 + 3), w.p[2] + v]))))]
     const g = h.gaps.find(q => q.key === p.k); if (g) return [bounds(g.size)]
-    return [[r[0] - 2, r[1] - 2, z, r[2] + 2, r[3] + 2, z + FLOOR_H - 4]]
+    return [[r[0] - 2, r[1] - 2, z, r[2] + 2, r[3] + 2, z + hOf(o, m.f) - 4]]
   }
-  const F = layOf(o).floors[p.f], z = p.f * FLOOR_H; if (!F) return []
-  if (p.t === 'wall') return F.strips.filter(s => s.wall.id === p.id).map(s => [s.x0 - 1.5, s.y0 - 1.5, z, s.x1 + 1.5, s.y1 + 1.5, z + FLOOR_H - 10])
+  const F = layOf(o).floors[p.f], z = zOf(o, p.f); if (!F) return []
+  if (p.t === 'wall') return F.strips.filter(s => s.wall.id === p.id).map(s => [s.x0 - 1.5, s.y0 - 1.5, z, s.x1 + 1.5, s.y1 + 1.5, z + hOf(o, p.f) - 10])
   if (p.t === 'room') { const r = F.at(p.x, p.y); return r ? [...r.cells.map((c): B6 => [c[0], c[1], z + 1, c[2], c[3], z + 2.5]), ...edges(r.cells, z)] : [] }
   if (p.t === 'hole') {
     const k = `i-${p.f}-${p.id}`, D = leaves(h, k); if (D.length) return D
@@ -47,7 +49,7 @@ export function glow(o: Obj, h: House, p: Part): B6[] {
     return []
   }
   const i = F.items.find(q => q.id === p.id); if (!i) return []
-  const b = E.boxOf(i), m = [...h.props, ...h.built].filter(q => Math.hypot(q.p[0] - i.x, q.p[1] - i.y) < 3 && Math.abs(q.p[2] - z - i.z) < 24).map(furnitureBox).find(Boolean), lo = z + i.z, hi = m ? m[5] : lo + (i.m[0] === '#' ? i.h ?? 4 : 28)
+  const up = isPlat(i) ? 0 : deckAt(F.items, i.x, i.y), b = E.boxOf(i), m = [...h.props, ...h.built].filter(q => Math.hypot(q.p[0] - i.x, q.p[1] - i.y) < 3 && Math.abs(q.p[2] - z - i.z - up) < 24).map(furnitureBox).find(Boolean), lo = z + i.z + up, hi = m ? m[5] : lo + (isPlat(i) ? sizeOfPlat(i).h : i.m[0] === '#' ? i.h ?? 4 : 28)
   return [[b[0] - 1.5, b[1] - 1.5, lo, b[2] + 1.5, b[3] + 1.5, Math.max(hi, lo + 3) + 1.5]]
 }
 /** the border of a room: the sides of its rectangles that no other one touches */
@@ -74,16 +76,16 @@ export const arc = (q: Fan, n = 16): [number, number][] => Array.from({ length: 
 export const roomPart = (r: Region | null, f: number): Part | null => r ? { t: 'room', f, x: r.cells[0][0] + 1, y: r.cells[0][1] + 1 } : null
 /** what was clicked in the 3D picture: p lies on a surface that looks along n. `items`: single things can be chosen */
 export function partAt(o: Obj, p: V3, n: V3, items = false): Part | 'roof' | null {
-  const U = units(o), f = Math.floor((p[2] - n[2] * 3) / FLOOR_H)
+  const U = units(o), f = floorAt(o, p[2] - n[2] * 3)
   if (Math.abs(n[2]) < .6) for (const u of U) {
     const x = p[0] - u.x, y = p[1] - u.y, W = u.w / 2, H = u.l / 2, inner = [y + H, W - x, H - y, x + W]
     // shutters, sills and frames stand a little in front of the wall; what looks into a room belongs to the room
     for (let s = 0; s < 4; s++) { const a = SIDEYAW[s] * Math.PI / 180, al = s % 2 ? y : x, len = s % 2 ? u.l : u.w; if (s === u.skip || inner[s] > WALL_T + 1 || inner[s] < -34 || Math.abs(al) > len / 2 + 8 || n[0] * Math.cos(a) + n[1] * Math.sin(a) < -.5 || f < 0 || f >= u.fl) continue
       const l = s % 2 ? len - 2 * WALL_T : len, c = bays(len); return { t: 'bay', k: `${u.pre}${s}-${f}-${Math.max(0, Math.min(c - 1, Math.floor((al + l / 2) / (l / c))))}` } }
   }
-  if (f < 0 || p[0] < -o.d.w / 2 || p[0] > o.d.w / 2 || p[1] < -o.d.l / 2 || p[1] > o.d.l / 2) return p[2] > FLOOR_H - 20 ? 'roof' : null
-  if (f >= o.d.fl || f === o.d.fl - 1 && n[2] > .3 && p[2] > (f + 1) * FLOOR_H - 20) return 'roof'
-  const F = layOf(o).floors[f], z = p[2] - f * FLOOR_H; if (!F) return null
+  if (f < 0 || p[0] < -o.d.w / 2 || p[0] > o.d.w / 2 || p[1] < -o.d.l / 2 || p[1] > o.d.l / 2) return p[2] > hOf(o, 0) - 20 ? 'roof' : null
+  if (f >= o.d.fl || f === o.d.fl - 1 && n[2] > .3 && p[2] > zOf(o, f + 1) - 20) return 'roof'
+  const F = layOf(o).floors[f], z = p[2] - zOf(o, f); if (!F) return null
   if (items) { const i = F.items.filter(q => { const b = E.boxOf(q); return p[0] > b[0] - 2 && p[0] < b[2] + 2 && p[1] > b[1] - 2 && p[1] < b[3] + 2 && (z > 5 || q.m[0] === '#') && z > q.z - 2 }).sort((a, b) => b.z - a.z)[0]; if (i) return { t: 'item', f, id: i.id } }
   for (const w of F.walls) { const al = w.dir === 'x' ? p[0] : p[1], q = w.holes.find(v => Math.abs(al - v.at) < v.w / 2 + 1); if (q && Math.abs((w.dir === 'x' ? p[1] : p[0]) - w.c) < HALF + 5 && z > 2) return { t: 'hole', f, id: q.n } }
   const s = F.strips.find(q => p[0] > q.x0 - 3 && p[0] < q.x1 + 3 && p[1] > q.y0 - 3 && p[1] < q.y1 + 3); if (s && z > 2) return { t: 'wall', f, id: s.wall.id }

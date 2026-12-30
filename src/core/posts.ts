@@ -3,7 +3,9 @@
 import { inArea } from './area.ts'
 import { covClass, coversOf, zoneCovers } from './covers.ts'
 import type { Cov, Deps } from './covers.ts'
-import { FLOOR_H, buildHouse, doorsOf, underLeaf, units } from './house.ts'
+import { raised } from './step.ts'
+import { floorAt, zOf } from './storey.ts'
+import { buildHouse, doorsOf, underLeaf, units } from './house.ts'
 import type { Door } from './house.ts'
 import { Brush, Xf, stretchOf } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
@@ -35,7 +37,7 @@ export function besideDoor(a: V3, b: V3, home: V3, off = 24, leaves: Door[] = []
   } return R
 }
 function housePlace(o: Obj): Place {
-  const h = buildHouse(o), P: Post[] = [], doors: PostDoor[] = [], names = doorsOf(o), fl = (z: number) => Math.max(z < -60 ? -1 : 0, Math.floor((z + 20) / FLOOR_H)), all = [...h.doors.map(d => ({ key: d.key, size: d.size })), ...h.gaps]
+  const h = buildHouse(o), P: Post[] = [], doors: PostDoor[] = [], names = doorsOf(o), fl = (z: number) => Math.max(z < -60 ? -1 : 0, floorAt(o, z + 20)), all = [...h.doors.map(d => ({ key: d.key, size: d.size })), ...h.gaps]
   const done = new Set<string>(), ways: V3[] = []
   for (const d of all) {
     const key = d.key.replace(/[lr]$/, ''); if (done.has(key)) continue; done.add(key)
@@ -45,7 +47,8 @@ function housePlace(o: Obj): Place {
   }
   for (const q of h.covers) if (!q.out && /^(stand|crouch)$/.test(q.cls)) P.push({ kind: 'win', o: q.o, yaw: q.yaw, cls: 'node_cover_' + q.cls, fl: fl(q.o[2]) })
   // nobody waits on the stairs or in the middle of a doorway
-  for (const n of h.nodes) if (!underLeaf(h.doors, n) && (n[2] + 8) % FLOOR_H < 16 && !(Math.abs(n[2]) < 20 && !insideHouse(o, n)) && !ways.some(c => Math.abs(c[2] - n[2]) < 40 && flat(c, n) < 60)) P.push({ kind: 'room', o: n, yaw: Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI), fl: fl(n[2]) })
+  for (const n of h.nodes) if (!underLeaf(h.doors, n) && Math.abs(n[2] - zOf(o, floorAt(o, n[2] + 8))) < 8 && !(Math.abs(n[2]) < 20 && !insideHouse(o, n)) && !ways.some(c => Math.abs(c[2] - n[2]) < 40 && flat(c, n) < 60)) P.push({ kind: 'room', o: n, yaw: Math.round(Math.atan2(n[1], n[0]) * 180 / Math.PI), fl: fl(n[2]) })
+  for (const q of P) q.o = raised(o, q.o)
   return { posts: P, doors, floors: Math.max(1, o.d.fl ?? 1) }
 }
 /** a path point of a house may also stand before its door */

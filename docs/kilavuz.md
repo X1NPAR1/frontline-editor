@@ -428,7 +428,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 
 ## Ev yap: kendi evini çiz
 
-Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katlı ev, büyük ev, boş kutu). Ev haritaya konur ve atölye açılır. Solda adımlar, ortada evin üstten planı, sağda 3B görüntüsü vardır. Bir yeri seçince üçünde birden sarı parlar: soldaki duvar resminde, planda ve 3B'de. 3B görüntüde bir pencereye, kapıya, odaya ya da eşyaya tıklayarak da seçebilirsin; ev o yüzü kendiliğinden sana döndürür. Haritadaki bir evi de seçip **Ev atölyesinde aç** diyebilirsin; duvarları ve odaları olduğu gibi gelir.
+Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katlı ev, büyük ev, baskın evi, boş kutu). Ev haritaya konur ve atölye açılır. Solda adımlar, ortada evin üstten planı, sağda 3B görüntüsü vardır. Bir yeri seçince üçünde birden sarı parlar: soldaki duvar resminde, planda ve 3B'de. 3B görüntüde bir pencereye, kapıya, odaya ya da eşyaya tıklayarak da seçebilirsin; ev o yüzü kendiliğinden sana döndürür. Haritadaki bir evi de seçip **Ev atölyesinde aç** diyebilirsin; duvarları ve odaları olduğu gibi gelir.
 
 1. **Boy ve kat:** genişlik, derinlik, kat sayısı. Merdiveni koy, yerini planda tıklayarak değiştir, ters çevir. Korkuluk istemiyorsan **Merdivenlerin korkuluğu** için **Olmasın** seç.
 2. **Dış duvar:** planda dış duvarın bir parçasına tıkla; pencere, kapı, vitrin, geniş kapı ya da düz duvar yap. Kapıyı seçince **Kapı kaç derece açılsın** çubuğu çıkar; yeşil dilim kapının ne kadar açılacağını gösterir. Dış görünüm resimleri ve ek bina da burada.
@@ -441,6 +441,20 @@ Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katl
 Duvarlar pencerenin ortasına gelmesin diye kendiliğinden yana kayar. Girilmeyen oda, kapının önünü kapatan eşya, merdivensiz üst kat planda ünlemle gösterilir; kapısız odanın yanındaki **Kapı koy** düğmesi kapıyı kendi koyar. Çizdiğin ev de öbür evler gibidir: askerler yürür, kapıları açar, içinde mevzi alır.
 
 Sınırlar: duvarlar yalnız düz ve dik çizilir, çapraz olmaz. Ek binanın içi çizilmez, kendiliğinden döşenir. Pencere ve dış kapılar duvarın eşit parçalarında durur.
+
+### Kat yüksekliği, merdiven ve yükseltiler
+- **Zemin katın yüksekliği** ve **Üst katların yüksekliği** 1. adımda ayrı ayrı seçilir. Duvar, merdiven, lamba, dış süsler ve askerlerin yürüdüğü yollar kendiliğinden uyar. Az değer olağan evdir, 4,5 m konak ya da dükkân gibi yüksek tavanlı durur.
+- **Merdiven:** yerini değiştir, ters çevir, basamağın genişliğini ve derinliğini ayarla. Derinlik az olursa merdiven dik ve kısa, çok olursa yatık ve uzun olur. Yer yoksa program söyler.
+- **Yükselti:** 5. adımda **Yükselti** kümesinden **Tek basamak**, **Yüksek döşeme** ya da **Merdivenli yükselti** seç, plana tıkla. Duvara yaklaşınca tam yaslanır. Enini, derinliğini, yüksekliğini ve dokusunu değiştir. Yüksek olanın basamakları önüne kendiliğinden gelir; önünü değiştirmek için döndür. Üstüne koyduğun eşya onunla yükselir, askerler de üstüne çıkar.
+
+### Baskın evi
+**Ev yap** sayfasındaki **Baskın evi** hazır gelir: ön kapısı tekmeyle açılır, holü, oturma odasında yükseltisi, mutfağı, arka çıkışı ve üst katta odaları vardır. **Hazır sahneler** içindeki **Asker kapıyı tekmeler, eve gireriz** aynı evi ekibi ve Almanlarıyla birlikte koyar: ekip kapının iki yanına dizilir, biri tekmeler, içeri dalarlar.
+
+### Evin içinde senaryo kurmak
+1. Atölyede **İçinde senaryo kur** ya da haritada evi seçip **İçine gir** de. Çatı açılır, katı yukarıdaki düğmelerden seç.
+2. **Burada sahne kur** de. **Oyuncu bir odaya girince** seçip odaya tıkla: alanı program odaya göre ölçer. **Oyuncu bu kata gelince** bütün katı alır.
+3. Ne olacağını seç: asker gelsin, kapı kırılsın, konuşma, görev… Hepsini evden çıkmadan yaparsın.
+4. Bu evde kurduğun sahneler üstteki barda düğme olarak durur. **Evi düzenle** ile atölyeye dönersin.
 
 ## Bodrum ve sığınak
 

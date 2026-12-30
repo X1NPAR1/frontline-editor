@@ -1,3 +1,5 @@
+import { homeAt } from '../core/world.ts'
+import { openShop } from './house.tsx'
 import { SHAPED } from '../core/area.ts'
 import { PieceBar, PieceButton } from './cutset.tsx'
 import { Shop } from './house.tsx'
@@ -107,8 +109,8 @@ function EmptyMap() {
 }
 /** working inside one building, storey by storey */
 function InsideBar({ sc }: { sc: React.RefObject<Scene | null> }) {
-  const t = useT(), id = useS(s => s.inside), fl = useS(s => s.floor), o = useS(s => s.p.objs).find(q => q.id === id); if (!id || !o) return null; const n = Math.max(1, sc.current?.storeys(id).length ?? 1)
-  return <div className="inbar"><b><Icon n="house" s={17} />{objName(o)}</b><div className="seg">{Array.from({ length: n }, (_, i) => <button key={i} className={i === fl ? 'on' : ''} onClick={() => sc.current!.enterB(id, i)}>{(sc.current?.storeys(id)[i] ?? 0) < 0 ? t(['Bodrum', 'Cellar']) : i ? t([`${i}. kat`, `Floor ${i}`]) : t(['Zemin kat', 'Ground floor'])}</button>)}</div><button className="btn" onClick={() => set({ inside: '', sel: [] })}><Icon n="x" s={15} />{t(['Dışarı çık', 'Leave'])}</button></div>
+  const t = useT(), id = useS(s => s.inside), fl = useS(s => s.floor), p = useS(s => s.p), scn = useS(s => s.scn), o = p.objs.find(q => q.id === id); if (!id || !o) return null; const inIt = new Set(p.objs.filter(q => q.id === id || q.d.host === id || homeAt(p, q.p) === id).map(q => q.id)), here = (p.scenes ?? []).filter(q => q.steps.length && (JSON.stringify([q.when, q.steps]).match(/"[^"]+"/g) ?? []).some(v => inIt.has(v.slice(1, -1).split(':')[0]))).slice(0, 6), n = Math.max(1, sc.current?.storeys(id).length ?? 1)
+  return <div className="inbar"><b><Icon n="house" s={17} />{objName(o)}</b><div className="seg">{Array.from({ length: n }, (_, i) => <button key={i} className={i === fl ? 'on' : ''} onClick={() => sc.current!.enterB(id, i)}>{(sc.current?.storeys(id)[i] ?? 0) < 0 ? t(['Bodrum', 'Cellar']) : i ? t([`${i}. kat`, `Floor ${i}`]) : t(['Zemin kat', 'Ground floor'])}</button>)}</div>{!p.whole && !scn && <button className="btn go" title={t(['Bu evin içinde ne olacağını kur: odaya girince, kapı kırılınca, kat temizlenince', 'Make what happens in this house: on entering a room, when a door breaks, when a storey is clear'])} onClick={() => openScene()}><Icon n="story" s={15} />{t(['Burada sahne kur', 'Make a scene here'])}</button>}{o.t === 'house' && !o.locked && !scn && <button className="btn" onClick={() => openShop(id)}><Icon n="pen" s={15} />{t(['Evi düzenle', 'Change the house'])}</button>}<button className="btn" onClick={() => set({ inside: '', sel: [] })}><Icon n="x" s={15} />{t(['Dışarı çık', 'Leave'])}</button>{!scn && here.length > 0 && <div className="inev"><small>{t(['Bu evde olanlar', 'What happens in this house'])}</small>{here.map(q => <button key={q.id} className="btn s" onClick={() => openScene(q.id)}>{q.name}</button>)}</div>}</div>
 }
 /** one step for a click, goes on while the button is held */
 function Zoom(q: { k: number; sc: React.RefObject<Scene | null>; title: string; icon: string }) {

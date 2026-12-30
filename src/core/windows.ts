@@ -125,7 +125,7 @@ export const freeWindow = (o: Obj) => dress(freeSpot(o), { pane: o.d.pane ?? 'cu
 /** names for the list: by side, counted from the left as one looks at that side */
 export function nameWindows(S: WinSpot[], house: boolean): Map<string, L> {
   const R = new Map<string, L>(), N: L[] = [['Ön', 'Front'], ['Sağ', 'Right'], ['Arka', 'Back'], ['Sol', 'Left']], G = new Map<string, WinSpot[]>(); if (!house) { S.forEach((q, i) => R.set(q.key, [`${i + 1}. pencere`, `Window ${i + 1}`])); return R }
-  for (const q of S) { const s = Math.round(((q.yaw + 90) % 360) / 90) % 4, f = Math.floor((q.p[2] + 4) / 136), k = `${/^a/.test(q.key) ? 'a' : ''}${s}-${f}`; (G.get(k) ?? G.set(k, []).get(k)!).push(q) }
+  for (const q of S) { const s = Math.round(((q.yaw + 90) % 360) / 90) % 4, f = q.key.split('-')[1] ?? 0, k = `${/^a/.test(q.key) ? 'a' : ''}${s}-${f}`; (G.get(k) ?? G.set(k, []).get(k)!).push(q) }
   for (const [k, l] of G) { const [, a, s, f] = k.match(/^(a?)(\d)-(\d+)$/)!; l.sort((x, y) => { const r = x.yaw * Math.PI / 180, u = (q: WinSpot) => -q.p[0] * Math.sin(r) + q.p[1] * Math.cos(r); return u(x) - u(y) }); l.forEach((q, i) => { const n = l.length > 1 ? ` ${i + 1}` : ''; R.set(q.key, [`${a ? 'Ek bina, ' + N[+s][0].toLocaleLowerCase('tr') : N[+s][0]} pencere${n}${+f ? `, ${f}. kat` : ''}`, `${a ? 'Extension, ' + N[+s][1].toLowerCase() : N[+s][1]} window${n}${+f ? `, floor ${f}` : ''}`]) }) }
   return R
 }

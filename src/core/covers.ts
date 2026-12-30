@@ -1,5 +1,7 @@
 /** Cover points that belong to an object: beside doors, behind windows, at corners, behind low walls, sandbags and crates.
  *  The same list is drawn in the editor and written to the map. */
+import { raised } from './step.ts'
+import { zOf } from './storey.ts'
 import { gateHalf, gateLook, wallParts } from './gate.ts'
 import { CELL, linePts, worldPos } from './world.ts'
 import { evenly } from './lines.ts'
@@ -23,7 +25,7 @@ export function gunHouse(o: Obj, objs: Obj[], g: Ground, boxOf: (q: Obj) => Arra
     if (b.hidden || b.d.noin || b.t !== 'house' && b.t !== 'building') continue
     const X = b.t === 'house' ? null : boxOf(b), more = b.d.annex ? Math.max(b.d.annex.w ?? 0, b.d.annex.l ?? 0) : 0, e = b.t === 'house' ? [-b.d.w / 2 - more, -b.d.l / 2 - more, b.d.w / 2 + more, b.d.l / 2 + more] : X; if (!e) continue
     const f = -b.yaw * Math.PI / 180, dx = a[0] - b.p[0], dy = a[1] - b.p[1], x = dx * Math.cos(f) - dy * Math.sin(f), y = dx * Math.sin(f) + dy * Math.cos(f), z = a[2] - worldPos(g, b)[2]
-    if (x > e[0] - 24 && x < e[2] + 24 && y > e[1] - 24 && y < e[3] + 24 && z > (b.d.bod ? -150 : -80) && z < (b.t === 'house' ? b.d.fl * 136 + 60 : 700)) return b.id
+    if (x > e[0] - 24 && x < e[2] + 24 && y > e[1] - 24 && y < e[3] + 24 && z > (b.d.bod ? -150 : -80) && z < (b.t === 'house' ? zOf(b, b.d.fl) + 60 : 700)) return b.id
   }
   return ''
 }
@@ -103,7 +105,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
     if (hand) return out
   }
   if (o.t === 'house') {
-    at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of buildHouse(o).covers) { const w = x2.pt(c.o); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
+    at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of buildHouse(o).covers) { const w = x2.pt(c.out ? c.o : raised(o, c.o)); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
     for (const u of units(o)) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (u.skip !== (sx < 0 ? 3 : 1) && u.skip !== (sy < 0 ? 0 : 2)) corner(sx, sy, u.w / 2, u.l / 2, u.x, u.y)
   } else if (o.t === 'building') { at[2] += o.d.dz ?? 1; const x2 = new Xf(o.yaw, at); for (const n of D.building(o.d.b) ?? []) if (/cover|conceal/.test(n.cls)) out.push({ cls: n.cls, o: x2.pt([n.o[0] * (o.d.sx ?? 1), n.o[1] * (o.d.sy ?? 1), n.o[2] * (o.d.sz ?? 1)]), yaw: n.yaw + o.yaw, side }) }
   // two points on the same spot help nobody
