@@ -50,7 +50,7 @@ export const openWalls = (L: Obj[]): Obj[] => L.some(o => o.t === 'gate') ? L.fl
 export interface GateLook { side: string; top: string; w: number; h: number; scale: number }
 /** it looks like the wall it stands in */
 export function gateLook(o: Obj, objs: Obj[]): GateLook {
-  const w = wallNear(objs, o.p[0], o.p[1], 60)?.wall, ok = w && (['stone', 'brick', 'concrete'].includes(w.d.line) || LINES[w.d.line].net) ? w : null, net = !!ok && !!LINES[ok.d.line].net, m = LINEMAT[ok?.d.line ?? 'concrete']
+  const w = wallNear(objs, o.p[0], o.p[1], 60)?.wall, ok = w && (['stone', 'brick', 'concrete'].includes(w.d.line) || LINES[w.d.line].net || LINES[w.d.line].made) ? w : null, net = !!ok && !!(LINES[ok.d.line].net || LINES[ok.d.line].made), m = LINEMAT[ok?.d.line ?? 'concrete']
   if (net) return { side: o.d.tex || ok!.d.top || m.top, top: o.d.top || o.d.tex || ok!.d.top || m.top, w: 0, h: w!.d.h ?? 0, scale: .25 }
   return { side: o.d.tex || ok?.d.tex || m.side, top: o.d.top || ok?.d.top || ok?.d.tex || o.d.tex || m.top, w: ok ? LINES[ok.d.line].w : 16, h: w ? w.d.h ?? 0 : 0, scale: m.scale }
 }

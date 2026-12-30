@@ -1,6 +1,7 @@
 import { needStair } from '../core/planedit.ts'
 import { setCellar } from '../core/cellar.ts'
 import { hatchTurn } from '../core/hatch.ts'
+import { ownHeights } from '../core/storey.ts'
 import { pitOf } from '../core/house.ts'
 import { ownNumbers } from '../core/objn.ts'
 import { sameCut } from '../core/cut.ts'
@@ -8,7 +9,7 @@ import { orphans } from '../core/owned.ts'
 import { create } from 'zustand'
 import type { Act, Ev, L, Obj, Project, Talk } from '../core/schema.ts'
 import { manyTones } from '../core/tones.ts'
-import { manyRelief, oldDoors, oldFollow } from '../core/schema.ts'
+import { manyRelief, oldDoors, oldFollow, oldLoops } from '../core/schema.ts'
 import { carryHoles, hangs } from '../core/breach.ts'
 import { firstProject } from '../core/defaults.ts'
 import { withPlayer } from '../core/fixes.ts'
@@ -21,7 +22,7 @@ export const call = (c: string, ...a: any[]) => window.fe.call(c, ...a)
 export type Tab = 'ground' | 'build' | 'prop' | 'plant' | 'soldier' | 'vehicle' | 'route' | 'zone' | 'air' | 'home'
 export type View = 'map' | 'story' | 'talk' | 'mission' | 'ideas' | 'gsc'
 /** what the mouse does on the map */
-export type Tool = { k: 'select' } | /** choosing the side of a wall that is filled with earth */ { k: 'bank'; id: string } | /** choosing a piece of the original map */ { k: 'piece'; all: boolean } | { k: 'caulk'; /** takes the ground away instead of painting it */ hole?: boolean; /** ground: a loop is drawn instead of brushing */ pen?: boolean; /** erases */ off?: boolean; /** brush in pixels */ r?: number } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; /** a thing that gets this outline instead of a new one */ re?: string; d: Record<string, any>; pts: [number, number][]; name?: string } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; /** what is being asked */ q?: L; done: (id: string) => void } | /** choosing furniture and things that will disappear */ { k: 'junk'; ids: string[]; on: (ids: string[]) => void; back: () => void }
+export type Tool = { k: 'select' } | /** choosing the side of a wall that is filled with earth */ { k: 'bank'; id: string } | /** choosing a piece of the original map */ { k: 'piece'; all: boolean } | { k: 'caulk'; /** takes the ground away instead of painting it */ hole?: boolean; /** ground: a loop is drawn instead of brushing */ pen?: boolean; /** erases */ off?: boolean; /** brush in pixels */ r?: number } | /** cutting a breakable part out of a wall: with the pen or a ready shape */ { k: 'breach'; shape: 'pen' | 'rough' | 'rect'; w: number; h: number; id?: string; /** broken as soon as it is drawn, no event needed */ pre?: boolean } | { k: 'place'; t: string; d: Record<string, any>; name?: string } | { k: 'line'; t: string; /** a thing that gets this outline instead of a new one */ re?: string; d: Record<string, any>; pts: [number, number][]; name?: string } | { k: 'sculpt'; m: 'up' | 'down' | 'flat' | 'smooth' } | { k: 'paint'; layer: number } | /** a question of the scene strip: click a fitting thing, or a place for a new one */ { k: 'ask'; to: string[]; ghost?: { t: string; d: Record<string, any> }; done: (r: { id?: string; key?: string; at?: [number, number, number]; w?: number; l?: number }) => void } | { k: 'pick'; to: string[]; /** what is being asked */ q?: L; done: (id: string) => void } | /** choosing furniture and things that will disappear */ { k: 'junk'; ids: string[]; on: (ids: string[]) => void; back: () => void }
 /** `rest`: steps of a recipe that are still to be asked */
 export interface ScnUi { id: string; m: 'home' | 'hop' | 'posts' | 'men' | 'crew' | 'back' | 'left' | 'ready' | 'waves' | 'wave' | 'when' | 'time' | 'need' | 'next' | 'team' | 'car' | 'ask'; i?: number; ask?: Ask; pick?: string; rest: RStep[]; alone?: boolean }
 export type RStep = { t: string; team?: string; car?: string; a?: Record<string, any>; text?: L }
@@ -66,7 +67,7 @@ export const redo = () => { const s = get(), p = s.redo.at(-1); last = ''; if (p
 export const obj = (id: string) => get().p.objs.find(o => o.id === id)
 export const setObj = (id: string, c: Partial<Obj>, key = '') => (c.p || c.yaw !== undefined) && obj(id)?.locked ? undefined : edit(p => ({ ...p, objs: p.objs.map(o => o.id === id ? { ...o, ...c } : o) }), key && key + id)
 /** `id#b` is the cellar of a house */
-export const setD = (ids: string[], d0: Record<string, any>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => { const d = o.t === 'house' ? hatchTurn(o.d, d0) : d0; return ids.includes(o.id + '#b') ? setCellar(o, pitOf(o), d) : ids.includes(o.id) ? d.bod ? needStair({ ...o, d: { ...o.d, ...d } }) : { ...o, d: { ...o.d, ...d } } : o }) }), key && key + ids.join())
+export const setD = (ids: string[], d0: Record<string, any>, key = '') => edit(p => ({ ...p, objs: p.objs.map(o => { const d = o.t === 'house' ? ownHeights(o.d, hatchTurn(o.d, d0)) : d0; return ids.includes(o.id + '#b') ? setCellar(o, pitOf(o), d) : ids.includes(o.id) ? d.bod ? needStair({ ...o, d: { ...o.d, ...d } }) : { ...o, d: { ...o.d, ...d } } : o }) }), key && key + ids.join())
 export const addObj = (o0: Obj, next: number) => { let o = o0; if (o.d.jn > 0) { const c = ownNumbers(get().p, { objs: [o] }); if (c.full) { noNumber(); c.x.objs[0].d.jn = 0 } o = c.x.objs[0] } edit(p => ({ ...p, next: Math.max(p.next, next), objs: [...(o.t === 'player' ? p.objs.filter(q => q.t !== 'player') : p.objs), o] })) }
 /** forget every reference to deleted things */
 function cleanse(v: any, gone: Set<string>): any { if (typeof v === 'string') return gone.has(v) ? '' : v; if (Array.isArray(v)) return v.map(x => cleanse(x, gone)); if (v && typeof v === 'object') { let ch = false; const o: any = {}; for (const [k, x] of Object.entries(v)) { o[k] = k === 'pts' || k === 'id' || k === 'text' ? x : cleanse(x, gone); if (o[k] !== x) ch = true } return ch ? o : v } return v }
@@ -102,6 +103,6 @@ export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get(
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }
 export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
-export function load(p: Project, file = '') { last = ''; call('guestUse', p.guest?.id ?? '').then(ok => { if (!ok) toast(`Bu görevin haritası (${p.guest?.from}) bu bilgisayarda yok. Dosyayı “Dışarıdan harita aç” ile bir kez aç.`, `The map of this mission (${p.guest?.from}) is not on this computer. Open the file once with “Open a map from outside”.`) }); p = withPlayer(settle(hush(manyTones(oldDoors(manyRelief(oldFollow(p))))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
+export function load(p: Project, file = '') { last = ''; call('guestUse', p.guest?.id ?? '').then(ok => { if (!ok) toast(`Bu görevin haritası (${p.guest?.from}) bu bilgisayarda yok. Dosyayı “Dışarıdan harita aç” ile bir kez aç.`, `The map of this mission (${p.guest?.from}) is not on this computer. Open the file once with “Open a map from outside”.`) }); p = withPlayer(settle(hush(manyTones(oldDoors(manyRelief(oldFollow(oldLoops(p)))))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
 
 export const pct = (n: number) => t2('%' + n, n + '%')

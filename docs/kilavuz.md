@@ -250,6 +250,7 @@ Savunmaya tıkla, **Duvardan atlasınlar mı?** bölümünde **Haritadan seç** 
 Savunmaya tıkla, sağda **Aşamalar** bölümüne in.
 - **Aşama ekle** de ve sayıyı yaz: “60 düşman kalınca”. **2, 3, 4 eşit parçaya böl** hepsini bir kerede kurar.
 - Aşamanın altındaki **Olay ekle** ile ne olacağını seç: tank gelsin, takviye gelsin, konuşsunlar.
+- **Döngü:** eklediğin işleri belli aralıklarla yineler. Ne zaman biteceğini seç: şu kadar kez, bir sinyal gelene kadar ya da görev bitene kadar. **Kaç saniyede bir** başlangıçtan başlangıca sayılır. İçindeki **Doğsun** işi her turda yeni asker ya da araç getirir. Oyun başlayınca ya da sinyal gelince başlatmak için döngüyü o olayın içine koy; hazır işleri **Hepsini döngüye al** ile içine alırsın. Haritada aynı anda en çok 29 asker yaşar: yer yoksa yeni gelen, yer açılınca doğar. Döngünün içinden **Başka bir olayı çalıştır** ile başlattığın olayın askerleri yeniden doğmaz, doğurma işini döngünün kendisine koy.
 - **Sinyal gönder** kutusuna bir ad yazarsan o anda bu sinyal gider. Başka bir olay “Sinyal gelince” ile onu bekleyebilir.
 
 ## Askerler gözünün önünde doğmaz
@@ -443,12 +444,13 @@ Duvarlar pencerenin ortasına gelmesin diye kendiliğinden yana kayar. Girilmeye
 Sınırlar: duvarlar yalnız düz ve dik çizilir, çapraz olmaz. Ek binanın içi çizilmez, kendiliğinden döşenir. Pencere ve dış kapılar duvarın eşit parçalarında durur.
 
 ### Kat yüksekliği, merdiven ve yükseltiler
-- **Zemin katın yüksekliği** ve **Üst katların yüksekliği** 1. adımda ayrı ayrı seçilir. Duvar, merdiven, lamba, dış süsler ve askerlerin yürüdüğü yollar kendiliğinden uyar. Az değer olağan evdir, 4,5 m konak ya da dükkân gibi yüksek tavanlı durur.
-- **Merdiven:** yerini değiştir, ters çevir, basamağın genişliğini ve derinliğini ayarla. Derinlik az olursa merdiven dik ve kısa, çok olursa yatık ve uzun olur. Yer yoksa program söyler.
-- **Yükselti:** 5. adımda **Yükselti** kümesinden **Tek basamak**, **Yüksek döşeme** ya da **Merdivenli yükselti** seç, plana tıkla. Duvara yaklaşınca tam yaslanır. Enini, derinliğini, yüksekliğini ve dokusunu değiştir. Yüksek olanın basamakları önüne kendiliğinden gelir; önünü değiştirmek için döndür. Üstüne koyduğun eşya onunla yükselir, askerler de üstüne çıkar.
+- **Her katın yüksekliği** 1. adımda ayrı seçilir: zemin kat, 1. kat, 2. kat ve 3. kat. Duvar, merdiven, lamba, dış süsler ve askerlerin yürüdüğü yollar kendiliğinden uyar. Az değer olağan evdir, 4,5 m konak ya da dükkân gibi yüksek tavanlı durur.
+- **Merdiven:** planda tıkla, seçilir. Tutup sürükle, evin ortasına da koyabilirsin; duvara yaklaşınca dibine oturur. **Döndür** ve **Ters çevir** yönünü değiştirir. **Biçimi** düz, sahanlıklı ya da köşeden dönen olur. **Yanına sıfır duvar** soluna, sağına ya da arkasına merdivene bitişik duvar koyar, duvar merdivenle birlikte taşınır. Basamağın genişliği ve derinliği de ayarlanır. Yer yoksa program söyler.
+- **Yapılmayan oda:** 4. adımda odaya tıkla, **Odanın içi** için **Yapılmasın** seç. O odaya girilmez: kapısı duvar olur, pencereleri perdeli durur, dışarıdan ev sağlam görünür. **Bu katta yalnız bu oda yapılsın** öbürlerini kapatır, **Kattaki bütün odalar yapılsın** geri alır.
+- **Yükselti:** 5. adımda **Yükselti** kümesinden **Tek basamak**, **Yüksek döşeme** ya da **Merdivenli yükselti** seç, plana tıkla. Duvara yaklaşınca tam yaslanır. Enini, derinliğini, yüksekliğini ve dokusunu değiştir. Yüksek olanın basamakları önüne kendiliğinden gelir; önünü değiştirmek için döndür. Üstüne koyduğun eşya onunla yükselir, askerler de üstüne çıkar. **Korkuluklu yükselti** Pathfinder'daki baskın evindeki gibidir: kenarında korkuluk durur, dar basamağı ortada, solda ya da sağda olur.
 
 ### Baskın evi
-**Ev yap** sayfasındaki **Baskın evi** hazır gelir: ön kapısı tekmeyle açılır, holü, oturma odasında yükseltisi, mutfağı, arka çıkışı ve üst katta odaları vardır. **Hazır sahneler** içindeki **Asker kapıyı tekmeler, eve gireriz** aynı evi ekibi ve Almanlarıyla birlikte koyar: ekip kapının iki yanına dizilir, biri tekmeler, içeri dalarlar.
+**Ev yap** sayfasındaki **Baskın evi** hazır gelir: ön kapısı tekmeyle açılır, alçak holün iki yanında korkuluklu yüksek odalar, arkada çıkış ve üst katta beş oda vardır. **Hazır sahneler** içindeki **Asker kapıyı tekmeler, eve gireriz** aynı evi ekibi ve Almanlarıyla birlikte koyar: ekip kapının iki yanına dizilir, biri tekmeler, içeri dalarlar.
 
 ### Evin içinde senaryo kurmak
 1. Atölyede **İçinde senaryo kur** ya da haritada evi seçip **İçine gir** de. Çatı açılır, katı yukarıdaki düğmelerden seç.
@@ -691,6 +693,8 @@ Taşınan şey altındaki zemine, döşemeye ya da kasaya oturur. Bilerek yukar�
 2. Haritaya iki, üç nokta tıkla. Üstteki çubuktan **Kıvrımlı** dersen noktalardan yay gibi geçer, **Köşeli** dersen dümdüz gider. Basılı tutup sürüklersen kalem gibi çizer. Uzunluk imlecin yanında yazar.
 3. **Enter** ya da çift tık bitirir, **geri tuşu** son noktayı siler.
 
+**Tahtadan yapılma çitler** (Yapı › Duvar, blok) resim değil, gerçek tahtalardır: üç sıra kalaslı çiftlik çiti, direkli iki kirişli çit, eğri büğrü çit, aralıklı dikey çit ve kapalı tahta perde. **Ne kadar eski ve dökük olsun** tahtaları eğer, kırar ve düşürür. Aralıklı olanların arkası görünür, o yüzden askerler onları siper saymaz.
+
 Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 - **Uzunluk:** metre olarak yaz ya da kaydır; biçim bozulmadan uzar, kısalır.
 - **Düz, Yay, S, Köşe, Daire:** aynı uzunlukta hazır biçim. **Ne kadar dönsün** yayın açısını verir.
@@ -790,6 +794,14 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 - Duvarı taşırsan geçit onunla gider. Geçidi başka duvara sürüklersen eski yer kapanır, yeni yer açılır.
 - **Tel duvar:** aynı sayfadaki **Tel örgü ve parmaklık** altında orijinal haritalardaki çitler resimleriyle durur: esir kampı teli, baklava tel örgü, Normandiya’nın sivri uçlu tahta çiti, kümes teli ve dikenli teli, Pegasus köprüsünün korkulukları, şatonun mızrak uçlu parmaklığı, kamyon yolculuğundaki yol bariyeri, geminin korkulukları, Rus haritalarının dikenli teli ve parmaklığı. Karlı tahta perde ile eğik kazıklı dikenli tel altta, **Duvar ve çit** içindedir. Beton duvar gibi tıklayarak çizilir. Arkası görünür, siper olmaz. Üstüne kapı da konur: kapı o telin direklerini kullanır.
 - Duvarın kendi yüksekliği (8–640), dokusu, üst taşının dokusu ve doku boyu duvar seçiliyken sağda ayarlanır.
+
+## Kırık yer çizmek
+Bir duvarı baştan kırık göstermek için olay ya da bomba gerekmez.
+1. Üstteki **Çiz › Kırık yer** ya da **Yapı › Duvar, blok › Kırık yer çiz** seç.
+2. Evin, duvarın, bloğun ya da çatının üstünde fareyi basılı tut ve çevresini çiz. Bıraktığın an orası kırılır, oyunda da aynen öyle durur.
+3. **Evin içinde:** **Çatıyı aç** ile iç duvara çiz. Ya da **İçinde yürü** ile gezerken **B**’ye bas, duvara çiz, **B** ile bitir.
+
+Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayacağı ve ne kadar derine indiği ayarlanır. Derinliği az verirsen duvar delinmez, yalnız oyulur. Tutup sürükleyince başka yere taşınır, silince duvar eski hâline döner. Adam boyu kırıktan askerler geçer. Oyunun orijinal haritasının kendi duvarlarına çizilmez, senin koyduğun yapılara çizilir.
 
 ## Kırılacak yer çizmek
 1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.

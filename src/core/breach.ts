@@ -37,6 +37,12 @@ export function walkable(P: UV[]): UV[] {
   if (k < 0) return P; const o = [...keep.filter(v => v.i <= k).map(v => v.q), ...dip, ...keep.filter(v => v.i > k).map(v => v.q)]
   return o.filter((q, i) => { const p = o[(i + o.length - 1) % o.length]; return q[0] !== p[0] || q[1] !== p[1] })
 }
+/** a broken edge is never straight: every side of the outline gets small teeth, the same ones each time */
+export function ragged(P: UV[], size = 17): UV[] {
+  const R = rng(Math.round(P.reduce((s, q, i) => s + (q[0] * 3 + q[1] * 7) * (i + 1), 0)) + P.length * 97), out: UV[] = []
+  P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.min(12, Math.round(l / size)), nx = -(b[1] - a[1]) / (l || 1), ny = (b[0] - a[0]) / (l || 1); out.push(a); for (let k = 1; k < n; k++) { const t = (k + (R() - .5) * .5) / n, e = (R() * 2 - 1) * 5.5; out.push([Math.round(a[0] + (b[0] - a[0]) * t + nx * e), Math.round(a[1] + (b[1] - a[1]) * t + ny * e)]) } })
+  return out.filter((q, i) => { const p = out[(i + out.length - 1) % out.length]; return q[0] !== p[0] || q[1] !== p[1] })
+}
 /** upright slices with straight sides; every slice is convex */
 export function slices(P: UV[], step: number): { a: number; b: number; q: [number, number, number, number][] }[] {
   const [x0, , x1] = outlineBox(P), n = Math.max(1, Math.round((x1 - x0) / step)), all = [...new Set([...P.map(q => q[0]), ...Array.from({ length: n + 1 }, (_, i) => Math.round(x0 + (x1 - x0) * i / n))])].sort((a, b) => a - b), X: number[] = []
@@ -207,6 +213,46 @@ export function panels(o: Obj, over = false): Panel[] {
 export function breachAll(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): { prims: Prim[]; parts: (Breach & { o: Obj; at: V3 })[] } {
   let prims = list; const parts = panels(o, true).map(q => { const a: V3 = [at[0] + q.off[0], at[1] + q.off[1], at[2]], me = { ...o, yaw: q.yaw, d: { ...o.d, pts: q.pts } }, r = breach(prims, me, a, ground, stands); prims = r.prims; return { ...r, o: me, at: a } }), size = (q: { o: Obj }) => { const b = outlineBox(q.o.d.pts); return (b[2] - b[0]) * (b[3] - b[1]) }
   return { prims, parts: parts.sort((a, b) => size(b) - size(a)) }
+}
+/** the highest thing with a flat top below a place, or null */
+export function topUnder(list: Prim[]): (x: number, y: number, z: number) => number | null {
+  const L = list.flatMap(q => { if (!(q instanceof Brush) || q.faces.every(f => /^(sky|sfx|common\/(?!clip))/.test(f.sh))) return []; const v = q.verts(); return v.length < 4 ? [] : [{ P: q.planes(), a: [0, 1].map(k => Math.min(...v.map(p => p[k]))), b: [0, 1, 2].map(k => Math.max(...v.map(p => p[k]))) }] })
+  return (x, y, z) => { let t: number | null = null; for (const q of L) if (x > q.a[0] && x < q.b[0] && y > q.a[1] && y < q.b[1] && q.b[2] <= z && (t === null || q.b[2] > t) && q.P.every(([n, d]) => n[0] * x + n[1] * y + n[2] * (q.b[2] - .5) < d + .1)) t = q.b[2]; return t }
+}
+/** rubble at the foot of a hole that is there from the start; `floor` tells how high the ground is at a place, null where the stones would fall far */
+export function stonesAt(o: Obj, at: V3, floor: (x: number, y: number) => number | null, sh: string): Brush[] {
+  const [y0, z0, y1, z1] = outlineBox(o.d.pts), D = o.d.depth ?? 32, X = new Xf(o.yaw, at), R = rng(o.id.length * 31 + Math.round(y1 - y0)), out: Brush[] = [], k = Math.min(26, Math.round((y1 - y0) * Math.min(120, z1 - z0) / 900) + 4)
+  for (let i = 0; i < k; i++) { const r = 4 + R() * R() * 13, x = -D - 26 + R() * (D + 60), y = y0 + R() * (y1 - y0), s = 4 + Math.floor(R() * 3), a0 = R() * 6, h = 4 + R() * 9, q = X.pt([x, y, 0]), z = floor(q[0], q[1]); if (z === null || z > at[2] + z0 + 6 || z < at[2] + z0 - 150) continue
+    const b = prism(Array.from({ length: s }, (_, j) => { const a = a0 + j / s * Math.PI * 2, w = r * (.75 + .25 * Math.cos(j * 2.3 + a0)); return [q[0] + Math.cos(a) * w, q[1] + Math.sin(a) * w] as [number, number] }), z - 2, z + h, sh || 'normandy/walls/brick@redbrick1'); b.detail = true; out.push(b) }
+  return out
+}
+/** the same hole in a building of the game, of which the editor only has triangles: for the picture on the screen */
+export function cutBatches<T extends { sh: string; texel: boolean; pos: number[]; nrm: number[]; uv: number[]; col?: number[] }>(L: T[], o: Obj, at: V3): T[] {
+  for (const p of panels(o, true)) {
+    const A: V3 = [at[0] + p.off[0], at[1] + p.off[1], at[2]], X = new Xf(p.yaw, A, +(o.d.pitch ?? 0)), D = o.d.depth ?? 32, S = slices(p.pts, 1e4), ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => X.vec(v as V3)), loc = (q: V3): V3 => { const e = sub(q, A); return [dot(e, ax[0]), dot(e, ax[1]), dot(e, ax[2])] }
+    let back = 0, top = 0, sh = ''; const area = new Map<string, number>()
+    L = L.map(b => {
+      const n: T = { ...b, pos: [], nrm: [], uv: [], ...(b.col ? { col: [] } : {}) }; let any = false
+      for (let i = 0; i < b.pos.length / 9; i++) {
+        const w = [0, 1, 2].map(k => [...b.pos.slice(i * 9 + k * 3, i * 9 + k * 3 + 3), b.uv[i * 6 + k * 2], b.uv[i * 6 + k * 2 + 1], b.col?.[i * 3 + k] ?? 1, 0, 0, 0] as PVert), l = w.map(v => loc(v3(v))), whole = () => { n.pos.push(...b.pos.slice(i * 9, i * 9 + 9)); n.nrm.push(...b.nrm.slice(i * 9, i * 9 + 9)); n.uv.push(...b.uv.slice(i * 6, i * 6 + 6)); if (b.col) n.col!.push(...b.col.slice(i * 3, i * 3 + 3)) }
+        if (l.some(v => v[0] > 8 || v[0] < -D - .5)) { whole(); continue }
+        const put = (v: PVert[]) => { for (let k = 1; k + 1 < v.length; k++) for (const q of [v[0], v[k], v[k + 1]]) { n.pos.push(q[0], q[1], q[2]); n.uv.push(q[3], q[4]); n.nrm.push(...b.nrm.slice(i * 9, i * 9 + 3)); if (b.col) n.col!.push(q[5]) } }
+        let rest = w as PVert[], hit = false; const keep: PVert[][] = []
+        const split = (v: PVert[], m: V3, d: number) => { const g = X.vec(m), e = d + dot(g, A), away = clipFlat(v, [[-g[0], -g[1], -g[2]], -e]); if (away.length) keep.push(away); return clipFlat(v, [g, e]) }
+        rest = split(rest, [0, -1, 0], -S[0].a); if (rest.length) rest = split(rest, [0, 1, 0], S[S.length - 1].b)
+        for (const s of S) { if (!rest.length) break; const g = X.vec([0, 1, 0]), e = s.b + dot(g, A); let col = clipFlat(rest, [g, e]); rest = clipFlat(rest, [[-g[0], -g[1], -g[2]], -e]); const W = s.b - s.a
+          for (const [la, lb, ha, hb] of s.q) { if (!col.length) break; const N = (a: number, c: number, u: number): [V3, number] => { const k = Math.hypot(W, c - a), m: V3 = [0, -(c - a) / k * u, W / k * u]; return [m, m[1] * s.a + m[2] * a] }; col = split(col, ...N(la, lb, -1)); if (!col.length) break; const [m, d] = N(ha, hb, 1), q = X.vec(m), f = d + dot(q, A); if (clipFlat(col, [q, f]).length) hit = true; col = clipFlat(col, [[-q[0], -q[1], -q[2]], -f]) }
+          if (col.length) keep.push(col) }
+        if (!hit) { whole(); continue } any = true; for (const v of keep) put(v)
+        const c = cross(sub(l[1], l[0]), sub(l[2], l[0])), sz = Math.abs(c[0]); if (sz > 1) { back = Math.min(back, ...l.map(v => v[0])); const t = (area.get(b.sh) ?? 0) + sz; area.set(b.sh, t); if (t > top && b.texel) { top = t; sh = b.sh } }
+      }
+      return any ? n : b
+    })
+    // the inside of the wall in the edge of the hole
+    const T = L.find(b => b.sh === sh && b.texel); if (T && back < -1) { const n: T = { ...T, pos: [...T.pos], nrm: [...T.nrm], uv: [...T.uv], ...(T.col ? { col: [...T.col] } : {}) }; let run = 0; p.pts.forEach((a, i) => { const b = p.pts[(i + 1) % p.pts.length], w = Math.hypot(b[0] - a[0], b[1] - a[1]), m = X.vec([0, -(b[1] - a[1]) / (w || 1), (b[0] - a[0]) / (w || 1)]), q = [[0, a[0], a[1], run, 0], [0, b[0], b[1], run + w, 0], [back, b[0], b[1], run + w, back], [back, a[0], a[1], run, back]]
+      for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { n.pos.push(...X.pt(q[k].slice(0, 3) as V3)); n.nrm.push(...m); n.uv.push(q[k][3] * 4, q[k][4] * 4); n.col?.push(.8) } run += w }); L = L.map(b => b === T ? n : b) }
+  }
+  return L
 }
 /** other sizes for an outline; its corners stay where they are */
 export function stretch(d: Record<string, any>, kw: number, kh: number): { pts: UV[] } { const c = (d.fold as Fold[] | undefined)?.[0]?.y ?? 0; return { pts: (d.pts as UV[]).map(q => [Math.round(c + (q[0] - c) * kw), Math.round(q[1] * kh)]) } }

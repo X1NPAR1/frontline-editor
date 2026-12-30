@@ -41,7 +41,7 @@ test('walls keep clear of windows and doors, stairs of walls and doors', () => {
 })
 test('the stairs work on all four walls and both ways: steps rise, the hole is above them, the head is free', () => {
   for (const s of [0, 1, 2, 3]) for (const flip of [false, true]) {
-    const o = house({ w: 480, l: 480, fl: 3, bays: { '0-0-1': 0, '0-0-2': 2 } }); o.d.plan = { floors: [emptyFloor(), emptyFloor(), emptyFloor()], stair: { s, a: -100, flip } } as Plan; const h = buildHouse(o, false), N = h.nodes.filter(n => n[2] > 5 && n[2] < 130).sort((a, b) => a[2] - b[2]); assert.equal(N.length, 2)
+    const o = house({ w: 480, l: 480, fl: 3, bays: { '0-0-1': 0, '0-0-2': 2 } }); o.d.plan = { floors: [emptyFloor(), emptyFloor(), emptyFloor()], stair: { s, a: -100, flip } } as Plan; const h = buildHouse(o, false), N = h.nodes.filter(n => n[2] > 5 && n[2] < 130).sort((a, b) => a[2] - b[2]); assert.equal(N.length, 1)
     const z = E.stairZone(o, 0)!; for (const n of N) { assert.ok(n[0] > z[0] && n[0] < z[2] && n[1] > z[1] && n[1] < z[3]); assert.ok(solidAt(h, [n[0], n[1], n[2] - 14]), 'a step below'); for (const d of [30, 60, 68]) assert.ok(!solidAt(h, [n[0], n[1], n[2] + d]), 'free above ' + s + flip + d) }
     assert.ok(!h.prims.some(b => { const v = b.verts(); return v.length < 6 || v.flat().some(x => !isFinite(x)) }))
   }

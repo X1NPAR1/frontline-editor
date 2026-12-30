@@ -10,6 +10,7 @@ import type { Obj, Project, Terrain, Vec } from './schema.ts'
 import { OWNROAD, ROADS, roadLook, roadUV } from './roadtex.ts'
 import { frames, halfRoad, RISE, walkGrid, walkOf, walkPatches, walkRuns } from './walks.ts'
 import type { Run } from './walks.ts'
+import { plankFence } from './planks.ts'
 import { deckAt, decksOf } from './bridge.ts'
 import type { Deck } from './bridge.ts'
 import { evenly, isLoop, nearest, simplify, smooth } from './lines.ts'
@@ -43,6 +44,7 @@ export const LINEMAT: Record<string, { side: string; top: string; scale: number;
   picket: { side: 'normandy/transparents/wood_masked@fence1', top: 'normandy/trim/wood@trim_beam1', scale: .25, bare: true }, coop: { side: 'normandy/transparents/metal_fence@wiremesh1', top: 'normandy/trim/wood@trim_beam1', scale: .085, v: .043 }, thorn: { side: 'normandy/transparents/metal_masked@barbedfence#0', top: 'normandy/trim/wood@trim_beam1', scale: .1, v: .08 },
   bridgerail: { side: 'normandy/pegasus/metal_fence@pegasus_railing', top: 'industrial/metal@blackpipe', scale: .157, bare: true }, piperail: { side: 'normandy/pegasus/metal_masked@pegasus_railing1', top: 'industrial/metal@blackpipe', scale: .157, bare: true }, spears: { side: 'austria/transparents/metal_masked@ironfence1a', top: 'industrial/metal@blackpipe', scale: .25 },
   guard: { side: 'austria/trim/metal@guardrail_hrzntl', top: 'austria/trim/metal@guardrail_hrzntl', scale: .207, v: .0625, bare: true }, shiprail: { side: 'battleship/metal_masked@railing2', top: 'industrial/metal@blackpipe', scale: .1875, bare: true }, crossrail: { side: 'austria/transparents/metal_masked@chateau_railing', top: 'industrial/metal@blackpipe', scale: .25, bare: true },
+  farmrail: { side: 'normandy/floors/wood@barnboard1rd', top: 'normandy/floors/wood@barnboard1rd', scale: .25 }, postrail: { side: 'normandy/floors/wood@barnboard1rd', top: 'normandy/floors/wood@barnboard1rd', scale: .25 }, crooked: { side: 'normandy/floors/wood@barnboard1rd', top: 'normandy/trim/wood@trim_beam1', scale: .25 }, slats: { side: 'normandy/floors/wood@barnboard1', top: 'normandy/trim/wood@trim_beam1', scale: .25 }, boards: { side: 'normandy/floors/wood@barnboard1', top: 'normandy/trim/wood@trim_beam1', scale: .25 },
   snowfence: { side: 'belgium/walls/wood@woodfence_winter', top: 'normandy/floors/wood@barnboard1', scale: .25, hang: true },
   stone: { side: 'normandy/walls/rock@normndy_extvillage1', top: 'global_use/concrete@sidewalk_trimmoss', scale: .25 }, brick: { side: 'normandy/walls/brick@brick2', top: 'global_use/concrete@sidewalk_trimmoss', scale: .25 },
   concrete: { side: 'belgium/walls/concrete@extbunkerwall2_dusted', top: 'belgium/roofs/concrete@bunker_roof', scale: .25 }, fence: { side: 'russia/walls/wood@shackwall1wtorn', top: 'normandy/floors/wood@barnboard1', scale: .25 },
@@ -662,6 +664,7 @@ function wallShape(o: Obj, g: Ground): Brush[] {
   const L = LINES[o.d.line]; if (!L || L.group !== 'wall') return []
   g.from(o.p[2])
   let P = linePts(o); if (o.d.closed && P.length > 2) P = [...P, P[0]]
+  if (L.made) { const M = LINEMAT[o.d.line], post = o.d.top || M.top; return plankFence(o.d.line, P, o.d.h, o.d.wear ?? 15, { board: o.d.tex || M.side, post, end: o.d.top || 'normandy/trim/wood@wood_end', scale: +(o.d.texs || M.scale) }, (x, y) => g.at(x, y), curved(o) || o.d.joined) }
   if (L.net) return netBrushes(o, g, P)
   const M = LINEMAT[o.d.line], m = { side: o.d.tex || M.side, top: o.d.top || o.d.tex || M.top, scale: +(o.d.texs || M.scale) }, w = L.w / 2, h = o.d.h, out: Brush[] = [], cap = ['stone', 'brick', 'concrete'].includes(o.d.line)
   if (curved(o) || o.d.joined) { // pieces of a bend meet in the middle of their corner, without posts

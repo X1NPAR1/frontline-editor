@@ -249,6 +249,7 @@ Click the defence, open **Do they jump walls?**, press **Pick on the map** and c
 Click the defence and go down to **Stages** on the right.
 - **Add a stage** and type the number: “60 enemies are left”. **Split into 2, 3, 4** sets them all at once.
 - **Add an event** under the stage says what happens: a tank, reinforcements, somebody speaks.
+- **Loop:** repeats the steps inside it at a set interval. Choose when it ends: after so many times, when a signal arrives or with the mission. The seconds are counted from start to start. A **spawn** step inside brings new soldiers or vehicles every time. To begin at the start of the mission or on a signal, put the loop into that event. One button puts all steps of an event into a loop. At most 29 soldiers live at once; the next ones wait until there is room. Soldiers of another event that is only started from the loop do not come again: put the spawn step into the loop itself.
 - Type a name into **Send a signal** and that signal is sent at this moment. Another event can wait for it with “Signal arrives”.
 
 ## Soldiers do not appear before your eyes
@@ -430,12 +431,13 @@ Walls shift by themselves so they never end in a window. A room nobody can enter
 Limits: walls are straight and at right angles. The inside of an extension is not drawn, it furnishes itself. Windows and outer doors stand in equal parts of the wall.
 
 ### Height of the storeys, stairs and raised floors
-- **Height of the ground floor** and **Height of the upper storeys** are set apart in step 1. Walls, stairs, lamps, trims and the ways of the soldiers follow by themselves. The lowest value is a common house, 4.5 m has the high ceiling of a mansion or a shop.
-- **Stairs:** move them, turn them round, set the width and the depth of the steps. Shallow steps make the stairs steep and short, deep ones gentle and long. The program tells you when there is no room.
-- **Raised floors:** in step 5 choose **Single step**, **Raised floor** or **Platform with steps** from **Raised floor** and click the plan. Close to a wall it lies flush with it. Change its width, depth, height and texture. A high one gets steps at its front; turn it to choose the front. Things you put on it are lifted, and soldiers walk up too.
+- **The height of every storey** is set apart in step 1: ground floor, floor 1, floor 2 and floor 3. Walls, stairs, lamps, trims and the ways of the soldiers follow by themselves. The lowest value is a common house, 4.5 m has the high ceiling of a mansion or a shop.
+- **Stairs:** click them on the plan to select them. Drag them anywhere, into the middle of the house too; near a wall they stand right at it. **Turn** and **Climb the other way** change the direction. The **Shape** is straight, with a landing or round a corner. **Walls right beside it** puts a wall flush with the left, the right or the back of the stairs, and it moves with them. Width and depth of the steps can be set. The program tells you when there is no room.
+- **A room that is not made:** click a room in step 4 and choose **Is left out** for **Inside of the room**. Nobody gets in: its doors become wall, its windows are curtained and from outside the house looks whole. **Make only this room on this storey** leaves out all others, **Make every room of this storey** brings them back.
+- **Raised floors:** in step 5 choose **Single step**, **Raised floor** or **Platform with steps** from **Raised floor** and click the plan. Close to a wall it lies flush with it. Change its width, depth, height and texture. A high one gets steps at its front; turn it to choose the front. Things you put on it are lifted, and soldiers walk up too. The **raised floor with a railing** is like the one in the raided house of Pathfinder: a railing on its edge and narrow steps in the middle, on the left or on the right.
 
 ### The raid house
-**Raid house** on the page **Make a house** is ready to use: the front door is kicked in, and there are a hall, a living room with a raised corner, a kitchen, a way out at the back and rooms above. The ready scene **A soldier kicks the door in** places the same house with a team and Germans: the men line up on both sides of the door, one kicks it open and they rush in.
+**Raid house** on the page **Make a house** is ready to use: the front door is kicked in, and there is a low hall with raised rooms behind railings on both sides, a way out at the back and five rooms above. The ready scene **A soldier kicks the door in** places the same house with a team and Germans: the men line up on both sides of the door, one kicks it open and they rush in.
 
 ### Making a scenario inside a house
 1. Press **Make a scene inside** in the workshop, or choose the house on the map and press **Go inside**. The roof opens; choose the storey with the buttons above.
@@ -670,6 +672,8 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 
 **Street with pavements:** **Ground › Draw a road › Street with pavements**. A road in the middle and a raised pavement on both sides. Any other road can have one too, under **Pavement** on the right: narrow, medium, wide; both sides, left or right only; its texture below. It opens by itself where a side road comes in and under a house. Soldiers and objects stand on top of it.
 
+**Fences made of boards** (Build › Wall, block) are real boards, not a picture: a farm fence with three rails, posts with two rails, a crooked one, upright slats and a closed board screen. **How old and broken** tilts, breaks and drops the boards. One can see through the open ones, so soldiers do not use them as cover.
+
 ## The shape of the map
 A map does not have to be square. The two buttons at the top of the **Ground** page are the easiest way:
 - **Draw the ground myself:** draw round the map like with a pen. The ground takes exactly that shape, what lies outside is gone and trees stand along the edge.
@@ -755,6 +759,14 @@ Place a **Zone** and choose under **May those inside leave?** who stays: allied 
 - The gateway goes along when the wall is moved. Drag it to another wall and the old place closes while the new one opens.
 - **Wire fences:** under **Wire fences and railings** on the same page are the fences of the original maps with their pictures: prison camp fence, chain-link fence, the picket fence, chicken wire and barbed wire of Normandy, the railings of Pegasus Bridge, the spear-tipped railings of the chateau, the road guardrail of the truck ride, the railings of the ship, and the barbed wire and iron railings of the Russian missions. The snowy board fence and the barbed wire on leaning stakes are further down under **Walls and fences**. Draw them like a concrete wall. You see through them and they give no cover. Gates fit into them too and use their posts.
 - Height (8 to 640), texture, top texture and texture size of the wall itself are on the right when the wall is selected.
+
+## Drawing a broken place
+A wall can be broken from the start. No event and no bomb is needed.
+1. Choose **Draw › Broken place** at the top, or **Build › Wall, block › Draw a broken place**.
+2. Hold the mouse on a house, a wall, a block or a roof and draw round the place. As soon as you let go it is broken, and it looks the same in the game.
+3. **Inside a house:** open the roof and draw on an inner wall. Or press **B** while you **walk inside**, draw on the wall and press **B** again to finish.
+
+Click the place to set its width and height, whether rubble lies at its foot and how deep it goes. With little depth the wall is only hollowed out. Drag it elsewhere, or delete it and the wall is whole again. Soldiers walk through a hole as tall as a man. It works on what you built yourself, not on the walls of an original map.
 
 ## Drawing a part that breaks
 1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.

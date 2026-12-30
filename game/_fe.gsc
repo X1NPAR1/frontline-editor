@@ -656,7 +656,7 @@ unit_spawn (u)
 	for (i = 0; !isdefined (u.chute) && i < u.sp.size; i++)
 	{
 		u.sp[i].count = 1;
-		if (isdefined (u.quiet) && u.start != "begin")
+		if (isdefined (u.quiet) && (u.start != "begin" || u.born >= u.sp.size))
 			u quiet_one (u.sp[i]);
 		else
 			u spawn_one (u.sp[i]);
@@ -2713,6 +2713,101 @@ go_there (w, spot)
 }
 
 a_spawn (u) { self thread bring (u); }
+
+// the round of a loop: everybody of a reference comes, also those who came before
+a_spawnagain (u)
+{
+	m = self me();
+	if (u == "@self" && isdefined (m) && isdefined (m.fe))
+		u = m.fe;
+	if (isdefined (level.fe_v[u]))
+	{
+		level thread again_veh (u);
+		return;
+	}
+	list = [];
+	if (isdefined (level.fe_u[u]))
+		list[0] = u;
+	else
+	{
+		level notify ("fe_fig" + u);
+		for (i = 0; i < level.fe_unitids.size; i++)
+		{
+			q = level.fe_u[level.fe_unitids[i]];
+			if (isdefined (q.tags[u]) && !isdefined (q.crew))
+				list[list.size] = level.fe_unitids[i];
+		}
+		for (i = 0; i < level.fe_vehids.size; i++)
+			if (isdefined (level.fe_v[level.fe_vehids[i]].tags[u]))
+				level thread again_veh (level.fe_vehids[i]);
+	}
+	for (i = 0; i < list.size; i++)
+		again_unit (level.fe_u[list[i]]);
+}
+
+again_unit (u)
+{
+	// those of the last round are still on their way
+	while (isdefined (u.coming) && u.coming > 0)
+		wait (0.1);
+	if (isdefined (u.came))
+	{
+		// the game holds only so many men: the round waits until there is room
+		need = u.sp.size;
+		if (need > level.fe_cap)
+			need = level.fe_cap;
+		while (getaiarray ("axis", "allies").size + level.fe_births + need > level.fe_cap)
+			wait (0.25);
+		// the dead of earlier rounds are forgotten
+		if (u.guys.size > 40 && (!isdefined (level.fe_siege) || !isdefined (level.fe_siege[u.id])))
+			u.guys = living (u, []);
+		u.came = undefined;
+	}
+	println ("FE AGAIN ", u.id, " ", gettime());
+	level thread unit_spawn (u);
+}
+
+again_veh (id)
+{
+	if (!isdefined (level.fe_again))
+		level.fe_again = [];
+	if (!isdefined (level.fe_again[id]))
+	{
+		w = spawnstruct();
+		w.list = [];
+		level.fe_again[id] = w;
+	}
+	w = level.fe_again[id];
+	while (isdefined (w.busy))
+		wait (0.25);
+	w.busy = 1;
+	println ("FE AGAIN ", id, " ", gettime());
+	w.list[w.list.size] = wave_bring (id, w);
+	w.busy = undefined;
+}
+
+// how often a signal has been sent
+sig_n (name)
+{
+	if (!isdefined (level.fe_pulse["sig" + name]))
+		return 0;
+	return level.fe_pulse["sig" + name];
+}
+
+// the pause of a loop counts from the start of the round; the signal that ends the loop ends it too
+loop_rest (from, gap, rnd, sig, n)
+{
+	end = from + gap * 1000;
+	if (rnd > 0)
+		end += randomfloat (rnd) * 1000;
+	wait (0.05);
+	while (gettime() < end)
+	{
+		if (sig != "" && sig_n (sig) > n)
+			return;
+		wait (0.05);
+	}
+}
 
 a_go (u, w, pace)
 {
@@ -20870,6 +20965,19 @@ brk (id)
 	s.lost = 0;
 	s.n = 0;
 	s.at = -9999;
+	// broken before the mission begins: only what hung in it is taken away
+	if (isdefined (s.pre))
+	{
+		s.lost = 1;
+		level.fe_pulse["brkdown" + id] = 1;
+		wait (0.15);
+		brk_leaves (s, (0, 0, 0));
+		panes = getentarray ("fe_glass", "targetname");
+		for (i = 0; i < panes.size; i++)
+			if (brk_holds (s, panes[i] getorigin(), -20, 20))
+				panes[i] delete();
+		return;
+	}
 	list = things_of (id);
 	for (i = 0; i < list.size; i++)
 		if (!isdefined (list[i].script_noteworthy) || list[i].script_noteworthy != "fe_floor")
@@ -21167,6 +21275,11 @@ brk_leaves (s, out)
 
 brk_piece (out, how)
 {
+	if (how == "gone")
+	{
+		self hide();
+		return;
+	}
 	k = 90 + randomint (190);
 	up = 40 + randomint (170);
 	if (how == "fall")

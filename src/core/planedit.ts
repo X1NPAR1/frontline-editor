@@ -3,9 +3,9 @@ import type { L, Obj } from './schema.ts'
 import type { V3 } from './mapfile.ts'
 import { STEPS, zOf } from './storey.ts'
 import { PLATS, depthFor, isPlat, sizeOfPlat } from './step.ts'
-import { WALL_T, buildHouse, hatchNo, pitOf, layOf, openings, planOf, stairOf, stairRun, stairSpan } from './house.ts'
+import { WALL_T, buildHouse, hatchNo, pitOf, layOf, openings, planOf, stairOf, stairOff, stairRun, stairSpan } from './house.ts'
 import { bodOf } from './cellar.ts'
-import { FURN, GRID, HALF, MINWALL, RUGS, STAIR_D, emptyFloor, nextNo, snap, stairRect } from './plan.ts'
+import { FURN, GRID, HALF, MINWALL, RUGS, STAIRWALL, STAIR_D, emptyFloor, frame, nextNo, sizeOf, snap, stairParts, stairRect } from './plan.ts'
 import type { Hole, PFloor, PItem, PRoom, PStair, PWall, Plan, Rect, Region } from './plan.ts'
 import { F, TURNED, furnitureBox } from './rooms.ts'
 import { insideOf, room4, stretches } from './cellarshape.ts'
@@ -21,6 +21,7 @@ const onFloor = (p: Plan, f: number, g: (q: PFloor) => PFloor): Plan => ({ ...p,
 
 /** the nearest place where a wall ends beside the windows and doors, not in them */
 export function clearC(o: Obj, f: number, dir: 'x' | 'y', c: number, a: number, b: number): number {
+  { const v = flush(o, f, dir, c, a, b); if (v !== c && Math.abs(v) < (dir === 'x' ? inner(o)[1] : inner(o)[0]) - 20) return v }
   const [iw, il] = inner(o), i = dir === 'x' ? iw : il, k = dir === 'x' ? il : iw, S = [...(a <= -i + 14 ? [dir === 'x' ? 3 : 0] : []), ...(b >= i - 14 ? [dir === 'x' ? 1 : 2] : [])], H = S.flatMap(s => openings(o, s, f))
   const ok = (v: number) => Math.abs(v) <= k - 28 && H.every(h => Math.abs(h.c - v) >= h.hw + HALF + 2), c0 = snap(c); for (let d = 0; d < 120; d += GRID) for (const v of c - c0 < 0 ? [c0 - d, c0 + d] : [c0 + d, c0 - d]) if (ok(v)) return v
   return Math.max(-k + 28, Math.min(k - 28, c0))
@@ -35,7 +36,9 @@ const STAIRWAY: Fail = ['Burada merdiven var. Duvarı merdivenin yanından geçi
 /** the stairs with the floor a man needs before and behind them */
 export const stairZone = (o: Obj, room = 34): Rect | null => { const st = stairOf(o); return st ? stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, st.run * STEPS, room) : null }
 const wallRect = (dir: 'x' | 'y', c: number, a: number, b: number): Rect => dir === 'x' ? [a, c - HALF, b, c + HALF] : [c - HALF, a, c + HALF, b]
-const stairHit = (o: Obj, f: number, r: Rect) => { const z = stairZone(o); return !!z && f <= o.d.fl - 1 && hit(z, r) }
+const stairHit = (o: Obj, f: number, r: Rect) => stairZones(o, f).some(z => hit(z, r))
+/** a wall drawn close beside the stairs, or a little into them, stands right at them */
+function flush(o: Obj, f: number, dir: 'x' | 'y', c: number, a: number, b: number): number { const st = stairOf(o); if (!st || !stairZones(o, f).length) return c; const k = dir === 'x' ? 1 : 0; for (const z of stairParts(st, o.d.w / 2, o.d.l / 2, WALL_T).body) if (b > z[1 - k] + 1 && a < z[3 - k] - 1) for (const v of [z[k] - HALF, z[k + 2] + HALF]) if (Math.abs(c - v) <= 18) return v; return c }
 export function addWall(o: Obj, f: number, dir: 'x' | 'y', c: number, a: number, b: number): { plan: Plan; id: number } | Fail {
   const p = fullPlan(o); if (a > b) [a, b] = [b, a]; a = pullEnd(o, f, dir, c, a); b = pullEnd(o, f, dir, c, b); c = clearC(o, f, dir, c, a, b); if (b - a < MINWALL) return SHORT; if (stairHit(o, f, wallRect(dir, c, a, b))) return STAIRWAY
   if (o.d.area) { /* only as far as the cellar goes */ const S = stretches(o.d.area, dir, c).map(([p, q]): [number, number] => [Math.max(p, a), Math.min(q, b)]).filter(q => q[1] - q[0] >= MINWALL).sort((p, q) => q[1] - q[0] - p[1] + p[0]); if (!S.length) return SHORT; [a, b] = S[0] }
@@ -101,8 +104,8 @@ export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
 }
 /** why a thing cannot stay there, or null */
 export function itemClash(o: Obj, f: number, i: PItem): Fail | null {
-  if (i.z > 1 || i.m[0] === '#' && !isPlat(i) || !isPlat(i) && FURN.find(q => q.m === i.m)?.on !== undefined) return null; const P = fullPlan(o), F0 = layOf(withPlan(o, P)).floors[f], b = boxOf(i), z = stairZone(o, 10); if (!F0) return null
-  if (z && (f < o.d.fl - 1 || f > 0) && hit(b, z)) return ['Merdivenin yolunu kapatıyor.', 'It blocks the stairs.']
+  if (i.z > 1 || i.m[0] === '#' && !isPlat(i) || !isPlat(i) && FURN.find(q => q.m === i.m)?.on !== undefined) return null; const P = fullPlan(o), F0 = layOf(withPlan(o, P)).floors[f], b = boxOf(i); if (!F0) return null
+  if (stairZones(o, f, 10).some(z => hit(b, z))) return ['Merdivenin yolunu kapatıyor.', 'It blocks the stairs.']
   if (o.d.area && ![[b[0] + 3, b[1] + 3], [b[2] - 3, b[1] + 3], [b[2] - 3, b[3] - 3], [b[0] + 3, b[3] - 3]].every(q => insideOf(o.d.area, q[0], q[1]))) return ['Duvarın içinde kalıyor.', 'It stands in a wall.']
   if (F0.strips.some(s => hit(b, [s.x0, s.y0, s.x1, s.y1]) && !s.wall.holes.some(h => h.k === 'way' && Math.abs(h.at - (s.dir === 'x' ? i.x : i.y)) < h.w / 2))) return ['Duvarın içinde kalıyor.', 'It stands in a wall.']
   if (F0.strips.some(s => s.wall.holes.some(h => h.k === 'way' && hit(b, s.dir === 'x' ? [h.at - h.w / 2, s.c - 34, h.at + h.w / 2, s.c + 34] : [s.c - 34, h.at - h.w / 2, s.c + 34, h.at + h.w / 2])))) return ['Kapının önünü kapatıyor.', 'It blocks a doorway.']
@@ -128,26 +131,75 @@ export function takeOver(o: Obj, f: number, x: number, y: number): { plan: Plan;
 }
 export const clearItems = (o: Obj, f: number, x: number, y: number): Plan => { const p = fullPlan(o), F0 = layOf(withPlan(o, p)).floors[f], r = F0?.at(x, y); return onFloor(p, f, q => ({ ...q, items: q.items.filter(i => F0.at(i.x, i.y) !== r) })) }
 
-/** the best place for the stairs near this point: free of walls and outer doors */
+/** the best place for the stairs near this point: at an outer wall, or in the middle of the room when that was clicked. Free of walls and outer doors */
 export function putStair(o: Obj, x: number, y: number, flip = false): PStair | Fail {
   const p = fullPlan(o), [iw, il] = inner(o), T: [number, PStair][] = []; if (o.d.fl < 2 && bodOf(o) !== 'stairs') return ['Merdiven için ev en az iki katlı olsun.', 'Stairs need a house of at least two storeys.']
-  const was = p.stair, wide = was?.w ? { w: was.w } : {}
-  for (const s of [0, 1, 2, 3]) { const run0 = was?.run ?? stairRun(o, s); for (const run of [...new Set([run0, Math.min(run0, stairRun(o, s)), 9])]) { const c = stairSpan(o, s, run); if (!c) continue; const len = run * STEPS
-    for (let a = c[0]; a <= c[1] + .1; a += 8) for (const fl of [flip, !flip]) { const st: PStair = { s, a, run, ...wide, ...(fl ? { flip: true } : {}) }, r = stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, len), d = Math.hypot((r[0] + r[2]) / 2 - x, (r[1] + r[3]) / 2 - y); if (!stairClash(withPlan(o, { ...p, stair: st }))) T.push([d + (fl === flip ? 0 : 60) + (run < run0 ? 40 : 0), st]) } } }
-  void iw; void il; return T.sort((a, b) => a[0] - b[0])[0]?.[1] ?? ['Merdivene yer yok. Bir iç duvarı kaldır ya da evi büyüt.', 'There is no room for stairs. Take an inner wall away or make the house larger.']
+  const was = p.stair, more: Partial<PStair> = was ? (({ w, shape, wl, wr, wb }) => ({ ...(w ? { w } : {}), ...(shape ? { shape } : {}), ...(wl ? { wl } : {}), ...(wr ? { wr } : {}), ...(wb ? { wb } : {}) }))(was) : {}
+  if (bodOf(o) !== 'stairs' && Math.min(iw - Math.abs(x), il - Math.abs(y)) > 96) { const q = seat(o, { s: 2, a: 0, ...(was ?? {}), run: was?.run ?? stairRun(o, was?.s ?? 2) }, x, y, 48); if (q) return q }
+  for (const s of [0, 1, 2, 3]) { const run0 = was?.run ?? stairRun(o, s); for (const run of [...new Set([run0, Math.min(run0, stairRun(o, s)), 9])]) { const c = stairSpan(o, s, run, { s, a: 0, ...more }); if (!c) continue
+    for (let a = c[0]; a <= c[1] + .1; a += 8) for (const fl of [flip, !flip]) { const st: PStair = { s, a, run, ...more, ...(fl ? { flip: true } : {}) }, r = stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, run * STEPS), d = Math.hypot((r[0] + r[2]) / 2 - x, (r[1] + r[3]) / 2 - y); if (!stairClash(withPlan(o, { ...p, stair: st }))) T.push([d + (fl === flip ? 0 : 60) + (run < run0 ? 40 : 0), st]) } } }
+  return T.sort((a, b) => a[0] - b[0])[0]?.[1] ?? NOPLACE
 }
-function stairClash(o: Obj): Fail | null {
-  const st = stairOf(o), z = stairZone(o); if (!st || !z) return null; const F0 = layOf(o).floors; if (F0.some(q => q.strips.some(s => hit(z, [s.x0, s.y0, s.x1, s.y1])))) return ['Merdivenin içinden duvar geçiyor.', 'A wall runs through the stairs.']
-  const zz = stairZone(o, 0)!; for (let f = 0; f < o.d.fl; f++) for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6].includes(q.k)) { const [iw, il] = inner(o), r: Rect = s === 0 ? [q.c - q.hw, -il, q.c + q.hw, -il + 30] : s === 2 ? [q.c - q.hw, il - 30, q.c + q.hw, il] : s === 1 ? [iw - 30, q.c - q.hw, iw, q.c + q.hw] : [-iw, q.c - q.hw, -iw + 30, q.c + q.hw]; if (hit(zz, r)) return ['Merdiven bir dış kapının önünü kapatıyor.', 'The stairs block an outer door.'] }
+const NOPLACE: Fail = ['Merdivene yer yok. Bir iç duvarı kaldır ya da evi büyüt.', 'There is no room for stairs. Take an inner wall away or make the house larger.']
+/** where the middle of the stairs lies in the plan */
+export function stairMid(o: Obj, st: PStair = stairOf(o)!): [number, number] { const r = stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, (st.run ?? 11) * STEPS); return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2] }
+/** the same stairs with their middle at this point: right at an outer wall when they come near it, and flush with an inner wall beside them */
+export function stairAt(o: Obj, st: PStair, x: number, y: number): PStair {
+  const W = o.d.w / 2, D = o.d.l / 2, down = bodOf(o) === 'stairs', run = st.run ?? 11, S = sizeOf(st, run), local = (s: number, flip?: boolean): [number, number] => { const v: [number, number] = s === 2 ? [x, y] : s === 0 ? [-x, -y] : s === 3 ? [y, -x] : [-y, x]; return [flip ? -v[0] : v[0], v[1]] }
+  let q = { ...st }, [u, v] = local(q.s, q.flip); if (!st.shape && v < 0) { q = { ...q, s: (q.s + 2) % 4, flip: !q.flip }; [u, v] = local(q.s, q.flip) } if (!q.flip) delete q.flip
+  let a = Math.round(u - (S.len - 2) / 2), off = Math.round((q.s % 2 ? W : D) - WALL_T - v - S.dep / 2); off = down ? 0 : stairOff(off)
+  // flush with the walls beside, before and behind them
+  const F = frame(q, W, D), P = fullPlan(o), y1 = F.L - WALL_T - off, y0 = y1 - S.dep, near = (T: number[], v: number) => T.reduce((m, t) => Math.abs(t - v) < Math.abs(m - v) ? t : m, 1e9), X: number[] = [], Y0: number[] = [], Y1: number[] = []
+  for (const L of layOf(withPlan(o, { ...P, stair: null })).floors) for (const w of L.strips) { const inv = (px: number, py: number): [number, number] => { const e: [number, number] = q.s === 2 ? [px, py] : q.s === 0 ? [-px, -py] : q.s === 3 ? [py, -px] : [-py, px]; return [q.flip ? -e[0] : e[0], e[1]] }, A = inv(w.x0, w.y0), B = inv(w.x1, w.y1), lx = Math.min(A[0], B[0]), hx = Math.max(A[0], B[0]), ly = Math.min(A[1], B[1]), hy = Math.max(A[1], B[1])
+    if (hx - lx > hy - ly) { if (hx > a && lx < a + S.len) { Y0.push(hy); Y1.push(ly) } } else if (hy > y0 && ly < y1) X.push(lx) }
+  if (off) { const e = near(Y1, y1), n = near(Y0, y0); if (Math.abs(e - y1) <= 14) off += y1 - e; else if (Math.abs(n - y0) <= 14) off -= n - y0 } if (q.shape) { const e = near(X, a + S.len); if (Math.abs(e - a - S.len) <= 14) a += e - a - S.len } if (off < 44) off = off < 24 ? 0 : 44
+  const c = stairSpan(o, q.s, run, q); if (c) { a = Math.max(c[0], Math.min(c[1], a)); if (a - c[0] < 10) a = c[0]; if (c[1] - a < 10) a = c[1] } const r: PStair = { ...q, a, run }; delete r.off; if (off) r.off = off; return r
+}
+/** a free place for these stairs near this point */
+function seat(o: Obj, st: PStair, x: number, y: number, far = 200): PStair | null {
+  const p = fullPlan(o), N = Math.floor(far / 16), T: [number, number][] = []; for (let i = -N; i <= N; i++) for (let j = -N; j <= N; j++) T.push([i * 16, j * 16])
+  for (const [i, j] of T.sort((a, b) => Math.hypot(...a) - Math.hypot(...b))) { const q = stairAt(o, st, x + i, y + j), h = withPlan(o, { ...p, stair: q }), r = stairOf(h); if (r && r.run === q.run && !stairClash(h)) return { ...q, ...(r.off ? { off: r.off } : {}) } } return null
+}
+/** drags the stairs; a place that is taken shows it with an issue */
+export function moveStair(o: Obj, x: number, y: number): Plan { const p = fullPlan(o), st = stairOf(o); return st ? { ...p, stair: stairAt(o, { ...p.stair, ...st }, x, y) } : p }
+/** a quarter turn round their middle */
+export function turnStair(o: Obj, by: 1 | -1 = 1): Plan | Fail { const p = fullPlan(o), st = stairOf(o); if (!st) return NOPLACE; const [x, y] = stairMid(o), q = seat(o, { ...st, s: (st.s + by + 4) % 4 }, x, y); return q ? { ...p, stair: q } : ['Bu yönde yer yok.', 'There is no room in that direction.'] }
+/** they climb the other way */
+export function flipStair(o: Obj): Plan | Fail { const p = fullPlan(o), st = stairOf(o); if (!st) return NOPLACE; const { flip, ...r } = st, [x, y] = stairMid(o), q = seat(o, flip ? r : { ...r, flip: true }, x, y); return q ? { ...p, stair: q } : ['Ters yönde yer yok.', 'There is no room the other way round.'] }
+/** where walls and furniture may not stand on this storey: the stairs or their opening, and the place to step on and off */
+export function stairZones(o: Obj, f: number, room = 34): Rect[] {
+  const st = stairOf(o); if (!st || o.d.cellar) return []; const down = bodOf(o) === 'stairs', up = !!(o.d.plan as Plan | undefined)?.stair && f < o.d.fl - 1, from = f > 0 || down, Q = stairParts(st, o.d.w / 2, o.d.l / 2, WALL_T, room); return up || from ? [...Q.body, ...(up ? [Q.foot] : []), ...(from ? [Q.top] : [])] : []
+}
+export function stairClash(o: Obj): Fail | null {
+  const st = stairOf(o); if (!st) return null; const [iw, il] = inner(o), F0 = layOf(o).floors, body = stairParts(st, o.d.w / 2, o.d.l / 2, WALL_T).body
+  if (body.some(b => b[0] < -iw - 3 || b[1] < -il - 3 || b[2] > iw + 3 || b[3] > il + 3)) return ['Merdiven eve sığmıyor.', 'The stairs do not fit into the house.']
+  if (F0.some((q, f) => { const Z = stairZones(o, f); return q.strips.some(s => Z.some(z => hit(z, [s.x0, s.y0, s.x1, s.y1]))) })) return ['Merdivenin içinden duvar geçiyor.', 'A wall runs through the stairs.']
+  for (let f = 0; f < o.d.fl; f++) { const Z = [...stairZones(o, f, 0), ...F0[f].strips.filter(s => s.wall.id >= STAIRWALL && s.wall.own).map((s): Rect => [s.x0, s.y0, s.x1, s.y1])]; for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6].includes(q.k)) { const r: Rect = s === 0 ? [q.c - q.hw, -il, q.c + q.hw, -il + 30] : s === 2 ? [q.c - q.hw, il - 30, q.c + q.hw, il] : s === 1 ? [iw - 30, q.c - q.hw, iw, q.c + q.hw] : [-iw, q.c - q.hw, -iw + 30, q.c + q.hw]; if (Z.some(z => hit(z, r))) return ['Merdiven bir dış kapının önünü kapatıyor.', 'The stairs block an outer door.'] } }
   return null
 }
-/** stairs with steps of another depth or width, where the house has room for them: they may shift along their wall or go to another one */
-export function shapeStair(o: Obj, c: { run?: number; w?: number }): PStair | Fail {
-  const p = fullPlan(o), st = stairOf(o); if (!st) return ['Bu evde merdiven yok.', 'This house has no stairs.']; const n: PStair = { ...p.stair, ...st, ...c }, span = stairSpan(o, n.s, n.run), L = (st.a + st.run * STEPS / 2) - (n.run ?? 11) * STEPS / 2
+/** stairs with other steps, another shape or walls beside them, where the house has room for them: they may shift a little or go to another place */
+export function shapeStair(o: Obj, c: Partial<PStair>): PStair | Fail {
+  const p = fullPlan(o), st = stairOf(o); if (!st) return ['Bu evde merdiven yok.', 'This house has no stairs.']; const n: PStair = { ...p.stair, ...st, ...c }; for (const k of ['shape', 'wl', 'wr', 'wb', 'off'] as const) if (!n[k]) delete n[k]
+  const span = stairSpan(o, n.s, n.run, n), L = (st.a + st.run * STEPS / 2) - (n.run ?? 11) * STEPS / 2
   if (span) for (const a of [st.a, L, span[0], span[1]].map(v => Math.max(span[0], Math.min(span[1], v)))) { const q = { ...n, a }; if (!stairClash(withPlan(o, { ...p, stair: q }))) return q }
-  const r = stairRect(st, o.d.w / 2, o.d.l / 2, WALL_T, st.run * STEPS), q = putStair(withPlan(o, { ...p, stair: n }), (r[0] + r[2]) / 2, (r[1] + r[3]) / 2, !!st.flip)
-  return Array.isArray(q) || q.run !== n.run ? ['Bu ölçüde merdivene yer yok. Bir iç duvarı kaldır ya da evi büyüt.', 'There is no room for stairs of this size. Take an inner wall away or make the house larger.'] : q
+  const [x, y] = stairMid(o), near = seat(o, n, x, y); if (near) return near; const q = putStair(withPlan(o, { ...p, stair: n }), x, y, !!st.flip)
+  return Array.isArray(q) || q.run !== n.run ? c.wl || c.wr || c.wb ? ['Bu duvara yer yok. Merdiveni biraz kaydır.', 'There is no room for this wall. Shift the stairs a little.'] : ['Bu ölçüde merdivene yer yok. Bir iç duvarı kaldır ya da evi büyüt.', 'There is no room for stairs of this size. Take an inner wall away or make the house larger.'] : q
 }
+/** rooms of this storey between the stairs, or the outer doors, and this room: without them nobody gets there */
+function wayTo(o: Obj, f: number, r: Region): Set<number> {
+  const Y = layOf(withPlan(o, fullPlan(o))), F = Y.floors[f], from = new Map<number, number>(), Q: number[] = [], go = (a: Region | null, b: number) => { if (a && !from.has(a.i)) { from.set(a.i, b); Q.push(a.i) } }, [iw, il] = inner(o)
+  for (const z of stairZones(o, f, 34)) go(F.at((z[0] + z[2]) / 2, (z[1] + z[3]) / 2), -1); if (!f) for (let s = 0; s < 4; s++) for (const q of openings(o, s, 0)) if ([2, 6, 3].includes(q.k)) go(s === 0 ? F.at(q.c, -il + 3) : s === 2 ? F.at(q.c, il - 3) : s === 1 ? F.at(iw - 3, q.c) : F.at(-iw + 3, q.c), -1)
+  const all = layOf(withPlan(o, onFloor(fullPlan(o), f, q => ({ ...q, rooms: q.rooms.map(({ shut: _s, ...v }) => v) })))).floors[f]
+  for (const a of Q) for (const w of all.walls) for (const h of w.holes) if (h.k === 'way') { const e = HALF + 3, [p, q] = [-e, e].map(v => w.dir === 'x' ? F.at(h.at, w.c + v) : F.at(w.c + v, h.at)); if (p?.i === a) go(q, a); else if (q?.i === a) go(p, a) }
+  const S = new Set([r.i]); for (let i = from.get(r.i); i !== undefined && i >= 0; i = from.get(i)) S.add(i); return S
+}
+/** only this room of the storey is made, and what one has to walk through to reach it; `false`: all of them again */
+export function onlyRoom(o: Obj, f: number, x: number, y: number, only = true): { plan: Plan; ways: number } {
+  const p = fullPlan(o), F = layOf(withPlan(o, p)).floors[f], r = F?.at(x, y); if (!r) return { plan: p, ways: 0 }; const S = wayTo(o, f, r), stairs = new Set(stairZones(o, f, 0).map(z => F.at((z[0] + z[2]) / 2, (z[1] + z[3]) / 2)?.i)); let q = o
+  for (const g of F.regions) q = withPlan(q, setRoom(q, f, (g.best[0] + g.best[2]) / 2, (g.best[1] + g.best[3]) / 2, { shut: only && !S.has(g.i) && !stairs.has(g.i) ? true : undefined })); return { plan: fullPlan(q), ways: S.size - 1 }
+}
+/** may this room be left out? The stairs need theirs */
+export const canShut = (o: Obj, f: number, r: Region): boolean => !r.set.own && !stairZones(o, f, 20).some(z => layOf(withPlan(o, fullPlan(o))).floors[f].at((z[0] + z[2]) / 2, (z[1] + z[3]) / 2)?.i === r.i)
 /** a hatch the user put into a wall, the stairs or before a door */
 export function hatchClash(o: Obj): { x: number; y: number; l: L } | null { if (o.d.bodx === undefined && o.d.body === undefined) return null; const p = pitOf(o); if (p?.kind !== 'hatch' || !hatchNo(o).some(q => hit(p.rect, q))) return null; const r = p.rect; return { x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, l: ['Bodrum kapağı bir duvara, merdivene ya da kapının önüne geliyor. Yerini değiştir.', 'The cellar hatch is in a wall, in the stairs or right before a door. Move it.'] } }
 /** a drawn house whose cellar is reached by stairs gets them at once */
@@ -168,10 +220,10 @@ export function planIssues(o: Obj): PlanIssue[] {
     for (const w of F0.walls) for (const h of w.holes) if (h.k === 'way') { const e = HALF + 3, P = (v: number) => w.dir === 'x' ? F0.at(h.at, w.c + v) : F0.at(w.c + v, h.at); join(key(f, P(-e)), key(f, P(e))) }
     for (let s = 0; s < 4; s++) for (const q of openings(o, s, f)) if ([2, 6, 3].includes(q.k) && (f === 0 || o.d.annex?.w && o.d.annex.side === s && f < o.d.annex.fl)) join('out', key(f, s === 0 ? F0.at(q.c, -il + 3) : s === 2 ? F0.at(q.c, il - 3) : s === 1 ? F0.at(iw - 3, q.c) : F0.at(-iw + 3, q.c)))
     if (o.d.cellar?.rect) { const c = o.d.cellar.rect as Rect; join('out', key(f, F0.at((c[0] + c[2]) / 2, (c[1] + c[3]) / 2))) }
-    const k = Y.keep; if (k && f + 1 < N) join(key(f, F0.at((k[0] + k[2]) / 2, (k[1] + k[3]) / 2)), key(f + 1, Y.floors[f + 1].at((k[0] + k[2]) / 2, (k[1] + k[3]) / 2)))
+    if (Y.st && f + 1 < N) { const Q = stairParts(Y.st, o.d.w / 2, o.d.l / 2, WALL_T), m = (k: Rect): [number, number] => [(k[0] + k[2]) / 2, (k[1] + k[3]) / 2]; join(key(f, F0.at(...m(Q.foot))), key(f + 1, Y.floors[f + 1].at(...m(Q.top)))) }
   })
   const seen = new Set(['out']), Q = ['out']; for (const a of Q) for (const b of go.get(a) ?? []) if (!seen.has(b)) { seen.add(b); Q.push(b) }
-  Y.floors.forEach((F0, f) => { for (const r of F0.regions) if (r.area > 1600 && !seen.has(key(f, r)) && (f === 0 || Y.st)) { const [x, y] = [(r.best[0] + r.best[2]) / 2, (r.best[1] + r.best[3]) / 2]; out.push({ f, x, y, bad: false, room: true, l: ['Bu odaya girilmiyor. Bir kapı ya da geçiş koy.', 'Nobody can get into this room. Add a door or an opening.'] }) } })
+  Y.floors.forEach((F0, f) => { for (const r of F0.regions) if (r.area > 1600 && !r.set.shut && !seen.has(key(f, r)) && (f === 0 || Y.st)) { const [x, y] = [(r.best[0] + r.best[2]) / 2, (r.best[1] + r.best[3]) / 2]; out.push({ f, x, y, bad: false, room: true, l: ['Bu odaya girilmiyor. Bir kapı ya da geçiş koy.', 'Nobody can get into this room. Add a door or an opening.'] }) } })
   return out
 }
 /** puts a door between this room and its largest neighbour, or out of the house */
@@ -207,15 +259,18 @@ export const STARTS: { id: string; l: L; s: L; d: Record<string, any> }[] = (() 
       for (const f of [0, 1]) { put(f, 'y', -64, -196, 196, 100, -110); put(f, 'x', 0, -308, -64) } put(1, 'x', 64, -64, 308, 0, 200); put(1, 'y', 64, -196, 64)
       for (const [f, x, y, use] of [[0, -180, -100, 'study'], [0, -180, 100, 'kitchen'], [0, 100, 0, 'living'], [1, -180, -100, 'bedroom'], [1, -180, 100, 'bath'], [1, 0, -100, 'bedroom'], [1, 180, -100, 'bedroom']] as [number, number, number, string][]) o = withPlan(o, setRoom(o, f, x, y, { use }))
       return o.d })() },
-    { id: 'raid', l: ['Baskın evi', 'Raid house'], s: ['Ön kapısı tekmeyle kırılır. Holü, şömineli odası, yükseltisi, arka çıkışı ve üstte beş odası var', 'The front door is kicked in. A hall, a room with a fireplace and a raised corner, a way out at the back and five rooms above'], d: (() => {
-      let o = { id: '', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: { ...base, rich: 'y', fin: 'y', wst: 'auto', wglass: 'none', style: 'stone', w: 688, l: 432, fl: 2, fh0: 152, stairs: true, seed: 905, plan: { stair: null, floors: [emptyFloor(), emptyFloor()] } as Plan, bays: { '2-0-2': 2 }, dset: { '0-0-2': { kind: 'kick' }, '2-0-2': { kind: 'open' } } } } as Obj
+    { id: 'raid', l: ['Baskın evi', 'Raid house'], s: ['Ön kapısı tekmeyle kırılır. Alçak holün iki yanında korkuluklu yüksek odalar, arka çıkış ve üstte beş oda var', 'The front door is kicked in. On both sides of the low hall are raised rooms behind railings, with a way out at the back and five rooms above'], d: (() => {
+      let o = { id: '', t: 'house', name: '', p: [0, 0, 0], yaw: 0, d: { ...base, rich: 'y', fin: 'y', wst: 'auto', wglass: 'none', style: 'stone', w: 688, l: 432, fl: 2, fh0: 152, stairs: true, seed: 905, plan: { stair: null, floors: [emptyFloor(), emptyFloor()] } as Plan, bays: { '2-0-2': 2, '3-0-0': 1 }, dset: { '0-0-2': { kind: 'kick' }, '2-0-2': { kind: 'open' } }, winset: Object.fromEntries(['0-0-0', '0-0-1', '0-0-3', '0-0-4', '1-0-0', '1-0-1', '3-0-0', '3-0-1'].map(k => [k, { wz: 70, wh: 50 }])) } } as Obj
       const put = (f: number, dir: 'x' | 'y', c: number, a: number, b: number, at: [number, string][]) => { const r = addWall(o, f, dir, c, a, b); if (!('plan' in r)) return; o = withPlan(o, r.plan); for (const [v, k] of at) { const h = addHole(o, f, r.id, v, k === 'two' ? HOLEW.two : HOLEW.way); if (!('plan' in h)) continue; o = withPlan(o, h.plan); if (k) o = { ...o, d: { ...o.d, dset: { ...o.d.dset, [`i-${f}-${h.n}`]: { kind: k === 'two' ? 'none' : k } } } } } }
       const st = putStair(o, 240, 204); if (!Array.isArray(st)) o = withPlan(o, { ...o.d.plan, stair: { ...st, w: 56 } })
-      put(0, 'y', -88, -204, 204, [[-96, 'two'], [104, 'open']]); put(0, 'y', 88, -204, 72, [[-96, 'open']]); put(0, 'x', 72, 88, 332, [[160, '']])
+      put(0, 'x', 76, -332, 332, [[0, 'two']])
       put(1, 'x', 56, -332, 332, [[-216, 'open'], [0, 'open'], [216, 'open']]); put(1, 'y', -112, -204, 56, []); put(1, 'y', 112, -204, 56, [[-80, 'open']]); put(1, 'y', -136, 56, 204, [[116, 'open']])
-      for (const [f, x, y, use] of [[0, -200, 0, 'living'], [0, 0, -100, 'empty'], [0, 200, -80, 'kitchen'], [1, -220, -80, 'bedroom'], [1, 0, -80, 'study'], [1, 220, -80, 'bedroom'], [1, -240, 130, 'bath'], [1, 0, 130, 'empty']] as [number, number, number, string][]) o = withPlan(o, setRoom(o, f, x, y, { use }))
+      for (const [f, x, y, use] of [[0, 0, -100, 'empty'], [0, 0, 130, 'empty'], [1, -220, -80, 'bedroom'], [1, 0, -80, 'study'], [1, 220, -80, 'bedroom'], [1, -240, 130, 'bath'], [1, 0, 130, 'empty']] as [number, number, number, string][]) o = withPlan(o, setRoom(o, f, x, y, { use }))
       const thing = (f: number, m: string, x: number, y: number, yaw: number, c: Partial<PItem> = {}) => { const r = addItem(o, f, m, x, y, yaw); o = withPlan(o, r.plan); if (Object.keys(c).length) { const q = shapeItem(o, f, r.id, c); if (!Array.isArray(q)) o = withPlan(o, q as Plan) } }
-      thing(0, '#dais', -270, 150, 0, { w: 128, l: 112, h: 14 }); thing(0, 'highbackarmchair', -290, 160, 0); thing(0, '#rug', 0, -110, 90, { w: 150, l: 96 })
+      // the hall lies low, the rooms left and right of it stand higher behind a railing, with narrow steps beside the front door
+      thing(0, '#rail', -206, -64, 90, { w: 280, l: 252, h: 36, sw: 64, sa: 'm' }); thing(0, '#rail', 206, -64, 270, { w: 280, l: 252, h: 36, sw: 64, sa: 'm' })
+      thing(0, '#rug', -206, 10, 0, { w: 150, l: 90 }); thing(0, '#red', 246, -10, 0, { w: 150, l: 110 })
+      for (const [m, x, y, yaw] of [['fireplace', -206, 70, 270], ['highbackarmchair', -270, -40, 30], ['austriapicbg6', -290, 74, 270], ['smallcoffeetable', -220, -110, 0], ['plainchair', -220, -146, 90], ['couch', 236, 60, 270], ['smallcoffeetable', 236, 10, 0], ['ovalpic1', 236, 74, 270], ['clockgrandfathertall', 130, 66, 270]] as [string, number, number, number][]) thing(0, m, x, y, yaw)
       return o.d })() },
     { id: 'bare', l: ['Boş kutu', 'Empty shell'], s: ['Her şeyi kendin yap', 'Make everything yourself'], d: { ...base, w: 416, l: 320, fl: 1, stairs: false, seed: 904, chimney: false, plan: { stair: null, floors: [emptyFloor()] } } },
   ]

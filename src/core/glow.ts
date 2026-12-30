@@ -1,16 +1,16 @@
 /** The house workshop: where a chosen part of the house is, so that plan, wall picture and 3D picture can all light it up, and which part lies under a point of the 3D picture. */
 import { deckAt, isPlat, sizeOfPlat } from './step.ts'
 import { floorAt, hOf, zOf } from './storey.ts'
-import { BAYS, WALL_T, bayOf, bays, layOf, units } from './house.ts'
+import { BAYS, WALL_T, bayOf, bays, layOf, stairOf, units } from './house.ts'
 import type { House } from './house.ts'
-import { HALF } from './plan.ts'
-import type { Rect, Region } from './plan.ts'
+import { HALF, STAIRWALL, stairParts } from './plan.ts'
+import type { Plan, Rect, Region } from './plan.ts'
 import * as E from './planedit.ts'
 import { furnitureBox } from './rooms.ts'
 import type { L, Obj } from './schema.ts'
 import type { V3 } from './mapfile.ts'
 
-export type Part = { t: 'wall' | 'hole' | 'item'; f: number; id: number } | { t: 'bay'; k: string } | { t: 'room'; f: number; x: number; y: number }
+export type Part = { t: 'wall' | 'hole' | 'item'; f: number; id: number } | { t: 'bay'; k: string } | { t: 'stair'; f: number } | { t: 'room'; f: number; x: number; y: number }
 /** x0, y0, z0, x1, y1, z1 */
 export type B6 = [number, number, number, number, number, number]
 /** the way a door swings: it hangs at p, points along `leaf` when shut and turns `deg` (the sign is the direction) */
@@ -41,6 +41,7 @@ export function glow(o: Obj, h: House, p: Part): B6[] {
     return [[r[0] - 2, r[1] - 2, z, r[2] + 2, r[3] + 2, z + hOf(o, m.f) - 4]]
   }
   const F = layOf(o).floors[p.f], z = zOf(o, p.f); if (!F) return []
+  if (p.t === 'stair') { const st = stairOf(o); return st ? stairParts(st, o.d.w / 2, o.d.l / 2, WALL_T).body.map((r): B6 => [r[0] - 1.5, r[1] - 1.5, z, r[2] + 1.5, r[3] + 1.5, z + hOf(o, p.f)]) : [] }
   if (p.t === 'wall') return F.strips.filter(s => s.wall.id === p.id).map(s => [s.x0 - 1.5, s.y0 - 1.5, z, s.x1 + 1.5, s.y1 + 1.5, z + hOf(o, p.f) - 10])
   if (p.t === 'room') { const r = F.at(p.x, p.y); return r ? [...r.cells.map((c): B6 => [c[0], c[1], z + 1, c[2], c[3], z + 2.5]), ...edges(r.cells, z)] : [] }
   if (p.t === 'hole') {
@@ -87,8 +88,9 @@ export function partAt(o: Obj, p: V3, n: V3, items = false): Part | 'roof' | nul
   if (f >= o.d.fl || f === o.d.fl - 1 && n[2] > .3 && p[2] > zOf(o, f + 1) - 20) return 'roof'
   const F = layOf(o).floors[f], z = p[2] - zOf(o, f); if (!F) return null
   if (items) { const i = F.items.filter(q => { const b = E.boxOf(q); return p[0] > b[0] - 2 && p[0] < b[2] + 2 && p[1] > b[1] - 2 && p[1] < b[3] + 2 && (z > 5 || q.m[0] === '#') && z > q.z - 2 }).sort((a, b) => b.z - a.z)[0]; if (i) return { t: 'item', f, id: i.id } }
+  { const st = f < o.d.fl - 1 && (o.d.plan as Plan | undefined)?.stair ? stairOf(o) : null; if (st && z > 2 && stairParts(st, o.d.w / 2, o.d.l / 2, WALL_T).body.some(q => p[0] > q[0] - 1 && p[0] < q[2] + 1 && p[1] > q[1] - 1 && p[1] < q[3] + 1)) return { t: 'stair', f } }
   for (const w of F.walls) { const al = w.dir === 'x' ? p[0] : p[1], q = w.holes.find(v => Math.abs(al - v.at) < v.w / 2 + 1); if (q && Math.abs((w.dir === 'x' ? p[1] : p[0]) - w.c) < HALF + 5 && z > 2) return { t: 'hole', f, id: q.n } }
-  const s = F.strips.find(q => p[0] > q.x0 - 3 && p[0] < q.x1 + 3 && p[1] > q.y0 - 3 && p[1] < q.y1 + 3); if (s && z > 2) return { t: 'wall', f, id: s.wall.id }
+  const s = F.strips.find(q => p[0] > q.x0 - 3 && p[0] < q.x1 + 3 && p[1] > q.y0 - 3 && p[1] < q.y1 + 3); if (s && z > 2) return s.wall.own && s.wall.id >= STAIRWALL ? { t: 'stair', f } : { t: 'wall', f, id: s.wall.id }
   const x = p[0] + n[0] * 4, y = p[1] + n[1] * 4; return roomPart(F.at(x, y), f)
 }
 /** the name shown for a part */
@@ -96,7 +98,7 @@ export function partName(o: Obj, p: Part, room: (use?: string) => L, thing: (m: 
   const f = floorOf(p), fl: L = f ? [`${f}. kat`, `floor ${f}`] : o.d.cellar ? ['bodrum', 'cellar'] : ['zemin kat', 'ground floor'], w = (a: L): L => [`${a[0]} · ${fl[0]}`, `${a[1]} · ${fl[1]}`]
   if (p.t === 'bay') { const m = bayKey(p.k)!, b = BAYS.find(q => q.id === bayOf(o, m.s, m.f, m.b, m.pre))?.l ?? ['Duvar', 'Wall'], e: L = m.pre ? ['Ek bina, ', 'Extension, '] : ['', '']; return w([`${e[0]}${m.pre ? SIDES[m.s][0].toLocaleLowerCase('tr') : SIDES[m.s][0]} yüz: ${b[0]}`, `${e[1]}${m.pre ? SIDES[m.s][1].toLowerCase() : SIDES[m.s][1]} side: ${b[1]}`]) }
   const F = layOf(o).floors[p.f]
-  if (p.t === 'wall') return w(['İç duvar', 'Inner wall']); if (p.t === 'room') { const r = F?.at(p.x, p.y)?.set; return w(room(r?.use && r.use !== 'empty' ? r.use : r?.was)) }
+  if (p.t === 'stair') return w(['Merdiven', 'Stairs']); if (p.t === 'wall') return w(['İç duvar', 'Inner wall']); if (p.t === 'room') { const r = F?.at(p.x, p.y)?.set; return w(room(r?.use && r.use !== 'empty' ? r.use : r?.was)) }
   if (p.t === 'item') { const m = F?.items.find(q => q.id === p.id)?.m ?? ''; return w(thing(m) ?? [m.replace(/[#_]/g, ' '), m.replace(/[#_]/g, ' ')]) }
   const q = F?.walls.flatMap(v => v.holes).find(v => v.n === p.id), k = o.d.dset?.[`i-${p.f}-${p.id}`]?.kind; return w(q?.k === 'win' ? ['İç pencere', 'Hatch'] : k && k !== 'none' ? ['İç kapı', 'Inner door'] : ['Boş geçiş', 'Opening'])
 }

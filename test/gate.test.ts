@@ -53,7 +53,7 @@ test('one click takes a whole side of a house and gives it back', () => {
 })
 test('wire fences stand on their ground, take gates and give no cover', () => {
   for (const line of Object.keys(LINES).filter(k => LINES[k].net)) for (const d of [{ pts: [[-600, 0], [600, 0]] }, { pts: [[-600, 0], [0, 200], [600, 0]], bend: 100 }, { pts: [[-500, 0], [500, 0], [500, 700], [-500, 700]], closed: true }]) {
-    const { p, w, q } = map({ line, h: 100, ...d }, [0, (d as any).bend ? 190 : 0]), g = new Ground(p), B = wallParts(w, p.objs).flatMap(o => wallBrushes(o, g)) as Brush[]; assert.ok(B.length > 6); assert.ok(B.every(b => b.verts().length === 8 && b.faces.some(f => !f.sh.startsWith('common/')))); assert.ok(B.every(b => b.verts().every(v => v[2] < 110 && v[2] > -40)))
+    const { p, w, q } = map({ line, h: 100, ...d }, [0, (d as any).bend ? 190 : 0]), g = new Ground(p), B = wallParts(w, p.objs).flatMap(o => wallBrushes(o, g)) as Brush[]; assert.ok(B.length > 6); assert.ok(B.every(b => b.verts().length === 8 && (LINES[line].made && b.faces.every(f => f.sh === 'common/clip') || b.faces.some(f => !f.sh.startsWith('common/'))))); assert.ok(B.every(b => b.verts().every(v => v[2] < 110 && v[2] > -40)))
     assert.equal(q.d.slim, true); assert.equal(p.objs.flatMap(o => coversIn(o, p.objs, g, DEPS)).length, 0); assert.ok(gateParts(q, gateLook(q, p.objs)).prims.length === 2) }
   // moved to a stone wall it gets its pillars back
   const { p, q } = map({ line: 'camp', pts: [[-600, 0], [600, 0]] }, [0, 0]), s = newObj(p, 'wall', [0, 900, 0], 0, { line: 'stone', h: 60, pts: [[-600, 0], [600, 0]] }); assert.ok(!settle({ ...q, p: [0, 900, 0] }, [...p.objs, s]).d.slim)

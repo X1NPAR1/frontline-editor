@@ -6,6 +6,12 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.33.0: birim testleri, 785 sınama | geçti |
+| 0.33.0: merdivenler, 136–248 yükseklik ve 9–15 basamak derinliği, askerin yolu oyunun kendi yol ağından ölçüldü (40'tan fazla hal) | geçti; önce bazı yükseklikler çıkılamıyordu, düzeltildi |
+| 0.33.0: asker düz olmayan merdivenlerden ve korkuluklu yükseltiden yürütüldü | geçti, hedefe vardı |
+| 0.33.0: kırık yer: evin dışı, üst katı, iç duvarı, bahçe duvarı, blok ve oyunun hazır binası; editörde ve oyunda görüntüyle | geçti, betik hatası 0 |
+| 0.33.0: döngü (asker, kamyon, sinyalle duran), beş tahta çit, yapılmayan oda, yeni baskın evi ve kapı kırma sahnesi oyunda | geçti, betik hatası 0 |
+| 0.33.0: döngüde 29 asker sınırına dayanan uzun bir görev; çatıya çizilen kırık yer oyunda | denenmedi |
 | 0.32.0: birim testleri, 768 sınama | geçti |
 | 0.32.0: baskın evi ile 200/168 yüksekliğinde üç katlı ev, yükselti ve geniş merdiven, oyunda görüntüyle | geçti, betik hatası 0 |
 | 0.32.0: evin içinde odaya ve kata göre alan, oyuncu hol, üst kat ve salondan geçirildi | geçti, her alan yalnız kendi yerinde başladı |

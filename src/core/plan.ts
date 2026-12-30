@@ -8,12 +8,12 @@ export interface Hole { n: number; at: number; w: number; k: 'way' | 'win' }
 /** runs along x or along y, `c` is where it stands on the other axis */
 export interface PWall { id: number; dir: 'x' | 'y'; c: number; a: number; b: number; holes: Hole[]; /** beside the way down into a cellar: made by the program, its number does not count */ own?: boolean }
 /** settings of the room this point lies in */
-export interface PRoom { x: number; y: number; use?: string; wall?: string; floor?: string; ceil?: string; /** panelling along the walls: a texture, or `none` */ dado?: string; lamp?: boolean; /** the stairwell of a cellar: made by the program */ own?: boolean; /** what it was before its furniture was taken over by hand */ was?: string }
+export interface PRoom { x: number; y: number; use?: string; wall?: string; floor?: string; ceil?: string; /** panelling along the walls: a texture, or `none` */ dado?: string; lamp?: boolean; /** the stairwell of a cellar: made by the program */ own?: boolean; /** what it was before its furniture was taken over by hand */ was?: string; /** nothing is made inside: no floor to stand on, no lamp, no way in; from everywhere else it looks like a closed room */ shut?: boolean }
 /** `w`, `l`, `h`, `sh`: a board or rug instead of a model */
-export interface PItem { id: number; m: string; x: number; y: number; z: number; yaw: number; w?: number; l?: number; h?: number; sh?: string; tilt?: number }
+export interface PItem { id: number; m: string; x: number; y: number; z: number; yaw: number; w?: number; l?: number; h?: number; sh?: string; tilt?: number; /** a raised floor: how wide its steps are, at which end of the front, and whether a railing stands on its edge */ sw?: number; sa?: 'l' | 'm' | 'r'; rail?: boolean }
 export interface PFloor { walls: PWall[]; rooms: PRoom[]; items: PItem[] }
 /** stands along the outer wall `s` (0 front, 1 right, 2 back, 3 left), begins at `a` */
-export interface PStair { s: number; a: number; flip?: boolean; /** depth of one step */ run?: number; /** how wide the steps are */ w?: number }
+export interface PStair { s: number; a: number; flip?: boolean; /** depth of one step */ run?: number; /** how wide the steps are */ w?: number; /** how far from the outer wall they stand */ off?: number; /** straight, back again over a landing, or round a corner */ shape?: 'u' | 'l'; /** walls right beside them, as seen by who climbs up */ wl?: boolean; wr?: boolean; wb?: boolean }
 export interface Plan { floors: PFloor[]; stair: PStair | null }
 
 /** half the thickness of an inner wall, height of a doorway, depth of the stairs */
@@ -72,7 +72,9 @@ export function layFloor(f: PFloor | undefined, iw: number, il: number, keep: Re
   const cell = (l: number[], v: number) => { let i = 0; while (i < l.length - 2 && v >= l[i + 1]) i++; return i }
   const at = (x: number, y: number) => x < -iw || x > iw || y < -il || y > il ? null : regions[id[cell(ys, y) * nx + cell(xs, x)]] ?? null
   for (const r of regions) r.set = { x: (r.best[0] + r.best[2]) / 2, y: (r.best[1] + r.best[3]) / 2 }
-  const named = new Set<Region>(); for (const q of f?.rooms ?? []) { const r = at(q.x, q.y); if (r && !named.has(r)) { named.add(r); r.set = { ...q } } }
+  const named = new Set<Region>(); for (const q of f?.rooms ?? []) { const r = at(q.x, q.y); if (r && !named.has(r)) { named.add(r); r.set = { ...q }; if (q.shut && k && r.cells.some(c => (c[0] + c[2]) / 2 > k[0] && (c[0] + c[2]) / 2 < k[2] && (c[1] + c[3]) / 2 > k[1] && (c[1] + c[3]) / 2 < k[3])) delete r.set.shut /* the stairs need their room */ } }
+  // a doorway into a room that is not made is closed
+  if (regions.some(r => r.set.shut)) for (const w of walls) w.holes = w.holes.filter(h => ![-1, 1].some(e => (w.dir === 'x' ? at(h.at, w.c + e * (HALF + 3)) : at(w.c + e * (HALF + 3), h.at))?.set.shut))
   return { walls, strips: S, regions, items: f?.items ?? [], at }
 }
 /** the corner points of a stair drawn along the back wall, turned to the wall it belongs to */
@@ -80,9 +82,34 @@ export function frame(st: PStair, W: number, L: number): { W: number; L: number;
   const k = st.flip ? -1 : 1
   return { W: st.s % 2 ? L : W, L: st.s % 2 ? W : L, flip: !!st.flip, pt: (x, y) => { const u = x * k; return st.s === 2 ? [u, y] : st.s === 0 ? [-u, -y] : st.s === 3 ? [-y, u] : [y, -u] } }
 }
+/** the way between the two flights of stairs with a landing */
+export const EYE = 4
+/** what stairs take along their wall and away from it */
+export const sizeOf = (st: PStair, run = st.run ?? 11): { len: number; dep: number } => { const w = st.w ?? STAIR_D; return st.shape === 'u' ? { len: 8 * run + w, dep: 2 * w + EYE } : st.shape === 'l' ? { len: 8 * run + w, dep: w + 8 * run } : { len: 17 * run, dep: w } }
+/** a piece of the stairs in the coordinates of `frame`: turned to the plan */
+export function turned(st: PStair, W: number, L: number, r: Rect): Rect { const F = frame(st, W, L), a = F.pt(r[0], r[1]), b = F.pt(r[2], r[3]); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])] }
+/** where the stairs really are, where a man steps on and where he steps off, all in the plan */
+export function stairParts(st: PStair, W: number, L: number, t: number, room = 34): { body: Rect[]; foot: Rect; top: Rect; lane: [number, number][] } {
+  const F = frame(st, W, L), run = st.run ?? 11, w = st.w ?? STAIR_D, { len, dep } = sizeOf(st, run), x0 = st.a, y1 = F.L - t - (st.off ?? 0), y0 = y1 - dep, T = (r: Rect) => turned(st, W, L, r), c = 8 * run
+  if (st.shape === 'u') return { body: [T([x0 - 2, y0, x0 + len, y1])], foot: T([x0 - 2 - room, y1 - w, x0 - 2, y1]), top: T([x0 - 2 - room, y0, x0 - 2, y0 + w]), lane: [F.pt(x0, y1 - w / 2), F.pt(x0 + c + w / 2, y1 - w / 2), F.pt(x0 + c + w / 2, y0 + w / 2), F.pt(x0, y0 + w / 2)] }
+  if (st.shape === 'l') return { body: [T([x0 - 2, y1 - w, x0 + len, y1]), T([x0 + c, y0, x0 + len, y1 - w])], foot: T([x0 - 2 - room, y1 - w, x0 - 2, y1]), top: T([x0 + c, y0 - room, x0 + len, y0]), lane: [F.pt(x0, y1 - w / 2), F.pt(x0 + c + w / 2, y1 - w / 2), F.pt(x0 + c + w / 2, y0)] }
+  return { body: [T([x0 - 2, y0, x0 + len, y1])], foot: T([x0 - 2 - room, y0, x0 - 2, y1]), top: T([x0 + len, y0, x0 + len + room, y1]), lane: [F.pt(x0, y1 - w / 2), F.pt(x0 + len, y1 - w / 2)] }
+}
+/** the numbers from here on are walls that belong to the stairs: they go where the stairs go */
+export const STAIRWALL = 960
+/** the walls right beside the stairs on one storey. `back`: nobody steps off behind the last step here */
+export function stairWalls(st: PStair, W: number, L: number, t: number, back: boolean): PWall[] {
+  const F = frame(st, W, L), run = st.run ?? 11, w = st.w ?? STAIR_D, { len, dep } = sizeOf(st, run), x0 = st.a - 2, x1 = st.a + len, y1 = F.L - t - (st.off ?? 0), y0 = y1 - dep, c = st.a + 8 * run, out: PWall[] = []; let n = STAIRWALL
+  const wall = (ax: number, ay: number, bx: number, by: number) => { const a = F.pt(ax, ay), b = F.pt(bx, by), dir = Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]) ? 'x' as const : 'y' as const, k = dir === 'x' ? 0 : 1; out.push({ id: n++, own: true, dir, c: a[1 - k], a: Math.min(a[k], b[k]), b: Math.max(a[k], b[k]), holes: [] }) }
+  const far = st.flip ? st.wr : st.wl, near = st.flip ? st.wl : st.wr, behind = !!st.wb && (back || !!st.shape), e = x1 + 2 + HALF
+  if (far && st.off) wall(x0, y1 + HALF, behind ? e : x1, y1 + HALF)
+  if (near) { if (st.shape === 'l') { wall(x0, y1 - w - HALF, c - HALF, y1 - w - HALF); wall(c - HALF, y0, c - HALF, y1 - w - HALF) } else wall(x0, y0 - HALF, behind ? e : x1, y0 - HALF) }
+  if (behind) wall(e, st.shape === 'l' ? y0 : near ? y0 - HALF : y0, e, far && st.off ? y1 + HALF : y1)
+  return out
+}
 /** what the stairs take: the steps, and with `room` also the floor in front of and behind them */
 export function stairRect(st: PStair, W: number, L: number, t: number, len: number, room = 0): Rect {
-  const F = frame(st, W, L), a = F.pt(st.a - 2 - room, F.L - t - (st.w ?? STAIR_D) - (room ? 4 : 0)), b = F.pt(st.a + len + room, F.L - t); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]
+  const F = frame(st, W, L), S = sizeOf(st, len / 17), top = F.L - t - (st.off ?? 0), a = F.pt(st.a - 2 - room, top - S.dep - (room ? 4 : 0)), b = F.pt(st.a + S.len + room, top + (room && st.off ? 4 : 0)); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]
 }
 /** joins cells with the same key to as few rectangles as possible */
 export function tiles(rects: Rect[], keyAt: (x: number, y: number) => string | null): { r: Rect; key: string }[] {
@@ -103,7 +130,7 @@ export const FURN: Furn[] = [
   ...G('shelf', [['armoir', 'Gardırop', 'Wardrobe'], ['dresser', 'Şifonyer', 'Dresser'], ['chinacabinet', 'Vitrinli dolap', 'China cabinet'], ['bookshelvewide', 'Geniş kitaplık', 'Wide bookcase'], ['bookshelvetall', 'Yüksek kitaplık', 'Tall bookcase'], ['bookshelveshort', 'Dar kitaplık', 'Narrow bookcase'], ['ship_locker1', 'Metal dolap', 'Locker'], ['clockgrandfathertall', 'Sarkaçlı saat', 'Grandfather clock'], ['filecab', 'Dosya dolabı', 'Filing cabinet'], ['locker', 'Soyunma dolabı', 'Tall locker'], ['rack', 'Depo rafı', 'Storage rack'], ['files', 'Arşiv rafı', 'File shelves'], ['winerack', 'Şarap rafı', 'Wine rack'], ['pigeonholes', 'Posta gözleri', 'Pigeonholes'], ['medcab', 'İlaç dolabı', 'Medicine cabinet']]),
   ...G('kitchen', [['stove', 'Ocak', 'Stove'], ['sink', 'Lavabo', 'Sink'], ['preparingtable', 'Mutfak tezgâhı', 'Worktop'], ['plainrefrigerator', 'Buzdolabı', 'Refrigerator'], ['tub', 'Küvet', 'Bathtub'], ['toilet', 'Klozet', 'Toilet'], ['sink_industrial', 'Büyük evye', 'Large sink'], ['stove_industrial', 'Büyük ocak', 'Large stove'], ['partition', 'Tuvalet bölmesi', 'Toilet partition'], ['clothesline', 'Çamaşır ipi', 'Clothes line'], ['optable', 'Ameliyat masası', 'Operating table'], ['trolley', 'Tekerlekli sehpa', 'Trolley'], ['screen', 'Paravan', 'Folding screen'], ['potdeep', 'Tencere', 'Pot', 'top'], ['panlarge', 'Tava', 'Pan', 'top']]),
   ...G('army', [['crate_misc1', 'Sandık', 'Crate'], ['crate_misc2', 'Küçük sandık', 'Small crate'], ['crate_russianrifle', 'Rus tüfek sandığı', 'Russian rifle crate'], ['barrel_black1', 'Siyah varil', 'Black barrel'], ['barrel_tan', 'Bej varil', 'Tan barrel'], ['gunrack', 'Silahlık', 'Gun rack'], ['switchboard', 'Elektrik panosu', 'Switchboard'], ['generator', 'Jeneratör', 'Generator'], ['cage', 'Hücre parmaklığı', 'Cell bars'], ['cask', 'Fıçı', 'Cask'], ['haybale', 'Saman balyası', 'Hay bale'], ['manger', 'Yemlik', 'Manger'], ['stallside', 'Ahır bölmesi', 'Stall side'], ['german_radio1', 'Alman telsizi', 'German radio', 'top'], ['german_field_radio', 'Sahra telsizi', 'Field radio', 'top'], ['artillerymap2', 'Harita', 'Map', 'top'], ['phoneplain', 'Telefon', 'Telephone', 'top'], ['gascan', 'Benzin bidonu', 'Petrol can', 'top']]),
-  { m: '#step', l: ['Tek basamak', 'Single step'], g: 'plat' }, { m: '#dais', l: ['Yüksek döşeme', 'Raised floor'], g: 'plat' }, { m: '#stage', l: ['Merdivenli yükselti', 'Platform with steps'], g: 'plat' },
+  { m: '#step', l: ['Tek basamak', 'Single step'], g: 'plat' }, { m: '#dais', l: ['Yüksek döşeme', 'Raised floor'], g: 'plat' }, { m: '#stage', l: ['Merdivenli yükselti', 'Platform with steps'], g: 'plat' }, { m: '#rail', l: ['Korkuluklu yükselti', 'Raised floor with a railing'], g: 'plat' },
   { m: '#rug', l: ['Halı', 'Rug'], g: 'deco' }, { m: '#red', l: ['Kırmızı halı', 'Red carpet'], g: 'deco' },
   ...G('deco', [['lamp_plain_on', 'Lamba', 'Lamp', 'top'], ['lamp_ornate_on', 'Süslü lamba', 'Fine lamp', 'top'], ['lamp_desk_on', 'Masa lambası', 'Desk lamp', 'top'], ['light_lantern_on', 'Fener', 'Lantern', 'top'], ['vaseflowers', 'Çiçekli vazo', 'Vase of flowers', 'top'], ['bottle_wine', 'Şarap şişesi', 'Wine bottle', 'top'], ['bottles', 'Şişeler', 'Bottles', 'top'], ['bookopen', 'Açık kitap', 'Open book', 'top'], ['clocktablesimple', 'Masa saati', 'Table clock', 'top'], ['ovalpic1', 'Oval resim', 'Oval picture', 78], ['ovalpic2', 'Oval resim 2', 'Oval picture 2', 78], ['austriapicbg1', 'Küçük tablo', 'Small painting', 78], ['austriapicbg2', 'Küçük tablo 2', 'Small painting 2', 78], ['austriapicbg6', 'Büyük tablo', 'Large painting', 78], ['armorsuit', 'Şövalye zırhı', 'Suit of armour'], ['fireplace', 'Şömine', 'Fireplace'], ['piano', 'Piyano', 'Piano'], ['stage', 'Sahne', 'Stage'], ['noticeboard', 'İlan panosu', 'Notice board', 46], ['blackboard', 'Kara tahta', 'Blackboard'], ['walllightcrystal', 'Duvar lambası', 'Wall lamp', 82], ['walllightornate', 'Süslü duvar lambası', 'Fine wall lamp', 84]])]
 export const RUGS: Record<string, { sh: string; w: number; l: number }> = { '#rug': { sh: 'global_use/cloth@intcarpet_t1', w: 160, l: 112 }, '#red': { sh: 'austria/floors/cloth@carpeting_chateaured', w: 176, l: 120 } }
