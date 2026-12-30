@@ -39,7 +39,8 @@ export const cardLight = (sun: number, sunc: number[], amb: number, ambc: number
 /** a name for a second copy of a texture; snow@x and snow_x are two different ones */
 export const copyName = (sh: string) => sh.split('/').pop()!.replace(/@/g, '_at_').replace(/\W/g, '_')
 /** a picture on something nobody bumps into */
-export const softOf = (sh: string) => 'fe/soft_' + sh.replace(/\W+/g, '_')
+/** the tools hold 63 letters of a name, "textures/" among them, and break down at a longer one */
+export const softOf = (sh: string) => { const n = 'fe/soft_' + sh.replace(/\W+/g, '_'); if (n.length < 54) return n; let h = 7; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0; return n.slice(0, 44) + '_' + h.toString(36) }
 export const softShaders = (l: string[]) => l.map(m => `textures/${softOf(m)}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nonsolid\r\n\tsurfaceparm trans\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap textures/${m}.tga\r\n\tnextbundle\r\n\t\tmap $lightmap\r\n\t}\r\n}\r\n`).join('\r\n')
 export const cardShaders = () => Object.entries(OWNCARD).map(([n, m]) => `textures/${n}\r\n{\r\n\tsurfaceparm foliage\r\n\tsurfaceparm nomarks\r\n\tsurfaceparm nolightmap\r\n\tqer_editorimage textures/${m}.tga\r\n\t{\r\n\t\tmap clampy textures/${m}.tga\r\n\t\trgbgen vertex\r\n\t\talphaFunc GE128\r\n\t\tdepthWrite\r\n\t}\r\n}\r\n`).join('\r\n')
 /** the game draws layers of one kind in any order: those of a mountain say themselves which comes first (whole numbers only, it cuts off the rest) */

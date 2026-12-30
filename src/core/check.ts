@@ -26,6 +26,7 @@ import { badStage, stageText, stagesOf } from './owned.ts'
 import { buildHouse } from './house.ts'
 import { hatchClash, planIssues } from './planedit.ts'
 import { twins, twinText } from './twice.ts'
+import { CURVES } from './curves.ts'
 import { shutNow, uses } from './shutters.ts'
 import { winOf } from './windows.ts'
 import { areaPosts, garrisons, ownList, placeOf, planNeeds, stockOf } from './posts.ts'
@@ -135,6 +136,7 @@ export function check(p: Project, A: Assets, b?: Built): Issue[] {
   for (const t of p.talks) for (const l of t.lines) { if (!l.sound && !l.text) add('warn', `${t.name}: boş bir replik var.`, `${t.name}: a line is empty.`, { talk: t.id, fix: [fix('lines')] }); if (l.who && !refOk(l.who)) add('error', `${t.name}: konuşan silinmiş.`, `${t.name}: the speaker was deleted.`, { talk: t.id }) }
   if (!p.whole && !p.events.some(e => JSON.stringify(e.acts).includes('"t":"win"'))) add('info', 'Bölümü bitiren bir olay yok. Oyun sen kapatana kadar sürer.', 'No event ends the mission. It runs until you quit.', { fix: [fix('win')] })
   if (b) { for (const i of b.empty) { const q = ids.get(i)!; add('error', `${nm(q)}: arkasında kesilecek duvar yok. Bir binanın, duvarın ya da bloğun üstüne çiz${p.base ? ' (orijinal haritanın kendi duvarları kesilemez)' : ''}.`, `${nme(q)}: there is no wall behind it. Draw it on a building, a wall or a block${p.base ? ' (walls of the original map itself cannot be cut)' : ''}.`, { obj: i }) }
+    if (b.curves && b.curves.left > CURVES) { const t = b.curves.of.slice(0, 3).map(q => ids.get(q[0])).filter(q => !!q), q = t[0], called = (w: Obj, k: 0 | 1) => w.name || (A as { defs?: { id: string; name: L }[] }).defs?.find(d => d.id === w.d.b)?.name[k] || (k ? nme(w) : nm(w)); add('error', `Haritada çok fazla ince ayrıntı var (${b.curves.left}, en çok ${CURVES}). Oyunun aracı bunu derleyemez. En çok yer tutan binalar: ${t.map(w => called(w!, 0)).join(', ')}. Birini sil.`, `There is too much fine detail on the map (${b.curves.left}, at most ${CURVES}). The tool of the game cannot build it. The buildings that take the most room: ${t.map(w => called(w!, 1)).join(', ')}. Delete one of them.`, q ? { obj: q.id } : {}) }
     for (const h of b.heavy) add('warn', `“${h.split('@').pop()}” dokusu çok fazla yerde kullanılmış. Oyun haritayı açamayabilir: birkaç binanın duvarını ya da kenar dokusunu değiştir.`, `The texture “${h.split('@').pop()}” is used too often. The game may fail to load the map: change the wall or trim of some buildings.`)
     for (const m of b.missing) add('error', `Oyunda bulunamadı: ${m}`, `Not found in the game: ${m}`); if (b.far?.length) add('info', 'Harita çok büyük. Uzak köşelerde askerler yürümeyebilir.', 'The map is very large. Soldiers may not walk in the far corners.', { spots: b.far }) }
   const R = { error: 0, warn: 1, info: 2 }; return o.sort((a, b) => R[a.lv] - R[b.lv])

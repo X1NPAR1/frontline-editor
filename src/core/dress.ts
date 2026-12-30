@@ -41,7 +41,7 @@ const SNOWY = /\/snow(_\w+)?@|clamp/i
 const BAD = /window|door|glass|sign|poster|trim|curtain|shutter|shelf|paper|interior|decal|fabric|metal_|crate|barrel|book|paint(ing)?@|floor|ceil/i, ROOF = /roof|shingle|slate|tile/i
 
 /** what was put right by hand after looking at every building; places are measured from its middle and its ground */
-export interface Mend { /** the compiler does not take its dressed faces: left as it was */ plain?: boolean; /** pieces with their middle in these boxes belong to a neighbour */ drop?: Box[]; /** walls that were never built */ /** what those walls look like; empty: as the walls around them */ clad?: string; wall?: number[][]; /* six numbers, and a turn about the middle of the building */ /** one side is whole, the other was left out: axis, the good side, and where the middle runs */ half?: [0 | 1, 1 | -1, number] }
+export interface Mend { /** models that hung on something of the mission itself */ lose?: string[]; /** roof sheets in these boxes were drawn from one side only and get a back */ back?: Box[]; /** the compiler does not take its dressed faces: left as it was */ plain?: boolean; /** pieces with their middle in these boxes belong to a neighbour */ drop?: Box[]; /** walls that were never built */ /** what those walls look like; empty: as the walls around them */ clad?: string; wall?: number[][]; /* six numbers, and a turn about the middle of the building */ /** one side is whole, the other was left out: axis, the good side, and where the middle runs */ half?: [0 | 1, 1 | -1, number] }
 const midOf = (q: Prim): V3 => { const b = boxOf(q instanceof Brush ? q.verts() : q instanceof Patch ? q.rows.flat().map(v => [v[0], v[1], v[2]] as V3) : []); return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2] }
 /** the same piece on the other side of a line */
 function flip(q: Prim, k: 0 | 1, at: number): Prim {
@@ -62,6 +62,7 @@ export function mend(prims: Prim[], h: Mend = {}, room?: [number, number]): Prim
   let out = h.drop ? prims.filter(q => !gone(midOf(q))) : prims.slice()
   if (h.half) { const [k, s, at] = h.half, far = new Set<Prim>(), twin: Prim[] = []; for (const q of out) { const v = q instanceof Brush ? q.verts() : q instanceof Patch ? q.rows.flat() : []; if (!v.length) continue; const l = v.map(p => (p[k] - at) * s), lo = Math.min(...l), hi = Math.max(...l); if (lo + hi < -1) far.add(q); else if (lo > -1 || hi + lo > 1 && hi + lo > (hi - lo) * .3) twin.push(flip(q, k, at)) } out = [...out.filter(q => !far.has(q)), ...twin] }
   for (const b of h.wall ?? []) { const w = box(b[0], b[1], b[2], b[3], b[4], b[5], h.clad ?? CAULK); w.detail = true; out.push(b[6] ? w.moved(new Xf(b[6], [0, 0, 0])) : w) }
+  if (h.back) out.push(...out.filter((q): q is Patch => q instanceof Patch && ROOF.test(q.sh) && h.back!.some(b => midOf(q).every((v, k) => v >= b[k] && v <= b[k + 3]))).map(q => new Patch(q.sh, q.rows.map(r => r.map(v => [...v] as typeof v)).reverse(), q.res)))
   return out
 }
 
