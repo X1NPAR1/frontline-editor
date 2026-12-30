@@ -7320,7 +7320,13 @@ veh_spawn (v)
 		t thread maps\_truck::bulletregenpercent();
 		t thread maps\_treads::main();
 	}
-	else if (v.mod == "truck" || v.mod == "halftrack")
+	else if (v.mod == "halftrack")
+	{
+		// what maps\_truck::init does for it: it knows the halftrack by the name of its model, and ours is a copy
+		t maps\_truck::life ("nodeath");
+		t thread maps\_treads::main();
+	}
+	else if (v.mod == "truck")
 		t maps\_truck::init();
 	else if (v.mod == "tiger")
 		setup_tiger (t);
@@ -11003,6 +11009,9 @@ veh_copy (v)
 	c.bed = v.bed;
 	c.chase = v.chase;
 	c.crash = v.crash;
+	c.cdir = v.cdir;
+	c.cto = v.cto;
+	c.cpos = v.cpos;
 	c.pf = v.pf;
 	c.rshoot = v.rshoot;
 	c.hard = v.hard;

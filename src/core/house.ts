@@ -594,7 +594,7 @@ function unit(o: Obj, u: Unit, H: House) {
   }
   /** models go onto the list, what is made of blocks is built at once. Nothing of it stands around a machine gun */
   function furnished(l: Placed[], hand = false) {
-    const G = hand ? [] : ((o.d.guns ?? []) as V3[]).filter(q => l.some(p => q[2] > p.p[2] - 60 && q[2] < p.p[2] + 95)), near = (b: number[]) => G.some(q => Math.hypot(q[0] - Math.max(b[0], Math.min(b[1], q[0])), q[1] - Math.max(b[2], Math.min(b[3], q[1]))) < GUNROOM)
+    const G = hand ? [] : ([...(o.d.guns ?? []), ...(o.d.gaps ?? [])] as number[][]).filter(q => l.some(p => q[2] > p.p[2] - 60 && q[2] < p.p[2] + 95)), near = (b: number[]) => G.some(q => Math.hypot(q[0] - Math.max(b[0], Math.min(b[1], q[0])), q[1] - Math.max(b[2], Math.min(b[3], q[1]))) < (q[3] ?? GUNROOM))
     if (G.length) { const off = l.flatMap(p => { const b = furnitureBox(p); return b && p.p[2] - under < 110 && near(b) && b[5] - b[4] > 8 ? [b] : [] }); l = l.filter(p => { const b = furnitureBox(p); return !(b && off.some(q => q.every((v, i) => v === b[i]))) && !off.some(b => p.p[0] > b[0] && p.p[0] < b[1] && p.p[1] > b[2] && p.p[1] < b[3] && p.p[2] >= b[4] - 1 && p.p[2] < b[5] + 40) }) }
     for (const q of l) if (BUILT[q.model]) { H.built.push(q); for (const b of builtBrushes(q, M.trim.includes('wood') ? M.trim : BM)) put(b) } else H.props.push(q)
   }

@@ -125,14 +125,16 @@ export const VEH: Record<string, { l: L; model: string; type: string; mod: strin
   c47: { l: ['C-47 nakliye uçağı', 'C-47 transport'], model: 'c47', type: 'c47', mod: 'plane', dead: '', seats: 0, gun: false, mg: false, air: true, ally: true, box: [-400, -560, -100, 400, 560, 120] },
 }
 /** Places in a vehicle. at: measured from the model (or from the original map that shows the gun); tag: a point of the model; sit and out: animations of the original scripts. */
-export interface Seat { l: L; at: Vec; yaw?: number; tag?: string; sit: string; out?: string; mg?: boolean }
+export interface Seat { l: L; at: Vec; yaw?: number; tag?: string; sit: string; out?: string; mg?: boolean; /** the pose is made around another point: this far from the feet */ by?: Vec }
 const N8 = [1, 2, 3, 4, 5, 6, 7, 8], DR: L = ['Şoför', 'Driver'], TG = [[-109, -29], [-98, 31], [-76, -29], [-71, 31], [-45, -29], [-30, 31], [1, -29], [6, 31]]
-const TS = [[-84, -43], [-74, 34], [-50, -42], [-55, 39], [-12, -43], [-5, 34], [24, -43], [19, 39]]
+/** the points in the Soviet model lie outside its bed (-121..15 by -55..52, floor at 44): the men stand on places of our own */
+const TS = [[-104, -32], [-98, 30], [-72, -32], [-66, 30], [-40, -32], [-34, 30], [-8, -32], [-4, 30]]
 export const isTruck = (v?: string) => VEH[v ?? 'truck']?.mod === 'truck'
 export const SEATS: Record<string, Seat[]> = {
-  sovtruck: [{ l: DR, at: [53, 17, 30], tag: 'tag_driver', sit: 'germantruck_driver_drive_loop', out: 'germantruck_driver_climbout' }, ...N8.map(i => ({ l: [`Arka ${i}`, `Back ${i}`] as L, at: [TS[i - 1][0], TS[i - 1][1], 25] as Vec, tag: 'tag_guy0' + i, sit: 'stand_alert_1', out: `germantruck_guy${i}_jumpout` }))],
+  sovtruck: [{ l: DR, at: [53, 17, 30], tag: 'tag_driver', sit: 'germantruck_driver_drive_loop', out: 'germantruck_driver_climbout' }, ...N8.map(i => ({ l: [`Arka ${i}`, `Back ${i}`] as L, at: [TS[i - 1][0], TS[i - 1][1], 44] as Vec, yaw: i % 2 ? -90 : 90, sit: 'stand_alert_1', out: `germantruck_guy${i}_jumpout` }))],
   truck: [{ l: DR, at: [47, 14, 30], tag: 'tag_driver', sit: 'germantruck_driver_drive_loop', out: 'germantruck_driver_climbout' }, ...N8.map(i => ({ l: [`Arka ${i}`, `Back ${i}`] as L, at: [TG[i - 1][0], TG[i - 1][1], 30] as Vec, tag: 'tag_guy0' + i, sit: 'stand_alert_1', out: `germantruck_guy${i}_jumpout` }))],
-  halftrack: [{ l: DR, at: [44, 16, 20], sit: 'wagon_driver_idle' }, { l: ["Makineli tüfekçi", 'Gunner'], at: [-2, 0, 46], sit: 'standmg42gunner_aim_level', mg: true }, ...N8.map(i => ({ l: [`Arka ${i}`, `Back ${i}`] as L, at: [-96 + Math.floor((i - 1) / 2) * 24, i % 2 ? -22 : 22, 28] as Vec, yaw: i % 2 ? 90 : -90, sit: 'wagon_backleft_idle' }))],
+  // measured in the model: floor at 39, benches at 64. The sitting pose hangs 26 below its own point, so the men are put above the bench
+  halftrack: [{ l: DR, at: [44, 16, 41], sit: 'wagon_driver_idle' }, { l: ["Makineli tüfekçi", 'Gunner'], at: [-8, 6, 60], by: [12, -6, 47], sit: 'standmg42gunner_aim_forward_level', mg: true }, ...N8.map(i => ({ l: [`Arka ${i}`, `Back ${i}`] as L, at: [-84 + Math.floor((i - 1) / 2) * 29, i % 2 ? -37 : 40, 89] as Vec, yaw: i % 2 ? 90 : -90, sit: 'wagon_backleft_idle' }))],
   kubel: [{ l: DR, at: [5, 13, 9], tag: 'tag_driver', sit: 'wagon_driver_idle', out: 'wagon_driver_jumpout' }, { l: ['Ön yolcu', 'Front passenger'], at: [5, -14, 12], tag: 'tag_passenger', sit: 'wagon_passenger_idle', out: 'wagon_passenger_jumpout' }, { l: ['Arka yolcu', 'Back passenger'], at: [-34, 17, 35], tag: 'tag_guy02', sit: 'wagon_backleft_idle', out: 'wagon_backleft_jumpout' }],
   bmw: [{ l: DR, at: [-7, 11, 8], tag: 'tag_driver', sit: 'bmw_driver_idle' }, { l: ['Sepetteki', 'Sidecar'], at: [-14, -11, 12], tag: 'tag_passenger', sit: 'bmw_passenger_idle' }, { l: ['Arkadaki', 'Pillion'], at: [-18, 11, 11], tag: 'tag_guy01', sit: 'bmw_guy01_idle' }]
 }
