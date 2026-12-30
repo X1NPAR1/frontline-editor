@@ -2946,6 +2946,7 @@ a_capture (u, id, o, then, call, sec)
 	broke = 0;
 	moved = begin;
 	tried = [];
+	z.fe_house = o;
 	println ("FE CAPTURE ", o, " by ", u, " foes ", cap_foes (z, "allies").size);
 	while (1)
 	{
@@ -3013,7 +3014,15 @@ a_capture (u, id, o, then, call, sec)
 		if (near && foes.size && mine.size && !isdefined (more) && gettime() - moved > 7000)
 		{
 			moved = gettime();
-			q = cap_inner (o, mine[0], tried);
+			q = undefined;
+			if (!inn)
+			{
+				d = cap_gate (o, mine[0]);
+				if (isdefined (d))
+					q = d.ref;
+			}
+			if (!isdefined (q))
+				q = cap_inner (o, mine[0], tried);
 			if (isdefined (q))
 			{
 				tried[tried.size] = q;
@@ -3078,6 +3087,38 @@ a_capture (u, id, o, then, call, sec)
 		self a_garrison (u, id, o, "", 1, 0, 0, "", "kick", "", 0);
 	else if (then == "hold")
 		self a_defend (u, o, 300);
+}
+
+// the door from outside that is nearest to him, as long as every one of them is shut for good; also one that somebody else was to break in, he may be dead
+cap_gate (o, man)
+{
+	if (isdefined (level.fe_walk[o]) || isdefined (level.fe_zone[o]))
+		return undefined;
+	list = door_list (o);
+	best = undefined;
+	far = 1000000;
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]))
+			continue;
+		d = level.fe_door[list[i].target];
+		if (!isdefined (d.inn))
+			continue;
+		if (isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			return undefined;
+		k = list[i] door_kind();
+		if (k == "bomb")
+			continue;
+		if (k != "locked")
+			return undefined;
+		k = distance (d.org, man.origin);
+		if (k < far)
+		{
+			far = k;
+			best = d;
+		}
+	}
+	return best;
 }
 
 // the locked door inside of the house that is nearest to him, on his own floor
@@ -3162,6 +3203,16 @@ cap_man (z, spots, mark, turn)
 			to = foe.origin;
 		else if (spots.size)
 			to = spots[(turn * 3) % spots.size].org;
+		// every door is locked: no way leads in, so he goes up to the door first
+		if (isdefined (z.fe_house) && !inside (self.origin, z))
+		{
+			gate = cap_gate (z.fe_house, self);
+			if (isdefined (gate))
+			{
+				to = gate.org - (gate.inn[0] * 60, gate.inn[1] * 60, 0);
+				foe = undefined;
+			}
+		}
 		d = distance (self.origin, to);
 		if (d < 420 || inside (self.origin, z) && !isdefined (foe))
 		{
@@ -21134,6 +21185,12 @@ glass_pane()
 				list[i] notsolid();
 		}
 	self thread hit_by ("damage");
+	for (i = 0; i < list.size; i++)
+		if (clip && list[i].classname == "script_brushmodel")
+		{
+			self thread glass_muzzle (list[i].origin, d);
+			break;
+		}
 	self waittill ("fe_hit");
 	a = (0, d[1], 0);
 	r = anglestoright (a);
@@ -21158,6 +21215,30 @@ glass_pane()
 	println ("FE GLASS");
 	wait (0.1);
 	self delete();
+}
+
+// a man who shoots from a window has his gun in front of the pane, so his bullets never touch it: he knocks it out
+glass_muzzle (org, d)
+{
+	self endon ("fe_hit");
+	wait (randomfloat (0.5));
+	while (1)
+	{
+		wait (0.4);
+		ai = getaiarray ("axis", "allies");
+		for (i = 0; i < ai.size; i++)
+		{
+			v = ai[i].origin - org;
+			if (v[2] > 20 || v[2] < 0 - 70 || v[0] * v[0] + v[1] * v[1] > (d[0] / 2 + 34) * (d[0] / 2 + 34))
+				continue;
+			if (isalive (ai[i]) && isdefined (ai[i].enemy) && ai[i] cansee (ai[i].enemy))
+			{
+				wait (0.2 + randomfloat (0.3));
+				self notify ("fe_hit");
+				return;
+			}
+		}
+	}
 }
 
 // the look script of the game stumbles over a target that dies or is deleted, so men look at a point that travels with it
