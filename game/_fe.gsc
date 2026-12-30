@@ -1505,6 +1505,7 @@ newtask()
 	}
 	self rearm();
 	self fled();
+	self post_level();
 	self.fe_did = undefined;
 	self.fe_gar = undefined;
 	self.fe_way = undefined;
@@ -5236,8 +5237,145 @@ post_hold (p, stay, list, o)
 	}
 	self.fe_way = undefined;
 	println ("FE POST at ", self.fe, " ", p.name, " ", p.kind, " ", p.fl, " ", distance (self.origin, p.org));
+	self thread post_awake();
 	if (!stay)
 		self post_rove (list, o);
+}
+
+// he can hit him from here
+post_clear (org, foe)
+{
+	t = bullettrace (org + (0, 0, 60), foe.origin + (0, 0, 50), false, self);
+	return t["fraction"] > 0.97;
+}
+
+post_forget()
+{
+	self.pacifist = true;
+	wait (0.2);
+	self.pacifist = false;
+}
+
+post_level()
+{
+	if (!isdefined (self.fe_upright))
+		return;
+	self.fe_upright = undefined;
+	self free_stance();
+}
+
+// Somebody he learns of before he can see him leaves a man at a post staring for ever: he does not take his cover and does not shoot,
+// even when the enemy stands in front of the window (measured in the game). For a moment he forgets him, then he takes his cover and fights.
+// At a window he keeps to, he also steps to the other side of it when that is the only way to see him
+post_awake()
+{
+	self notify ("fe_awake");
+	self endon ("fe_awake");
+	self endon ("death");
+	self endon ("fe_newtask");
+	idle = 0;
+	blind = 0;
+	aside = undefined;
+	while (1)
+	{
+		wait (0.5);
+		p = self.fe_post;
+		if (!isdefined (p) || p.name == "" || isdefined (self.fe_halt) || isdefined (self.fe_captive))
+			continue;
+		foe = self.enemy;
+		if (!isdefined (aside) && (self.pacifist || !isdefined (foe) || !isalive (foe) || distance (self.origin, p.org) > 40))
+		{
+			idle = 0;
+			blind = 0;
+			continue;
+		}
+		n = getnode (p.name, "targetname");
+		if (!isdefined (n))
+			continue;
+		sees = isdefined (foe) && isalive (foe) && self post_clear (p.org, foe);
+		if (isdefined (aside))
+		{
+			// back to his cover as soon as that one does as well, or when this place is no good any more
+			if (isdefined (foe) && isalive (foe) && !sees && !self.pacifist && self post_clear (aside, foe))
+			{
+				blind = 0;
+				idle++;
+				if (!isdefined (self.anim_script) || self.anim_script != "stop" && self.anim_script != "reacquire")
+					idle = 0;
+				if (idle > 3)
+				{
+					idle = 0;
+					self post_forget();
+				}
+				continue;
+			}
+			blind++;
+			if (blind < 4 && !sees)
+				continue;
+			println ("FE POST back ", self.fe);
+			aside = undefined;
+			self post_level();
+			blind = 0;
+			self.goalradius = 20;
+			self setgoalnode (n);
+			continue;
+		}
+		if (sees)
+		{
+			blind = 0;
+			if (isdefined (self.node))
+			{
+				idle = 0;
+				continue;
+			}
+			idle++;
+			if (idle < 3)
+				continue;
+			idle = 0;
+			println ("FE POST wakes ", self.fe);
+			self post_forget();
+			self setgoalnode (n);
+			wait (3);
+			continue;
+		}
+		idle = 0;
+		if (p.kind != "win" || !isdefined (self.fe_stays) || !self.fe_stays)
+			continue;
+		blind++;
+		if (blind < 3)
+			continue;
+		blind = 0;
+		f = anglestoforward ((0, p.yaw, 0));
+		most = 0;
+		for (i = 0; i < 12; i++)
+		{
+			side = 10 + 5 * (i - i % 2) / 2;
+			if (i % 2)
+				side = 0 - side;
+			q = (p.org[0] - f[1] * side, p.org[1] + f[0] * side, self.origin[2]);
+			// the barrel needs room beside the frame, not only his eye
+			w = 0;
+			for (k = -8; k < 9; k = k + 4)
+				if (self post_clear (q + (0 - f[1] * k, f[0] * k, 0), foe))
+					w++;
+			if (w > most && self post_clear (q, foe) && self maymovetopoint (q))
+			{
+				most = w;
+				aside = q;
+			}
+		}
+		if (!isdefined (aside))
+			continue;
+		println ("FE POST aside ", self.fe, " ", aside, " ", most);
+		// he fires over the sill only on his feet
+		self.fe_upright = 1;
+		self allowedstances ("stand");
+		self.goalradius = 8;
+		self setgoalpos (aside);
+		for (t = 0; t < 15 && distance (self.origin, aside) > 9; t++)
+			wait (0.1);
+		self post_forget();
+	}
 }
 
 in_list (list, p)
@@ -16786,10 +16924,51 @@ hop_one (c, then, w, new, q, late)
 	}
 	else
 	{
+		// the jump of the game goes down a fixed way; the ledge is as high as it is. While he falls, the point he hangs on
+		// brings him down, or up, by what is left: he comes down on the ground and does not stop in the air
+		s = undefined;
+		off = 0;
+		if (c.dz < 0 && c.how != "ladder_down")
+		{
+			p = c.org + (f[0] * (c.fwd + 16), f[1] * (c.fwd + 16), 0);
+			t = bullettrace (p + (0, 0, 30), p - (0, 0, 600), false, self);
+			if (t["fraction"] < 1)
+				off = t["position"][2] + 0.5 - (c.org[2] + c.dz);
+			// a place that lies as high as he stands is no jump down
+			if (off + c.dz > -8)
+				off = 0;
+			s = spawn ("script_origin", c.org);
+			self linkto (s);
+			self thread hop_drop (s);
+			self thread hop_end();
+		}
 		self animscripted ("fe_hop", c.org, (0, c.yaw, 0), level.fe_anim[name]);
 		self.allowdeath = 1;
-		self setgoalpos (floor_at (c.org + (f[0] * (c.fwd + 34), f[1] * (c.fwd + 34), 40)));
-		self waittillmatch ("fe_hop", "end");
+		if (isdefined (s))
+		{
+			for (t = 0; t < 60 && !isdefined (self.fe_hopend) && self.origin[2] > c.org[2] - 6; t++)
+				wait (0.05);
+			if (off)
+			{
+				t = 0.15;
+				if (off < 0)
+					t = 0.25 - off / 500;
+				s moveto (c.org + (0, 0, off), t, t * 0.5, 0);
+				wait (t);
+			}
+			while (!isdefined (self.fe_hopend))
+				wait (0.05);
+			self.fe_hopend = undefined;
+			self unlink();
+			self notify ("fe_hopdown");
+			s delete();
+			self setgoalpos (floor_at (self.origin + (f[0] * 34, f[1] * 34, 40)));
+		}
+		else
+		{
+			self setgoalpos (floor_at (c.org + (f[0] * (c.fwd + 34), f[1] * (c.fwd + 34), 40)));
+			self waittillmatch ("fe_hop", "end");
+		}
 	}
 	v = self.origin - c.org;
 	d = v[0] * f[0] + v[1] * f[1];

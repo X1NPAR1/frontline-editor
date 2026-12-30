@@ -575,6 +575,8 @@ export function climbTop(o: Obj, objs: Obj[], fwd: number, g: Ground): number {
   }
   return Math.round(top)
 }
+/** how far down the ground is where he lands; the jump itself goes `dz` down. 0 to use that: nothing found, or no lower than he stands */
+export function climbDrop(o: Obj, g: Ground, fwd: number, dz: number): number { const w = worldPos(g, o), f = o.yaw * Math.PI / 180, was = g.ref; g.from(w[2]); const z = g.at(w[0] + Math.cos(f) * (fwd + 16), w[1] + Math.sin(f) * (fwd + 16)) - w[2]; g.ref = was; return z < -8 && z > -600 ? z : dz }
 /** the height he really crosses at: never lower than the wall */
 export const climbOver = (o: Obj, objs: Obj[], fwd: number, g: Ground): number => Math.max(climbTop(o, objs, fwd, g), +(o.d.top ?? 0) || 0)
 /** sows an area; keeps clear of buildings, roads, walls and water */

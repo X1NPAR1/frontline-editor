@@ -6,6 +6,9 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.40.2: aşağı atlama, 44–190 birim arası altı yükseklik, hem kendi yolunda hem “atlasın” işiyle | önce 128’lik yerde asker 32 birim havada 0,6 saniye asılı kalıyor, 44’lük yerde yere gömülüyordu; sonra hepsi kesintisiz yere indi |
+| 0.40.2: pencere siperindeki asker, oyuncu görünmezken haberdar olunca | önce oyuncu karşısına gelse de hiç ateş etmiyordu; sonra siper önce de panjur önce de verilse ateş etti. Pencereye çok yandan (45–50 derece) gelince yana kayıp ateş etti; diğer yandan, çok yakın ve dik bir yerde 8 saniyede ateş etmedi. Oyuncu görünsün diye hilesiz denendi |
+| 0.40.2: birim testleri | geçti: 912 |
 | 0.40.1: listedeki 120 hazır bina, oyunda dıştan bakma | yedisinde kusur bulundu (ikisi havada, kopuk parça, açık kule ve çatı, görünmeyen döşeme, boşta filika); hepsi düzeltilip oyunda yeniden bakıldı |
 | 0.40.1: gemi ile Pavlov evi aynı haritada | önce derlenmiyordu (8192 yüzey sınırı), sonra derlendi ve oyunda açıldı; Kilise de eklenince sığmıyor, Denetle binaları adıyla söylüyor |
 | 0.40.1: birim testleri | geçti: 908 |
