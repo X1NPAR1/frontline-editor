@@ -190,5 +190,6 @@
 {"id":"berlin_18","map":"berlin","box":[5298,9734,494,5798,10222,1736],"ground":584,"name":["Reichstag kulesi 4","Reichstag tower 4"],"tags":["auto","ru"],"enter":false,"fix":[],"old":true},
 {"id":"berlin_19","map":"berlin","box":[1614,9734,494,2114,10226,1736],"ground":584,"name":["Reichstag kulesi 5","Reichstag tower 5"],"tags":["auto","ru"],"enter":true,"fix":[],"old":true},
 {"id":"berlin_24","map":"berlin","box":[-762,96,-42,402,466,240],"ground":48,"name":["Tek katlı ev 24","One-storey house 24"],"tags":["auto","ru"],"enter":false,"fix":[],"old":true},
-{"id":"berlin_25","map":"berlin","box":[2512,4646,568,3938,6107,1552],"ground":663,"name":["Büyük yapı 25","Large building 25"],"tags":["auto","ru"],"enter":false,"fix":[]}
+{"id":"berlin_25","map":"berlin","box":[2512,4646,568,3938,6107,1552],"ground":663,"name":["Büyük yapı 25","Large building 25"],"tags":["auto","ru"],"enter":false,"fix":[]},
+{"id":"railyard_hall","map":"railyard","box":[-2746,900,-150,-652,2380,640],"ground":-57,"name":["Gar hangarı, ofisi ve peronu","Rail yard hall, office and dock"],"tags":["ru"],"enter":true,"fix":[],"mend":{"drop":[[-580,513,-100,1100,1100,200],[1031,330,-100,1100,1100,900],[980,513,-100,1100,1100,900],[-1100,-800,-100,-110,-705,400],[-998,-130,0,-988,-118,20]],"wall":[[1035,340,-40,1043,512,322],[-997,-552,-40,-989,304,57],[-989,304,-40,-981,600,57],[-965,600,-40,-957,720,49]],"clad":"belgium/walls/brick@damagedwall1_p5"}}
 ]

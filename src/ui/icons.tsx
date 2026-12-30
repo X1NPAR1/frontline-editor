@@ -1,5 +1,5 @@
 /** One hand-drawn line icon set, 20x20. */
-const I: Record<string, string> = {
+const I: Record<string, string> = { steps: 'M2 17h16V5h-6v4H8v4H4v4M12 5h6', sun: 'M10 6a4 4 0 1 0 0 8a4 4 0 0 0 0-8M10 1v2M10 17v2M1 10h2M17 10h2M3.600 3.600l1.500 1.500M14.900 14.900l1.500 1.500M3.600 16.400l1.500-1.500M14.900 5.100l1.500-1.500', ruler: 'M4 3v13h13M4 16l0-3h3v3M9 11l5-5M14 6v3M14 6h-3',
   right: 'M7 4l6 6-6 6',
   loop: 'M4 9a6 6 0 0 1 10.500-3.500L17 8M17 3v5h-5M16 11a6 6 0 0 1-10.500 3.500L3 12M3 17v-5h5',
   dots: 'M4 10h.1M10 10h.1M16 10h.1',

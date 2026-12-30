@@ -15,6 +15,7 @@ import { Ground, lineCards, rowModels, wallBrushes } from '../core/world.ts'
 import { newProject } from '../core/defaults.ts'
 import { LINES, type Obj } from '../core/schema.ts'
 import { call } from './store.ts'
+import { gameLight } from './livelight.ts'
 const memo = <T,>(f: (k: string) => Promise<T>) => { const m = new Map<string, Promise<T>>(); return (k: string) => { let p = m.get(k); if (!p) m.set(k, p = f(k)); return p } }
 export const getModel = memo<XModel | null>(n => call('model', n)), getAnim = memo<XAnim | null>(n => call('anim', n)), getBuilding = memo<{ batches: Batch[]; box: number[]; models: { m: string; o: number[]; a: number[]; s: number }[]; nodes: number[][]; doors: number; doorAt: number[][]; covers: any[] } | null>(n => call('building', n))
 /** what is needed to find the places for men in a building of the game */
@@ -31,7 +32,7 @@ const mats = new Map<string, THREE.MeshLambertMaterial>()
 /** material that shows a plain colour until the picture arrives */
 export function mat(sh: string, texel = false, fade = false, over = 0, /** seen from its front only, as in the game: two faces back to back on one place would flicker */ front = false) {
   const k = sh + texel + fade + over + front; let m = mats.get(k); if (m) return m
-  mats.set(k, m = new THREE.MeshLambertMaterial({ color: 0x8a8578, side: THREE.DoubleSide })); if (fade) { m.transparent = true; m.vertexColors = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -over; m.polygonOffsetUnits = -over * 2 }
+  mats.set(k, m = gameLight(new THREE.MeshLambertMaterial({ color: 0x8a8578, side: THREE.DoubleSide }))); if (fade) { m.transparent = true; m.vertexColors = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -over; m.polygonOffsetUnits = -over * 2 }
   getTex(sh).then(x => { if (!x || !m) return; let t = x.t; if (texel) { t = t.clone(); t.repeat.set(1 / x.w, 1 / x.h); t.needsUpdate = true } m.color.set(0xffffff); m.map = t; if (x.alpha === 1) m.alphaTest = .5; if (x.alpha === 2 && !fade) { m.transparent = true; m.alphaTest = .05; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1 - over; m.polygonOffsetUnits = -4 - over * 2 } if (front && !x.two) m.side = THREE.FrontSide; m.needsUpdate = true; changed() }); return m
 }
 /** picture times the light the original map was built with */

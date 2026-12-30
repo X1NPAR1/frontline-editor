@@ -170,6 +170,7 @@ Aynı işleri kendin de kurarsın. Olaylarda **Oyuncu yerinde kalınca**, **Böl
 - Sıradaki eylem ancak yer alınınca başlar. Arkasına **Görevi tamamla** koyman yeter.
 - Haritada kolay yolu: askeri seç, eve ya da bölgeye sağ tıkla, **Burayı ele geçirsinler** de. **Sahne kur** içinde de vardır.
 - Hepsi ölürse sen içeridekileri temizleyip yere girince de alınmış sayılır.
+- İçeride yollarını kesen kilitli kapıları da kırarlar. Yukarı çıkmıyorlarsa merdivende herkesi durduran bir görünmez duvar olabilir: onu seç, **Kimi durdursun** ayarını **Oyuncuyu** yap.
 
 ## Bölge kuralları: süre ve komutan ateşi
 
@@ -599,6 +600,13 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 - **Odaların görünümü** (Uzman): **Her oda işine göre döşensin** dersen mutfak ve banyo fayanslı, salon kâğıtlı ve lambrili, depo sıvalı olur. Eski haritalardaki evler sen bunu seçene kadar değişmez.
 - Hazırları: **Yamaç evi**, **Yamaç çiftliği**, **Yamaç ambarı**, **Alman dağ evi**, **Ahşap iskeletli İngiliz evi**.
 
+## Işığı haritada görmek
+
+- Haritanın üstündeki **Gölgeli / Gölgesiz** düğmesi, güneşin gölgelerini ve yanan lambaları oyundakine yakın gösterir. *Işık, ses* sayfasında güneşi çevirdikçe gölgeler hemen döner.
+- Lambayı taşı, parlaklığını ya da rengini değiştir: duvara ve zemine vuran ışık hemen değişir. Baktığın yere en yakın altı lamba canlı yanar, seçtiğin lamba her zaman aralarındadır. Oyunda hepsi yanar.
+- Bilgisayarın yavaşlarsa gölgeler kendiliğinden gizlenir; düğmeden geri getirirsin.
+- Orijinal haritalar kendi ışığıyla gösterilir, düğme orada yoktur.
+
 ## Pencereler ve panjurlar
 Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pencere ya bütündür ya da hiç yoktur; olmayan pencerenin yerinde boş açıklık kalır, oradan ateş edilir. **Pencereleri tek tek ayarla** her pencereyi ayrı değiştirir; haritada pencereye sağ tıklamak da olur. **Ateş edince kırılan cam** çerçevesiyle gelir: **Artı çıtalı** ya da **Tek parça, çıtasız**. İçerisi görünür, vurulunca üçgen parçalara ayrılır ve oradan ateş edilir. Yalnız içine girilen binalarda olur. **Dış çerçevesi** pencerenin çevresine ahşap, taş ya da tuğla pervaz koyar.
 
@@ -727,6 +735,26 @@ Oyundaki bütün yol dokuları toprak, taş, asfalt ve kar diye gruplanır. Doku
 **Tepeyi yaran yol:** **Çiz > Tepeyi yaran yol**. Tepenin bir yanından öbür yanına çiz: yol içinden dümdüz geçer, iki yanda yamaç kalır. Var olan yolda **Önüne tepe çıkarsa ne yapsın?** için **İçini yarıp dümdüz geçsin** seç.
 
 **Çukur yol:** **Çiz > Çukur yol**. Zeminden aşağıda gider, iki ucu kendiliğinden yukarı çıkar. Ne kadar aşağıda olacağını, yamaçların dikliğini ve dokusunu **Bütün ayarlar**'dan ayarlarsın.
+
+### Dümdüz çizgi
+
+- Haritanın üstünde **Serbest çizgi** düğmesine bas, **Düz çizgi** olur. Artık duvar, çit, yol, siper, nehir ve alan çizerken her parça 90 derece dümdüz gider.
+- Çizerken üstteki şeritte de aynı ayar vardır: **Dümdüz gitsin / Serbest gitsin**. Program seçimini hatırlar.
+- Tıkla tıkla ilerle: köşeler dik olur. Basılı tutup çekersen tek, dümdüz bir parça çizilir.
+- Başladığın noktaya dönünce son köşe kendisi hizalanır, dikdörtgen tam kapanır.
+- Sarı noktayı sürüklerken komşu noktaların hizasına gelince oraya tutunur.
+- **Shift** basılıyken tersi olur: düz çiziyorsan o parça serbest gider, serbest çiziyorsan dümdüz gider.
+
+## Bina önü yükseltisi ve peron
+
+Tren garındaki gibi: binanın önü yerden yüksektir, basamaklı merdivenle çıkılır.
+
+- **Binayı yükselt:** evi ya da binayı seç, sağda **Önüne yükselti** bölümünden görünüşü seç, **Yükseltinin üstüne koy** düğmesine bas. Bina içindekilerle birlikte kalkar; kapının önünde yer ve basamaklar olur. Bodrumlu evde bu düğme görünmez.
+- **Tek başına koy:** *Yapı → Duvar, blok → Blok* bölümünde **Karlı tuğla peron**, **Beton peron**, **Taş sahanlık** ve **Tahta rampa** vardır. Ya da **Çiz → Basamaklı yükselti** de, haritada basılı tutup çek.
+- **Merdiveni:** sağda hangi kenarda, kenarın neresinde ve ne kadar geniş olduğunu seç. Dört yana da konabilir, hiç konmayabilir.
+- **Görünüşü:** üstü, yanı ve kenar şeridi ayrı ayrı seçilir. Sarı köşeleri çekip büyüt.
+- **Oyundan gelenler:** **Gar binası ve peronu (Railyard)** hazır sahnesi binayı, peronu, kum torbasını, sandıkları ve nöbetçileri getirir. Hazır binalardaki **Gar hangarı, ofisi ve peronu** ise odalarıyla birlikte o binanın kendisidir.
+- Oyuncu da askerler de basamaklardan çıkar iner; yolları kendiliğinden konur.
 
 ## Haritaya biçim vermek
 Harita kare olmak zorunda değil. En kolayı **Zemin** sayfasının en üstündeki iki düğme:

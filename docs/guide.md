@@ -168,6 +168,7 @@ You can build the same yourself. Events: **Player stays in one place**, **Everyb
 The action **Capture a place**: choose who does it (a soldier, a group, all friends or Germans) and where (a house, building, area or point). They run from cover to cover, go in and kill the enemies there. A locked door is broken in.
 
 - **When it is taken** they hold it, follow you or stay where they are.
+- They also kick in locked doors inside that stand in their way. If they never go up, an invisible wall on the stairs may stop everyone: select it and set **Stops** to **The player**.
 - The next action starts only when the place is taken, so put **Complete the objective** right after it.
 - On the map: select the soldier, right click the house or area and choose **Capture this place**. **Make a scene** has it too.
 - If all of them die, it still counts once you have cleared the place and stand in it.
@@ -585,6 +586,13 @@ The page **Ideas** at the top has four parts:
 - **Inside** sets walls, floors and ceilings of all rooms. For one room click it in the house workshop; its panelling is chosen there too.
 - **Look of the rooms** (Expert): with **Every room as its use needs** kitchen and bath are tiled, the living room has paper and panelling, a store bare plaster. Houses of older maps stay as they are until you choose it.
 
+## Seeing the light on the map
+
+- The button **Shadows / No shadows** above the map shows the shadows of the sun and the burning lamps much as in the game. Turn the sun on the *Light, sound* page and the shadows turn at once.
+- Move a lamp or change its strength or colour, and the light on walls and ground follows. The six lamps nearest to where you look burn live, always with the one you selected. In the game all of them burn.
+- On a slow computer the shadows hide by themselves; the button brings them back.
+- Original maps are shown in their own light, so the button is not there.
+
 ## Windows and shutters
 Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** comes with its frame: **With cross bars** or **One piece, no bars**. One sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. **Frame outside** puts wood, stone or brick round the window. In a building of your own **Size and place** sets width, height and height above the floor, for all windows or for one; a single window also moves left and right. Windows of buildings from the game keep their size. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
 
@@ -694,6 +702,26 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 **Sunken road:** **Draw > Sunken road**. It runs below the ground and comes up at both ends. Depth, steepness and look of the banks are under all settings.
 
 **The way behind a broken wall:** click the broken place or its wall. **Left and right of the way** can be a gentle bank, upright earth, wickerwork, planks or stone, and **The way itself** can have trodden earth, boards or cobbles.
+
+### Dead straight lines
+
+- Press **Freehand** above the map and it turns into **Straight**. Walls, fences, roads, trenches, rivers and areas now go at 90 degrees, piece by piece.
+- The bar shown while you draw has the same setting: **Dead straight / Free**. The program remembers your choice.
+- Click from corner to corner and every corner is square. Hold and pull, and you get one straight piece.
+- Back at the first point the last corner lines itself up, so a rectangle closes exactly.
+- A yellow point you drag snaps into line with the points beside it.
+- Hold **Shift** for the opposite: a free piece while drawing straight, a straight piece while drawing freely.
+
+## A raised floor before a building, and docks
+
+As in the rail yard: the ground before the building is raised and you climb it by steps.
+
+- **Raise a building:** select a house or a building, choose a look under **A raised floor before it** on the right and press **Put it on a raised floor**. The building goes up with all that stands in it, with floor and steps before its doors. Houses with a cellar do not have this button.
+- **On its own:** *Build → Walls, blocks → Block* has a **Snowy brick platform**, **Concrete platform**, **Stone landing** and **Wooden dock**. Or choose **Draw → Raised floor with steps** and pull it on the map.
+- **Its steps:** choose on the right which sides have them, where along the side and how wide. All four sides may have steps, or none.
+- **Its look:** top, sides and edge strip are chosen one by one. Pull the yellow corners to change its size.
+- **From the game:** the ready scene **Station building and its dock (Railyard)** brings a building, dock, sandbags, crates and guards. **Rail yard hall, office and dock** among the ready buildings is the building itself, with its rooms.
+- The player and the soldiers walk up and down the steps; the paths are laid for you.
 
 ## The shape of the map
 A map does not have to be square. The two buttons at the top of the **Ground** page are the easiest way:

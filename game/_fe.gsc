@@ -2944,6 +2944,8 @@ a_capture (u, id, o, then, call, sec)
 	was = 0 - 1;
 	best = 999999;
 	broke = 0;
+	moved = begin;
+	tried = [];
 	println ("FE CAPTURE ", o, " by ", u, " foes ", cap_foes (z, "allies").size);
 	while (1)
 	{
@@ -2966,6 +2968,11 @@ a_capture (u, id, o, then, call, sec)
 			if (!isdefined (men[i].fe_did) || men[i].fe_did.kind != "capture")
 				continue;
 			mine[mine.size] = men[i];
+			if (!isdefined (men[i].fe_capat) || distance (men[i].origin, men[i].fe_capat) > 40 || isdefined (men[i].enemy) && men[i] cansee (men[i].enemy))
+			{
+				men[i].fe_capat = men[i].origin;
+				moved = gettime();
+			}
 			if (inside (men[i].origin, z))
 				inn++;
 			d = distance (men[i].origin, z.org);
@@ -2995,6 +3002,22 @@ a_capture (u, id, o, then, call, sec)
 			if (isdefined (q))
 			{
 				println ("FE CAPTURE breaks ", q);
+				self a_kick (u, q, "near", "kick", u, 3, "auto", "", 0, 0);
+				for (i = 0; i < mine.size; i++)
+					if (isalive (mine[i]))
+						mine[i].fe_cap = undefined;
+				continue;
+			}
+		}
+		// they stand still and nobody is in sight: a locked door inside is between them and the last ones. They break that in too
+		if (near && foes.size && mine.size && !isdefined (more) && gettime() - moved > 7000)
+		{
+			moved = gettime();
+			q = cap_inner (o, mine[0], tried);
+			if (isdefined (q))
+			{
+				tried[tried.size] = q;
+				println ("FE CAPTURE breaks inside ", q);
 				self a_kick (u, q, "near", "kick", u, 3, "auto", "", 0, 0);
 				for (i = 0; i < mine.size; i++)
 					if (isalive (mine[i]))
@@ -3057,6 +3080,41 @@ a_capture (u, id, o, then, call, sec)
 		self a_defend (u, o, 300);
 }
 
+// the locked door inside of the house that is nearest to him, on his own floor
+cap_inner (o, man, tried)
+{
+	list = door_list (o);
+	best = undefined;
+	far = 1000000;
+	for (i = 0; i < list.size; i++)
+	{
+		if (!isdefined (list[i].target) || !isdefined (level.fe_door[list[i].target]) || isdefined (list[i].fe_gone) || isdefined (list[i].fe_open) && list[i].fe_open)
+			continue;
+		d = level.fe_door[list[i].target];
+		if (isdefined (d.inn) || list[i] door_kind() != "locked")
+			continue;
+		was = false;
+		for (k = 0; k < tried.size; k++)
+			if (tried[k] == d.ref)
+				was = true;
+		if (was)
+			continue;
+		h = d.org[2] - man.origin[2];
+		if (h < 0)
+			h = 0 - h;
+		// one on another floor waits until he is up there
+		if (h > 80)
+			continue;
+		k = distance (d.org, man.origin);
+		if (k < far)
+		{
+			far = k;
+			best = d.ref;
+		}
+	}
+	return best;
+}
+
 // one man on his way: a short run into the next cover, some shots from there, the next run; the last bit straight at the enemy
 cap_man (z, spots, mark, turn)
 {
@@ -3065,14 +3123,40 @@ cap_man (z, spots, mark, turn)
 	bad = [];
 	n = undefined;
 	stuck = 0;
+	stood = undefined;
+	since = gettime();
 	wait (0.05 + (turn % 4) * 0.4);
 	while (1)
 	{
 		foes = cap_foes (z, self.team);
 		foe = undefined;
+		least = 0;
 		for (i = 0; i < foes.size; i++)
-			if (!isdefined (foe) || distance (foes[i].origin, self.origin) < distance (foe.origin, self.origin))
+		{
+			k = distance (foes[i].origin, self.origin);
+			// behind a locked door: the others first
+			if (isdefined (foes[i].fe_capno) && isdefined (foes[i].fe_capno[self getentitynumber()]) && gettime() < foes[i].fe_capno[self getentitynumber()])
+				k = k + 20000;
+			if (!isdefined (foe) || k < least)
+			{
 				foe = foes[i];
+				least = k;
+			}
+		}
+		if (!isdefined (stood) || distance (stood, self.origin) > 24 || !isdefined (foe) || self cansee (foe))
+		{
+			stood = self.origin;
+			since = gettime();
+		}
+		else if (gettime() - since > 2500)
+		{
+			if (!isdefined (foe.fe_capno))
+				foe.fe_capno = [];
+			foe.fe_capno[self getentitynumber()] = gettime() + 15000;
+			since = gettime();
+			if (foes.size > 1)
+				continue;
+		}
 		to = z.org;
 		if (isdefined (foe))
 			to = foe.origin;
@@ -14402,6 +14486,14 @@ who()
 	return level;
 }
 
+// while an event waited, the man it is about may have died and been cleared away: nothing can be asked of him any more
+still (who)
+{
+	if (isdefined (who))
+		return who;
+	return level;
+}
+
 // an event runs on a stand-in, not on the man himself: it goes on when he dies
 actor (who)
 {
@@ -21029,9 +21121,18 @@ glass_pane()
 	list = getentarray (self.target, "targetname");
 	d = level.fe_glass[self.target];
 	self enablegrenadetouchdamage();
+	// a solid pane is a wall to the men: they neither see nor shoot through it
+	clip = false;
+	for (i = 0; i < list.size; i++)
+		if (isdefined (list[i].script_noteworthy) && list[i].script_noteworthy == "fe_paneclip")
+			clip = true;
 	for (i = 0; i < list.size; i++)
 		if (list[i].classname == "script_brushmodel")
+		{
 			list[i] disablegrenadebounce();
+			if (clip && !(isdefined (list[i].script_noteworthy) && list[i].script_noteworthy == "fe_paneclip"))
+				list[i] notsolid();
+		}
 	self thread hit_by ("damage");
 	self waittill ("fe_hit");
 	a = (0, d[1], 0);
@@ -21041,6 +21142,12 @@ glass_pane()
 	{
 		if (list[i].classname != "script_brushmodel")
 			continue;
+		if (isdefined (list[i].script_noteworthy) && list[i].script_noteworthy == "fe_paneclip")
+		{
+			list[i] connectpaths();
+			list[i] notsolid();
+			continue;
+		}
 		o = list[i].origin;
 		for (x = 12 - d[0] / 2; x < d[0] / 2; x = x + 24)
 			for (z = 12; z < d[2]; z = z + 24)

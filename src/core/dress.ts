@@ -36,10 +36,12 @@ export class Shell {
 const spots = (c: V3[]): V3[] => { const m = [0, 1, 2].map(k => c.reduce((a, p) => a + p[k], 0) / c.length) as V3; return [m, ...c.map(p => add(p, sub(m, p), .12)), ...c.map(p => add(p, sub(m, p), .5))] }
 /** places just inside each edge: of a long face often only a narrow strip stands out beside the next wall */
 const rim = (c: V3[], n: V3, m: V3): V3[][] => { const a = unit(sub(c[0], m)), w = cross(n, a), g = (p: V3) => { const e = sub(p, m); return Math.atan2(dot(e, w), dot(e, a)) }, o = c.slice().sort((x, y) => g(x) - g(y)); return o.map((p, i) => { const q = o[(i + 1) % o.length], e = sub(q, p), l = Math.hypot(...e); if (l < 24) return []; let h = unit(cross(n, e)); if (dot(h, sub(m, p)) < 0) h = [-h[0], -h[1], -h[2]]; return [.12, .3, .5, .7, .88].map(t => add(add(p, e, t), h, 2.5)) }) }
+/** snow lies, it does not hang on walls; a picture that does not repeat would be drawn out into stripes */
+const SNOWY = /\/snow(_\w+)?@|clamp/i
 const BAD = /window|door|glass|sign|poster|trim|curtain|shutter|shelf|paper|interior|decal|fabric|metal_|crate|barrel|book|paint(ing)?@|floor|ceil/i, ROOF = /roof|shingle|slate|tile/i
 
 /** what was put right by hand after looking at every building; places are measured from its middle and its ground */
-export interface Mend { /** the compiler does not take its dressed faces: left as it was */ plain?: boolean; /** pieces with their middle in these boxes belong to a neighbour */ drop?: Box[]; /** walls that were never built */ wall?: number[][]; /* six numbers, and a turn about the middle of the building */ /** one side is whole, the other was left out: axis, the good side, and where the middle runs */ half?: [0 | 1, 1 | -1, number] }
+export interface Mend { /** the compiler does not take its dressed faces: left as it was */ plain?: boolean; /** pieces with their middle in these boxes belong to a neighbour */ drop?: Box[]; /** walls that were never built */ /** what those walls look like; empty: as the walls around them */ clad?: string; wall?: number[][]; /* six numbers, and a turn about the middle of the building */ /** one side is whole, the other was left out: axis, the good side, and where the middle runs */ half?: [0 | 1, 1 | -1, number] }
 const midOf = (q: Prim): V3 => { const b = boxOf(q instanceof Brush ? q.verts() : q instanceof Patch ? q.rows.flat().map(v => [v[0], v[1], v[2]] as V3) : []); return [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2] }
 /** the same piece on the other side of a line */
 function flip(q: Prim, k: 0 | 1, at: number): Prim {
@@ -59,7 +61,7 @@ export function mend(prims: Prim[], h: Mend = {}, room?: [number, number]): Prim
   const gone = (p: V3) => !!h.drop?.some(b => p.every((v, k) => v >= b[k] && v <= b[k + 3]))
   let out = h.drop ? prims.filter(q => !gone(midOf(q))) : prims.slice()
   if (h.half) { const [k, s, at] = h.half, far = new Set<Prim>(), twin: Prim[] = []; for (const q of out) { const v = q instanceof Brush ? q.verts() : q instanceof Patch ? q.rows.flat() : []; if (!v.length) continue; const l = v.map(p => (p[k] - at) * s), lo = Math.min(...l), hi = Math.max(...l); if (lo + hi < -1) far.add(q); else if (lo > -1 || hi + lo > 1 && hi + lo > (hi - lo) * .3) twin.push(flip(q, k, at)) } out = [...out.filter(q => !far.has(q)), ...twin] }
-  for (const b of h.wall ?? []) { const w = box(b[0], b[1], b[2], b[3], b[4], b[5], CAULK); w.detail = true; out.push(b[6] ? w.moved(new Xf(b[6], [0, 0, 0])) : w) }
+  for (const b of h.wall ?? []) { const w = box(b[0], b[1], b[2], b[3], b[4], b[5], h.clad ?? CAULK); w.detail = true; out.push(b[6] ? w.moved(new Xf(b[6], [0, 0, 0])) : w) }
   return out
 }
 
@@ -82,7 +84,7 @@ export function dress(prims: Prim[], size: (sh: string) => [number, number]): nu
   for (const q of todo) {
     const up = q.n[2] > .25, down = q.n[2] < -.5; let best: typeof have[0] | null = null, w = 1e9
     for (const h of have) {
-      const bad = BAD.test(h.sh) && !(up && ROOF.test(h.sh)), same = dot(h.n, q.n)
+      const bad = BAD.test(h.sh) && !(up && ROOF.test(h.sh)) || !up && SNOWY.test(h.sh), same = dot(h.n, q.n)
       const c = Math.hypot(...sub(h.m, q.m)) + Math.abs(h.m[2] - q.m[2]) + (h.out ? 0 : 1200) + (bad ? 900 : 0) + (up !== h.n[2] > .25 ? 1500 : 0) + (down !== h.n[2] < -.5 ? 200 : 0) + (up && q.n[2] < .95 && !ROOF.test(h.sh) ? 700 : 0) + (!up && ROOF.test(h.sh) ? 900 : 0) + (same > .99 && Math.abs(h.d - q.d) < 2 ? -150 : 0) + (h.a < 3000 ? 200 : 0)
       if (c < w) { w = c; best = h }
     }

@@ -61,3 +61,20 @@ test('where a truck stops its men have path points on every side of it', () => {
   const { p, O } = make(); for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) O('point', -3300 + i * 260, -3300 + j * 260); const b = O('vwp', 0, 3000), a = O('vwp', -2400, 3000, 0, { links: [{ to: b.id, w: 1 }] }); O('vehicle', -2400, 3000, 0, { veh: 'truck', route: a.id, men: [G, G] })
   const N = [...compile(p, NOGAME).map.matchAll(/\{[^{}]*"node_pathnode"[^{}]*\}/g)].map(q => /"origin" "([^"]+)"/.exec(q[0])![1].split(' ').map(Number)); for (const [x, y] of [[0, 180], [0, -180], [260, 0], [-260, 0]]) assert.ok(Math.min(...N.map(q => Math.hypot(q[0] - x, q[1] - 3000 - y))) < 110, `${x} ${y}`)
 })
+test('a group keeps its name whatever letters it has, so an order finds its men', () => {
+  const { p, O } = make(), name = 'paraşütçüler ığİĞ', m = O('soldier', 0, 300, 90, { ai: G, group: name }), w = O('wp', 200, 300)
+  start(p, [act('spawn', { u: '#' + name }), act('go', { u: '#' + name, w: w.id })])
+  const s = compile(p, NOGAME).gsc, tags = [...s.matchAll(/"([^"\n]*ütçüler[^"\n]*)"/g)].map(x => x[1])
+  assert.ok(m.id && tags.length >= 3, `named ${tags.length} times`); assert.equal(new Set(tags.map(t => t.replace(/^#/, ''))).size, 1, [...new Set(tags)].join(' | '))
+  assert.ok(![...s].some(c => c.charCodeAt(0) > 255), 'a letter the script file cannot hold')
+})
+test('an event that waits for its conditions outlives the man it is about', () => {
+  const { p, O } = make(), m = O('soldier', 0, 300, 90, { ai: K, group: 'son' }), e = start(p, []); e.keep = true; e.delay = 2; e.conds = [{ t: 'wiped', a: { u: '#son' } } as any]
+  const s = compile(p, NOGAME).gsc.replace(/\r/g, ''); assert.ok(m.id); assert.match(s, /while \(!\(.*c_wiped.*\)\)\n\t+\{\n\t+wait \(0\.2\);\n\t+who = maps\\_fe::still \(who\);/); assert.match(s, /wait \(2\);\n\t+who = maps\\_fe::still \(who\);/)
+})
+test('a map full of things still has ways in the empty street between two places', () => {
+  const { p, O } = make(); for (let i = 0; i < 40; i++) for (let j = 0; j < 50; j++) O('point', -4400 + i * 100, -4400 + j * 180)
+  O('wp', 3600, 0); O('point', 1200, 0); O('point', 2400, 0)
+  const m = compile(p, NOGAME).map, N = [...m.matchAll(/"classname" "node_[^}]*?"origin" "(\S+) (\S+)/g)].map(q => [+q[1], +q[2]]); assert.ok(N.length <= 2048 && N.length > 1700, String(N.length))
+  for (let x = 700; x < 3600; x += 200) assert.ok(N.some(q => Math.hypot(q[0] - x, q[1]) < 260), `no way at ${x}`)
+})

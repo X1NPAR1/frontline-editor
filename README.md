@@ -133,7 +133,7 @@ Answer *When?*, *But first* and *What happens?* right on the map. When a door, a
 
 ![The scene strip on the map](docs/img/en/scene.jpg)
 
-No idea yet? There are **84 ready scenes**: moments from the original missions, ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
+No idea yet? There are **85 ready scenes**: moments from the original missions, ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
 
 ![Ready scenes](docs/img/en/ready.jpg)
 
@@ -479,7 +479,7 @@ Kamyon, yarım paletli, motosiklet, tank, uçaksavar ve uçak. Hangi koltukta ki
 
 ![Haritadaki sahne şeridi](docs/img/tr/scene.jpg)
 
-Aklına bir şey gelmiyor mu? **84 hazır sahne** var: orijinal görevlerden anlar, pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
+Aklına bir şey gelmiyor mu? **85 hazır sahne** var: orijinal görevlerden anlar, pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
 
 ![Hazır sahneler](docs/img/tr/ready.jpg)
 

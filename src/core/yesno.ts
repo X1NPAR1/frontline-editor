@@ -7,6 +7,8 @@ export interface Words { l: L; yes: L; no: L }
 const LIST: Record<string, [string, string, string, string?, string?, string?]> = {
   'Kimse giremiyorsa içi': ['Kimse giremiyorsa içi', 'Çizilmesin', 'Çizilsin', 'When nobody can get in, the inside', 'Is left out', 'Is drawn'],
   'Kapı oyun başında açık dursun': ['Oyun başında kapı', 'Açık dursun', 'Kapalı dursun', 'At the start the door', 'Stands open', 'Is shut'],
+  'Açılsın': ['F’ye basınca', 'Açılsın', 'Açılmasın', 'When F is pressed', 'Opens', 'Stays shut'], 'Kırılsın': ['Vurulunca', 'Kırılsın', 'Kırılmasın', 'When hit', 'Breaks', 'Holds'],
+  'Merdivenin iki yanında alçak duvar': ['Merdivenin iki yanında alçak duvar', 'Olsun', 'Olmasın', 'Low walls beside the steps', 'With', 'Without'],
   'Ölmez': ['Vurulunca', 'Ölmesin', 'Ölebilsin', 'When shot', 'Cannot die', 'Can die'],
   'Ölmesinler': ['Vurulunca', 'Ölmesinler', 'Ölebilsinler', 'When shot', 'Cannot die', 'Can die'],
   'Patlayamaz (hasar almaz)': ['Vurulunca', 'Hasar almasın', 'Hasar alsın', 'When shot', 'Takes no damage', 'Takes damage'],
@@ -115,7 +117,7 @@ const WITH = /^(ateş|zarar|devam|yok|başarısız|sakin|yanıp|kendiliğinden|k
 export function words(l: L, w?: [L, L]): Words {
   const x = LIST[l[0]]; if (w) return { l, yes: w[0], no: w[1] }
   if (x) return { l: [x[0], x[3] ?? l[1]], yes: [x[1], x[4] ?? 'Yes'], no: [x[2], x[5] ?? 'No'] }
-  const p = l[0].replace(/\s*\([^)]*\)$/, '').split(' '), v = p.pop()!, n = against(v); if (!n || !p.length) return { l, yes: ['Evet', 'Yes'], no: ['Hayır', 'No'] }
+  const p = l[0].replace(/\s*\([^)]*\)$/, '').split(' '), v = p.pop()!, n = against(v); if (n && !p.length) return { l, yes: [cap(v), 'Yes'], no: [cap(n), 'No'] }; if (!n) return { l, yes: ['Evet', 'Yes'], no: ['Hayır', 'No'] }
   const q = WITH.test(p.at(-1)!) ? p.pop()! + ' ' : ''; return { l: [p.length ? p.join(' ') : l[0], l[1]], yes: [cap(q + v), 'Yes'], no: [cap(q + n), 'No'] }
 }
 /** the longest answer that fits a button */

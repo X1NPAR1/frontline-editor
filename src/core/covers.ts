@@ -72,7 +72,7 @@ export const kindAt = (f: Face, t: number) => f.h < 30 ? 'prone' : f.h <= 40 ? '
 /** what the program would choose by itself, by the size of the object */
 export function autoCovers(o: Obj, F: Face[], D: Deps): HandCov[] {
   const R: HandCov[] = []
-  if (o.t === 'block' && !['box', 'round'].includes(o.d.shape) || o.t === 'rubble' && o.d.h <= 26) return R
+  if (o.t === 'block' && !['box', 'round', 'dock'].includes(o.d.shape) || o.t === 'rubble' && o.d.h <= 26) return R
   if (o.t === 'prop') { const m = D.model(o.d.model); if (!m || o.d.solid === false || o.d.pitch || o.d.roll || m.mins[2] * (o.d.scale ?? 1) >= 10 || !F.length || F[0].h > 150 || F[0].h < 30) return R }
   const line = o.t === 'wall', thin = !line && F.some(f => f.len < 34)
   for (const f of F) {
