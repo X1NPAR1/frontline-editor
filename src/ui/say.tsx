@@ -17,11 +17,13 @@ const short = (s: string) => s.replace(/\s*\([^)]*\)\s*$/, '')
 export function Bub({ at, close, children, w = 340 }: { at: HTMLElement; close: () => void; children: ReactNode; w?: number }) {
   const box = useRef<HTMLDivElement>(null), [p, sp] = useState({ x: -999, y: 0 }), end = useRef(close); end.current = close
   useLayoutEffect(() => { const f = () => { const a = at.getBoundingClientRect(), b = box.current!.getBoundingClientRect(), y = a.bottom + 6 + b.height > innerHeight - 8 ? Math.max(8, a.top - b.height - 6) : a.bottom + 6; sp({ x: Math.max(8, Math.min(a.left, innerWidth - b.width - 8)), y }) }; f(); const o = new ResizeObserver(f); o.observe(box.current!); return () => o.disconnect() }, [at])
+  /** a window opened from here lies over it and does not close it */
+  const over = (t: Element) => { const s = t.closest('.shade'); return !!s && !s.contains(at) }
   useEffect(() => { box.current?.querySelector<HTMLElement>('input,textarea,select,button')?.focus()
-    const down = (e: Event) => { const t = e.target as Element; if (!box.current?.contains(t) && !at.contains(t)) end.current() }, key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !box.current?.querySelector('.shade')) { e.stopPropagation(); end.current(); at.focus() } }
+    const down = (e: Event) => { const t = e.target as Element; if (!box.current?.contains(t) && !at.contains(t) && !over(t)) end.current() }, key = (e: KeyboardEvent) => { if (e.key === 'Escape' && ![...document.querySelectorAll('.shade')].some(over)) { e.stopPropagation(); end.current(); at.focus() } }
     addEventListener('pointerdown', down, true); addEventListener('keydown', key, true); return () => { removeEventListener('pointerdown', down, true); removeEventListener('keydown', key, true) } }, [at])
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation()
-  return createPortal(<div ref={box} className="bub" style={{ left: p.x, top: p.y, width: w }} role="dialog" onClick={stop} onPointerDown={stop} onDragStart={stop} onKeyDown={e => { if (!e.ctrlKey) e.stopPropagation(); if (e.key === 'Enter' && (e.target as Element).tagName === 'INPUT') { close(); at.focus() } }}>{children}</div>, document.body)
+  return createPortal(<div ref={box} className="bub" style={{ left: p.x, top: p.y, width: w, ...(at.closest('.shade') ? { zIndex: 600 } : {}) }} role="dialog" onClick={stop} onPointerDown={stop} onDragStart={stop} onKeyDown={e => { if (!e.ctrlKey) e.stopPropagation(); if (e.key === 'Enter' && (e.target as Element).tagName === 'INPUT') { close(); at.focus() } }}>{children}</div>, document.body)
 }
 /** one answer inside a sentence */
 export function Chip({ f, a, on, txt }: { f: Field; a: Record<string, any>; on: (c: Record<string, any>, k?: string) => void; txt?: ReactNode }) {

@@ -111,10 +111,82 @@ export function against(w: string): string | null {
   if (/.[aeıioöuü].*m[ae]$/.test(s) || /^(öl|in|et|ver|al|ol|düş|gel|kal|çık|din)m[ae]$/.test(s)) { s = s.slice(0, -2); const v = lastV(s); return s + 's' + ('aı'.includes(v) ? 'ı' : 'ei'.includes(v) ? 'i' : 'ou'.includes(v) ? 'u' : 'ü') + 'n' + many }
   return s + ('aıou'.includes(lastV(s)) ? 'masın' : 'mesin') + many
 }
+/** the English side of questions whose Turkish answers are made from the verb: question, yes, no */
+const EN: Record<string, [string, string, string]> = {
+  'Uzak dağlarda ağaç olsun': ['Trees on the far mountains', 'With', 'Without'],
+  'Oyuncunun üstüne yürüsün': ['Going for the player', 'He does', 'He does not'],
+  'Oyuncuya yavaş yavaş yaklaşsın': ['Closing in on the player', 'Step by step', 'He stays back'],
+  'Nöbet gezsin': ['On guard', 'Walks a patrol', 'Stands still'],
+  'Doğunca olduğu yerde kalsın': ['After he appears', 'Stays there', 'Moves on'],
+  'Vurulunca balkondan düşsün': ['When shot', 'Falls from the balcony', 'Falls where he stands'],
+  'Doğar doğmaz düşmanın yerini bilsin': ['Where his enemies are', 'Knows at once', 'Has to see them'],
+  'Oyuncu girince çalışsın': ['When the player enters', 'Goes off', 'Nothing happens'],
+  'Alman girince çalışsın': ['When Germans enter', 'Goes off', 'Nothing happens'],
+  'Dost girince çalışsın': ['When allies enter', 'Goes off', 'Nothing happens'],
+  'Araç girince çalışsın': ['When a vehicle enters', 'Goes off', 'Nothing happens'],
+  'Oyuncu binebilsin': ['The player', 'Can get in', 'Cannot get in'],
+  'Siperden sipere ilerlesin': ['How he advances', 'From cover to cover', 'Straight ahead'],
+  'Önce oyuncuya ateş etsin': ['Whom he shoots first', 'The player', 'Whoever is nearest'],
+  'Ölünce silahı düşsün': ['His weapon when he dies', 'Falls', 'Is gone'],
+  'Görev gelene kadar ortada görünsün': ['Before the objective is given it', 'Is there already', 'Is hidden'],
+  'İçindekiler yoldayken ateş etsin': ['On the way the men inside', 'Shoot', 'Hold fire'],
+  'Virajlara da tam hızla girsin': ['In bends', 'Full speed', 'Slow down'],
+  'Oyuncu kullanabilsin': ['The player', 'Can use it', 'Cannot use it'],
+  'Tank ve top mermisi patlatabilsin': ['Tank and gun shells', 'Can destroy it', 'Do nothing'],
+  'Panzerfaust patlatabilsin': ['A panzerfaust', 'Can destroy it', 'Does nothing'],
+  'El bombası ve çevredeki patlamalar zarar versin': ['Grenades and explosions nearby', 'Hurt it', 'Do nothing'],
+  'Oyuncu F ile bomba kurabilsin': ['Planting a bomb with F', 'The player can', 'Not possible'],
+  'Çıkınca da bu hızda kalsınlar': ['After leaving', 'Keep this speed', 'Usual speed again'],
+  'Oyuncuya zarar versin': ['The player', 'Is hurt', 'Is not hurt'],
+  'Dostlara zarar versin': ['Allies', 'Are hurt', 'Are not hurt'],
+  'Düşmanlara zarar versin': ['Enemies', 'Are hurt', 'Are not hurt'],
+  'Kırılınca patlasın': ['When broken', 'Explodes', 'Just breaks'],
+  'Oyun kaydedilsin': ['The game', 'Is saved', 'Is not saved'],
+  'Alınca elimdeki silah yerine konsun': ['When taken, my own weapon', 'Is left there', 'Stays with me'],
+  'Parıltısı görünsün': ['Its glow', 'Shown', 'Hidden'],
+  'Boşalan yere zemin döşensin': ['The empty place', 'Gets ground', 'Stays open'],
+  'İçindeki eşyalar gelsin': ['Its furniture', 'Comes along', 'Stays out'],
+  'Kapının yanındakiler de yaralansın': ['Those beside the door', 'Are hurt too', 'Are not hurt'],
+  'Merdivenlerin korkuluğu olsun': ['Stair railing', 'With', 'Without'],
+  'İçeride lamba yansın': ['Lamps inside', 'Lit', 'None'],
+  'Fırçayla yükseltilen toprağı tutsun': ['Earth raised with the brush', 'Is held back', 'Runs over it'],
+  'Araç çarpınca kırılsın': ['When a vehicle hits it', 'Breaks', 'Holds'],
+  'Arka yamacında 2D ağaç sıraları olsun': ['Rows of flat trees on the far slope', 'With', 'Without'],
+  'Araç içinden geçince de kırılsın': ['When a vehicle drives through', 'Breaks', 'Holds'],
+  'Arkadaki üst kat zemini de kırılsın': ['The upper floor behind it', 'Breaks too', 'Stays whole'],
+  'Vurulunca kırılsın (cam)': ['When hit', 'Breaks like glass', 'Holds'],
+  'Kalanlar da ölünce bitsin': ['Over only when the rest', 'Are dead too', 'Can stay alive'],
+  'Ele geçirirlerse görev başarısız olsun': ['If they take it the mission', 'Fails', 'Goes on'],
+  'Kaç düşman kaldığı da yazsın': ['How many are left', 'Is written too', 'Is not written'],
+  'Ben görmüyorken doğsunlar': ['They appear', 'Out of my sight', 'Anywhere'],
+  'Asker haritada yoksa çağır': ['If the men are not there yet', 'Bring them', 'Leave it'],
+  'Giderken ateş etsinler': ['On the way they', 'Shoot', 'Hold fire'],
+  'MG’deki ölünce yerine başkası geçsin': ['When the gunner dies', 'Another takes over', 'The gun stays empty'],
+  'Vurulurlarsa karşılık versinler': ['When hit they', 'Fire back', 'Do not fire'],
+  'Hedef araçsa tek atışta patlasın': ['A vehicle, with this one shot', 'Blows up', 'Is only damaged'],
+  'Haritada değilse gelsin': ['If he is not there yet', 'Bring him', 'Leave it'],
+  'Yenisi gelsin': ['Somebody new', 'Comes', 'Does not come'],
+  'Yere yıkıntı dökülsün': ['Rubble on the floor', 'With', 'Without'],
+  'İçinde ne varsa yok olsun': ['Everything inside it', 'Is destroyed', 'Stays'],
+  'İçindeyse oyuncu ölsün': ['If the player is inside', 'He dies', 'He survives'],
+  'İçindeki askerler de ölsün': ['Soldiers inside', 'Die too', 'Survive'],
+  'Gökten bomba düşsün': ['Before it a bomb', 'Falls from the sky', 'Is not seen'],
+  'Ekip haritada yoksa çağır': ['If the men are not there yet', 'Bring them', 'Leave it'],
+  'Komutan sırayla herkese': ['The leader', 'Looks at each man', 'Looks ahead'],
+  'Haritada yoksa duvarın arkasında belirsin': ['If not there yet', 'Appear behind the wall', 'Leave it'],
+  'Önceden geldiyse beklemesin': ['If it already came', 'Go on', 'Wait for the next'],
+  'Yapınca onay sesi çalsın': ['A sound when it is done', 'Plays', 'Silent'],
+  'Çağrılana kadar görünmesinler': ['Until they are called', 'Hidden', 'Already there'],
+  'F ile dışa açılsın': ['With F', 'Opens outwards', 'Stays shut'],
+  'Paraşütle insin': ['How he arrives', 'By parachute', 'On foot'],
+}
 /** words that belong to the verb: “ateş etsin” is one thing */
 const WITH = /^(ateş|zarar|devam|yok|başarısız|sakin|yanıp|kendiliğinden|karşılık|görmezden|geri|tekrar|tam)$/i
 /** the question and its two answers */
 export function words(l: L, w?: [L, L]): Words {
+  const r = made(l, w), e = w ? undefined : EN[l[0]]; return e && r.yes[1] === 'Yes' ? { l: [r.l[0], e[0]], yes: [r.yes[0], e[1]], no: [r.no[0], e[2]] } : r
+}
+function made(l: L, w?: [L, L]): Words {
   const x = LIST[l[0]]; if (w) return { l, yes: w[0], no: w[1] }
   if (x) return { l: [x[0], x[3] ?? l[1]], yes: [x[1], x[4] ?? 'Yes'], no: [x[2], x[5] ?? 'No'] }
   const p = l[0].replace(/\s*\([^)]*\)$/, '').split(' '), v = p.pop()!, n = against(v); if (n && !p.length) return { l, yes: [cap(v), 'Yes'], no: [cap(n), 'No'] }; if (!n) return { l, yes: ['Evet', 'Yes'], no: ['Hayır', 'No'] }

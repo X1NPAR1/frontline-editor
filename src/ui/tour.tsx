@@ -23,10 +23,12 @@ export const TASKS: Task[] = [
     { l: ['Soldan Asker’i aç, birini seç, odanın içine tıkla', 'Open Soldiers on the left, choose one and click inside the room'], ok: inHouse, mark: () => get().tab === 'soldier' && get().open ? document.querySelector('.cards .card') : btn('.tabs button', ['Asker', 'Soldier']) },
     { l: ['Dışarı çık', 'Go outside again'], ok: () => !get().inside && inHouse(), mark: () => btn('button', ['Dışarı çık', 'Go outside', 'Leave']) }] },
   { t: ['Askere emir ver', 'Give a soldier an order'], go: tab('soldier'), end: ['Askerler emrini dinliyor.', 'Soldiers follow your orders.'], do: [
-    { l: ['Haritada bir askere tıkla', 'Click a soldier on the map'], ok: () => get().sel.length === 1 && men().some(m => m.id === get().sel[0]) },
+    { l: ['Haritada askerine tıkla. Göremiyorsan üstteki “Çatıyı aç”a bas', 'Click your soldier on the map. If you cannot see him press “Open roofs” above'], ok: () => get().sel.length === 1 && men().some(m => m.id === get().sel[0]) },
     { l: ['Gideceği yere sağ tıkla, “Buraya gitsin” de', 'Right click where he should go and choose “Go here”'], ok: () => step('go'), mark: () => btn('.ctx button, .menu button', ['Buraya gitsin', 'Go here']) },
     { l: ['“Oyun başlayınca” seçeneğine bas', 'Press “The game starts”'], ok: () => !!P().scenes?.some(s => s.when.t && s.steps.some(x => x.t === 'go')), mark: () => btn('.scn .tile2', ['Oyun başlayınca', 'The game starts']) },
-    { l: ['“Bitti” düğmesine bas', 'Press “Done”'], ok: () => !get().scn && step('go'), mark: () => btn('.scn .btn.go', ['Bitti', 'Done']) }] },
+    { l: ['“Bitti” düğmesine bas', 'Press “Done”'], ok: () => !get().scn && step('go'), mark: () => btn('.scn .btn.go', ['Bitti', 'Done']) },
+    { l: ['Askere yeniden tıkla. Sonra başka bir yere sağ tıkla, “Burada sipere geçsin” de', 'Click the soldier again. Then right click another place and choose “Take cover here”'], ok: () => step('cover'), mark: () => btn('.ctx button, .menu button', ['Burada sipere geçsin', 'Take cover here']) },
+    { l: ['“Oyun başlayınca” de, sonra “Bitti”', 'Choose “The game starts”, then “Done”'], ok: () => !get().scn && step('cover'), mark: () => btn('.scn .tile2', ['Oyun başlayınca', 'The game starts']) ?? btn('.scn .btn.go', ['Bitti', 'Done']) }] },
   { t: ['Sahne kur: sen gelince kapı kırılsın', 'Make a scene: a door is broken in when you arrive'], go: tab('build'), end: ['İlk sahneni kurdun.', 'You made your first scene.'], do: [
     { l: ['Soldaki şeritte “Sahne” düğmesine bas', 'Press “Scene” in the strip on the left'], ok: () => !!get().scn || step('kick'), mark: () => document.querySelector('.scnb button') },
     { l: ['“Oyuncu bir yere gelince” seç, haritada yeri çiz', 'Choose “The player gets somewhere” and draw the area'], ok: () => !!P().scenes?.some(s => s.when.t === 'enter'), mark: () => btn('.scn .tile2', ['Oyuncu bir yere', 'gets somewhere']) },

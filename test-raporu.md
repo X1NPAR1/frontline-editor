@@ -6,6 +6,10 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.42.0: 27 ekran ve pencere; 1280, 1500, 1920 genişlikte Türkçe, 1500’de İngilizce Uzman | taşan parça 0, örtülen pencere 0, konsol hatası 0 |
+| 0.42.0: deneme görevinin 2. ve 3. bölümü fareyle baştan oynandı | takılmadan bitti; kart ile şerit arasında 284 piksel boşluk |
+| 0.42.0: iki denetçinin 22 bulgusu | hepsi düzeltildi |
+| 0.42.0: birim testleri | 913 test, hepsi geçti |
 | 0.41.0: 1500 piksel genişlikte haritaya kalan yer, seçim yokken | önce 812, sonra 1444 piksel |
 | 0.41.0: 1280, 1500 ve 1920 genişlikte altı ekran, Türkçe Kolay ve İngilizce Uzman | taşan ya da üst üste binen parça 0, konsol hatası 0 |
 | 0.41.0: sık yapılan dokuz işin tıklama sayısı (ev, asker, siper, yol, çatı, sahne, silme, olay, liste) | sekizi aynı; “haritadakiler” listesi eskiden hep açıktı, şimdi 1 tık |

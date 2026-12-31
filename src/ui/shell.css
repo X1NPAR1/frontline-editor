@@ -37,3 +37,24 @@
 .emap>div{display:flex;justify-content:center}
 .emap>div>button{width:213px}
 .evlist .empty .btn{margin-top:8px}
+
+/* workshop: five steps, small tabs inside a step */
+.shop .steptabs{margin:0 12px 8px 0}
+/* mission page: its parts on the left */
+.missionw{position:absolute;inset:0;display:flex}.missionw>.mission{position:relative;inset:auto;flex:1;min-width:0}
+.mnav{width:220px;flex:none;padding:16px 12px;background:var(--p1);display:flex;flex-direction:column;gap:4px;overflow:auto}
+.mnav button{min-height:32px;padding:6px 12px;border-radius:var(--r);color:var(--dim);font-size:14px;text-align:left}.mnav button:hover{background:var(--p2);color:var(--tx)}.mnav .on{background:var(--p2);color:var(--tx)}
+.stepbox.next>h3{cursor:pointer;border-top:0}
+
+.missionw .mission>section:first-of-type{border-top:0;padding-top:0}
+.missionw .seg,.start .seg{background:var(--p1)}
+/* scenario and dialogue: the bar stands at the edge of the window */
+.story>main>.eved.scroll{max-width:none;padding-left:max(26px,calc(50% - 424px));padding-right:max(26px,calc(50% - 424px))}
+.eved .top .nm{margin-left:-9px}
+@media(max-width:1360px){.react-flow__minimap{display:none}}
+.bigb .ic{color:var(--dim)}.lbig .best .ic{color:var(--ac)}
+.scenes{gap:8px}.scenes button{display:flex;flex-direction:column;justify-content:flex-start}.rsay{margin-bottom:12px}
+.aiset{border-top:1px solid var(--ln);margin-top:16px;padding-top:16px;margin-bottom:16px;gap:4px}
+.ideas .kind.on{background:var(--p2);box-shadow:inset 0 0 0 1px var(--ac)}
+/* the practice card must not lie over the strip it speaks of */
+body:has(.scn) .tour{bottom:auto;top:104px}body:has(.scn) .tour li:not(.on){display:none}

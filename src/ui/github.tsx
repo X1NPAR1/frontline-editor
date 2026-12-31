@@ -1,6 +1,6 @@
 /** Sends the mission to the user's own GitHub, or into a folder: plain files for Radiant and a script that builds them. */
 import { useEffect, useState } from 'react'
-import { Modal } from './fields.tsx'
+import { Choice, Modal } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { call, get, set, toast, useS, useT } from './store.ts'
 import { repoSlug } from '../core/slug.ts'
@@ -30,7 +30,7 @@ export function GitHubBox() {
           <p className="tip">{t(['Anahtar al: GitHub sayfası açılır, en alttaki yeşil düğmeye bas, çıkan yazıyı buraya yapıştır. Anahtar bu bilgisayarda şifreli saklanır.', 'Get a key: a GitHub page opens, press the green button at the bottom and paste the text here. The key is kept encrypted on this computer.'])}</p></>}
         <h3>{t(['2. Depo', '2. Repository'])}</h3>
         <label className="f"><span>{t(['Adı', 'Name'])}</span><span className="in"><input value={name} maxLength={80} onChange={e => { sn(e.target.value); sok(null) }} onKeyDown={e => e.stopPropagation()} /></span></label>
-        <label className="chk"><input type="checkbox" checked={priv} onChange={e => sp(e.target.checked)} /> {t(['Gizli olsun (yalnız ben göreyim)', 'Private (only I can see it)'])}</label>
+        <Choice f={{ l: ['Kim görsün', 'Who can see it'], w: [['Yalnız ben', 'Only me'], ['Herkes', 'Everybody']] }} v={priv} on={sp} />
         <p className="tip">{t(['Depo yoksa açılır, varsa güncellenir; gizlilik ayarı yalnız yeni depoda geçerlidir. Hazır oyun binası koyduysan duvarları Activision’ındır: herkese açık yapmadan önce bunu düşün.', 'It is created if it does not exist, otherwise updated; the private setting only counts for a new one. Ready buildings of the game belong to Activision: think about that before you make it public.'])}</p>
         {busy === 'send' && <div className="bar"><i style={{ width: Math.round(at.f * 100) + '%' }} /></div>}{busy === 'send' && <p className="dim">{at.t}</p>}
         {ok && <p className="good"><Icon n="check" s={16} /> {ok.changed ? t([`Gönderildi: ${ok.changed} dosya.`, `Sent: ${ok.changed} files.`]) : t(['GitHub’daki zaten bunun aynısı.', 'GitHub already has exactly this.'])}</p>}

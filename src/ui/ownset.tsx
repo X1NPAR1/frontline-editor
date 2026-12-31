@@ -62,7 +62,7 @@ export function OwnEvents({ o }: { o: Obj }) {
   return <section className="ownev"><h3>{t(['Olaylar', 'Events'])}{n > 0 && <em>{n}</em>}</h3><p className="tip">{t(['Yalnız buna ait olaylar. Biri bitince sıradaki başlar.', 'Events of this thing only. When one is over the next one starts.'])}</p>{S.filter(s => s.on?.t !== 'siegeleft').map(s => <Fragment key={s.k}><SlotList id={o.id} s={s} self={['wp', 'vwp'].includes(o.t)} />{s.k === 'go' && o.t === 'siege' && <Stages o={o} />}</Fragment>)}</section>
 }
 /** for the page of an event */
-export function NextEvents({ e }: { e: Ev }) { const t = useT(), p = useS(s => s.p); return <section className="stepbox next"><h3>{t(['Buna bağlı olaylar', 'Events tied to this one'])}</h3>{EVSLOTS.map(s => <SlotList key={s.k} id={e.id} s={s} self={hasSelf(p, e)} />)}</section> }
+export function NextEvents({ e }: { e: Ev }) { const t = useT(), p = useS(s => s.p), n = p.events.filter(x => x.host?.o === e.id).length, [open, so] = useState(n > 0); return <section className="stepbox next"><h3 className="lid" role="button" tabIndex={0} aria-expanded={open} onClick={() => so(!open)} onKeyDown={x => { if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); so(!open) } }}>{t(['Buna bağlı olaylar', 'Events tied to this one'])}{n > 0 && <em>{n}</em>}</h3>{open && EVSLOTS.map(s => <SlotList key={s.k} id={e.id} s={s} self={hasSelf(p, e)} />)}</section> }
 
 /** choose the thing or event, then its moment */
 export function HostPicker({ e, close, pick }: { e?: Ev; close: () => void; /** instead of tying e */ pick?: (o: string, k: string) => void }) {
