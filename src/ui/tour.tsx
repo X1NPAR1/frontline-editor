@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { firstProject } from '../core/defaults.ts'
 import type { L } from '../core/schema.ts'
 import { Icon } from './icons.tsx'
-import { get, load, set, useS, useT } from './store.ts'
+import { get, load, quick, set, useS, useT } from './store.ts'
 /** the five tasks: every line is ticked when it has been done */
 interface Do { l: L; ok: () => boolean; /** the button to press next */ mark?: () => Element | null | undefined }
 interface Task { t: L; go?: () => void; do: Do[]; end: L }
@@ -36,7 +36,7 @@ export const TASKS: Task[] = [
     { l: ['“Kapıyı kırsın” seç, parlayan bir kapıya tıkla', 'Choose “Breaks a door in” and click a shining door'], ok: () => !!P().scenes?.some(s => s.steps.some(x => x.t === 'kick' && x.a.o)), mark: () => btn('.scn .tile2', ['Kapıyı kırsın', 'Breaks a door in']) },
     { l: ['“Bitti” düğmesine bas', 'Press “Done”'], ok: () => !get().scn && step('kick'), mark: () => btn('.scn .btn.go', ['Bitti', 'Done']) }] },
   { t: ['Oyna', 'Play'], go: tab('build'), end: ['Harita kuruluyor. Bitince oyun açılır, kurduğun yere yürü.', 'The map is being built. The game starts when it is ready; walk to the place you set.'], do: [
-    { l: ['Sağ üstteki sarı “Oyna” düğmesine bas. Küçük harita 1-2 dakikada hazır olur', 'Press the yellow “Play” at the top right. A small map takes 1-2 minutes'], ok: () => get().modal === 'build', mark: () => document.querySelector('.btn.play') }] }
+    { l: ['Sağ üstteki sarı “Oyna” düğmesine bas. Küçük harita 1-2 dakikada hazır olur', 'Press the yellow “Play” at the top right. A small map takes 1-2 minutes'], ok: () => get().modal === 'build' || Date.now() - quick.at < 3000, mark: () => document.querySelector('.btn.play') }] }
 ]
 export const tourSeen = () => localStorage.getItem('fe_tour') === '1'
 export const startTour = () => { const p = firstProject(); p.map = 'fe_ilk'; load(p); set({ modal: '', tour: 0 }) }

@@ -2,10 +2,13 @@
 
 Yalnız gerçekten denenenler "geçti" sayılır. / Only what was really tried counts as passed.
 
-Son çalıştırma: 31 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
+Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
 
 | Denenen | Sonuç |
 |---|---|
+| 0.50.0: Oyna düğmesi, haritada değişiklik yokken (editörde ve oyunda) | derleme penceresi açılmadı, oyun 1,1 saniyede başladı; bir şey değişince yine gereken kısım kuruldu |
+| 0.50.0: son kalitede kurulan harita (editörde) | hızlı Oyna olduğu gibi açtı; oyuncunun yeri değişince yalnız yürüme yolları kuruldu, son kalite ışık kaldı |
+| 0.50.0: birim testleri | 997 geçti, 0 kaldı |
 | 0.49.0: Savun emrinin biçimleri, altışar asker ve görevi savunmak olan dört asker (oyunda; godmode, noclip, notarget açık) | altı biçim de kendi gibi çalıştı ve ateş etti, betik hatası 0. Düşman çok yakındayken sipere geçemeyen asker olduğu yerde çatışır |
 | 0.49.0: oyuncu nöbet kulesinin ve ayrı duran el merdiveninin tepesine tırmandı (oyunda, hilesiz) | hata bulundu ve düzeltildi: önce tahtalara takılıp çıkamıyordu |
 | 0.49.0: kapıyı kıracak asker kalmayınca hücredeki esir seçilmez (oyunda, hileler açık) | hata bulundu ve düzeltildi: esir yalnız kapısı kırılınca serbest kaldı, sonraki olaylar sırayla çalıştı |

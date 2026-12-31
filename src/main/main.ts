@@ -20,7 +20,7 @@ import { Game } from '../core/assets.ts'
 import { Vfs } from '../core/vfs.ts'
 import { mend } from '../core/mend.ts'
 import { check } from '../core/check.ts'
-import { build, mapName } from '../core/compile.ts'
+import { build, mapName, tableName } from '../core/compile.ts'
 import type { Built } from '../core/compile.ts'
 import { toBatches } from '../core/tris.ts'
 import { offers, openSrc, packModel } from '../core/ownmodel.ts'
@@ -36,6 +36,7 @@ import { cutTints, tintMap } from '../core/tint.ts'
 import type { Tint } from '../core/tint.ts'
 import { BuildError, compileBase, compileMap, litBase, exportPk3, readyPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
+import { isReady, makeReady, readyKey, stampDir, stampOf } from '../core/asbuilt.ts'
 import { readKept } from '../core/planedit.ts'
 import { readRoom } from '../core/roomkeep.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
@@ -107,15 +108,29 @@ const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n
 async function open(p: Project) { const text = await startGame(p.map, modOf(p), []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
 /** starts the map as it was built last, nothing is built or written */
 async function again(p: Project): Promise<'ok' | 'none' | 'busy'> { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; if (cur || (await running()).length) return 'busy'; if (!readJ<any>(P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), {}).paths || !fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'none'; await open(p); return 'ok' }
+const stateFile = (p: Project) => P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json')
+/** what a build is made of: the project, the place to start from, the user's own files, this program and the game */
+const madeOf = (p: Project, from = '') => readyKey(p, [from, app.getVersion(), stampOf(process.execPath), S.game, ...['sounds', 'pics', 'models'].map(d => stampDir(path.dirname(P(d, 'x'))))])
+/** the files a build leaves in the game */
+function leftFiles(p: Project) { const mod = path.join(S.game, modOf(p)), maps = mapsDir(p, S.game), list = path.join(mod, 'fe_files.txt'); return [path.join(maps, p.map + '.bsp'), path.join(mod, `zzz_${p.whole ? tableName(p) : p.map}.pk3`), ...(p.whole && fs.existsSync(list) ? fs.readFileSync(list, 'latin1').split('\n').filter(Boolean).map(n => path.join(mod, n)) : [path.join(maps, p.map + '.gsc')])] }
+/** nothing changed since the last build: the game opens at once, nothing is built or written */
+async function direct(p: Project, o: { quality: 'fast' | 'full'; from?: string }): Promise<'ok' | 'none' | 'busy'> {
+  p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; if (cur) return 'busy'; if (p.guest || p.place === 'orig') return 'none'
+  const old = readJ<any>(stateFile(p), {}), run = path.join(mapsDir(p, S.game), '_fe.gsc'); if (!old.paths || !isReady(old.ready, madeOf(p, o.from), o.quality)) return 'none'
+  try { if (!fs.readFileSync(run).equals(fs.readFileSync(dirs().runtime))) return 'none' } catch { return 'none' }
+  if ((await running()).length) return 'busy'; await open(p); return 'ok'
+}
 /** what the finished map depends on */
 const builtKey = (p: Project, b: Built, quality: string) => createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + JSON.stringify(b.cuts ?? '') + p.base + JSON.stringify([p.env.relit ?? 0, cutTints(p.objs, cutBox)]) : '') + JSON.stringify(b.tints ?? 0) + quality).digest('hex')
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
     if (!useGuest(p.guest?.id)) return { ok: false, step: 'guest' }
-    p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
-    const part = p.base ? null : buildKeys(b.ents, o.quality + (p.env.shq ?? ''))
-    const tg = toolGame(), key = builtKey(p, b, o.quality), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
+    const mine = p; p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
+    const kf = stateFile(p), old = readJ<any>(kf, {}), parts = (q: string) => p.base ? null : buildKeys(b.ents, q + (p.env.shq ?? ''))
+    // a map that stands in final quality keeps it as long as its walls and lights are the same
+    if (o.quality === 'fast' && old.key && (old.key === builtKey(p, b, 'full') || !!old.part && old.part.geo === parts('full')?.geo)) o = { ...o, quality: 'full' }
+    const part = parts(o.quality), tg = toolGame(), key = builtKey(p, b, o.quality), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
     let same = old.key === key && fs.existsSync(bsp); if (same) how = 'none'
     const lean = (n: number) => { b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[n] }) }
     if (same && thin) lean(thin)
@@ -130,6 +145,7 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
       r = { ...r, dropped: out, solid: (tx.match(/in solid/g) ?? []).length, alone: (tx.match(/no connections/g) ?? []).length }; fs.writeFileSync(kf, JSON.stringify({ key, r, did, thin, part, paths: true }))
     }
     let put = ''; if (p.whole && !p.guest && p.place === 'orig') { step('place', .98); try { placeOrig(p, b, dirs()); put = 'ok' } catch { put = 'locked' } }
+    if (!o.trace && !ac.signal.aborted) { const st = readJ<any>(kf, {}); if (st.paths) fs.writeFileSync(kf, JSON.stringify({ ...st, ready: makeReady(madeOf({ ...mine, map: p.map }, o.from), o.quality, leftFiles(p)) })) }
     step('done', 1); if (o.play) await open(p)
     return { ok: true, put, how, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
   } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e), ...(e instanceof BuildError ? { cure: cureOf(e.step, e.message) } : {}) } } finally { cur = null }
@@ -242,7 +258,7 @@ const H: Record<string, (...a: any[]) => any> = {
   coverHas: (f: string) => fs.existsSync(coverOf(f)), coverSave: (f: string, b: string) => { fs.mkdirSync(path.dirname(coverOf(f)), { recursive: true }); fs.writeFileSync(coverOf(f), Buffer.from(b, 'base64')); return true },
   samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), ...(p => ({ p: p.title, s: sketch(p) }))(readJ<any>(path.join(res, 'samples', f), {})) })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
   check: (p: Project) => { try { return check(p, G(), build(p, G())) } catch (e) { return [{ lv: 'error', m: [String(e), String(e)] }] } },
-  build: doBuild, again, cancel: () => { cur?.abort(); return true }, running,
+  build: doBuild, again, direct, cancel: () => { cur?.abort(); return true }, running,
   /** which original missions are replaced; taking one out brings the stock mission back */
   placed: () => placed(S.game), unplace: async (m: string) => { if (!/^\w+$/.test(m)) return false; if ((await running()).includes('CoDSP.exe')) return false; try { fs.rmSync(placeFile(S.game, m), { force: true }); return true } catch { return false } },
   export: async (p: Project, kind: 'pk3' | 'map') => { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; const f = (await dialog.showSaveDialog(win, { defaultPath: P('export', kind === 'pk3' ? `${p.whole ? 'fe_' + p.map + '/' : ''}zzz_${p.map}.pk3` : p.map + '.map') })).filePath; if (!f) return ''; const b = build(p, G()); if (kind === 'map') fs.writeFileSync(f, b.map, 'latin1'); else { if (!fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'nobuild'; exportPk3(p, b, G(), dirs(), f) } return f },

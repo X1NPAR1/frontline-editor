@@ -1146,6 +1146,7 @@ Bunu istemiyorsan **Ayarlar › Kendini otomatik güncellesin** düğmesini kapa
 
 ## Oyna: hızlı açma
 - Duvar, zemin ya da ışık değişmediyse harita baştan derlenmez; asker, olay ve ayar değişiklikleri birkaç saniyede oyuna girer.
+- **Haritada hiçbir şey değişmediyse Oyna hiç derlemez**, oyunu hemen açar. Son kalitede kurduğun harita da öyle açılır; asker ve olay değiştirmek son kalite ışığı bozmaz.
 - **Oyna'nın yanındaki ok › Derlemeden aç:** oyunu kapattıysan haritayı en son kurulan hâliyle hemen açar.
 
 ## Oyna'ya basınca hata çıkarsa
