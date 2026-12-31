@@ -371,7 +371,7 @@ The text, star, number and end of the objective are settings of the thing itself
 | Throw the switch | Presses F | it is used |
 | Destroy the tank | Panzerfaust, bomb, tank hunters… | the tank blows up |
 
-- **Make an objective of something already there:** select the interaction, flak gun or tank and set **This is an objective** to **Yes**.
+- **Make an objective of something already there:** select the interaction, flak gun or tank and set **This is an objective** to **It is one**.
 - **Several things, one objective:** select the flak guns, papers, radios, bombs or tanks together (with Shift) and press **Make these 4 one objective**. They may be mixed: two papers and a radio. The player reads **Destroy the flak guns [Remaining: 4]**; the number goes down with each one and the objective is done when none is left. You can also select one and answer **Which ones count?**. One objective counts 8 at most.
 - **One after the other:** in the second one choose **Another objective is done**, then the first objective.
 - **A bomb to defuse:** it starts ticking when the objective is given. To start it when the player comes near, choose **The player enters a zone**.

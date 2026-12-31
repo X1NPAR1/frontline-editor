@@ -12,7 +12,7 @@ import { inArea } from './area.ts'
 import { trenchNodes } from './trench.ts'
 import { Xf } from './mapfile.ts'
 import type { V3 } from './mapfile.ts'
-import { buildHouse, units } from './house.ts'
+import { readHouse, units } from './house.ts'
 void CELL
 export type Side = 'both' | 'allies' | 'axis'
 export interface Cov { cls: string; o: V3; yaw: number; side: Side; /** stands on something, not on the ground: only where there is a floor */ up?: boolean }
@@ -107,7 +107,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
     if (hand) return out
   }
   if (o.t === 'house') {
-    at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of buildHouse(o).covers) { const w = x2.pt(c.out ? c.o : raised(o, c.o)); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
+    at[2] += 6; const x2 = new Xf(o.yaw, at); for (const c of readHouse(o).covers) { const w = x2.pt(c.out ? c.o : raised(o, c.o)); out.push({ cls: 'node_cover_' + c.cls, o: c.out ? [w[0], w[1], g.at(w[0], w[1])] : w, yaw: (c.yaw + o.yaw + 720) % 360, side }) }
     for (const u of units(o)) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (u.skip !== (sx < 0 ? 3 : 1) && u.skip !== (sy < 0 ? 0 : 2)) corner(sx, sy, u.w / 2, u.l / 2, u.x, u.y)
   } else if (o.t === 'building') { at[2] += o.d.dz ?? 1; const x2 = new Xf(o.yaw, at); for (const n of D.building(o.d.b) ?? []) if (/cover|conceal/.test(n.cls)) out.push({ cls: n.cls, o: x2.pt([n.o[0] * (o.d.sx ?? 1), n.o[1] * (o.d.sy ?? 1), n.o[2] * (o.d.sz ?? 1)]), yaw: n.yaw + o.yaw, side }) }
   // two points on the same spot help nobody

@@ -1,5 +1,5 @@
 /** What a shot or a blast leaves behind: a machine gun and its man gone, furniture gone, rubble, fire, and a small area in which people die. */
-import { buildHouse } from './house.ts'
+import { readHouse } from './house.ts'
 import { prism } from './mapfile.ts'
 import type { Brush, V3 } from './mapfile.ts'
 import type { Act, Obj, Project } from './schema.ts'
@@ -15,7 +15,7 @@ export const blastOf = (a: Record<string, any>) => ({ ...DEF, ...a }) as Record<
 export const junkKey = (o: Obj, m: Placed) => `${o.id}:j:${m.model}@${m.p.map(v => Math.round(v)).join(',')}`
 export const isJunk = (k: string) => k.includes(':j:')
 export const junkModel = (k: string) => k.split(':j:')[1]?.split('@')[0] ?? ''
-export const junkOf = (o: Obj): { key: string; m: Placed }[] => o.t !== 'house' || o.d.noin ? [] : buildHouse(o).props.map(m => ({ key: junkKey(o, m), m }))
+export const junkOf = (o: Obj): { key: string; m: Placed }[] => o.t !== 'house' || o.d.noin ? [] : readHouse(o).props.map(m => ({ key: junkKey(o, m), m }))
 /** the name of such a piece in the game */
 export const junkName = (k: string) => { if (!isJunk(k)) return k; let h = 7; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `${k.split(':')[0]}_j${h.toString(36)}` }
 /** every shot and blast of a mission that does more than explode */

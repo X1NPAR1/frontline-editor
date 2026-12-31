@@ -24,7 +24,7 @@ import { EASYACTS } from '../core/easy.ts'
 import { CARDS, PLANTCATS, SPECIES } from '../core/plants.ts'
 import { noNumber, useExpert, T, call, edit, get, set, setD, t2, useS, useT } from './store.ts'
 import * as THREE from 'three'
-import { buildHouse, doorsOf } from '../core/house.ts'
+import { readHouse, doorsOf } from '../core/house.ts'
 import { BLOCKTEX } from '../core/extra.ts'
 import { Tex } from './panels.tsx'
 import { PostSet } from './postset.tsx'
@@ -42,7 +42,7 @@ import { JunkField, KillField } from './blastset.tsx'
 const kmh = (v: any) => <span className="kmh">mph<br />{Math.round((+v || 0) * 1.609)} km/h</span>
 
 export const objName = (o: Obj) => o.name || (o.t === 'ent' ? o.d.keys0.targetname || o.d.keys0.classname : '') || `${T(KINDS[o.t].l)} ${o.id.replace(/\D/g, '')}`
-const winsOf = (o: Obj): WinSpot[] => o.t === 'house' ? buildHouse(o).wins : o.t === 'building' ? (window as any).feScene?.winsOf(o) ?? [] : []
+const winsOf = (o: Obj): WinSpot[] => o.t === 'house' ? readHouse(o).wins : o.t === 'building' ? (window as any).feScene?.winsOf(o) ?? [] : []
 /** readable name of whatever a reference points to */
 export function refName(v: string): string {
   if (!v) return '…'; const p = get().p; const S: Record<string, [string, string]> = { '@player': ['Oyuncu', 'Player'], '@self': ['Kendisi', 'Itself'], '@axis': ['Tüm Almanlar', 'All Axis'], '@allies': ['Tüm dostlar', 'All Allies'] }; if (S[v]) return T(S[v]); if (v.startsWith('#')) return `${t2('Grup', 'Group')}: ${v.slice(1)}`

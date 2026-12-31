@@ -15,6 +15,7 @@ import { Bsp, cutBuilding } from './bsp.ts'
 import type { Box6, Piece } from './bsp.ts'
 import { decodeDDS, decodeTGA } from './image.ts'
 import { Brush } from './mapfile.ts'
+import { sidesOf } from './lean.ts'
 import type { Prim } from './mapfile.ts'
 import { findWindows } from './windows.ts'
 import type { WinSpot } from './windows.ts'
@@ -86,6 +87,12 @@ export class Game implements Assets {
   animTree(n: string): string | null {
     if (!this.trees) { this.trees = new Map(); for (const x of this.fs.list('animtrees/').filter(q => q.endsWith('.atr')).sort((a, b) => +b.includes('generic_human') - +a.includes('generic_human'))) { const b = this.fs.read(x); if (b) for (const w of Buffer.from(b).toString('latin1').replace(/\/\/.*/g, '').toLowerCase().match(/[a-z_][a-z0-9_]*/g) ?? []) if (!this.trees.has(w)) this.trees.set(w, x.replace(/^animtrees\//, '').replace(/\.atr$/, '')) } }
     return this.trees.get(n.toLowerCase()) ?? null
+  }
+  private solids = new Map<string, [number, number]>()
+  /** sides the map compiler makes of the solid parts of a thing, straight or turned */
+  solid(n: string, yaw: number): number {
+    let c = this.solids.get(n); if (!c) { const t = this.fs.read('collmaps/' + n + '.map')?.toString('latin1') ?? '', L = [...t.matchAll(/\{\s*((?:\([^\n]*\n\s*)+)\}/g)].map(m => new Brush(m[1].trim().split(/\r?\n/).map(l => { const v = [...l.matchAll(/-?\d+(?:\.\d+)?(?:e-?\d+)?/g)].slice(0, 9).map(q => +q[0]); return { p: [v.slice(0, 3), v.slice(3, 6), v.slice(6, 9)] as any, sh: '', t: [] } }))); c = [0, .6].map(a => L.reduce((s, b) => s + sidesOf(b, a), 0)) as [number, number]; this.solids.set(n, c) }
+    void yaw; return c[1]
   }
   stops(n: string) { return !!this.fs.read('collmaps/' + n + '.map') }
   pulses(n: string) { const b = this.fs.read('xmodel/' + n); return !!b && /objective(_masked)?@/.test(Buffer.from(b).toString('latin1')) }

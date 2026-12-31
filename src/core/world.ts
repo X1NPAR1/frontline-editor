@@ -65,7 +65,7 @@ export const ROW: Record<string, { models: string[]; step: number; jit: number; 
   traps: { models: ['hedgehog_lp'], step: 96, jit: 5, turn: 0, z: -14 }, logs: { models: ['obstacle_woodcord'], step: 118, jit: 0, turn: 0, half: 60, z: 28 },
   barricade: { models: ['crate_misc1', 'crate_misc1a', 'barrel_black1', 'barrel_grey', 'crate_misc_green1'], step: 40, jit: 3, turn: 0 },
   cross: { models: ['crossfence'], step: 144, jit: 0, turn: 0, half: 74, z: 26, tilt: 330 }, guard: { models: ['guardrailpost'], step: 100, jit: 0, turn: 0 },
-  trees: { models: ['tallleafytreenormal', 'fulltreea', 'tallskinnytreea', 'tree_towntree1', 'largeheavytreea'], step: 190, jit: 44, turn: 360 }, bushes: { models: ['fullspikeyshrub', 'genericshrub', 'roundfullshrub', 'tallshrub'], step: 78, jit: 22, turn: 360 },
+  trees: { models: ['tallleafytreenormal', 'fulltreea', 'tallskinnytreea', 'tallleafytreetall', 'largeheavytreea'], step: 190, jit: 44, turn: 360 }, bushes: { models: ['fullspikeyshrub', 'genericshrub', 'roundfullshrub', 'tallshrub'], step: 78, jit: 22, turn: 360 },
 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 export function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -597,8 +597,8 @@ export function fillModels(o0: Obj, g: Ground, objs: Obj[], foot?: Footprint): P
 /** what stands on a planted mountain: its share of trees, bushes and grass */
 const HILLMIX: Record<string, { gap: number; m: [string, number][] }> = {
   grass: { gap: 118, m: [['grasstuft', 10], ['grasstuft2', 5], ['grasstuft3', 4], ['genericshrub', 1]] },
-  few: { gap: 118, m: [['grasstuft', 26], ['grasstuft2', 14], ['grasstuft3', 10], ['genericshrub', 4], ['fullspikeyshrub', 3], ['roundfullshrub', 2], ['tallleafytreenormal', 1.4], ['tree_towntree1', 1], ['tallskinnytreea', 1]] },
-  mid: { gap: 124, m: [['grasstuft', 18], ['grasstuft2', 10], ['genericshrub', 4], ['fullspikeyshrub', 3], ['tallleafytreenormal', 3], ['tallskinnytreea', 2], ['tree_towntree1', 2], ['pine', 1]] },
+  few: { gap: 118, m: [['grasstuft', 26], ['grasstuft2', 14], ['grasstuft3', 10], ['genericshrub', 4], ['fullspikeyshrub', 3], ['roundfullshrub', 2], ['tallleafytreenormal', 1.4], ['tallleafytreetall', 1], ['tallskinnytreea', 1]] },
+  mid: { gap: 124, m: [['grasstuft', 18], ['grasstuft2', 10], ['genericshrub', 4], ['fullspikeyshrub', 3], ['tallleafytreenormal', 3], ['tallskinnytreea', 2], ['tallleafytreetall', 2], ['pine', 1]] },
   wood: { gap: 150, m: [['grasstuft', 8], ['genericshrub', 3], ['fullspikeyshrub', 2], ['tallleafytreenormal', 4], ['tallskinnytreea', 4], ['fulltreea', 2], ['tallleafytreetall', 2], ['pine', 2]] },
 }
 const HILLSNOW: typeof HILLMIX = { grass: { gap: 260, m: [['tree_shortspruce_winter', 1]] }, few: { gap: 400, m: [['tree_winter_shortpine', 1], ['tree_shortspruce_winter', 1]] }, mid: { gap: 300, m: [['tree_winter_shortpine', 1], ['tree_winter_pine', 1], ['tree_shortspruce_winter', 1]] }, wood: { gap: 220, m: PLANTS.winter.m } }

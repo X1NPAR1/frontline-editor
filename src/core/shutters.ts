@@ -1,6 +1,6 @@
 /** Shutters that turn on hinges: closed at first, opened outwards with F or by the scenario. A window behind closed ones is no cover. */
 import { newObj } from './defaults.ts'
-import { bayOf, buildHouse } from './house.ts'
+import { bayOf, readHouse } from './house.ts'
 import { Xf } from './mapfile.ts'
 import type { Brush, V3 } from './mapfile.ts'
 import type { Obj, Project } from './schema.ts'
@@ -22,7 +22,7 @@ export function readyShutters(p: Project, wins: (o: Obj) => WinSpot[]): Project 
   const U = uses(p), opens = JSON.stringify([p.events.map(e => e.acts), p.objs.map(o => [o.d.acts, o.d.bacts])])
   for (const u of U) {
     const [id, key] = u.split(':'), o = p.objs.find(q => q.id === id); if (!o || !['window', 'house', 'building'].includes(o.t)) continue
-    const all = o.t === 'window' ? [''] : key ? [key] : (o.t === 'house' ? buildHouse(o).wins : wins(o)).filter(q => !q.door).map(q => q.key), shut = all.filter(k => shutNow(o, k))
+    const all = o.t === 'window' ? [''] : key ? [key] : (o.t === 'house' ? readHouse(o).wins : wins(o)).filter(q => !q.door).map(q => q.key), shut = all.filter(k => shutNow(o, k))
     // no closed shutters at all: they get some. Only ever told to close, they stand open at first
     const move = shut.length || new RegExp(`"t":"shutman"[^}]*"o":"${u}"|"t":"shutter","a":\\{[^}]*"o":"${u}"(?![^}]*"on":false)`).test(opens) ? 'ev' : 'evo'
     for (const k of shut.length ? shut : all) { const now = o.t === 'window' ? o.d.move : winOf(o, k).move; if (!(shut.length && now)) p = putWin(p, id, k, { shut: 'closed', move }) }

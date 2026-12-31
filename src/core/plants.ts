@@ -15,7 +15,7 @@ export const PLANTS: Record<string, { l: [string, string]; gap: number; m: [stri
   scrub: { l: ['Ot ve çalı', 'Weeds and bushes'], gap: 84, m: [['grasstuft', 6], ['genericshrub', 2], ['fullspikeyshrub', 1], ['roundfullshrub', 1]] },
   bushes: { l: ['Çalılık', 'Thicket'], gap: 110, m: [['fullspikeyshrub', 3], ['genericshrub', 3], ['tallshrub', 2], ['roundfullshrub', 2]] },
   mixed: { l: ['Karışık orman', 'Mixed wood'], gap: 200, m: [['fulltreea', 1], ['tallleafytreenormal', 1], ['tallskinnytreea', 1], ['pine', 1], ['tree_tallfir', 1], ['tree_shortspruce', 1], ['genericshrub', 1], ['fullspikeyshrub', 1], ...G] },
-  leafy: { l: ['Yapraklı orman', 'Leafy wood'], gap: 200, m: [['fulltreea', 2], ['tallleafytreenormal', 2], ['tallskinnytreea', 2], ['tallleafytreetall', 1], ['largeheavytreea', 1], ['tree_towntree1', 1], ['fullspikeyshrub', 1], ['genericshrub', 1], ...G] },
+  leafy: { l: ['Yapraklı orman', 'Leafy wood'], gap: 200, m: [['fulltreea', 2], ['tallleafytreenormal', 2], ['tallskinnytreea', 2], ['tallleafytreetall', 1], ['largeheavytreea', 1], ['tallshrub', 1], ['fullspikeyshrub', 1], ['genericshrub', 1], ...G] },
   pines: { l: ['Çam ormanı', 'Pine wood'], gap: 180, m: [['pine', 2], ['tree_pine_mid', 2], ['hurtgentallpine', 1], ['tree_shortpine', 1], ['tree_tallfir', 1], ['tree_firhighbranch', 1], ['tree_shortspruce', 1], ['grasstuft', 3]] },
   orchard: { l: ['Meyve bahçesi', 'Orchard'], gap: 230, m: [['tree_towntree1', 1], ['tree_towntree2', 1]] },
   dead: { l: ['Yanmış, ölü ağaçlar', 'Dead trees'], gap: 200, m: [['hurtgendeadtree', 4], ['highsplittree', 2], ['brush_gnarly', 2]] },

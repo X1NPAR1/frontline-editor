@@ -1,5 +1,5 @@
 /** Doors one by one: what each of them does, doorways that are still empty, and a door of its own that stands anywhere. */
-import { DOORS, buildHouse, doorsOf, hang, kit, pitOf } from './house.ts'
+import { DOORS, buildHouse, readHouse, doorsOf, hang, kit, pitOf } from './house.ts'
 import { cellarOf, setCellar } from './cellar.ts'
 import { LIDKEY, lidState } from './hatch.ts'
 import type { Door, House } from './house.ts'
@@ -46,7 +46,7 @@ export function listDoors(o: Obj, n = 0): DoorInfo[] {
   if (o.t === 'gate') return (o.d.dkind ?? 'open') === 'none' ? [] : [{ key: '', l: ['Demir kapı', 'Iron gate'], kind: o.d.dkind ?? 'open', gap: false, up: !!o.d.dup, way: wayOf(o, '') }]
   if (o.t === 'building') return Array.from({ length: n }, (_, i) => { const kind = o.d.dset?.[i]?.kind || o.d.dkind || 'open'; return { key: String(i), l: [`${i + 1}. kapı`, `Door ${i + 1}`] as L, kind, gap: kind === 'none', up: startsOpen(o, String(i)), way: wayOf(o, String(i)), outer: true } })
   if (o.t !== 'house') return []
-  const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap, ...(key === LIDKEY ? { lid: lidState(o.d) } : {}) }) } const H = R.some(q => !q.gap && !q.lid) ? buildHouse(o).doors : []; return R.map(q => { const d = H.find(v => bare(v.key) === q.key); return { ...q, up: startsOpen(o, q.key), way: wayOf(o, q.key), outer: !!d && !!insideOf(o, d) } })
+  const seen = new Set<string>(), R: DoorInfo[] = []; for (const d of doorsOf(o)) { const key = bare(d.key); if (seen.has(key)) continue; seen.add(key); R.push({ key, l: d.key === key ? d.l : [d.l[0].replace(/ s(ol|ağ) kanat$/, ''), d.l[1].replace(/ (left|right) leaf$/, '')], kind: d.kind, gap: !!d.gap, ...(key === LIDKEY ? { lid: lidState(o.d) } : {}) }) } const H = R.some(q => !q.gap && !q.lid) ? readHouse(o).doors : []; return R.map(q => { const d = H.find(v => bare(v.key) === q.key); return { ...q, up: startsOpen(o, q.key), way: wayOf(o, q.key), outer: !!d && !!insideOf(o, d) } })
 }
 /** the project with one door changed; '' as kind: as the whole building */
 export function putDoor(p: Project, id: string, key: string, kind: string): Project {
@@ -64,4 +64,4 @@ export function freeDoor(o: Obj): Door {
   return { key: '', prims: [b], hinge: [f ? w - 1 : 1 - w, 0, 50], mid: [0, 0, 0], leaf: f ? 180 : 0, kind: o.d.dkind ?? 'open', size: [[-w - 1, -14, 0], [w + 1, 14, h]] }
 }
 /** doors and empty doorways of a house with their boxes */
-export function doorBoxes(o: Obj): { key: string; a: V3; b: V3; gap: boolean }[] { const h: House = buildHouse(o); return [...h.doors.filter(d => d.kind !== 'blocked').map(d => ({ key: d.key, a: d.size[0], b: d.size[1], gap: false })), ...h.gaps.map(d => ({ key: d.key, a: d.size[0], b: d.size[1], gap: true }))] }
+export function doorBoxes(o: Obj): { key: string; a: V3; b: V3; gap: boolean }[] { const h: House = readHouse(o); return [...h.doors.filter(d => d.kind !== 'blocked').map(d => ({ key: d.key, a: d.size[0], b: d.size[1], gap: false })), ...h.gaps.map(d => ({ key: d.key, a: d.size[0], b: d.size[1], gap: true }))] }

@@ -62,11 +62,11 @@ You can also **open a map from outside**: choose the `.bsp`, `.map` or `.pk3` of
 
 The program offers five short tasks on the first start and ticks each line when you have done it. The same way by hand:
 
-1. **New mission.** You get an empty field with the player on it, or choose one of 16 ready maps: American, Soviet or British, summer or winter. They have land, streets, houses and water but no soldiers; the mission is yours.
+1. **New mission.** You get an empty field with the player on it, or choose one of 16 ready maps: American, Soviet or British, summer or winter. Each has its own buildings, made for that place: a town hall, shops, a school, farms, barracks. You can enter them, they are furnished, and every one opens in the house workshop. There are no soldiers on them; the mission is yours.
 2. **Build › Buildings.** Click a farmhouse, then click the ground. It is furnished already.
 3. **Soldiers.** Choose a German and click behind the house. Right click the ground to send him somewhere.
 4. **Make a scene.** Choose *The player gets somewhere* and draw the area. Choose *Soldiers come* and click where they come from. Choose *Breaks a door in* and click the shining door. Press **Done**.
-5. **Check**, then **Play**. The map is built and the game opens on it.
+5. Press **Play**. A red number beside it means something is missing: the arrow opens **Check**, which shows and often repairs it. The map is built and the game opens on it.
 
 ![Choosing a ready map](docs/img/en/maps.jpg)
 
@@ -76,7 +76,7 @@ The program offers five short tasks on the first start and ticks each line when 
 
 ![Map page](docs/img/en/map.jpg)
 
-On the left is what you can place, on the right what is on the map. Click once to select, then drag: nothing moves by accident. Things stand on the ground, floor or crate beneath them, and a tank on a hill leans with the slope. **From above**, **Open roofs** and **Walk inside** change the view.
+The map has the whole window. Press a kind on the strip at the left, such as Build or Soldier, and its list slides open; settings appear on the right only while something is selected. **On the map** at the bottom of the strip lists everything you have placed. Click once to select, then drag. Houses and other large things move with the **Move** button, so nothing slips by accident. Things stand on the ground, floor or crate beneath them, and a tank on a hill leans with the slope. **From above**, **Open roofs** and **Walk inside** change the view.
 
 **Do the surroundings** fills the land round your village with woods, fields, farms or the traces of a battle. The program chooses the places, keeps the roads free, and takes everything away again with one press. Walls can carry earth on the side you choose, with square, round or natural edges.
 
@@ -173,7 +173,7 @@ Everything about an objective is asked at the thing itself. You need no event in
 | Throw the switch | Presses F | it is used |
 | Destroy the tank | Panzerfaust, bomb, tank hunters… | the tank blows up |
 
-Any other interaction, flak gun or tank becomes an objective too: select it and set **This is an objective** to **Yes**.
+Any other interaction, flak gun or tank becomes an objective too: select it and set **This is an objective** to **It is one**.
 
 ### The scenario
 
@@ -210,7 +210,8 @@ Name, army, weapons at the start, weather and light, automatic saves.
 <details open>
 <summary><b>Building the map</b></summary>
 
-- 16 ready maps, ready buildings of the original maps and 93 houses
+- 16 ready maps, each with its own family of houses, shops, farms and churches
+- Ready buildings of the original maps and 93 houses to place
 - House workshop with inner walls, stairs, rooms, wallpaper and furniture; height of each storey, size of the steps, raised floors
 - Cellars, tunnels and bunkers
 - Surroundings that the program lays out: woods, fields, farms, a battlefield
@@ -408,11 +409,11 @@ Yapabileceklerin solda: yeni görev, dosya açma ve **27 orijinal bölüm**. Gö
 
 İlk açılışta program beş kısa görev verir, yaptıkça her satıra tik koyar. Aynı yol elle şöyle:
 
-1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan, Sovyet ya da İngiliz, yaz ya da kış. Bunlarda arazi, sokak, ev ve su vardır, asker yoktur; görevi sen kurarsın.
+1. **Yeni görev.** Üstünde oyuncunun durduğu boş bir arazi açılır. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan, Sovyet ya da İngiliz, yaz ya da kış. Her birinin o yere özel kendi binaları vardır: belediye, dükkânlar, okul, çiftlikler, kışla. İçlerine girilir, eşyaları hazırdır ve hepsi ev atölyesinde açılıp değiştirilir. Asker yoktur; görevi sen kurarsın.
 2. **Yapı › Binalar.** Bir çiftlik evine, sonra zemine tıkla. İçi döşenmiş gelir.
 3. **Asker.** Bir Alman seç, evin arkasına tıkla. Bir yere göndermek için zemine sağ tıkla.
 4. **Sahne kur.** *Oyuncu bir yere gelince*yi seç, bölgeyi çiz. *Asker gelsin*i seç, nereden geleceğine tıkla. *Kapıyı kırsın*ı seç, parlayan kapıya tıkla. **Bitti**'ye bas.
-5. **Denetle**, sonra **Oyna**. Harita kurulur, oyun senin haritanla açılır.
+5. **Oyna**’ya bas. Yanında kırmızı bir sayı varsa eksik bir şey vardır: oktaki **Denetle** onu gösterir, çoğunu da düzeltir. Harita kurulur, oyun senin haritanla açılır.
 
 ![Hazır harita seçmek](docs/img/tr/maps.jpg)
 
@@ -422,7 +423,7 @@ Yapabileceklerin solda: yeni görev, dosya açma ve **27 orijinal bölüm**. Gö
 
 ![Harita sayfası](docs/img/tr/map.jpg)
 
-Solda haritaya koyabileceklerin, sağda haritadakiler durur. Önce tıklayıp seç, sonra sürükle: hiçbir şey kazayla kaymaz. Koyduğun şey altındaki zemine, kata ya da sandığa oturur; yokuştaki tank zemine göre yatar. **Üstten bak**, **Çatıyı aç** ve **İçinde yürü** görünümü değiştirir.
+Pencerenin tamamı haritanındır. Soldaki şeritte Yapı ya da Asker gibi bir türe bas, listesi açılır; ayarlar yalnız bir şey seçiliyken sağda görünür. Şeridin altındaki **Haritadakiler** koyduğun her şeyi listeler. Önce tıklayıp seç, sonra sürükle. Evler ve öteki büyük şeyler **Taşı** düğmesiyle yer değiştirir, hiçbir şey kazayla kaymaz. Koyduğun şey altındaki zemine, kata ya da sandığa oturur; yokuştaki tank zemine göre yatar. **Üstten bak**, **Çatıyı aç** ve **İçinde yürü** görünümü değiştirir.
 
 **Çevreyi düzenle** köyünün etrafını orman, tarla, çiftlik ya da savaş izleriyle doldurur. Yerleri program seçer, yolları boş bırakır; beğenmezsen tek tıkla hepsini kaldırır. Duvarın istediğin yanına toprak yığılır; kenarı kare, yumuşak ya da doğal olur.
 
@@ -556,7 +557,8 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 <details open>
 <summary><b>Haritayı kurmak</b></summary>
 
-- 16 hazır harita, orijinal haritalardan hazır binalar ve 93 ev
+- 16 hazır harita, her birinde o yere özel evler, dükkânlar, çiftlikler ve kiliseler
+- Orijinal haritalardan hazır binalar ve koymaya hazır 93 ev
 - İç duvar, merdiven, oda, duvar kâğıdı ve eşyasıyla ev atölyesi; kat yüksekliği, basamak ölçüsü, yükselti
 - Bodrum, tünel ve sığınak
 - Tek tıkla dağ ve sıradağ, haritanın çevresinde uzak dağlar

@@ -23,7 +23,7 @@ import { gateFor, gateLook, gateParts, settle, wallNear, wallParts } from '../co
 import { COVKINDS, covName, coversIn, zoneCovers } from '../core/covers.ts'
 import type { Cov } from '../core/covers.ts'
 import * as THREE from 'three'
-import { buildHouse } from '../core/house.ts'
+import { buildHouse, readHouse } from '../core/house.ts'
 import { hornParts } from '../core/tones.ts'
 import { junkKey } from '../core/blast.ts'
 import { doorBoxes, freeDoor, freshKind, listDoors, bare, openTurn, putDoor, startsOpen, wayOf } from '../core/doors.ts'
@@ -46,6 +46,7 @@ import { isLoop, lineLen, nearest, simplify, smooth } from '../core/lines.ts'
 import { M } from './lineset.tsx'
 import { farPeaks } from '../core/mount.ts'
 import { soften } from '../core/soften.ts'
+import { apart } from '../core/tidy.ts'
 import { wideOf, bankOf, fullBank, leanOn, sideOf, wallAhead, wallBetween, wallsAt } from '../core/earth.ts'
 import { distToLine } from '../core/world.ts'
 import { canFit, fits, lean } from '../core/fit.ts'
@@ -107,7 +108,7 @@ function label(t: string, c: string, big = 1) {
 }
 /** a machine gun with a bipod: it looks for something to rest on */
 const isGun = (o: { t: string; d?: any }) => o.t === 'mg' && o.d?.gun !== 'ptrs'
-const winKeep = new WeakMap<Obj, WinSpot[]>(), houseWins = (o: Obj): WinSpot[] => winKeep.get(o) ?? (l => (winKeep.set(o, l), l))(buildHouse(o).wins)
+const houseWins = (o: Obj): WinSpot[] => readHouse(o).wins
 const lazySolids = (l: any[]) => { let S: Solid[] | null = null; return () => S ??= solids(l.filter(q => q instanceof Brush)) }
 const DISC = new THREE.CircleGeometry(16, 20); DISC.userData.keep = true
 /** water comes after the blended ground, or the picture of the bed is painted over it */
@@ -167,9 +168,14 @@ export class Scene {
     const r = this.r, x = this.grid.getContext('2d')!; x.clearRect(0, 0, this.W, this.Hh); r.setScissorTest(true)
     for (const p of this.panes) {
       const c = this.camOf(p), or = p.k !== '3d', k = or ? p.h * this.oz / .9326 : 1, L = or ? [...this.links.children, ...this.over.children].filter(q => (q as THREE.Sprite).isSprite) : []; for (const l of L) l.scale.multiplyScalar(k)
-      const y = this.Hh - p.y - p.h; this.sky.visible = p.k === '3d'; r.setViewport(p.x, y, p.w, p.h); r.setScissor(p.x, y, p.w, p.h); r.render(this.s, c); for (const l of L) l.scale.multiplyScalar(1 / k); this.lines(x, p)
+      const y = this.Hh - p.y - p.h; this.sky.visible = p.k === '3d'; r.setViewport(p.x, y, p.w, p.h); r.setScissor(p.x, y, p.w, p.h); this.tidy(c); r.render(this.s, c); for (const l of L) l.scale.multiplyScalar(1 / k); this.lines(x, p)
     }
     r.setScissorTest(false); this.edge()
+  }
+  /** from far away the names of a village lie on each other: only those that fit are drawn, and one that was there stays */
+  tidy(c: THREE.Camera) {
+    const L = this.over.children.filter(q => q.userData.lab) as THREE.Sprite[]; if (L.length < 2) { for (const l of L) l.visible = true; return } c.updateMatrixWorld(); const sel = new Set(get().sel), m = c.projectionMatrix.elements, v = new THREE.Vector3()
+    const ok = apart(L.map(l => { v.copy(l.position).applyMatrix4(c.matrixWorldInverse); const back = v.z > 0; v.applyMatrix4(c.projectionMatrix); return { x: back ? 1e3 + v.x : v.x, y: v.y, w: l.scale.x * m[0] / 2, h: l.scale.y * m[5] / 2, rank: (sel.has(l.userData.lab) ? 9 : 0) + (l.userData.shown ? 1 : 0) + (KINDS[obj(l.userData.lab)?.t ?? '']?.poly ? 0 : .5) } })); L.forEach((l, i) => { l.visible = l.userData.shown = ok[i] })
   }
   /** tells the edge of the sheet what lies under the mouse; turned so that north is up when one looks north */
   onEdge: (at: number[] | null, half: number, yaw: number, unitsPerPixel: number) => void = () => { }
@@ -200,8 +206,12 @@ export class Scene {
   focus(id: string) { const o = obj(id); if (!o) return; this.tgt.set(...worldPos(this.g, o)); this.dist = Math.min(this.dist, 1500); this.dirty = true }
   farG: THREE.Group | null = null; farK = ''; terrMeshes: THREE.Mesh[] = []
   // ---- project -> meshes
+  /** while a house or a road slides over the map the ground under it waits: it is made anew when the hand rests or lets go */
+  owes = false; owesG = false; oweT = 0; still = false; owe() { this.owes = true; clearTimeout(this.oweT); this.oweT = window.setTimeout(this.settleUp, 450) } sliding() { const d = this.drag; return !!d && (d.k === 'move' && d.on || d.k === 'ax') }
+  settleUp = () => { clearTimeout(this.oweT); if (this.owes) { this.still = true; this.sync(); this.marks(); this.still = false } }
   sync() { this.live3.touch()
-    const p = get().p, q = this.prev; this.prev = p; const flat = (x: Project) => x.objs.filter(o => ['road', 'river', 'bridge', 'house', 'building', 'edge', 'mount', 'trench'].includes(o.t) || o.t === 'wall' && (o.d.bankh > 0 || o.d.hold) || o.t === 'brk' && !!o.d.pre && !!o.d.soil), a = flat(p), b = q ? flat(q) : [], ground = !q || q.season !== p.season || q.terrain !== p.terrain || q.env.farm !== p.env.farm || q.env.farmh !== p.env.farmh || q.env.farn !== p.env.farn || q.env.fart !== p.env.fart || a.length !== b.length || a.some((o, i) => { const w = b[i]; return o !== w && (o.p !== w.p || o.yaw !== w.yaw || o.d.pts !== w.d.pts || o.d.earth !== w.d.earth || o.t === 'house' && o.d.earth === 'near' && o.d !== w.d || o.t === 'wall' && ['bankh', 'bankside', 'bankw', 'bankrun', 'bankform', 'closed', 'line', 'hold', 'h'].some(k => o.d[k] !== w.d[k]) || (o.t === 'river' || o.t === 'bridge' || o.t === 'mount' || o.t === 'trench' || o.t === 'brk') && (o.d !== w.d) || o.d.bend !== w.d.bend || o.d.w !== w.d.w || o.d.l !== w.d.l || o.d.b !== w.d.b || o.d.annex !== w.d.annex || o.d.hill !== w.d.hill || o.d.bod !== w.d.bod || o.d.noin !== w.d.noin && !!o.d.bod || o.t === 'road' && ['through', 'sunk', 'cutside', 'cutlook', 'walk', 'line', 'held', 'start', 'end', 'cv'].some(k => o.d[k] !== w.d[k]) || o.d.trim !== w.d.trim || o.hidden !== w.hidden) })
+    const p = get().p, q = this.prev; this.prev = p; const flat = (x: Project) => x.objs.filter(o => ['road', 'river', 'bridge', 'house', 'building', 'edge', 'mount', 'trench'].includes(o.t) || o.t === 'wall' && (o.d.bankh > 0 || o.d.hold) || o.t === 'brk' && !!o.d.pre && !!o.d.soil), a = flat(p), b = q ? flat(q) : []; let ground = this.owesG || !q || q.season !== p.season || q.terrain !== p.terrain || q.env.farm !== p.env.farm || q.env.farmh !== p.env.farmh || q.env.farn !== p.env.farn || q.env.fart !== p.env.fart || a.length !== b.length || a.some((o, i) => { const w = b[i]; return o !== w && (o.p !== w.p || o.yaw !== w.yaw || o.d.pts !== w.d.pts || o.d.earth !== w.d.earth || o.t === 'house' && o.d.earth === 'near' && o.d !== w.d || o.t === 'wall' && ['bankh', 'bankside', 'bankw', 'bankrun', 'bankform', 'closed', 'line', 'hold', 'h'].some(k => o.d[k] !== w.d[k]) || (o.t === 'river' || o.t === 'bridge' || o.t === 'mount' || o.t === 'trench' || o.t === 'brk') && (o.d !== w.d) || o.d.bend !== w.d.bend || o.d.w !== w.d.w || o.d.l !== w.d.l || o.d.b !== w.d.b || o.d.annex !== w.d.annex || o.d.hill !== w.d.hill || o.d.bod !== w.d.bod || o.d.noin !== w.d.noin && !!o.d.bod || o.t === 'road' && ['through', 'sunk', 'cutside', 'cutlook', 'walk', 'line', 'held', 'start', 'end', 'cv'].some(k => o.d[k] !== w.d[k]) || o.d.trim !== w.d.trim || o.hidden !== w.hidden) })
+    this.owes = this.owesG = false; if (ground && q && this.g && !this.still && this.sliding() && q.terrain === p.terrain && q.season === p.season && q.env === p.env && a.length === b.length) { ground = false; this.owe(); this.owesG = true }
     if (q && this.base && p.base === this.base && q.season !== p.season) this.base = ''
     this.tintBase(); if ((p.base ?? '') !== this.base) { this.base = p.base ?? ''; this.floor = null; this.tintK = '[]'; clearLight(); this.pages.forEach(t => t.dispose()); this.pages = []; this.setCut(1e5); if (this.base) this.loadBase(this.base); else { const q = p.objs.find(o => o.t === 'player'); this.tgt.set(q?.p[0] ?? 0, q?.p[1] ?? 0, 0); this.dist = 1800; this.oz = 3; this.at = null; this.dirty = true } }
     // painting changes no height: everything that stands there stays as it is
@@ -214,7 +224,7 @@ export class Scene {
     if (!q || q.env !== p.env) { const e = p.env, c = new THREE.Color(e.fogcolor); this.s.background = c.clone().lerp(new THREE.Color('#8ea2b5'), .35) } if (!q || q.env !== p.env || !!q.base !== !!p.base) this.lit()
     this.cuts()
     const seen = new Set<string>()
-    for (const o of p.objs) { seen.add(o.id); const l = this.live.get(o.id), key = this.key3(o); if (l && l.k === key) { if (l.o !== o || ground && !only) { l.o = o; this.pos(l.g, o) } continue } if (l) { this.objs.remove(l.g); freeGroup(l.g) } const g = new THREE.Group(); g.userData.id = o.id; this.live.set(o.id, { o, g, k: key }); this.objs.add(g); this.pos(g, o); this.make(o, g) }
+    const slide = !!q && !this.still && this.sliding(); if (slide) this.owe(); for (const o of p.objs) { seen.add(o.id); const l = this.live.get(o.id); if (slide && l && (l.o === o && !o.d.host || l.o.d === o.d && !KINDS[o.t].poly)) { if (l.o !== o || o.d.host) { l.o = o; this.pos(l.g, o) } continue } const key = this.key3(o); if (l && l.k === key) { if (l.o !== o || ground && !only) { l.o = o; this.pos(l.g, o) } continue } if (l) { this.objs.remove(l.g); freeGroup(l.g) } const g = new THREE.Group(); g.userData.id = o.id; this.live.set(o.id, { o, g, k: key }); this.objs.add(g); this.pos(g, o); this.make(o, g) }
     for (const [id, l] of this.live) if (!seen.has(id)) { this.objs.remove(l.g); freeGroup(l.g); this.live.delete(id) }
     this.dirty = true
   }
@@ -456,7 +466,7 @@ export class Scene {
       if (jumps(o) && p.objs.length) this.jumpShow(o, sel.has(o.id))
       if (o.t === 'battle' || o.t === 'relief') { for (const i of o.d.from ?? []) if (vis(by.get(i))) conn(by.get(i)!, o, KINDS[o.t].color, true); for (const i of o.d.to ?? []) if (vis(by.get(i)) && (o.t !== 'relief' || o.d.go === 'place')) conn(o, by.get(i)!, o.t === 'relief' ? KINDS.relief.color : '#ff5252', true); for (const i of o.d.help ?? []) if (vis(by.get(i))) conn(by.get(i)!, o, KINDS.vehicle.color, true) }
       if (o.t === 'siege') { const w = by.get(o.d.goal === 'place' ? o.d.to : o.d.goal === 'allies' ? o.d.near : ''), a = vis(w) ? w! : o; if (a !== o) conn(o, a, KINDS.siege.color, true); for (const i of o.d.from ?? []) if (vis(by.get(i))) conn(by.get(i)!, a, KINDS.siege.color, true) }
-      if (COVKINDS.includes(o.t) && (s.show.covers || sel.has(o.id) && sel.size < 6)) for (const c of this.coversOf(o)) this.over.add(covMark(c))
+      if (COVKINDS.includes(o.t) && (this.still || !this.sliding()) && (s.show.covers || sel.has(o.id) && sel.size < 6)) for (const c of this.coversOf(o)) this.over.add(covMark(c))
       const g = this.live.get(o.id)?.g; if (!g) continue; this.g.from(o.p[2])
       if (s.show.labels && !(o.t === 'brk' && o.d.pre) && (o.name && o.t !== 'ent' || ['wp', 'vwp', 'zone', 'battle', 'relief', 'spawnpt', 'point', 'use', 'fx', 'noise', 'alarm', 'siege'].includes(o.t) || sel.has(o.id) && sel.size < 7) || sel.has(o.id) && sel.size < 7) if (o.id !== s.inside && !this.told.has(o.id) && !(sc && (sc.when.a.z === o.id || o.t === 'house' || o.t === 'building'))) { const t = label((o.name || (o.t === 'wp' || o.t === 'vwp' ? o.id.replace(/\D/g, '') : T(KINDS[o.t].l))) + (o.d.acts?.length ? ' •' : '') + (o.d.steer ? T([' · sert dönüş', ' · hard turn']) : '') + (n => n ? T([` · ${n} olay`, ` · ${n} event${n > 1 ? 's' : ''}`]) : '')(p.events.filter(e => e.host?.o === o.id).length), o.t === 'soldier' ? String(o.d.ai).startsWith('ally') ? '#6db3f2' : '#ff6b5e' : KINDS[o.t].color), a = KINDS[o.t].poly ? (() => { const q = linePts(o)[0]; return q ? [q[0], q[1], this.g.at(...q)] : [0, 0, 0] })() : worldPos(this.g, o); t.position.set(a[0], a[1], a[2] + (KINDS[o.t].poly ? 60 : Math.min(260, g.userData.top ?? 60) + 14)); t.userData.lab = o.id; this.over.add(t) }
       if (sel.has(o.id)) { if (KINDS[o.t].poly) { const R = rawPts(o), C = linePts(o), knob = (q: number[], small: boolean, u: any) => { const m = new THREE.Mesh(q[2] ? new THREE.BoxGeometry(19, 19, 19) : new THREE.SphereGeometry(small ? 7 : 11, 12, 8), new THREE.MeshBasicMaterial({ color: small ? '#9ad1ff' : q[2] ? '#ff9f43' : '#ffd166', depthTest: false })); m.position.set(q[0], q[1], (o.t === 'border' && borderBase(o, this.g) || this.g.at(q[0], q[1])) + 14); Object.assign(m.userData, u, { id: o.id, knob: 1 }); m.renderOrder = 60; m.scale.setScalar(this.knob()); this.over.add(m) }; R.forEach((q, i) => { if (!(i && i === R.length - 1 && isLoop(R))) knob(q, false, { pt: i }) })
@@ -539,7 +549,7 @@ export class Scene {
       if (BIG.has(o.t) || o.t === 'prop' || o.t === 'brk') continue
       const a = worldPos(this.g, o), P = V(a[0], a[1], a[2] + Math.min(100, g.userData.top ?? 40) / 2), d = P.distanceTo(eye), q = P.project(cam); if (q.z > 1) continue; const n = Math.hypot((q.x - this.mouse.x) / 2 * this.act.w, (q.y - this.mouse.y) / 2 * this.act.h); if (n < 15) add(o, flat3 ? d : eye.distanceTo(this.ray.ray.at(d, V(0, 0, 0))), 'near', n)
     }
-    if (flat3) for (const i of this.ray.intersectObjects(this.over.children.filter(q => q.userData.lab), false)) { const o = obj(i.object.userData.lab); if (o) add(o, i.distance, 'label') }
+    if (flat3) for (const i of this.ray.intersectObjects(this.over.children.filter(q => q.userData.lab && q.visible), false)) { const o = obj(i.object.userData.lab); if (o) add(o, i.distance, 'label') }
     return order(H, { wall: wall < 1e9 ? wall : undefined, inside: s.inside })
   }
   /** furniture of a house or a thing on the map under the mouse; inside a house the walls in front of it do not matter */
@@ -830,7 +840,7 @@ export class Scene {
         this.aim(e); d.down = false; const K = this.stack(), own = new Set(d.o.map((q: Obj) => q.id)); if (K.pick.length && own.has(K.pick[0])) return; d.off = [0, 0]; if (d.h) d.h.off = [0, 0]; else if (!d.side) { const o = d.o[0], q = KINDS[o.t].poly ? linePts(o) : [o.p], c = q.reduce((a: number[], v: number[]) => [a[0] + v[0] / q.length, a[1] + v[1] / q.length], [0, 0]); d.at = [c[0], c[1], 0] } d.x = -999; d.far = 1e9; this.dragged(d, e) }
       if (d.on) { this.drag = null; this.moved(); this.r.domElement.style.cursor = this.hand = 'default' } else d.down = false; return }
     if (this.drag?.k === 'caulk') { this.inkStep(); const d = this.drag; this.drag = null; this.inkEnd(d); return }
-    const d = this.drag; this.drag = null; this.box.style.display = 'none'; if (d?.k === 'brush') { this.brushEnd(); return } if (!d) return
+    const d = this.drag; this.drag = null; if (this.owes) setTimeout(this.settleUp, 0); this.box.style.display = 'none'; if (d?.k === 'brush') { this.brushEnd(); return } if (!d) return
     if (d.k === 'cut') { this.cutEnd(d); return } if (d.k === 'move' && d.o?.some((x: Obj) => x.t === 'brk' && x.d.pre)) setTimeout(() => this.sync(), 0)
     if (d.k === 'move' && d.on || d.k === 'ax' && d.m === 'mv' && get().p !== d.p0) this.moved(); else if ((d.k === 'move' || d.k === 'big') && d.go) set({ sel: [d.go] })
     if (d.k === 'part') { this.drag = d; this.partEnd(); return }
@@ -1048,7 +1058,7 @@ export class Scene {
     const L = get().p.objs, S = get().sel, O = (S.length ? L.filter(o => S.includes(o.id)) : L).flatMap(o => o.t === 'river' ? linePts(o).map(q => [q[0], q[1], this.g.at(q[0], q[1])]) : [worldPos(this.g, o)]); if (!O.length) return
     if (S.length) for (const r of ringsNow()) { const o = r.spot.in === 'objs' && S.includes(r.spot.id) && obj(r.at); if (o) { const a = worldPos(this.g, o); O.push([a[0] - r.r, a[1] - r.r, a[2]], [a[0] + r.r, a[1] + r.r, a[2]]) } }
     const lo = [0, 1, 2].map(i => Math.min(...O.map(p => p[i]))), hi = [0, 1, 2].map(i => Math.max(...O.map(p => p[i]))), w = Math.max(700, Math.hypot(hi[0] - lo[0], hi[1] - lo[1]) * 1.15 + 300)
-    this.tgt.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); this.dist = Math.min(this.g.floor ? 60000 : 16000, w * 1.25); this.oz = Math.min(120, w / Math.max(200, Math.min(this.act.w, this.act.h))); this.dirty = true
+    this.tgt.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); this.dist = Math.min(this.g.floor ? 60000 : 16000, w * (S.length ? 1.25 : .78)); this.oz = Math.min(120, w / Math.max(200, Math.min(this.act.w, this.act.h))); this.dirty = true
   }
   /** the same brush on the ground. A stroke that began on the ground stays there, one that began on a wall never cuts the ground. */
   caulkGround(e: { clientX: number; clientY: number }, off: boolean, R: number): boolean {

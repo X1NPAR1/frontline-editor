@@ -6,6 +6,12 @@ Son çalıştırma: 31 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.44.0: 16 hazır haritanın hepsi baştan derlendi (q3map, vis, ışık) | 16/16 derlendi, 92–257 sn |
+| 0.44.0: 16 hazır haritada oyunda gezi, harita başına 11–13 görüntü (godmode, noclip, notarget açık) | 14’ü ilk turda temiz. Sovyet fabrikası ve İngiliz çelik köprüsü aynı yere düşen yürüme noktaları yüzünden açılmıyordu; düzeltildi ve yeniden gezildi |
+| 0.44.0: gerçek fareyle ev, yol ve nehir taşıma, sonra haritayı baştan kurup karşılaştırma (editörde) | zemin farkı 0; yol ve nehirde görüntü farkı 0, evde yalnız bir pencerenin iç ışığı farklı |
+| 0.44.0: sürükleme hızı, büyük harita (editörde) | adım başına 464–476 ms yerine 23 ms |
+| 0.44.0: ışık hesabı, aynı harita, aynı yük | 94 sn yerine 82 sn; görüntüde farklı piksel yüz binde 4. Hedeflenen %30 kısalma tutmadı: ışık programı tek çekirdek kullanıyor |
+| 0.44.0: birim testleri | 925 test, hepsi geçti |
 | 0.43.0: asker denemesi, 12 iş, dört yönden gelen düşman (oyunda, oyuncu hedef olduğu için hilesiz) | ölçülebilen 43 denemenin çoğunda ilk atış 0,3–3 sn. 3 sn’yi aşanlar: bölge bekçisi arkasından gelince 4,2 ve 4,5 sn, evdeki nöbetçi bir yönde 4,4 sn, pencereci bir koşuda 3,7 sn (tekrarında 0–1 sn). “Binayı ele geçir” ölçülemedi: asker evin içinde kaldığından bu düzenekte onu gören yer yok |
 | 0.43.0: yolu kilitli evin içine düşen bölge bekçisi | önce yerinde donuyor, düşmana 4 sn’den önce bakmıyordu; şimdi başka sipere geçip dört yönde de ateş etti |
 | 0.43.0: büyük örnek görevin tam akışı (oyunda, godmode, noclip, notarget açık) | 255 sn’de bitti, betik hatası 0 |

@@ -5,7 +5,7 @@ import { covClass, coversOf, zoneCovers } from './covers.ts'
 import type { Cov, Deps } from './covers.ts'
 import { raised } from './step.ts'
 import { floorAt, zOf } from './storey.ts'
-import { buildHouse, doorsOf, underLeaf, units } from './house.ts'
+import { readHouse, doorsOf, underLeaf, units } from './house.ts'
 import type { Door } from './house.ts'
 import { Brush, Xf, stretchOf } from './mapfile.ts'
 import type { Prim, V3 } from './mapfile.ts'
@@ -37,7 +37,7 @@ export function besideDoor(a: V3, b: V3, home: V3, off = 24, leaves: Door[] = []
   } return R
 }
 function housePlace(o: Obj): Place {
-  const h = buildHouse(o), P: Post[] = [], doors: PostDoor[] = [], names = doorsOf(o), fl = (z: number) => Math.max(z < -60 ? -1 : 0, floorAt(o, z + 20)), all = [...h.doors.map(d => ({ key: d.key, size: d.size })), ...h.gaps]
+  const h = readHouse(o), P: Post[] = [], doors: PostDoor[] = [], names = doorsOf(o), fl = (z: number) => Math.max(z < -60 ? -1 : 0, floorAt(o, z + 20)), all = [...h.doors.map(d => ({ key: d.key, size: d.size })), ...h.gaps]
   const done = new Set<string>(), ways: V3[] = []
   for (const d of all) {
     const key = d.key.replace(/[lr]$/, ''); if (done.has(key)) continue; done.add(key)

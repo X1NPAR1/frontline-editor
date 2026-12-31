@@ -42,7 +42,7 @@ import { eulers, turnBy } from './turn.ts'
 import { cutsOf, pointsIn, solidsAt, type Cuts } from './cut.ts'
 import { dragWay, dragsOf } from './dragway.ts'
 import { farPeaks } from './mount.ts'
-import { curvesOf, joined } from './curves.ts'
+import { ROOM, curvesOf, joined } from './curves.ts'
 import { climbDrop, softOf, Ground, copyName, borderBase, borderBrushes, builtOn, edgeBrushes, edgeLine, edgeModels, edgeOf, groundOf, inLine, linePts, rng, riverPrims, roadPatches, ROW, rowModels, edgeCards, lineCards, crossSpots, cardLight, farGround, farReach, solidTest, splitGround, terrainPatches, NATURAL, OVERS, climbOver, climbSnap, farCards, mountCards, mountPlants, fillModels, plantModels, thinOut, PLANTMAX, wallBrushes, withGuns, worldPos, densify } from './world.ts'
 import type { Placed } from './world.ts'
 import { pitOf, buildHouse, kit, underLeaf, units } from './house.ts'
@@ -61,6 +61,7 @@ import { lidState } from './hatch.ts'
 import { baseNet } from './basenet.ts'
 import { ANTENNA, GHOST } from './kit.ts'
 import { fillInside, hideInside } from './seal.ts'
+import { DRAWN, EDGES, SIDES, bareOut, drawnIn, edgeLines, plainer, sheets, sidesIn } from './lean.ts'
 import { buildingRuin, rubbleParts } from './ruin.ts'
 import type { Ruin } from './ruin.ts'
 import { bends } from './trip.ts'
@@ -77,6 +78,7 @@ export interface ModelInfo { mins: V3; maxs: V3; coll: boolean }
 export interface Assets { windows?(id: string): WinSpot[]; /** the body near the ground: back, right, front, left */ hull(n: string): number[] | null;
   model(name: string): ModelInfo | null
   alias(name: string): string[] | null          // stock rows with this name
+  /** sides of the solid parts the compiler puts into a thing, looking `yaw` */ solid?(name: string, yaw: number): number
   building(id: string): { prims: Prim[]; ents: Ent[]; nodes: { cls: string; o: V3; yaw: number; fl?: string }[]; box: number[] } | null
   hasAi?(id: string): boolean; size(shader: string): [number, number]
   hasAnim(name: string): boolean
@@ -146,7 +148,7 @@ export function coverGroups(list: { o: V3; side: string }[], all: { o: V3; side:
 }
 /** the main gun of a tank of our side never aims at the player */
 export const foeOf = (t: string | undefined, side: string) => side === 'allies' && (t ?? '@player') === '@player' ? '@axis' : String(t ?? '@player').replace(/^#/, '')
-export interface Built { /** curved faces, and the buildings that bring the most */ curves?: { left: number; of: [string, number][] }; /** walls and houses with a light of their own */ tints?: Tint[]; /** pictures drawn on leaves one walks through */ soft?: string[]; /** pictures of the user */ pics?: string[]; /** places the limit of path points left without any */ far?: V3[]; glow: { model: string; color: string; sec: number; name: string }[]; /** models that get a copy one walks through */ air?: string[]; /** models that get a copy which does not pulse */ calm: string[]; /** vehicles that get a copy whose wheels turn */ run?: string[]; map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; /** pieces of the original map that leave their place */ cuts?: Cuts; helper?: Ent[]; stats: { nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; /** breakable parts with no wall behind them */ empty: string[]; /** second names of textures with a shader */ again: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
+export interface Built { /** curved faces, and the buildings that bring the most */ curves?: { left: number; of: [string, number][] }; /** walls and houses with a light of their own */ tints?: Tint[]; /** pictures drawn on leaves one walks through */ soft?: string[]; /** pictures of the user */ pics?: string[]; /** places the limit of path points left without any */ far?: V3[]; glow: { model: string; color: string; sec: number; name: string }[]; /** models that get a copy one walks through */ air?: string[]; /** models that get a copy which does not pulse */ calm: string[]; /** vehicles that get a copy whose wheels turn */ run?: string[]; map: string; gsc: string; /** scripts of the original mission as they are written */ gscs?: Record<string, string>; str: string; csv: string; ents: Ent[]; keep?: Record<string, string>[]; /** pieces of the original map that leave their place */ cuts?: Cuts; helper?: Ent[]; stats: { /** solid sides for the map compiler, closed houses whose thin parts are drawn sheets, and those without their small parts */ sides: number; lines: number; drawn: number; sheets: number; plain: number; nodes: number; brushes: number; patches: number; ents: number; covers: number }; heavy: string[]; twins: Record<string, string>; /** breakable parts with no wall behind them */ empty: string[]; /** second names of textures with a shader */ again: Record<string, string>; extra?: { name: string; data: Uint8Array }[]; aliases: string[]; missing: string[]; wavs: string[]; /** seconds of the silent sounds that carry a subtitle */ quiet: number[] }
 
 export const WEAPONS: [string, [string, string], string, string][] = [ // give name, label, pickup class, model
   ['m1garand', ['M1 Garand', 'M1 Garand'], 'weapon_m1garand', 'weapon_M1Garand'], ['m1carbine', ['M1 Karabina', 'M1 Carbine'], 'weapon_m1carbine', 'weapon_m1carbine'], ['thompson', ['Thompson', 'Thompson'], 'weapon_thompson', 'weapon_thompson'], ['bar', ['BAR', 'BAR'], 'weapon_bar', 'weapon_BAR'], ['springfield', ['Springfield (dürbünlü)', 'Springfield (scoped)'], 'weapon_springfield', 'weapon_springfield'], ['colt', ['Colt 45', 'Colt 45'], 'weapon_colt', 'weapon_colt45'], ['fraggrenade', ['El bombası (ABD)', 'Frag grenade'], 'weapon_fraggrenade', 'weapon_mk2fraggrenade'], ['mk1britishfrag', ['El bombası (İngiliz)', 'British grenade'], 'weapon_mk1britishfrag', 'weapon_british_handgrenade'], ['rgd-33russianfrag', ['El bombası (Sovyet)', 'Soviet grenade'], 'weapon_rgd-33russianfrag', 'weapon_russian_handgrenade'],
@@ -271,6 +273,8 @@ export function uncrowd<T extends { o: V3; name?: string; cls: string }>(N: T[],
   for (const n of all) { const k = cell(c(n.o[0]), c(n.o[1])); (G.get(k) ?? G.set(k, []).get(k)!).push(n) }
   const near = (n: T) => { const R: T[] = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of G.get(cell(c(n.o[0]) + a, c(n.o[1]) + b)) ?? []) if (q !== n && !gone.has(q) && Math.abs(q.o[0] - n.o[0]) < 33 && Math.abs(q.o[1] - n.o[1]) < 33 && Math.abs(q.o[2] - n.o[2]) < 73) R.push(q); return R }
   const rank = (n: T) => old.has(n) ? 9 : n.name ? n.name.startsWith('fe_post_') ? 2 : 3 : n.cls === 'node_pathnode' ? 0 : 1
+  // two on the very same spot stop the game from loading
+  for (const n of all) if (!gone.has(n)) for (const q of near(n)) if (!gone.has(n) && Math.hypot(q.o[0] - n.o[0], q.o[1] - n.o[1]) < 2 && !(old.has(q) && old.has(n))) gone.add(rank(q) <= rank(n) ? q : n)
   for (const n of all) { if (gone.has(n)) continue; let R = near(n); while (R.length > 2) { const L = [n, ...R].map(q => ({ q, r: rank(q), k: near(q).length })).sort((a, b) => a.r - b.r || b.k - a.k); if (old.has(L[0].q)) break; gone.add(L[0].q); if (L[0].q === n) break; R = near(n) } }
   return N.filter(n => !gone.has(n))
 }
@@ -316,6 +320,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   }
   const rim = edgeOf(p), rimL = rim ? edgeLine(rim) : null
   // ---- things
+  /** fronts of closed houses, and how to make them plainer when the map has too many pieces */ const fronts: { at: V3; was: Prim[]; make: (plain: boolean) => Prim[] }[] = []
   const nodes: { cls: string; o: V3; yaw: number; name?: string; fl?: string; side?: string; way?: boolean; up?: boolean }[] = [], covers: typeof nodes = [], blocks: Brush[] = held
   /** places in the houses that furniture shuts in */
   const lost: V3[] = []
@@ -432,8 +437,9 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
       case 'house': {
         const h = buildHouse(withGuns(o, live, g), !falls.has(o.id)), x = new Xf(o.yaw, [at[0], at[1], at[2] + 6]); for (const b of h.prims) if (b.fit) stretch(b, b.fit, A.size(b.faces[2].sh))
         shutters(o, h.wins, loose(h.prims), x)
-        if (o.d.noin) { const q = hideInside(h.prims); h.prims = [...q.prims as Brush[], ...falls.has(o.id) ? [] : fillInside(q.prims, q.sees)] }
-        const pr = h.prims.map(b => b.moved(x)), down = falls.has(o.id); if (down) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), o.d.w, o.d.l, o.d.fl * 150) } blocks.push(...pr)
+        const shutUp = (l: Prim[]) => { const q = hideInside(l); return [...bareOut(q.prims) as Brush[], ...falls.has(o.id) ? [] : fillInside(q.prims, q.sees)] }, full = h.prims
+        if (o.d.noin) h.prims = shutUp(full)
+        const pr = h.prims.map(b => b.moved(x)), down = falls.has(o.id); if (o.d.noin && !down) fronts.push({ at, was: pr, make: plain => sheets((plain ? shutUp(plainer(full, h.wins) as Brush[]) : h.prims), sh => A.size(sh)).map(b => b.moved(x)) }); if (down) loosen(o, pr, x.pt([0, 0, 0]), o.yaw); else { world.push(...pr); sizeOnly(o, x.pt([0, 0, 0]), o.d.w, o.d.l, o.d.fl * 150) } blocks.push(...pr)
         const pit = pitOf(o), low = pit ? cellarOf(o, pit) : null
         for (const d of h.doors) {
           if (d.lid) { // a hatch is made lying straight and turned by the script, so it can swing up whichever way the house looks
@@ -940,6 +946,18 @@ const flak = new Set<string>(); let chutes = false
   if (cold) keep = keep.flatMap(k => { if (k.classname !== 'misc_model' || !k.model) return [k]; const n = k.model.replace(/^xmodel\//, ''), w = winterModel(n); return !w ? [] : w !== n && A.model(w) ? [{ ...k, model: 'xmodel/' + w }] : [k] })
   // furniture and other things that are no objective do not pulse, whatever the game thinks of the model
   const calm = new Set<string>(calmUses); for (const e of ents) if (/^(misc_model|script_model)$/.test(e.k.classname) && e.k.model) { const n = e.k.model.replace(/^xmodel\//, ''); if (A.pulses?.(n)) { calm.add(n); e.k.model = 'xmodel/fe_calm_' + n } }
+  // more pieces than the map compiler takes: the closed houses farthest from where the player begins get a plainer front, one after the other
+  let lines = 0, drawn = 0, sides = 0, fewer = 0, bald = 0; if (!B) {
+    const solid = A.solid ? ents.reduce((n, e) => n + (e.k.classname === 'misc_model' && e.k.model && !e.k.targetname ? A.solid!(e.k.model.replace(/^xmodel\//, ''), +(e.k.angles?.split(' ')[1] ?? 0)) : 0), 0) : 0
+    sides = solid + ents.reduce((n, e) => n + sidesIn(e.prims), 0); const s = live.find(o => o.t === 'player')?.p ?? [0, 0, 0], F = fronts.sort((a, b) => Math.hypot(b.at[0] - s[0], b.at[1] - s[1]) - Math.hypot(a.at[0] - s[0], a.at[1] - s[1])), gone = new Set<Prim>(), more: Prim[] = []
+    // first as drawn sheets, which nobody can tell apart; without the small parts only when that is not enough, or when the sheets run out
+    const swapped = new Set<typeof F[0]>(), rows = new Map<string, number>(), rule = (l: Prim[], k: number) => { for (const e of edgeLines(l)) { const n = (rows.get(e) ?? 0) + k; if (n) rows.set(e, n); else rows.delete(e) } }; if (F.length) for (const e of ents) rule(e.prims, 1); let curves = curvesOf(world); drawn = drawnIn(world); for (const plain of [false, true]) for (const f of F) {
+      if (sides < SIDES - 8000 && rows.size < EDGES - 12500 && drawn < DRAWN - 15000) break; const l = f.make(plain), c = curvesOf(l) - curvesOf(f.was); if (curves + c > ROOM - 200) continue
+      sides += sidesIn(l) - sidesIn(f.was); curves += c; drawn += drawnIn(l) - drawnIn(f.was); rule(f.was, -1); rule(l, 1); for (const b of f.was) gone.add(b); f.was = l; if (plain) bald++; else fewer++; swapped.add(f)
+    }
+    for (const f of swapped) more.push(...f.was)
+    lines = rows.size; if (swapped.size) world.splice(0, world.length, ...world.filter(b => !gone.has(b)), ...more)
+  }
   const corners = new Map<string, number>(), twins: Record<string, string> = cold && B ? winterNames(B.bsp.shaders, A).twins : {}, split = new Set<string>(), STEP = 18000
   for (const q of world) if (q instanceof Brush) { let ch = false; const fs = q.faces.map(f => { if (f.sh.startsWith('common')) return f; const n = (corners.get(f.sh) ?? 0) + 6, k = Math.floor(n / STEP); corners.set(f.sh, n); if (!k || B) return f
     const file = A.twin?.(f.sh); if (!file) return f; split.add(f.sh); const sh = `fe/${f.sh.split('/').pop()}_${k + 1}`; twins[sh] = file; ch = true; return { ...f, sh } }); if (ch) q.faces = fs }
@@ -948,7 +966,7 @@ const flak = new Set<string>(); let chutes = false
   splitGround(world.filter(q => q instanceof Patch) as Patch[], (sh, k) => { const n = `fe/${copyName(sh)}_g${k}`, body = again[sh] ?? A.body?.(sh), file = body ? null : A.twin?.(sh); if (body) again[n] = body; else if (file) twins[n] = file; else return null; return n })
   const heavyOnes = [...corners].filter(q => q[1] > 50000 && !split.has(q[0])).map(q => q[0])
   const gscs: Record<string, string> = {}; if (whole) { for (const [n, t] of Object.entries(p.gsc ?? {})) gscs[n] = t; const m = orig.match(/^[ \t]*main[ \t]*\([ \t]*\)\s*(?:\/\/[^\n]*\n\s*)?\{/m); if (!m) G.missing.add(`maps/${p.base}.gsc: main()`); else gscs[own] = orig.slice(0, m.index! + m[0].length) + '\r\n\tmaps\\fe_extra::pre ();\r\n' + orig.slice(m.index! + m[0].length) }
-  return { curves: { left: curvesOf(world), of: [...curvy].sort((a, b) => b[1] - a[1]) }, far, tints, soft: [...soft], glow, air: [...air], calm: [...calm], run: [...run], empty, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, again, map: mapText(helper ?? ents), ...(B ? { keep, helper, ...(CUT.out.length || CUT.put.length ? { cuts: CUT } : {}) } : {}), gsc: latin(gsc).replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], pics: [...G.pics], quiet: [...quiet], stats: { nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
+  return { curves: { left: curvesOf(world), of: [...curvy].sort((a, b) => b[1] - a[1]) }, far, tints, soft: [...soft], glow, air: [...air], calm: [...calm], run: [...run], empty, ...(whole ? { gscs } : {}), heavy: heavyOnes, twins, again, map: mapText(helper ?? ents), ...(B ? { keep, helper, ...(CUT.out.length || CUT.put.length ? { cuts: CUT } : {}) } : {}), gsc: latin(gsc).replace(/\n/g, '\r\n'), str, csv: rows.join('\r\n') + '\r\n', ents, aliases: [...G.aliases], missing: [...G.missing], wavs: [...G.wavs], pics: [...G.pics], quiet: [...quiet], stats: { sides, lines, drawn, sheets: fewer, plain: bald, nodes: out.length, covers: nc, ents: ents.length, brushes: ents.reduce((s, q) => s + q.prims.filter(x => x instanceof Brush).length, 0), patches: world.filter(x => x instanceof Patch).length } }
 }
 /** put one whole picture on the two big faces, the way it is read from outside (the tools would turn it round on two of the four sides) */
 function stretch(b: Brush, fit: [number, number], px: [number, number]) {

@@ -171,6 +171,9 @@ const outDoors = new WeakMap<Obj, [number, number][]>()
 /** outer doors and gates at the level of the ground */
 houseDoors.at = o => { let l = outDoors.get(o); if (l) return l; const h = buildHouse(o), R = houseRects(o), C = [...h.doors.filter(d => !d.deep && !d.lid).map(d => d.mid), ...h.gaps.map(q => q.size[0].map((v, i) => (v + q.size[1][i]) / 2) as V3)]; l = C.filter(c => c[2] > -40 && c[2] < 110 && R.some(r => Math.min(Math.abs(c[0] - r[0]), Math.abs(c[0] - r[2])) < 20 && c[1] > r[1] - 20 && c[1] < r[3] + 20 || Math.min(Math.abs(c[1] - r[1]), Math.abs(c[1] - r[3])) < 20 && c[0] > r[0] - 20 && c[0] < r[2] + 20)).map(c => [c[0], c[1]]); outDoors.set(o, l); return l }
 export function buildHouse(o: Obj, cull = true): House { const h = houseParts(o, cull); return o.d.caulk?.length ? { ...h, prims: caulked(h.prims, o.d.caulk) } : h }
+const kept = new WeakMap<object, House>()
+/** the same house for reading only: where it stands changes nothing of it, so it is not built again while it is moved */
+export const readHouse = (o: Obj): House => { let h = kept.get(o.d); if (!h) kept.set(o.d, h = buildHouse(o)); return h }
 /** a house nobody goes into: same front, empty inside, doors that never open */
 function shell(o: Obj): Obj {
   const bay: Record<string, number> = {}, U = units(o); for (const [i, u] of U.entries()) for (let s = 0; s < 4; s++) if (s !== u.skip) for (let f = 0; f < u.fl; f++) for (let b = 0; b < bays(lenOf(u, s)); b++) bay[`${i ? 'a' : ''}${s}-${f}-${b}`] = bayOf(o, s, f, b, i ? 'a' : '')
@@ -202,10 +205,12 @@ function sink(H: House, c: House) {
 /** Faces that lie wholly against another solid piece are never seen. Leaving them out keeps the map light: the engine takes 65536 corners per texture. */
 export function hideInner(l: Brush[]) {
   const B = l.map(b => { const v = b.verts(); return { P: b.planes(), v, lo: [0, 1, 2].map(k => Math.min(...v.map(q => q[k]))), hi: [0, 1, 2].map(k => Math.max(...v.map(q => q[k]))), see: b.faces.some(f => /common\/ladder|glass|window|masked|clip|trigger|water|curtain|lace/.test(f.sh)) } })
+  // the boxes in one row of numbers: nearly every pair is told apart by them
+  const N = l.length, X = new Float64Array(N * 6); B.forEach((o, j) => { for (let k = 0; k < 3; k++) { X[j * 6 + k] = o.see ? 1e9 : o.lo[k] - .1; X[j * 6 + 3 + k] = o.hi[k] + .1 } })
   l.forEach((b, i) => { const me = B[i]; b.faces.forEach((f, k) => {
     if (/^common/.test(f.sh)) return; const [n, d] = me.P[k], w = me.v.filter(q => Math.abs(q[0] * n[0] + q[1] * n[1] + q[2] * n[2] - d) < .05).map(q => q.map((c, j) => c + n[j] * .06)); if (w.length < 3) return
-    const lo = [0, 1, 2].map(j => Math.min(...w.map(q => q[j]))), hi = [0, 1, 2].map(j => Math.max(...w.map(q => q[j])))
-    if (B.some((o, j) => j !== i && !o.see && o.lo[0] <= lo[0] + .1 && o.lo[1] <= lo[1] + .1 && o.lo[2] <= lo[2] + .1 && o.hi[0] >= hi[0] - .1 && o.hi[1] >= hi[1] - .1 && o.hi[2] >= hi[2] - .1 && w.every(q => o.P.every(([m, e]) => q[0] * m[0] + q[1] * m[1] + q[2] * m[2] - e < .03)))) f.sh = CAULK
+    let a0 = 1e9, a1 = 1e9, a2 = 1e9, b0 = -1e9, b1 = -1e9, b2 = -1e9; for (const q of w) { if (q[0] < a0) a0 = q[0]; if (q[0] > b0) b0 = q[0]; if (q[1] < a1) a1 = q[1]; if (q[1] > b1) b1 = q[1]; if (q[2] < a2) a2 = q[2]; if (q[2] > b2) b2 = q[2] }
+    for (let j = 0, x = 0; j < N; j++, x += 6) if (X[x] <= a0 && X[x + 1] <= a1 && X[x + 2] <= a2 && X[x + 3] >= b0 && X[x + 4] >= b1 && X[x + 5] >= b2 && j !== i && w.every(q => B[j].P.every(([m, e]) => q[0] * m[0] + q[1] * m[1] + q[2] * m[2] - e < .03))) { f.sh = CAULK; break }
   }) })
 }
 /** Where the stairs stand. They stay inside one room, so the inner walls can run on to the outer wall; `cuts` may be moved a little for that. */
