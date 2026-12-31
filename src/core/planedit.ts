@@ -1,7 +1,7 @@
 /** What the house workshop does with a drawing: every step gives a new plan, so undo works by itself. */
 import type { L, Obj } from './schema.ts'
 import type { V3 } from './mapfile.ts'
-import { STEPS, zOf } from './storey.ts'
+import { STEPS, hOf, zOf } from './storey.ts'
 import { PLATS, depthFor, isPlat, sizeOfPlat } from './step.ts'
 import { WALL_T, buildHouse, hatchNo, pitOf, layOf, openings, planOf, stairOf, stairOff, stairRun, stairSpan } from './house.ts'
 import { bodOf } from './cellar.ts'
@@ -62,14 +62,21 @@ export function holeSpot(o: Obj, f: number, id: number, at: number, w: number): 
   const cut = (p: number, q: number) => { S = S.flatMap(([u, v]): [number, number][] => q <= u || p >= v ? [[u, v]] : [[u, p], [q, v]]).filter(q => q[1] > q[0]) }
   for (const q of L) if (q.dir !== W.dir && q.a - HALF <= W.c && q.b + HALF >= W.c) cut(q.c - HALF - 6, q.c + HALF + 6)
   const room = S.find(q => at >= q[0] - 16 && at <= q[1] + 16) /* the room that was clicked */, R0: [number, number] = room ?? [a, b]
-  for (const h of W.holes) cut(h.at - h.w / 2 - 12, h.at + h.w / 2 + 12)
+  for (const h of [...W.holes, ...(W.blind ?? []).flatMap(b => b.h.fake ? [b.h] : [])]) cut(h.at - h.w / 2 - 12, h.at + h.w / 2 + 12)
   const least = Math.min(w, w >= 96 ? 72 : 40), far = (q: [number, number]) => Math.max(q[0] - at, at - q[1], 0), put = (q: [number, number], v: number) => ({ w: v, at: Math.max(q[0] + v / 2, Math.min(q[1] - v / 2, snap(at, 4))) }), T = S.sort((p, q) => far(p) - far(q)), own = T.filter(q => q[0] >= R0[0] - .1 && q[1] <= R0[1] + .1)
   const q = own.find(q => q[1] - q[0] >= w); if (q) return put(q, w); const s = own.filter(q => q[1] - q[0] >= least).sort((p, q) => q[1] - q[0] - p[1] + p[0])[0]; if (s) return put(s, Math.floor(s[1] - s[0])); const n = T.find(q => q[1] - q[0] >= w); return n ? put(n, w) : null
 }
-export function addHole(o: Obj, f: number, id: number, at: number, w: number, k: Hole['k'] = 'way'): { plan: Plan; n: number } | Fail {
+/** a room on one side of the wall is not made */
+const dark = (o: Obj, f: number, W: PWall, at: number): boolean => { const F0 = layOf(withPlan(o, fullPlan(o))).floors[f]; return [-1, 1].some(e => (W.dir === 'x' ? F0.at(at, W.c + e * (HALF + 3)) : F0.at(W.c + e * (HALF + 3), at))?.set.shut) }
+/** the doorways round a room that is not made: they are closed walls, or show a locked door */
+export const blindOf = (o: Obj, f: number, x: number, y: number): Hole[] => { const F0 = layOf(withPlan(o, fullPlan(o))).floors[f], r = F0?.at(x, y); return !r ? [] : F0.walls.flatMap(w => (w.blind ?? []).filter(b => b.e && (w.dir === 'x' ? F0.at(b.h.at, w.c - b.e * (HALF + 3)) : F0.at(w.c - b.e * (HALF + 3), b.h.at)) === r).map(b => b.h)) }
+export const showDoors = (o: Obj, f: number, l: number[], on: boolean): Plan => onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.map(w => ({ ...w, holes: w.holes.map(h => { if (!l.includes(h.n)) return h; const { fake: _f, ...n } = h; return on ? { ...n, fake: true } : n }) })) }))
+export function addHole(o: Obj, f: number, id: number, at: number, w: number, k: Hole['k'] = 'way'): { plan: Plan; n: number; /** it leads into a room that is not made */ fake?: boolean } | Fail {
   const p = fullPlan(o), W = p.floors[f]?.walls.find(q => q.id === id); if (!W) return SHORT; const s = holeSpot(o, f, id, at, w)
   if (!s) return ['Bu duvarda buna yer yok. Daha uzun bir duvar seç ya da dar kapı koy.', 'There is no room for it in this wall. Choose a longer wall or a narrower door.']
-  const n = nextNo(p); return { n, plan: onFloor(p, f, q => ({ ...q, walls: q.walls.map(x => x.id === id ? { ...x, holes: [...x.holes, { n, at: s.at, w: s.w, k }] } : x) })) }
+  // one that nobody saw, because the room behind it is not made, gives way
+  const L = lineOf(o, f, id), gone = new Set((L?.blind ?? []).filter(b => !b.h.fake && Math.abs(b.h.at - s.at) < (b.h.w + s.w) / 2 + 8).map(b => b.h.n)), n = nextNo(p), fake = !!L && dark(o, f, L, s.at)
+  return { n, ...(fake ? { fake } : {}), plan: onFloor(p, f, q => ({ ...q, walls: q.walls.map(x => { const holes = gone.size ? x.holes.filter(h => !gone.has(h.n)) : x.holes; return x.id === id ? { ...x, holes: [...holes, { n, at: s.at, w: s.w, k, ...(fake ? { fake } : {}) }] } : holes === x.holes ? x : { ...x, holes } }) })) }
 }
 export const dropHole = (o: Obj, f: number, n: number): Plan => onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.map(w => ({ ...w, holes: w.holes.filter(h => h.n !== n) })) }))
 export const setHole = (o: Obj, f: number, n: number, c: Partial<Hole>): Plan => onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.map(w => ({ ...w, holes: w.holes.map(h => h.n === n ? { ...h, ...c } : h) })) }))
@@ -84,7 +91,7 @@ export function setRoom(o: Obj, f: number, x: number, y: number, c: Partial<PRoo
 /** the look of one room on every other room of this storey */
 export function sameEverywhere(o: Obj, f: number, x: number, y: number): Plan { const r = roomAt(o, f, x, y); if (!r) return fullPlan(o); const { wall, floor, ceil } = r.set; let q = o; for (const s of layOf(withPlan(o, fullPlan(o))).floors[f].regions) q = withPlan(q, setRoom(q, f, s.set.x, s.set.y, { wall, floor, ceil })); return fullPlan(q) }
 
-export const boxOf = (i: PItem): Rect => { const sw = Math.round(i.yaw / 90) % 2; if (i.m[0] === '#') { const w = (i.w ?? (RUGS[i.m] ?? PLATS[i.m])?.w ?? 100) / 2, l = (i.l ?? (RUGS[i.m] ?? PLATS[i.m])?.l ?? 60) / 2, a = sw ? l : w, b = sw ? w : l; return [i.x - a, i.y - b, i.x + a, i.y + b] } const b = furnitureBox({ model: i.m, p: [i.x, i.y, 0], ang: [i.lay ? i.tilt ?? 0 : 0, i.yaw, i.lay ? i.roll ?? 0 : 0], scale: 1, solid: true }); return b ? [b[0], b[2], b[1], b[3]] : [i.x - 8, i.y - 8, i.x + 8, i.y + 8] }
+export const boxOf = (i: PItem): Rect => { const sw = Math.round(i.yaw / 90) % 2; if (i.m[0] === '#') { const w = (i.w ?? (RUGS[i.m] ?? PLATS[i.m])?.w ?? 100) / 2, l = (i.l ?? (RUGS[i.m] ?? PLATS[i.m])?.l ?? 60) / 2, odd = !isPlat(i) && Math.abs(i.yaw - Math.round(i.yaw / 90) * 90) > .5, q = i.yaw * Math.PI / 180, C = Math.abs(Math.cos(q)), S = Math.abs(Math.sin(q)), a = odd ? w * C + l * S : sw ? l : w, b = odd ? w * S + l * C : sw ? w : l; return [i.x - a, i.y - b, i.x + a, i.y + b] } const b = furnitureBox({ model: i.m, p: [i.x, i.y, 0], ang: [i.lay ? i.tilt ?? 0 : 0, i.yaw, i.lay ? i.roll ?? 0 : 0], scale: 1, solid: true }); return b ? [b[0], b[2], b[1], b[3]] : [i.x - 8, i.y - 8, i.x + 8, i.y + 8] }
 const flatBig = (i: PItem) => i.z < 1 && i.m[0] !== '#' && !!F[i.m]
 /** how high the stairs are at this place of the storey they start in, and which way they climb there; null beside them */
 export function stairTop(o: Obj, f: number, x: number, y: number): { h: number; dir: [number, number]; a: number } | null {
@@ -113,8 +120,9 @@ export function settle(o: Obj, f: number, i: PItem, free = false): PItem {
   }
   const far = (q: { s: number; v: number }) => Math.abs(q.v - (q.s % 2 ? i.x : i.y)), near = [...walls].sort((a, b) => far(a) - far(b))[0], YAW = [90, 180, 270, 0]
   if (typeof K?.on === 'number') { const d = /oval/.test(i.m) ? 3.2 : .4; r.z = K.on; r.yaw = YAW[near.s]; if (near.s % 2) r.x = near.v + (near.s === 1 ? -d : d); else r.y = near.v + (near.s === 2 ? -d : d); return r }
+  if (K?.on === 'ceil') { r.z = hOf(o, f) - 8; return r }
   if (K?.on === 'top') { const t = fullPlan(o).floors[f].items.filter(q => q.id !== i.id && flatBig(q)).find(q => { const b = boxOf(q); return i.x > b[0] && i.x < b[2] && i.y > b[1] && i.y < b[3] }); r.z = t ? F[t.m][3] : 0; return r }
-  r.z = 0; if (!free) { const g = F[i.m]; if (g && far(near) < Math.max(g[1], -g[0], 24) + 30 && !/chair|table1?$|coffee|barrel|crate/.test(i.m) || g && /walltable|desk|preparing/.test(i.m) && far(near) < 60) { r.yaw = (YAW[near.s] + (TURNED.has(i.m) ? 180 : 0)) % 360; const back = near.v + (near.s === 1 || near.s === 2 ? -1 : 1) * (2.5 - g[0]); if (near.s % 2) r.x = back; else r.y = back } }
+  r.z = 0; if (!free && Math.abs(r.yaw - Math.round(r.yaw / 90) * 90) < .5) { const g = F[i.m]; if (g && far(near) < Math.max(g[1], -g[0], 24) + 30 && !/chair|table1?$|coffee|barrel|crate/.test(i.m) || g && /walltable|desk|preparing/.test(i.m) && far(near) < 60) { r.yaw = (YAW[near.s] + (TURNED.has(i.m) ? 180 : 0)) % 360; const back = near.v + (near.s === 1 || near.s === 2 ? -1 : 1) * (2.5 - g[0]); if (near.s % 2) r.x = back; else r.y = back } }
   const b = boxOf(r); for (const q of walls) { const e = q.s === 0 ? q.v + 2 - b[1] : q.s === 1 ? q.v - 2 - b[2] : q.s === 2 ? q.v - 2 - b[3] : q.v + 2 - b[0]; if (q.s === 0 || q.s === 3 ? e > 0 : e < 0) { if (q.s % 2) r.x += e; else r.y += e } }
   const up = !r.lay || r.seat ? onStairs(o, f, r) : null; if (up) return up; if (r.seat) for (const k of ['seat', 'lay', 'up', 'tilt', 'roll'] as const) delete r[k]; return r
 }
@@ -132,11 +140,26 @@ export function itemClash(o: Obj, f: number, i: PItem, must = false): Fail | nul
   return null
 }
 export function addItem(o: Obj, f: number, m: string, x: number, y: number, yaw = 0): { plan: Plan; id: number } { const p = fullPlan(o), id = nextNo(p), i = settle(o, f, { id, m, x, y, z: 0, yaw, ...(RUGS[m] ?? PLATS[m] ?? {}) }); return { id, plan: onFloor(p, f, q => ({ ...q, items: [...q.items, i] })) } }
+/** a thing with everything it had elsewhere, exactly as it stood */
+export function addAs(o: Obj, f: number, v: Omit<PItem, 'id'>): { plan: Plan; id: number } { const p = fullPlan(o), id = nextNo(p), i = settle(o, f, { ...v, id }, true); return { id, plan: onFloor(p, f, q => ({ ...q, items: [...q.items, i] })) } }
 /** things on a table come along with it */
 export function moveItem(o: Obj, f: number, id: number, x: number, y: number, free = false): Plan { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; const n = settle(o, f, { ...i, x, y }, free); return carry(p, f, i, n) }
 function carry(p: Plan, f: number, i: PItem, n: PItem): Plan { const b = boxOf(i), up = new Set(flatBig(i) ? p.floors[f].items.filter(q => q.z > 1 && q.z <= F[i.m][3] + 1 && typeof FURN.find(v => v.m === q.m)?.on !== 'number' && q.x > b[0] && q.x < b[2] && q.y > b[1] && q.y < b[3]).map(q => q.id) : []), r = (n.yaw - i.yaw) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r)
   return onFloor(p, f, q => ({ ...q, items: q.items.map(v => v.id === i.id ? n : up.has(v.id) ? { ...v, x: n.x + (v.x - i.x) * c - (v.y - i.y) * s, y: n.y + (v.x - i.x) * s + (v.y - i.y) * c, yaw: (v.yaw + n.yaw - i.yaw + 360) % 360 } : v) })) }
-export function turnItem(o: Obj, f: number, id: number, by = 90): Plan { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; return carry(p, f, i, settle(o, f, { ...i, yaw: (i.yaw + by + 360) % 360 }, true)) }
+/** these only stand square: raised floors, and things that lie on the stairs or hang on a wall */
+export const onlySquare = (i: PItem): boolean => isPlat(i) || !!i.seat || typeof FURN.find(q => q.m === i.m)?.on === 'number'
+/** turns a thing by some degrees. A turn by quarters from an odd angle goes to the next square one */
+export function turnItem(o: Obj, f: number, id: number, by = 90): Plan {
+  const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; const s = Math.sign(by) || 1, q = onlySquare(i) ? 90 * s : by, to = Math.abs(q) === 90 ? (s > 0 ? Math.floor(i.yaw / 90 + .01) + 1 : Math.ceil(i.yaw / 90 - .01) - 1) * 90 : Math.round((i.yaw + q) / Math.abs(q)) * Math.abs(q); return yawItem(o, f, id, to)
+}
+/** a thing at exactly this angle; what stands on it turns with it */
+export function yawItem(o: Obj, f: number, id: number, yaw: number): Plan { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; const v = onlySquare(i) ? Math.round(yaw / 90) * 90 : yaw; return carry(p, f, i, settle(o, f, { ...i, yaw: (v % 360 + 360) % 360 }, true)) }
+/** the pictures of one side of an inner wall, or of both */
+export function skinWall(o: Obj, f: number, id: number, side: 0 | 1 | 2, sh: string): Plan {
+  return onFloor(fullPlan(o), f, q => ({ ...q, walls: q.walls.map(w => { if (w.id !== id) return w; const s: [string, string] = side === 2 ? [sh, sh] : side ? [w.skin?.[0] ?? '', sh] : [sh, w.skin?.[1] ?? ''], { skin: _s, ...n } = w; return s[0] || s[1] ? { ...n, skin: s } : n }) }))
+}
+/** both pictures of a wall on every inner wall of the storey */
+export function skinAll(o: Obj, f: number, id: number): Plan { const p = fullPlan(o), k = p.floors[f]?.walls.find(w => w.id === id)?.skin; return onFloor(p, f, q => ({ ...q, walls: q.walls.map(({ skin: _s, ...w }) => k ? { ...w, skin: [...k] as [string, string] } : w) })) }
 /** another size, height or look of a thing made of blocks; it stays clear of the walls */
 export function shapeItem(o: Obj, f: number, id: number, c: Partial<PItem>): Plan | Fail { const p = fullPlan(o), i = p.floors[f]?.items.find(q => q.id === id); if (!i) return p; const n = settle(o, f, { ...i, ...c }), q = onFloor(p, f, v => ({ ...v, items: v.items.map(k => k.id === id ? n : k) })); return (isPlat(n) && itemClash(withPlan(o, q), f, n, true)) || q }
 export const dropItem = (o: Obj, f: number, id: number): Plan => onFloor(fullPlan(o), f, q => ({ ...q, items: q.items.filter(i => i.id !== id) }))

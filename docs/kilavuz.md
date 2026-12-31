@@ -453,9 +453,9 @@ Soldaki **Ev yap** sayfasını aç, bir başlangıç seç (küçük ev, iki katl
 2. **Duvarlar:** üstte iki sekme var. **Dış duvar:** planda dış duvarın bir parçasına tıkla; pencere, kapı, vitrin, geniş kapı ya da düz duvar yap. Kapıyı seçince **Kapı kaç derece açılsın** çubuğu çıkar; yeşil dilim kapının ne kadar açılacağını gösterir. Dış görünüm resimleri ve ek bina da burada.
    **İç duvar:** basılı tutup sürükle, duvar çizilir. Sonra kapı, kapısız geçiş, çift kapı, geniş geçiş ya da iç pencere seçip duvara tıkla. **Seç ve kaydır** ile duvarı ve kapıyı sürüklersin, Delete siler. Bir katı ötekine kopyalayabilirsin.
 3. **Odalar ve eşya:** burada da iki sekme var. **Odalar:** odaya tıkla, ne odası olduğunu seç; içi kendiliğinden döşenir. Duvar, zemin ve tavan dokusunu, lambasını odaya özel seçersin.
-   **Eşya:** eşyayı seç, planda yerine tıkla. Dolap ve kanepe duvara yanaşır, vazo ve lamba masanın üstünde durur, tablo duvara asılır. Sürükle: taşı, R: döndür, ok tuşları: ince ayar. Hazır döşenmiş bir eşyaya tıklarsan o odanın bütün eşyası senin olur.
+   **Eşya:** eşyayı seç, planda yerine tıkla. Dolap ve kanepe duvara yanaşır, vazo ve lamba masanın üstünde durur, tablo duvara asılır. Sürükle: taşı, **R** ve **E**: 15 derece çevir (Shift ile 90), ok tuşları: ince ayar. **Açısı** çubuğundan 0 ile 359 arasında istediğin dereceyi yaz. Üstteki **Ara** kutusu bütün eşyalarda arar. Hazır döşenmiş bir eşyaya tıklarsan o odanın bütün eşyası senin olur.
 4. **Dış görünüş:** çatının biçimi, dokusu, bacası. **Görünmeyen yüz** sekmesinde (caulk) oyunun çizmeyeceği yüzleri seçersin.
-5. **Bitir:** ada ver, sakla. Ev artık **Ev yap** ve **Yapı › Benim evlerim** listesinde durur; her haritaya hazır bina gibi konur. Dosya olarak kaydedip arkadaşına da verebilirsin.
+5. **Bitir:** ada ver, sakla. Bunun için bu adımı beklemen gerekmez: üstteki **Evi kaydet** düğmesi her adımda durur. Ev artık **Ev yap** ve **Yapı › Benim evlerim** listesinde durur; her haritaya hazır bina gibi konur. Dosya olarak kaydedip arkadaşına da verebilirsin.
 
 Duvarlar pencerenin ortasına gelmesin diye kendiliğinden yana kayar. Girilmeyen oda, kapının önünü kapatan eşya, merdivensiz üst kat planda ünlemle gösterilir; kapısız odanın yanındaki **Kapı koy** düğmesi kapıyı kendi koyar. Çizdiğin ev de öbür evler gibidir: askerler yürür, kapıları açar, içinde mevzi alır.
 
@@ -464,7 +464,7 @@ Sınırlar: duvarlar yalnız düz ve dik çizilir, çapraz olmaz. Ek binanın i�
 ### Kat yüksekliği, merdiven ve yükseltiler
 - **Her katın yüksekliği** 1. adımda ayrı seçilir: zemin kat, 1. kat, 2. kat ve 3. kat. Duvar, merdiven, lamba, dış süsler ve askerlerin yürüdüğü yollar kendiliğinden uyar. Az değer olağan evdir, 4,5 m konak ya da dükkân gibi yüksek tavanlı durur.
 - **Merdiven:** planda tıkla, seçilir. Tutup sürükle, evin ortasına da koyabilirsin; duvara yaklaşınca dibine oturur. **Döndür** ve **Ters çevir** yönünü değiştirir. **Biçimi** düz, sahanlıklı ya da köşeden dönen olur. **Yanına sıfır duvar** soluna, sağına ya da arkasına merdivene bitişik duvar koyar, duvar merdivenle birlikte taşınır. Basamağın genişliği ve derinliği de ayarlanır. Yer yoksa program söyler.
-- **Yapılmayan oda:** 3. adımda (**Odalar**) odaya tıkla, **Odanın içi** için **Yapılmasın** seç. O odaya girilmez: kapısı duvar olur, pencereleri perdeli durur, dışarıdan ev sağlam görünür. **Bu katta yalnız bu oda yapılsın** öbürlerini kapatır, **Kattaki bütün odalar yapılsın** geri alır.
+- **Yapılmayan oda:** 3. adımda (**Odalar**) odaya tıkla, **Odanın içi** için **Yapılmasın** seç. O odaya girilmez: açık kapıları duvar olur, pencereleri perdeli durur, dışarıdan ev sağlam görünür. **Bu katta yalnız bu oda yapılsın** öbürlerini kapatır, **Kattaki bütün odalar yapılsın** geri alır. Yanındaki kendi duvarına **Kapı** koyabilirsin: kapı görünür ama kilitli durur. Odaya tıklayınca **Bu odanın kapıları** için **Kilitli dursun** ya da **Duvar olsun** seçersin.
 - **Yükselti:** 1. adımda (**Boy ve kat**), 2. adımda (**İç duvar**) ya da 3. adımda (**Eşya**) **Tek basamak**, **Yüksek döşeme** ya da **Merdivenli yükselti** seç, plana tıkla. Duvara yaklaşınca tam yaslanır. Enini, derinliğini, yüksekliğini ve dokusunu değiştir. Yüksek olanın basamakları önüne kendiliğinden gelir; önünü değiştirmek için döndür. Üstüne koyduğun eşya onunla yükselir, askerler de üstüne çıkar. **Korkuluklu yükselti** Pathfinder'daki baskın evindeki gibidir: kenarında korkuluk durur, dar basamağı ortada, solda ya da sağda olur. Merdiveni istemiyorsan **Merdiveni: Olmasın** de: yerine duvarla korkuluk gelir, askerler oradan çıkamaz. **Olsun** deyince geri gelir. **Basamaklar nerede** solda, ortada, sağda ya da **İki yanda da** olur.
 - **Merdivenin ya da kapının ağzına engel:** sandığı, dolabı oraya koyabilirsin. Program durdurmaz, yalnız askerlerin oradan geçemeyebileceğini söyler.
 - **Merdivene kanepe, dolap devirmek:** 3. adımda (**Eşya**) eşyayı merdivenin üstüne bırak, basamaklara kendisi oturur. **Duruşu** bölümünden dik dursun, yan yatsın, sırtüstü ya da yüzüstü devrilsin, ters dönsün dersin. **Yerden yükseklik**, **Yana yatır**, **Öne arkaya yatır** ve **Çevir** ile ince ayar yaparsın. **Merdivene oturt** yeniden basamaklara yerleştirir. Hepsi yerdeki eşyada da vardır, içinden geçilmez.
@@ -609,6 +609,18 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 
 **Yapı > Binalar > Değirmen, kuyu** bölümünde çıkrıklı taş kuyu, taş yel değirmeni, ahşap yel değirmeni ve çarklı su değirmeni var. Değirmenlerin üçünün de içine girilir. **Dere başı ve sonu: taş kemer** ise çizdiğin derenin üstüne tıklanarak konur: enine ve su yüksekliğinde oturur. Derenin başına bir tane, sonuna bir tane koy. Su değirmenini çarkı suya bakacak şekilde kıyıya koy.
 
+### Doku değiştirme, halı ve kendi odan
+- **Odanın duvarı, zemini, tavanı:** 3. adımda (**Odalar**) odaya tıkla. En üstte **Duvar**, **Zemin**, **Tavan** düğmeleri var; birine bas, resme tıkla. **Bu dokuları kattaki her odaya uygula** hepsini aynı yapar.
+- **Tek bir iç duvar:** 2. adımda (**İç duvar**) çizdiğin duvara tıkla. **İki yüz de**, ön yüz ya da arka yüz için ayrı doku seç.
+- **Halı:** 3. adımda (**Eşya**) **Halı** kümesinden seç: düz, kenarlıklı, oval, yuvarlak ve yolluk var. Halıya tıklayınca kumaşı, eni, boyu ve açısı değişir.
+- **Kendi odan:** odayı döşe, **Kendi odan** bölümünde ad yaz, **Bu odayı kaydet** de. Başka bir evde boş bir odaya tıkla, listeden kendi odana bas: dokuları ve eşyalarıyla oraya konur. Oda daha küçükse sığmayan eşya bırakılır, kaç tane olduğu yazar.
+
+### Kamp yapmak
+- **Barakalar:** **Yapı** sayfasında **Kamp barakaları** başlığında sekiz hazır baraka var. Yerden yüksekte dururlar, kapılarının önünde tahta merdiven vardır.
+- **Kendi evini yükseltmek:** atölyede 1. adımda **Yerden yüksek dursun mu** için **Direklerin üstünde dursun** ya da **altı tahtayla kapalı** seç, yüksekliğini ayarla. Merdivenler kapılara kendiliğinden gelir, içindeki eşya ve askerler birlikte yükselir. Bodrumu olan ev yükseltilemez.
+- **Bayrak, afiş, tabela, nöbet kulesi, bariyer:** **Eşya** sayfasında **Bayrak, kamp** kümesinde. Duvara asılanı bir duvara tıkla, oraya oturur. Kuleye arkasındaki merdivenle çıkılır.
+- **Çatının dokusu:** evi seç ya da atölyede 4. adıma geç, **Çatının dokusu** resimlerinden birine tıkla. **Oyunun bütün dokuları** listeyi büyütür.
+
 ## Yamaçtaki ev, duvar ve oda dokuları
 - **Bir yanı toprağa gömülsün mü?** Evin arkası, önü, sağı ya da solu toprağa dayanır. Toprak yanlarda alçalır, karşıda düz kalır. Gömülen pencere ve kapıların yerine duvar gelir. Toprak bir kat boyuysa (136) üst kattan kapıyla yamaca çıkılır. Alt katta kapı kalmazsa karşı yana bir kapı açılır.
 - **Duvar dokuları:** üstteki küçük resimler hazır karışımdır, örneğin altı taş, üstü ahşap. Altında her katın, ek binanın ve çatı üçgeninin dokusunu ayrı seçersin. **Yanları tek tek ayarla** ile ön, sağ, arka ve sol da ayrılır.
@@ -662,7 +674,10 @@ En kolayı **Hazır sahneler › Esir kurtarma**. Kendin kurmak için bir asker 
 - **Silahı:** yerden alsın, kendi silahı yanında olsun, silahsız kalsın. Yerden alacaksa haritaya koyduğun silahı seç; seçmezsen en yakınını alır. Silahı ondan önce oyuncu alırsa kendi silahıyla kalkar.
 - **Sonra ne yapsın:** beni takip etsin, bir yeri savunsun, bir yere gitsin, orada beklesin.
 
-Oturan esiri ranzanın önüne, sırtı ranzaya koy. **Serbest kalınca** ve **Silahını alınca** olay bağlayabilirsin.
+- **Kurtarma sahnesi › Bir arkadaş kaldırsın:** şatodaki Price gibi. Esir başını kaldırıp bakar, **Kim kaldırsın** kutusunda seçtiğin asker koşar, kolundan tutup kaldırır. Kimseyi seçmezsen en yakın dost gelir. O asker yanında bir yerde ve kapılar geçilecek kadar açık olmalı.
+- **Canı nasıl görünsün:** *Kırmızı* dersen adı şatodaki Price’ınki gibi kırmızı yazar ve üstünde yara izi olur. *Kurtulana kadar kırmızı* sonra yeşile döner. Dayanıklılığı değişmez.
+
+Esir haritada oyundaki gibi oturur. Yakınında ranza varsa üstüne kendisi oturur, yoksa altına ranza konur. Altına kendi eşyanı koyduysan **Neyin üstünde otursun › Altına ben eşya koydum** de ve yüksekliğini ayarla. Hazır hali: **Hazır sahneler › Price’ı kurtar**. Kurtarınca olacakları ayarlamak için esire sağ tıkla, **Kurtarılınca olacakları ayarla** de. **Ayağa kalkınca** ve **Silahını alınca** olayları da var.
 
 Esir olmayan askerler için de iki emir var: **Yerden silah alsın** ve **Bir alana girene kadar takip etsin** (alan yerine sinyal ya da süre de olur; sonra ne yapacağını da seçersin).
 
@@ -717,7 +732,7 @@ Haritadaki askerlere yaptırmak için askeri seç, tanka sağ tıkla, **Bu tanka
 - **Taşı** düğmesine basınca şey yerinde bekler. Basılı tutup sürükle: fare ne kadar giderse o kadar gider. Ya da gideceği yere bir kez tıkla. **Esc** eski yerine döndürür. Fare haritadan çıksa da şey ekrandan kaçmaz.
 - Aynı yere yeniden tıklamak alttakini seçer. Sağ tık menüsündeki **Buradakiler** listesi hepsini adıyla gösterir.
 - **İçine gir** (ya da çift tık) binanın çatısını açar; yalnız içerisi tıklanır. **Dışarı çık** ile dönersin.
-- **Kilitle** dediğin şey tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla ya da “Haritadakiler” listesindeki kilide bas.
+- **Kilitle** dediğin şey tıklanmaz ve kaymaz. Açmak için üstüne tıkla ve çıkan **Kilidini aç** düğmesine bas; bölgeler de böyle açılır. Soldaki **Haritada** listesinin başında da bütün kilitliler durur.
 
 Taşınan şey altındaki zemine, döşemeye ya da kasaya oturur. Bilerek yukarıda tutmak için sürüklerken **Shift**’e bas.
 
@@ -1084,12 +1099,26 @@ Program önce kendisi çözmeye çalışır: harita çok doluysa bitkileri o der
 | Ctrl+S / Ctrl+Shift+S | Kaydet / farklı kaydet |
 | Ctrl+O | Aç |
 | Ctrl+Z / Ctrl+Y | Geri al / yinele |
-| H | Çatıları aç / kapat |
+| H | Çatıları göster ya da gizle |
 | J | Siperleri göster |
 | K | Caulk boyası |
 | Ctrl+F | Her şeyi ara |
-| Ctrl+D | Çoğalt |
-| F1 | Yardım |
+| F1 / F2 / F3 / F4 | Bir şey seçiliyken tutamaç: taşı / çevir / yatır / boyutlandır |
+| Ok tuşları | Seçiliyi it: 8 birim (Shift: 32, Ctrl: 1). Seçim yokken haritada gez |
+| M | Seçiliyi fareyle taşı |
+| Q / E | Döndür: 15° (Shift: 90°) |
+| R / C | Yükselt / alçalt (Shift: çok) |
+| End | Yere oturt |
+| Enter | Seçili evi atölyede aç |
+| V | Seçiliyi şimdilik gizle (Shift+V: hepsini geri getir) |
+| L | Yerini kilitle, kilidi aç |
+| Ctrl+C / X / V / D | Kopyala / kes / yapıştır / çoğalt |
+| Ctrl+A / Ctrl+Shift+A | Hepsini seç / aynılarını seç |
+| Ctrl+1 … Ctrl+9 | Soldaki sayfalar: Zemin, Yapı, Eşya, Bitki, Asker, Araç, Rota, Bölge, Işık |
+| 1 – 5 | Görünüm: 3B, üst, ön, yan, dördü birden |
+| F6 / F7 / F8 | Harita / Senaryo / Görev |
+| F2 | Seçim yokken senaryo paneli |
+| ? | Yardım (seçim yokken F1) |
 | F5 | Oyna |
 
 Küçük adamı haritaya sürükleyip bırakırsan haritada yürürsün.

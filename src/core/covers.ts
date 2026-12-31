@@ -1,5 +1,6 @@
 /** Cover points that belong to an object: beside doors, behind windows, at corners, behind low walls, sandbags and crates.
  *  The same list is drawn in the editor and written to the map. */
+import { liftOf } from './legs.ts'
 import { raised } from './step.ts'
 import { zOf } from './storey.ts'
 import { gateHalf, gateLook, wallParts } from './gate.ts'
@@ -93,7 +94,7 @@ export function coversIn(o: Obj, objs: Obj[], g: Ground, D: Deps): Cov[] {
   return (S.own ? coversOf(o, g, D) : P.flatMap(q => coversOf(q, g, D))).filter(c => !G.some(q => { const f = q.yaw * Math.PI / 180, dx = c.o[0] - q.p[0], dy = c.o[1] - q.p[1]; return Math.abs(dx * Math.cos(f) + dy * Math.sin(f)) < 60 && Math.abs(dy * Math.cos(f) - dx * Math.sin(f)) < gateHalf(q) + 24 }))
 }
 export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
-  const S = o.d.cv ?? {}, side: Side = S.side ?? 'both', out: Cov[] = [], at = worldPos(g, o); if (S.off) return out
+  const S = o.d.cv ?? {}, side: Side = S.side ?? 'both', out: Cov[] = [], at = worldPos(g, o), low = at[2] - liftOf(o) /* a hut on legs: they stand on the ground beside it */; if (S.off) return out
   g.from(o.p[2])
   // stand beside each face of the corner, looking along the other face
   const x = new Xf(o.yaw, at), put = (cls: string, q: V3, yaw: number) => { const w = x.pt(q); out.push({ cls: 'node_cover_' + cls, o: [w[0], w[1], g.at(w[0], w[1])], yaw: (yaw + o.yaw + 720) % 360, side }) }
@@ -103,7 +104,7 @@ export function coversOf(o: Obj, g: Ground, D: Deps): Cov[] {
     for (const c of (S.own ?? autoCovers(o, F, D)) as HandCov[]) { const f = F.find(q => q.k === c.f); if (!f) continue
       const off = /left|right/.test(c.cov) ? 17 : 19, a = f.yaw * Math.PI / 180, u = Math.max(0, Math.min(1, c.t)) * f.len, X0 = f.a[0] + f.d[0] * u - Math.cos(a) * off, Y0 = f.a[1] + f.d[1] * u - Math.sin(a) * off, z = g.at(X0, Y0)
       // a thing on an upper floor or on a roof: the men stand beside it, not on the ground far below
-      out.push({ cls: covClass(c.cov), o: [X0, Y0, o.t !== 'wall' && at[2] - z > 24 ? at[2] : z], yaw: f.yaw, side, ...(o.t !== 'wall' && at[2] - z > 24 ? { up: true } : {}) }) }
+      out.push({ cls: covClass(c.cov), o: [X0, Y0, o.t !== 'wall' && low - z > 24 ? low : z], yaw: f.yaw, side, ...(o.t !== 'wall' && low - z > 24 ? { up: true } : {}) }) }
     if (hand) return out
   }
   if (o.t === 'house') {

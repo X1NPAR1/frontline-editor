@@ -21,6 +21,7 @@ import type { Built } from './compile.ts'
 import type { Game } from './assets.ts'
 import { GLOWS } from './schema.ts'
 import type { Project } from './schema.ts'
+import { clothShaders } from './flags.ts'
 import { cardShaders, ownShaders, softShaders } from './world.ts'
 import { Vfs, zip } from './vfs.ts'
 import { Bsp } from './bsp.ts'
@@ -105,6 +106,7 @@ const tables = (p: Project, b: Built, d: Dirs) => {
   for (const s of b.quiet) { const n = Math.round(s * 11025), w = Buffer.alloc(44 + n, 128); w.write('RIFF', 0); w.writeUInt32LE(36 + n, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(1, 22); w.writeUInt32LE(11025, 24); w.writeUInt32LE(11025, 28); w.writeUInt16LE(1, 32); w.writeUInt16LE(8, 34); w.write('data', 36); w.writeUInt32LE(n, 40); o.push({ name: 'sound/fe/' + quietName(s), data: w }) }
   if (p.season === 'winter' || [p.terrain.slope, ...p.terrain.paint].some(x => x?.startsWith('fe/')) || p.objs.some(x => x.t === 'river' || x.t === 'road' || x.t === 'mount') || p.env.farm || p.objs.some(x => ['house', 'building', 'rubble'].includes(x.t) && x.d.burn && x.d.burn !== 'none')) o.push(ownFile('fe_ground', ownShaders()))
   if (p.objs.some(x => (x.t === 'edge' && x.d.cards?.length) || (x.t === 'wall' && x.d.line === 'card') || (x.t === 'mount' && x.d.grow)) || p.env.farm) o.push(ownFile('fe_cards', cardShaders()))
+  if (p.objs.some(x => x.t === 'camp') || JSON.stringify(p.objs.filter(x => x.t === 'house').map(x => x.d)).match(/fe\/|"m":"(flag|poster|sign)_/)) o.push(ownFile('fe_flags', clothShaders()))
   if (b.soft?.length) o.push(ownFile('fe_soft', softShaders(b.soft)))
   if (Object.keys(b.again).length) o.push({ name: `scripts/fe_again_${p.map}.shader`, data: Buffer.from(Object.entries(b.again).map(([n, t]) => `textures/${n}\r\n${t.replace(/\r?\n/g, '\r\n')}\r\n`).join('\r\n'), 'latin1') })
   return [...o, ...(b.extra ?? [])]

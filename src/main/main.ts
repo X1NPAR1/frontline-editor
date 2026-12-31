@@ -33,6 +33,7 @@ import type { Tint } from '../core/tint.ts'
 import { BuildError, compileBase, compileMap, litBase, exportPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
 import { readKept } from '../core/planedit.ts'
+import { readRoom } from '../core/roomkeep.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
 import { sketch } from '../core/sketch.ts'
@@ -197,6 +198,9 @@ const H: Record<string, (...a: any[]) => any> = {
   pic: (n: string) => { const f = P('pics', path.basename(n)); return fs.existsSync(f) ? 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64') : '' }, picList: () => fs.readdirSync(path.dirname(P('pics', 'x'))).filter(n => n.endsWith('.jpg')).sort(),
   missions: () => { const d = path.dirname(P('projects', 'x')); return [...new Set([...fs.readdirSync(d).filter(n => n.endsWith('.femap')).map(n => path.join(d, n)), ...S.recent])].flatMap(f => { const p = fs.existsSync(f) ? readJ<any>(f, null) : null; if (!p || p.format !== 1 || p.whole) return []; const map = mapName(p.map || p.title); return [{ f, title: String(p.title || map), map, next: String(p.start?.end?.next ?? ''), built: ['.bsp'].every(x => fs.existsSync(path.join(S.game, 'Main', 'maps', map + x))) || fs.existsSync(path.join(S.game, 'Main', `zzz_${map}.pk3`)), at: fs.statSync(f).mtimeMs }] }).sort((a, b) => b.at - a.at).filter((q, i, l) => l.findIndex(z => z.map === q.map) === i) },
   houses: () => { const d = path.dirname(P('houses', 'x')); return fs.readdirSync(d).filter(n => /^[\w-]+\.fehouse$/.test(n)).flatMap(n => { const v = readJ<any>(path.join(d, n), null), k = readKept(v); return k ? [{ id: n.replace(/\.fehouse$/, ''), at: +v.at || 0, ...k }] : [] }).sort((a, b) => b.at - a.at) },
+  rooms: () => { const d = path.dirname(P('rooms', 'x')); return fs.readdirSync(d).filter(n => /^[\w-]+\.feroom$/.test(n)).flatMap(n => { const v = readJ<any>(path.join(d, n), null), k = readRoom(v); return k ? [{ id: n.replace(/\.feroom$/, ''), at: +v.at || 0, ...k }] : [] }).sort((a, b) => b.at - a.at) },
+  roomSave: (v: any) => { const k = readRoom(v); if (!k) return ''; const id = mapName(k.name) + '-' + Date.now().toString(36); try { saveSafe(P('rooms', id + '.feroom'), JSON.stringify({ format: 'feroom', v: 1, at: Date.now(), ...k })); return id } catch { return '' } },
+  roomDel: async (id: string) => { if (!/^[\w-]+$/.test(id)) return; for (const e of ['.feroom', '.feroom.bak']) { const f = P('rooms', id + e); if (fs.existsSync(f)) await shell.trashItem(f) } },
   houseSave: (h: { id?: string; name: string; d: any }) => keepHouse(h),
   houseDel: async (id: string) => { if (!/^[\w-]+$/.test(id)) return; for (const e of ['.fehouse', '.fehouse.bak']) { const f = P('houses', id + e); if (fs.existsSync(f)) await shell.trashItem(f) } },
   houseExport: async (id: string) => { const a = P('houses', id + '.fehouse'); if (!/^[\w-]+$/.test(id) || !fs.existsSync(a)) return false; const f = (await dialog.showSaveDialog(win, { defaultPath: id.replace(/-[a-z0-9]+$/, '') + '.fehouse', filters: [{ name: 'Frontline', extensions: ['fehouse'] }] })).filePath; if (!f) return false; fs.copyFileSync(a, f); return true },

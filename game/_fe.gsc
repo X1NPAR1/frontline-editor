@@ -1040,6 +1040,8 @@ dress (u)
 		println ("FE OWN ", self.fe_manset.id, " hp ", self.health, " gun ", self.weapon, " acc ", self.accuracy, " god ", isdefined (self.fe_manset.god));
 	if (u.god || isdefined (self.fe_manset) && isdefined (self.fe_manset.god))
 		self thread maps\_utility::magic_bullet_shield();
+	if (isdefined (u.red))
+		self thread red_health (u.red);
 	self thread guy_death (u);
 	self thread guy_hurt (u);
 	if (isdefined (u.crew))
@@ -4863,7 +4865,10 @@ post_doors (o, men, skip, more)
 		going = 0;
 		for (i = 0; i < men.size; i++)
 			if (isalive (men[i]) && isdefined (men[i].fe_way))
+			{
 				going++;
+				men[i] leaf_press (way);
+			}
 		all = getaiarray ("axis", "allies");
 		for (i = 0; i < all.size; i++)
 			all[i] door_ahead (way);
@@ -15120,6 +15125,7 @@ c_ammo (op, n) { return cmp (ammo_left(), op, n); }
 e_timeok (ev) { return fresh (ev, "timeok"); }
 e_faded (ev, how) { return fresh (ev, "fade" + how); }
 e_freed (ev, u) { return fresh (ev, "freed" + u); }
+e_stood (ev, u) { return fresh (ev, "stood" + u); }
 e_armed (ev, u) { return fresh (ev, "armed" + u); }
 e_called (ev) { return false; }
 e_timeup (ev) { return fresh (ev, "timeup"); }
@@ -15159,6 +15165,8 @@ hp_part (e)
 {
 	if (e == level.player)
 		return e.health * 100 / level.fe_health;
+	if (isdefined (e.fe_red))
+		return e.health / (e.maxhealth * 0.000625);
 	if (isdefined (e.maxhealth) && e.maxhealth > 0)
 		return e.health * 100 / e.maxhealth;
 	if (!isdefined (e.fe_hpmost) || e.health > e.fe_hpmost)
@@ -16491,6 +16499,8 @@ captive (c, u)
 	own = self.weapon;
 	self unarm();
 	home = self.origin;
+	if (isdefined (c.z))
+		home = (home[0], home[1], c.z);
 	self thread captive_wait (c, home);
 	println ("FE CAPTIVE ", u.id, " ", c.by, " ", c.door, " ", home);
 	hand = spawnstruct();
@@ -16521,9 +16531,11 @@ captive (c, u)
 	println ("FE FREED ", u.id, " ", gettime());
 	pulse ("freed" + u.id);
 	wait (c.sec);
-	self notify ("fe_sitend");
-	if (c.pose == "sit")
+	if (c.pose == "sit" && isdefined (c.scene))
+		self helped_up (c, sit_node (home, self.fe_yaw), (0, self.fe_yaw + 180, 0));
+	else if (c.pose == "sit")
 	{
+		self notify ("fe_sitend");
 		n = sit_node (home, self.fe_yaw);
 		self animscripted ("fe_up", n, (0, self.fe_yaw + 180, 0), level.fe_anim["levelchateau_woundedpickup_wounded"]);
 		self.allowdeath = 1;
@@ -16531,7 +16543,11 @@ captive (c, u)
 		self waittillmatch ("fe_up", "end");
 	}
 	else
+	{
+		self notify ("fe_sitend");
 		self stopanimscripted();
+	}
+	pulse ("stood" + u.id);
 	self unarm();
 	self bare_moves (1);
 	told = isdefined (self.fe_letgo);
@@ -16551,6 +16567,119 @@ captive (c, u)
 	pulse ("armed" + u.id);
 	if (!told)
 		self what_then (c.next, c.at);
+}
+
+// his name is red as that of a wounded man, and he shows his wounds: the game draws the name by the health that is left.
+// He stands as much as before, only the full mark is set higher
+red_health (how)
+{
+	self endon ("death");
+	wait (0.1);
+	self.fe_red = 1;
+	self animscripts\shared::UpdateWounds();
+	println ("FE RED ", self.fe, " ", self.health);
+	while (how != "free" || !isdefined (self.fe_wasfreed) || isdefined (self.fe_captive))
+	{
+		if (self.maxhealth < self.health * 8)
+			self.maxhealth = self.health * 16;
+		wait (0.25);
+	}
+	self.fe_red = undefined;
+	self.maxhealth = self.health;
+	println ("FE GREEN ", self.fe, " ", self.health);
+}
+
+// Price in the castle: he looks up and speaks, a friend comes and helps him to his feet
+helped_up (c, n, ang)
+{
+	self endon ("death");
+	self notify ("fe_sitend");
+	self animscripted ("fe_up", n, ang, level.fe_anim["levelchateau_price_008_wellgoodness"]);
+	self.allowdeath = 1;
+	if (isdefined (c.say1))
+		self thread animscripts\face::SaySpecificDialogue (level.fe_anim["Chateau_facial_Price_008_well"], c.say1, 1.0);
+	wait (0.05);
+	self waittillmatch ("fe_up", "end");
+	self thread looks_round (n, ang);
+	man = self helper (c.help);
+	there = 0;
+	if (isdefined (man))
+	{
+		spot = getstartorigin (n, ang, level.fe_anim["levelchateau_woundedpickup_helper"]);
+		man newtask();
+		man.fe_busy = 1;
+		man.goalradius = 12;
+		man setgoalpos (spot);
+		last = man.origin;
+		still = 0;
+		for (i = 0; i < 400 && still < 40 && isalive (man) && distance (man.origin, spot) > 28; i++)
+		{
+			wait (0.1);
+			if (!isalive (man))
+				break;
+			still++;
+			if (distance (man.origin, last) > 6)
+			{
+				last = man.origin;
+				still = 0;
+			}
+		}
+		there = isalive (man) && distance (man.origin, spot) < 60;
+		println ("FE HELPER ", man.fe, " there ", there, " ", man.origin, " to ", spot, " after ", i);
+	}
+	self notify ("fe_sitend");
+	if (there)
+	{
+		man animscripted ("fe_up", n, ang, level.fe_anim["levelchateau_woundedpickup_helper"]);
+		man.allowdeath = 1;
+	}
+	self animscripted ("fe_up", n, ang, level.fe_anim["levelchateau_woundedpickup_wounded"]);
+	self.allowdeath = 1;
+	if (isdefined (c.say2))
+		self thread animscripts\face::SaySpecificDialogue (level.fe_anim["Chateau_facial_Price_008_goodone"], c.say2, 1.0);
+	wait (0.05);
+	self waittillmatch ("fe_up", "end");
+	if (isdefined (man) && isalive (man))
+		man after_job ("");
+}
+
+// until somebody is with him he looks around
+looks_round (n, ang)
+{
+	self endon ("death");
+	self endon ("fe_sitend");
+	while (1)
+	{
+		self animscripted ("fe_sit", n, ang, level.fe_anim["levelchateau_price_lookarond_idle"]);
+		self.allowdeath = 1;
+		wait (0.05);
+		self waittillmatch ("fe_sit", "end");
+	}
+}
+
+// the friend who helps him up: the one that was chosen, else the nearest who has his hands free
+helper (id)
+{
+	best = undefined;
+	far = 1500;
+	if (id != "")
+		far = 5000;
+	list = getaiarray (self.team);
+	for (i = 0; i < list.size; i++)
+	{
+		m = list[i];
+		if (m == self || !isalive (m) || !isdefined (m.fe_unit) || isdefined (m.fe_captive) || isdefined (m.fe_seat) || isdefined (m.fe_dragging))
+			continue;
+		if (id != "" && m.fe != id || id == "" && isdefined (m.fe_busy))
+			continue;
+		d = distance (m.origin, self.origin);
+		if (d < far)
+		{
+			far = d;
+			best = m;
+		}
+	}
+	return best;
 }
 
 // where the picture of the sitting man has its origin, so that he sits with his feet at this place
@@ -16627,6 +16756,24 @@ bare_moves (on)
 }
 
 // he runs to a weapon that lies on the map and takes it; when it is gone he gets the one he had
+// a weapon that leans on a wall: he stands where he has room, else the game finds no way there
+off_walls (p)
+{
+	for (n = 0; n < 2; n++)
+		for (i = 0; i < 8; i++)
+		{
+			f = anglestoforward ((0, i * 45, 0));
+			a = p + (0, 0, 24);
+			t = bullettrace (a, a + (f[0] * 26, f[1] * 26, 0), false, undefined);
+			if (t["fraction"] < 1)
+			{
+				k = 26 * (1 - t["fraction"]);
+				p = p - (f[0] * k, f[1] * k, 0);
+			}
+		}
+	return p;
+}
+
 take_gun (id, own)
 {
 	g = getent ("fe_" + id, "targetname");
@@ -16638,7 +16785,7 @@ take_gun (id, own)
 		self arm_with (own);
 		return;
 	}
-	spot = floor_at (org + (0, 0, -130));
+	spot = off_walls (floor_at (org + (0, 0, -130)));
 	self.goalradius = 20;
 	self.fe_busy = 1;
 	self setgoalpos (spot);
@@ -17116,6 +17263,49 @@ leaf_open()
 	wait (0.05);
 	if (!isdefined (self.fe_gone))
 		self disconnectpaths();
+}
+
+// he opened it into the room and now stands pressed against it, because his way leads round behind it: it lets him through for a moment
+leaf_press (way)
+{
+	old = self.fe_press0;
+	self.fe_press0 = self.origin;
+	if (!isdefined (old) || distance (old, self.origin) > 0.5)
+	{
+		self.fe_press = 0;
+		return;
+	}
+	self.fe_press++;
+	if (self.fe_press < 10)
+		return;
+	self.fe_press = 0;
+	for (k = 0; k < way.size; k++)
+	{
+		e = way[k];
+		if (!isdefined (e) || isdefined (e.fe_gone) || isdefined (e.fe_moving) || isdefined (e.fe_slip) || !(isdefined (e.fe_open) && e.fe_open) || distance (e.origin, self.origin) > 85)
+			continue;
+		println ("FE POST leaf lets through ", self.fe);
+		e thread leaf_slip (self);
+	}
+}
+
+leaf_slip (guy)
+{
+	self.fe_slip = 1;
+	self connectpaths();
+	self notsolid();
+	for (i = 0; i < 30; i++)
+	{
+		wait (0.1);
+		if (!isalive (guy) || distance (guy.origin, self.origin) > 90)
+			break;
+	}
+	if (isdefined (self.fe_gone))
+		return;
+	self solid();
+	self disconnectpaths();
+	wait (1);
+	self.fe_slip = undefined;
 }
 
 // the other leaf of a double door

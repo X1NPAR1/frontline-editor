@@ -10,6 +10,8 @@ export const hitAt = (S: Solid[], x: number, y: number, z: number) => S.some(s =
 export function room(S: Solid[], d: Leaf, sign: 1 | -1): number {
   const full = d.max ?? FULL
   const len = Math.hypot(d.mid[0] - d.hinge[0], d.mid[1] - d.hinge[1]) * 2, near = S.filter(s => s.lo[0] < d.hinge[0] + len && s.hi[0] > d.hinge[0] - len && s.lo[1] < d.hinge[1] + len && s.hi[1] > d.hinge[1] - len && s.lo[2] < d.mid[2] + 96 && s.hi[2] > d.mid[2] + 10)
-  for (let a = 15; a <= full; a += 4) { const f = (d.leaf + sign * a) * Math.PI / 180, c = Math.cos(f), q = Math.sin(f); for (let r = 11; r < len; r = r + 5 < len ? r + 5 : r < len - .6 ? len - .5 : len) for (const w of [-1.6, 1.6]) for (const z of [12, 34, 56, 78, 94]) if (hitAt(near, d.hinge[0] + c * r - q * w, d.hinge[1] + q * r + c * w, d.mid[2] + z)) return Math.max(0, a - 5) }
+  // where the frame itself is while the door is shut the leaf has no wood: the arch over a cell door stops nothing
+  const at = (a: number, r: number, w: number, z: number) => { const f = (d.leaf + a) * Math.PI / 180, c = Math.cos(f), q = Math.sin(f); return hitAt(near, d.hinge[0] + c * r - q * w, d.hinge[1] + q * r + c * w, d.mid[2] + z) }, frame = new Map<string, boolean>(), arch = (r: number, z: number) => { const k = r + ',' + z; if (!frame.has(k)) frame.set(k, at(0, r, 0, z)); return frame.get(k)! }
+  for (let a = 15; a <= full; a += 4) { for (let r = 11; r < len; r = r + 5 < len ? r + 5 : r < len - .6 ? len - .5 : len) for (const w of [-1.6, 1.6]) for (const z of [12, 34, 56, 78, 94]) if (at(sign * a, r, w, z) && !arch(r, z)) return Math.max(0, a - 5) }
   return full
 }

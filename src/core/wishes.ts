@@ -22,6 +22,7 @@ export const WISHES: Wish[] = [
   W('take', ['Ekip bir yeri ele geçirsin', 'The squad captures a place'], ['Siperden sipere ilerler, içeridekileri öldürür, orayı alırlar. Sonra görev tamamlanır.', 'They go from cover to cover, kill everybody inside and take it. Then the objective is done.'], ['enter'], [['capture'], ['objdone']]),
   W('hide', ['Dostlar pusulada görünmesin', 'Hide friends on the compass'], ['Pusuladaki dost işaretleri bölüm başında gizlenir.', 'The marks of friends on the compass are hidden from the start.'], ['start'], [['compass', { on: false }]]),
   W('break', ['Bomba patlayınca sıradaki iş', 'When the bomb goes off'], ['Bomba patlar, görev tamam olur, oyun kaydedilir.', 'The bomb goes off, the objective is done, the game saves.'], ['blown'], [['objdone'], ['save']]),
+  W('rescued', ['Esir kurtarılınca konuşsun, görev tamamlansın', 'A freed prisoner speaks, objective done'], ['Seçtiğin esir ayağa kalkınca konuşur, görev tamam olur, oyun kaydedilir. Yapılacakları istediğin gibi değiştir.', 'When the prisoner you choose is on his feet he speaks, the objective is done and the game saves. Change what happens as you like.'], ['stood'], [['say'], ['objdone'], ['save']]),
   W('finish', ['Son düşman ölünce ekip toplansın, bölüm bitsin', 'Gather and finish after the last enemy'], ['Ekip halka olur, konuşma olur, bölüm biter.', 'The squad forms a ring, somebody speaks, the mission ends.'], ['dead'], [['circle'], ['talk'], ['win']]),
 ]
 /** the event of a wish; `n` counts up in the project */

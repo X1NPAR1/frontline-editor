@@ -15,7 +15,7 @@ test('every ready scene waits for its moment', () => {
     const { p, id } = addReady(newProject(), s, [0, 0, 0], say), q = setWhen(p, id, { t: '', a: {} })
     // without a start nothing of it runs or drives by itself
     assert.ok(!q.events.some(e => e.scene === id), s.id); for (const e of q.events) assert.ok(!['start', 'time'].includes(e.on.t), s.id + ' ' + e.on.t)
-    for (const o of q.objs) { if (o.t === 'vehicle') assert.equal(o.d.start, 'event', s.id); if (o.t === 'soldier' && ['attack', 'route', 'squad'].includes(o.d.task)) assert.equal(o.d.start, 'event', s.id) }
+    for (const o of q.objs) { if (o.t === 'vehicle') assert.equal(o.d.start, 'event', s.id); /* the man who helps a prisoner up stands beside the player from the beginning */ if (o.t === 'soldier' && ['attack', 'route', 'squad'].includes(o.d.task) && !q.objs.some(x => x.d.chelp === o.id)) assert.equal(o.d.start, 'event', s.id) }
     // with a start all hidden ones are called
     const r = setWhen(p, id, { t: 'start', a: {} }), calls = JSON.stringify(r.events.map(e => e.acts)); assert.ok(r.events.some(e => e.scene === id && e.acts.length), s.id)
     for (const o of r.objs) if (o.d.start === 'event' && ['soldier', 'vehicle'].includes(o.t)) assert.ok(calls.includes(`"${o.id}"`), s.id + ' ' + o.name)

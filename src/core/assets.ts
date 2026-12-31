@@ -20,6 +20,7 @@ import type { Prim } from './mapfile.ts'
 import { findWindows } from './windows.ts'
 import type { WinSpot } from './windows.ts'
 import { toBatches } from './tris.ts'
+import { CLOTHS } from './flags.ts'
 import { WEAPONS } from './compile.ts'
 import { dress, mend, type Mend } from './dress.ts'
 import { oneFace } from './oneface.ts'
@@ -50,6 +51,7 @@ export class Game implements Assets {
   private readShaders(only = '') {
     for (const [n, m] of Object.entries({ ...OWNMAT, ...OWNDECAL, ...Object.fromEntries(Object.entries(OWNROAD).map(([n, q]) => [n, q.sh])) })) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: false, blend: true, add: false, two: false, env: undefined } as any)
     for (const [n, m] of Object.entries(OWNCARD)) this.shaders.set('textures/' + n, { img: `textures/${m}`, alpha: true, blend: false, add: false, two: false, env: undefined } as any)
+    for (const [n, c] of Object.entries(CLOTHS)) this.shaders.set('textures/' + n, { img: c.img, alpha: !!c.cut, blend: false, add: false, two: !!c.two, env: undefined } as any)
     for (const f of only ? [only] : this.fs.list('scripts/', '.shader')) {
       const t = this.fs.text(f)!.replace(/\/\/.*$/gm, ''); let i = 0
       while (true) { const a = t.indexOf('{', i); if (a < 0) break; const name = t.slice(i, a).trim().split(/\s+/).pop()!; let d = 1, e = a + 1; while (d && e < t.length) { if (t[e] === '{') d++; else if (t[e] === '}') d--; e++ } const b = t.slice(a, e); i = e

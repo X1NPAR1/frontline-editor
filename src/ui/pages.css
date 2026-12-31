@@ -47,3 +47,4 @@ button,.card,.tile,input,select,.sw>i,.tog i{transition:background-color .15s,bo
 @media (max-width:860px){.fill:has(>.manwin){height:auto}.manwin{display:block}.manwin>.side{margin-bottom:14px}.manwin>.list{height:70vh}}
 .ends.one .endpic{aspect-ratio:16/9}.ends.one{grid-template-columns:minmax(0,420px)}.endpic.wide{background:#000}.endpic.wide img{height:50%;margin:auto;position:absolute;inset:0;object-fit:fill}.endpic .bar{position:absolute;left:30%;right:30%;bottom:3%;height:2.4%;background:#000b}.endpic .bar i{display:block;width:40%;height:100%;background:#fff}
 .ends.one .endpic em{bottom:auto;top:8px}
+.help{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.help .keys{display:block;columns:2;column-gap:28px}.help .keys>div{break-inside:avoid;gap:10px}.help .keys dt{width:116px}.help .keys h4{margin:14px 0 4px;font-size:14px;font-weight:600;color:var(--ac);break-after:avoid}.help .keys h4:first-child{margin-top:0}

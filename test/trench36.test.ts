@@ -24,7 +24,7 @@ test('where two trenches meet the side is open and the floor is laid once', () =
   const { g } = map([[-500, 0], [[0, 0], [1000, 0]]], [[0, 40], [[0, 0], [0, 600]]]), T = g.trenches; assert.deepEqual(T[1].joined, [true, false]); assert.equal(g.at(0, 100), -52)
   const up = sidesOf(T, 0).filter(s => Math.abs(s.a[1] - 44) < .1); assert.ok(up.length >= 2); for (const s of up) assert.ok(Math.min(Math.abs(s.a[0]), Math.abs(s.b[0])) > 43.9)
   // nothing of the second stands in the first
-  for (const s of sidesOf(T, 1)) for (const q of [s.a, s.b]) assert.ok(q[1] > 43.9, String(q)); assert.ok(area(trenchPrims(T, 1, () => 0).floor) < 90 * 600 + 200)
+  for (const s of sidesOf(T, 1)) for (const q of [s.a, s.b]) assert.ok(q[1] > 43.9, String(q)); assert.ok(area(trenchPrims(T, 1, () => 0).floor) < 90 * 600 + 2900 /* the mouth at the open end */)
 })
 test('two ends that touch make a closed corner', () => { const { g } = map([[-500, 0], [[0, 0], [500, 0]]], [[0, 10], [[0, 0], [0, 500]]]), T = g.trenches; assert.ok(T[0].joined[1] && T[1].joined[0]); assert.equal(g.at(30, -30), -52); assert.ok(sidesOf(T, 0).concat(sidesOf(T, 1)).some(s => s.a[0] > 40 && s.b[0] > 40 && Math.min(s.a[1], s.b[1]) < -30)) })
 test('a crossing takes the floor of the first one', () => { const { g } = map([[-500, 0], [[0, 0], [1000, 0]]], [[0, -500], [[0, 0], [0, 1000]], { deep: 90 }]); assert.equal(g.at(0, 0), -52); assert.ok(Math.abs(g.at(0, 46) + 52) < 3); assert.ok(g.at(0, 260) < -86); for (let y = -300; y < 300; y += 8) assert.ok(Math.abs(g.at(0, y + 8) - g.at(0, y)) < 6) })

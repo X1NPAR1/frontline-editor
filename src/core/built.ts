@@ -1,5 +1,7 @@
 /** Furniture the game has no model for: put together from a few blocks. Like the models it looks along +x with its back to -x. */
-import { box, convex, type Brush, type V3 } from './mapfile.ts'
+import { box, convex, prism, Xf, type Brush, type V3 } from './mapfile.ts'
+import { RUGS } from './rugs.ts'
+import type { PItem } from './plan.ts'
 import type { Placed } from './world.ts'
 /** x, y, z from and to, picture; `true`: the picture is stretched over it once */
 type Block = [number, number, number, number, number, number, string, boolean?]
@@ -57,17 +59,53 @@ export const BUILT: Record<string, Part[]> = {
   stallside: [[-42, -2, 0, -38, 2, 54, W], [38, -2, 0, 42, 2, 54, W], [-38, -1, 8, 38, 1, 22, W], [-38, -1, 27, 38, 1, 40, W]],
   fireplace: [[0, -34, 0, 14, -20, 44, BRICK], [0, 20, 0, 14, 34, 44, BRICK], [0, -20, 32, 14, 20, 44, BRICK], [0, -20, 0, 1.5, 20, 32, BLACK], [0, -37, 44, 18, 37, 48, DARK], [0, -34, 0, 24, 34, 2, BRICK], { cask: [5, 9, -4, 6, 3.4], sh: W, end: W }, [0, -24, 48, 9, 24, 124, BRICK]],
   piano: [[-13, -30, 0, 2, 30, 50, DARK], [2, -30, 24, 13, 30, 28, DARK], [3, -27, 28, 11, 27, 28.6, WHITE], [2, -30, 0, 11, -27, 24, DARK], [2, 27, 0, 11, 30, 24, DARK]],
+  barstool: [[-6, -6, 27, 6, 6, 29.5, RED], [-7, -7, 25.5, 7, 7, 27, DARK], ...legs(-6, 6, 6, 25.5, DARK, 1.6), [-5.5, -5.5, 9, 5.5, 5.5, 10, DARK]],
+  footstool: [[-11, -14, 6, 11, 14, 14, RED], ...legs(-10, 10, 13, 6, DARK, 2)],
+  settle: [[-9, -34, 15, 10, 34, 17.5, W], [-11, -34, 0, -9, 34, 44, W], [-9, -34, 0, 9, -32, 26, W], [-9, 32, 0, 9, 34, 26, W], [6, -32, 4, 8, 32, 15, W]],
+  nightstand: [[-8, -9, 23, 9, 9, 25, TOP], [-7, -8, 4, 7, 8, 23, SIDE], [7, -6.5, 15, 7.6, 6.5, 21.5, TOP], [7.6, -1, 17.5, 8.4, 1, 19, IRON], [-7, -8, 0, -5, 8, 4, DARK], [5, -8, 0, 7, 8, 4, DARK]],
+  roundtable: [[-19, -19, 28, 19, 19, 30, TOP], [-24, -10, 28, 24, 10, 30, TOP], [-10, -24, 28, 10, 24, 30, TOP], [-3, -3, 4, 3, 3, 28, DARK], [-13, -2, 0, 13, 2, 4, DARK], [-2, -13, 0, 2, 13, 4, DARK]],
+  workbench: [[-14, -44, 31, 14, 44, 35, W], ...legs(-13, 13, 43, 31, W, 5), [-12, -40, 8, 12, 40, 10, W], [-14, -44, 35, -12, 44, 52, W], [8, -36, 28, 17, -26, 36, IRON], [-6, 6, 35, 2, 26, 38, SIDE], ...goods(10, [[-30, -10, 10], [6, 26, 13]], BOXES)],
+  billiard: [[-26, -48, 28, 26, 48, 31, 'global_use/cloth@gencarpet_red'], [-30, -52, 24, -26, 52, 34, DARK], [26, -52, 24, 30, 52, 34, DARK], [-26, -52, 24, 26, -48, 34, DARK], [-26, 48, 24, 26, 52, 34, DARK], [-26, -48, 22, 26, 48, 28, SIDE], ...legs(-27, 27, 49, 24, SIDE, 7), [-8, -20, 31, -5, -17, 34, WHITE], [6, 10, 31, 9, 13, 34, BROWN]],
+  barcounter: [[-6, -66, 0, 8, 66, 40, SIDE], [-12, -68, 40, 12, 68, 43, TOP], [8, -66, 0, 9, 66, 5, DARK], { cask: [13, 14.5, -40, 8, 1.2], sh: IRON, end: IRON }, [12, -66, 7, 13.5, 66, 8.5, IRON], [-12, -64, 18, -6, 64, 19.5, W]],
+  maptable: [[-30, -44, 29, 30, 44, 31, W], ...legs(-28, 28, 42, 29, W, 4), [-24, -36, 31, 24, 36, 31.4, 'austria/decals/decal@chateau_map']],
+  crib: [[-24, -13, 12, 24, 13, 14, W], [-23, -12, 14, 23, 12, 18, WHITE], [-25, -14, 0, -23, 14, 34, W], [23, -14, 0, 25, 14, 28, W], ...[-14, 13].flatMap((y): Block[] => [[-23, y, 25, 23, y + 1, 27, W], [-23, y, 11, 23, y + 1, 13, W], ...[-17, -9, -1, 7, 15].map((x): Block => [x, y, 13, x + 1.2, y + 1, 25, W])])],
+  mattress: [[-38, -17, 0, 38, 17, 5, WHITE], [-12, -17.6, .5, 38.5, 17.6, 6, BROWN], [-35, -11, 5, -22, 11, 8.5, WHITE]],
+  campbunk: [...legs(-40, 40, 17, 96, W, 4), ...[12, 43, 74].flatMap((z): Block[] => [[-40, -17, z, 40, 17, z + 2.5, W], [-38, -16, z + 2.5, 38, 16, z + 6, HAY], [-10, -16.4, z + 2.6, 38.4, 16.4, z + 7, BROWN], [-40, 15.5, z + 2.5, 40, 17, z + 9, W]]), ...[24, 36, 55, 67, 86].map((z): Block => [37, -13, z, 39, 13, z + 2, W])],
+  coatrack: [[-1.4, -1.4, 0, 1.4, 1.4, 72, DARK], [-11, -1.5, 0, 11, 1.5, 3, DARK], [-1.5, -11, 0, 1.5, 11, 3, DARK], [-8, -1, 64, 8, 1, 65.6, DARK], [-1, -8, 67, 1, 8, 68.6, DARK], [3, -5, 32, 8, 5, 64, BROWN]],
+  chest: [[-12, -24, 0, 12, 24, 17, W], [-13, -25, 17, 13, 25, 22, DARK], ...[-18, 15].flatMap((y): Block[] => [[12, y, 0, 12.7, y + 3, 17, IRON], [13, y, 17, 13.7, y + 3, 22, IRON]]), [12, -3, 11, 13.6, 3, 17.5, IRON]],
+  wallshelf: [[0, -24, 8, 10, 24, 9.6, W], [0, -20, 0, 1.5, -18, 8, W], [0, 18, 0, 1.5, 20, 8, W], [0, -20, 5.5, 7, -18, 8, W], [0, 18, 5.5, 7, 20, 8, W], [2, -20, 9.6, 8, -8, 17, BROWN], [2, -7, 9.6, 8, 0, 18, SIDE], [3, 8, 9.6, 7, 13, 16, WHITE]],
+  radiocab: [[-10, -20, 5, 9, 20, 34, SIDE], [-11, -21, 34, 10, 21, 36, TOP], ...legs(-9, 8, 19, 5, DARK, 2), [9, -16, 17, 9.6, 16, 31, BROWN], [9, -14, 8, 9.6, 14, 14, WHITE], [9.6, -11, 9.5, 11, -8, 12.5, DARK], [9.6, 8, 9.5, 11, 11, 12.5, DARK]],
+  mirrorstand: [[-1, -14, 6, 1, 14, 70, DARK], [1, -12, 9, 1.4, 12, 67, 'battleship/metal@grey'], [-10, -14, 0, 10, -11, 3, DARK], [-10, 11, 0, 10, 14, 3, DARK], [-1, -14, 3, 1, -11, 6, DARK], [-1, 11, 3, 1, 14, 6, DARK]],
+  toolrack: [[0, -30, 0, 1.4, 30, 38, W], [1.4, -25, 8, 2.6, -22, 30, DARK], [1.4, -27, 28, 3.4, -20, 32, IRON], [1.4, -14, 6, 2.4, -11, 32, SIDE], [1.4, -17, 6, 2.2, -8, 12, IRON], [1.4, -2, 12, 2.6, 10, 15, IRON], [1.4, 0, 20, 2.6, 14, 22.5, DARK], [1.4, 19, 8, 2.8, 22, 31, DARK], [1.4, 17, 28, 3.6, 24, 31, IRON]],
+  ironstove: [[-12, -13, 5, 12, 13, 32, IRON], [-13, -14, 32, 13, 14, 34, GREY], ...legs(-11, 11, 12, 5, IRON, 2.5), [12, -8, 12, 12.8, 8, 25, GREY], [12.8, 4, 17, 13.8, 7, 19, BLACK], [-9, -3, 34, -3, 3, 126, 'industrial/metal@blackpipe'], [-15, -17, 0, 20, 17, .6, IRON]],
+  washstand: [[-10, -18, 29, 10, 18, 31, WHITE], [-9, -17, 0, 9, 17, 29, SIDE], [-6, -9, 31, 6, 9, 35, WHITE], [-5, -8, 34.2, 5, 8, 35.2, GREY], [9, -15, 4, 9.6, -1, 26, TOP], [9, 1, 4, 9.6, 15, 26, TOP], [-11, -18, 31, -10, 18, 38, WHITE], [-8, 11, 31, -2, 16, 41, WHITE]],
+  urinal: [[0, -9, 18, 3, 9, 44, WHITE], [3, -9, 18, 11, 9, 22, WHITE], [3, -9, 22, 10, -7, 34, WHITE], [3, 7, 22, 10, 9, 34, WHITE], [0, -1, 44, 2, 1, 62, IRON]],
+  showerstall: [[-20, -20, 0, 20, 20, 3, WHITE], [-20, -20, 3, -18.5, 20, 84, WHITE], [-18.5, -20, 3, 20, -18.5, 84, WHITE], [-18.5, -1, 40, -17, 1, 80, IRON], [-18.5, -1, 78, -6, 1, 80, IRON], [-9, -4, 76, -1, 4, 78, IRON], [18, -20, 80, 20, 20, 82, IRON], [18.6, 2, 8, 19.2, 20, 80, WHITE]],
+  firewood: [...[0, 1, 2, 3].flatMap(r => Array.from({ length: 6 - r % 2 }, (_, i): Cask => ({ cask: [-13 + (i + r) % 3, 13 - (i * 2 + r) % 3, -20 + i * 8 + (r % 2) * 4, 4 + r * 7, 4], sh: W, end: 'normandy/floors/wood@barnboard1' })))],
+  ...Object.fromEntries((['arbeite', 'deutsch', 'luftwaffe', 'mitunfern', 'panzer', 'sieg', 'vsturm', 'waffen', 'soviet'] as const).map((k): [string, Part[]] => ['poster_' + k, [[0, -28, 0, .4, 28, 56, 'fe/poster_' + k, true]]])),
+  ...Object.fromEntries(([['verboten', 'entryforbidden', 24, 12], ['volt', 'highvoltage', 24, 12], ['rauchen', 'nosmoking2', 24, 12], ['ausgang', 'exit', 18, 18], ['feind', 'enemylistening', 18, 36]] as const).map(([k, s, w, h]): [string, Part[]] => ['sign_' + k, [[0, -w, 0, .4, w, h, 'fe/sign_' + s, true]]])),
+  flag_reich: [[0, -29, 106, 2.4, 29, 108, DARK], [.5, -27, 0, 1, 27, 106, 'fe/flag_reich', true]], flag_war: [[0, -29, 106, 2.4, 29, 108, DARK], [.5, -27, 0, 1, 27, 106, 'fe/flag_war', true]], flag_big: [[.2, -48, 0, .7, 48, 48, 'fe/flag_big', true]], flag_soviet: [[.2, -44, 0, .7, 44, 58, 'fe/flag_soviet', true]],
+  flag_stand: [[-7, -7, 0, 7, 7, 3, DARK], [-1.2, -1.2, 3, 1.2, 1.2, 104, DARK], [-1, -21, 99, 1, 21, 100.6, DARK], [1.4, -20, 20, 1.9, 20, 99, 'fe/flag_reich', true]],
+  wallmap: [[0, -36, 0, 1.4, 36, 54, DARK], [1.4, -34, 2, 1.8, 34, 52, 'austria/decals/decal@chateau_map', true]],
   workdesk: [[-15, -34, 27, 15, 34, 30, TOP], [-13, -32, 0, 13, -14, 27, SIDE], [-13, 14, 0, 13, 32, 27, SIDE], [12, -14, 8, 13, 14, 27, SIDE]],
 }
 const spans = (l: Part[]): number[] => l.reduce((r, p) => { const b = Array.isArray(p) ? p : (([a, b, y, z, q]) => [a, y - q, z - q, b, y + q, z + q])(p.cask); return [Math.min(r[0], b[0] as number), Math.min(r[1], b[1] as number), Math.max(r[2], b[3] as number), Math.max(r[3], b[4] as number), Math.max(r[4], b[5] as number)] }, [9e9, 9e9, -9e9, -9e9, 0])
 /** back, front, half width, height, like the models have it */
 export const BUILTSIZE: Record<string, [number, number, number, number]> = Object.fromEntries(Object.entries(BUILT).map(([k, l]) => { const b = spans(l); return [k, [b[0], b[2], Math.max(-b[1], b[3]), b[4]]] }))
-/** the blocks of one piece; it stands square, turned by quarters */
+/** the blocks of one piece, turned as it stands */
 export function builtBrushes(p: Pick<Placed, 'model' | 'p' | 'ang'>, board: string): Brush[] {
+  if (Math.abs(p.ang[1] - Math.round(p.ang[1] / 90) * 90) > .5) { const x = new Xf(p.ang[1], p.p); return builtBrushes({ model: p.model, p: [0, 0, 0], ang: [0, 0, 0] }, board).map(b => b.moved(x)) }
   const k = ((Math.round(p.ang[1] / 90) % 4) + 4) % 4, [X, Y, Z] = p.p, at = (x: number, y: number): [number, number] => k === 0 ? [X + x, Y + y] : k === 1 ? [X - y, Y + x] : k === 2 ? [X - x, Y - y] : [X + y, Y - x]
   return (BUILT[p.model] ?? []).map(q => {
     if (Array.isArray(q)) { const a = at(q[0], q[1]), b = at(q[3], q[4]), o = box(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Z + q[2], Math.max(a[0], b[0]), Math.max(a[1], b[1]), Z + q[5], q[6] === BOARD ? board : q[6]); if (q[7]) o.fit = [q[4] - q[1], q[5] - q[2]]; return o }
     const [a0, a1, y, z, r] = q.cask, m = at(0, y), e = at(a0, y), g = at(a1, y), ax = k % 2, lo = Math.min(e[ax], g[ax]), hi = Math.max(e[ax], g[ax]), pt = (i: number, a: number): V3 => { const w = (i + .5) * Math.PI / 4, u = Math.cos(w) * r, v = Math.sin(w) * r; return ax ? [m[0] + v, a, Z + z + u] : [a, m[1] + u, Z + z + v] }, N = [0, 1, 2, 3, 4, 5, 6, 7]
     return convex([{ v: N.map(i => pt(i, hi)), sh: q.end }, { v: [...N].reverse().map(i => pt(i, lo)), sh: q.end }, ...N.map(i => ({ v: [pt(i, lo), pt(i + 1, lo), pt(i + 1, hi), pt(i, hi)], sh: q.sh }))])
   })
+}
+/** a rug or a board lying at `p`, turned as it lies; rugs with a border have a thin rim of another cloth */
+export function rugBrushes(q: PItem, p: V3, trim: string): Brush[] {
+  const R = RUGS[q.m], w = (q.w ?? R?.w ?? 100) / 2, l = (q.l ?? R?.l ?? 60) / 2, h = q.h ?? .5, sh = q.sh || R?.sh || trim, square = Math.abs(q.yaw - Math.round(q.yaw / 90) * 90) < .5
+  if (square && !R?.rim && !R?.round) { const sw = Math.round(q.yaw / 90) % 2, a = sw ? l : w, b = sw ? w : l; return [box(p[0] - a, p[1] - b, p[2], p[0] + a, p[1] + b, p[2] + h, sh)] }
+  const flat = (a: number, b: number, z: number, m: string): Brush => R?.round ? prism(Array.from({ length: 20 }, (_, i): [number, number] => { const t = i / 20 * 2 * Math.PI; return [Math.cos(t) * a, Math.sin(t) * b] }), 0, z, m) : box(-a, -b, 0, a, b, z, m), x = new Xf(square ? (Math.round(q.yaw / 90) * 90 + 360) % 360 : q.yaw, p)
+  const e = Math.min(R?.rim ? R.edge ?? 7 : 0, w / 3, l / 3); return (e ? [flat(w, l, h, R!.rim!), flat(w - e, l - e, h + .4, sh)] : [flat(w, l, h, sh)]).map(b => b.moved(x))
 }

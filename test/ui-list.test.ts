@@ -3,7 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 /** Everything one could press, set or read in 0.40.2 (short texts). A new look may move a thing and say it differently, but never lose it: what is said differently now stands in SAID. */
 const SAID: Record<string, string> = {
+  "Kilitlendi. Artık tıklanmaz ve kaymaz. Açmak için üstüne sağ tıkla.": "Kilitlendi. Artık seçilmez ve kaymaz. Açmak için üstüne tıkla ya da soldaki Haritada listesine bak.",
+  "Kopyala, yapıştır, çoğalt": "Kopyala, kes, yapıştır, çoğalt",
   "27 görev: harita, askerler, betikler": "Oyunun 27 görevi",
+  "Bu görünüşü kattaki her odaya uygula": "Bu dokuları kattaki her odaya uygula",
+  "Seçili duvar": "Seçili duvarın dokusu",
+  "Yerine tıkla · Esc: bitir": "Yerine tıkla · E / R: çevir · Esc: bitir",
+  "Çevir": "Açısı",
   "Bugün ne yapıyoruz?": "Görevlerim",
   "Eski bir .bsp, .map ya da .pk3, senaryosuyla": "Eski bir .bsp, .map ya da .pk3",
   "Gizle": "Şimdilik gizle",

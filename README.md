@@ -103,6 +103,9 @@ Draw your own house: size, outer walls, inner walls, rooms, furniture, roof. The
 - **Every storey has its own height**, from a low cottage to the ceiling of a mansion.
 - **The stairs** are placed, turned and sized: wide or narrow, steep or gentle.
 - **Raised floors:** a single step, a raised corner in the living room, a platform with its own steps. Soldiers walk up and furniture stands on them.
+- **Textures by picture:** roof, room walls, floor and ceiling, and each side of an inner wall.
+- **More furniture and rugs**, each at any angle. Keep a furnished room under your own name and use it in other houses.
+- **Camps:** huts raised on posts with wooden steps, watchtower, flags, posters, signs and barriers.
 - **The raid house** is ready to use: a soldier kicks the front door in, the team rushes through the hall and Germans wait in the rooms.
 
 ![The raid house in the workshop, with a raised corner in the living room](docs/img/en/raid.jpg)
@@ -133,7 +136,7 @@ Answer *When?*, *But first* and *What happens?* right on the map. When a door, a
 
 ![The scene strip on the map](docs/img/en/scene.jpg)
 
-No idea yet? There are **85 ready scenes**: moments from the original missions, ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
+No idea yet? There are **86 ready scenes**: moments from the original missions, ambushes, tank waves, a sniper, a prisoner to free, machine guns behind shutters, mortar fire. Place one, then change it as you like.
 
 ![Ready scenes](docs/img/en/ready.jpg)
 
@@ -301,14 +304,27 @@ What has been tried in the game, and what has not, is in the [test report](test-
 | WASD, mouse | Move in the 3D view |
 | Wheel, + and − | Zoom |
 | 0 | Show everything, or the selection |
-| Q / E | Turn the selected thing |
-| Ctrl+D | Duplicate |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 | Ctrl+F | Search everything |
 | Ctrl+S | Save |
 | H | Open or close the roofs |
 | J | Show covers |
-| F1 | Help |
+| F1 / F2 / F3 / F4 | With something selected, handles: move / turn / tilt / resize |
+| Arrow keys | Push the selection: 8 units (Shift: 32, Ctrl: 1). With nothing selected, move over the map |
+| M | Carry the selection with the mouse |
+| Q / E | Rotate: 15° (Shift: 90°) |
+| R / C | Raise / lower (Shift: more) |
+| End | Put on the ground |
+| Enter | Open the selected house in the workshop |
+| V | Hide the selection for now (Shift+V: show all again) |
+| L | Lock or unlock its place |
+| Ctrl+C / X / V / D | Copy / cut / paste / duplicate |
+| Ctrl+A / Ctrl+Shift+A | Select everything / all like it |
+| Ctrl+1 … Ctrl+9 | Pages on the left: Ground, Build, Objects, Plants, Soldiers, Vehicles, Routes, Zones, Light |
+| 1 – 5 | View: 3D, top, front, side, all four |
+| F6 / F7 / F8 | Map / Scenario / Mission |
+| F2 | Scenario panel, with nothing selected |
+| ? | Help (F1 with nothing selected) |
 | F5 | Play |
 
 ## Questions and answers
@@ -450,6 +466,9 @@ Kendi evini çiz: boyu, dış duvarı, iç duvarı, odaları, eşyası, çatıs�
 - **Her katın yüksekliği ayrı:** alçak bir köy evi de olur, yüksek tavanlı bir konak da.
 - **Merdiven:** yerini, yönünü, basamağının genişliğini ve derinliğini sen seçersin.
 - **Yükselti:** tek basamak, oturma odasında yüksek bir köşe ya da kendi basamağı olan bir sahne. Askerler üstüne çıkar, eşya üstünde durur.
+- **Resimle doku seçme:** çatı, odanın duvarı, zemini, tavanı ve iç duvarın her yüzü.
+- **Daha çok eşya ve halı**, hepsi istediğin açıda. Döşediğin odayı kendi adınla sakla, başka evlerde kullan.
+- **Kamp:** direkler üstünde tahta merdivenli barakalar, nöbet kulesi, bayrak, afiş, tabela ve bariyer.
 - **Baskın evi** hazır gelir: asker ön kapıyı tekmeler, ekip hole dalar, Almanlar odalarda bekler.
 
 ![Atölyede baskın evi, oturma odasının köşesinde yükselti](docs/img/tr/raid.jpg)
@@ -480,7 +499,7 @@ Kamyon, yarım paletli, motosiklet, tank, uçaksavar ve uçak. Hangi koltukta ki
 
 ![Haritadaki sahne şeridi](docs/img/tr/scene.jpg)
 
-Aklına bir şey gelmiyor mu? **85 hazır sahne** var: orijinal görevlerden anlar, pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
+Aklına bir şey gelmiyor mu? **86 hazır sahne** var: orijinal görevlerden anlar, pusu, tank dalgası, keskin nişancı, esir kurtarma, panjur arkasında MG, havan ateşi. Birini koy, sonra istediğin gibi değiştir.
 
 ![Hazır sahneler](docs/img/tr/ready.jpg)
 
@@ -646,14 +665,27 @@ Oyunda neyin denendiği, neyin denenmediği [test raporunda](test-raporu.md) yaz
 | WASD, fare | 3B görünümde gez |
 | Tekerlek, + ve − | Yakınlaş, uzaklaş |
 | 0 | Hepsini ya da seçileni göster |
-| Q / E | Seçileni döndür |
-| Ctrl+D | Çoğalt |
 | Ctrl+Z / Ctrl+Y | Geri al / yinele |
 | Ctrl+F | Her şeyi ara |
 | Ctrl+S | Kaydet |
 | H | Çatıları aç ya da kapat |
 | J | Siperleri göster |
-| F1 | Yardım |
+| F1 / F2 / F3 / F4 | Bir şey seçiliyken tutamaç: taşı / çevir / yatır / boyutlandır |
+| Ok tuşları | Seçiliyi it: 8 birim (Shift: 32, Ctrl: 1). Seçim yokken haritada gez |
+| M | Seçiliyi fareyle taşı |
+| Q / E | Döndür: 15° (Shift: 90°) |
+| R / C | Yükselt / alçalt (Shift: çok) |
+| End | Yere oturt |
+| Enter | Seçili evi atölyede aç |
+| V | Seçiliyi şimdilik gizle (Shift+V: hepsini geri getir) |
+| L | Yerini kilitle, kilidi aç |
+| Ctrl+C / X / V / D | Kopyala / kes / yapıştır / çoğalt |
+| Ctrl+A / Ctrl+Shift+A | Hepsini seç / aynılarını seç |
+| Ctrl+1 … Ctrl+9 | Soldaki sayfalar: Zemin, Yapı, Eşya, Bitki, Asker, Araç, Rota, Bölge, Işık |
+| 1 – 5 | Görünüm: 3B, üst, ön, yan, dördü birden |
+| F6 / F7 / F8 | Harita / Senaryo / Görev |
+| F2 | Seçim yokken senaryo paneli |
+| ? | Yardım (seçim yokken F1) |
 | F5 | Oyna |
 
 ## Sorular ve cevaplar

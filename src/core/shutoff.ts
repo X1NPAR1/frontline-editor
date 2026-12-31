@@ -44,7 +44,7 @@ function closed(o: Obj, A: Stock, from: number): boolean {
   if (r === undefined) stock.set(key, r = !canEnter([...b.prims, ...D.flatMap((e, i) => locked(o.d.dset?.[i]?.kind || o.d.dkind || 'open') ? e.prims.filter(q => !(q instanceof Brush && q.faces.some(f => f.sh === 'common/origin'))) : []), ...b.ents.filter(e => e !== undefined && !D.includes(e)).flatMap(e => /trigger/.test(e.k.classname ?? '') ? [] : e.prims)], from, undefined, b.nodes.length > 0)); return r
 }
 /** what one can stand on to get higher */
-const STEP = new Set(['prop', 'block', 'house', 'building', 'rubble', 'vehicle', 'ladder', 'climb', 'bridge', 'wall', 'mg', 'flak', 'horn', 'cut'])
+const STEP = new Set(['prop', 'block', 'house', 'building', 'rubble', 'vehicle', 'ladder', 'climb', 'bridge', 'wall', 'mg', 'flak', 'horn', 'camp', 'cut'])
 const LARGE = new Set(['road', 'river', 'plants', 'border', 'edge', 'mount', 'farm', 'trench'])
 /** the buildings of a map nobody can get into, where nothing of the author stands inside and no event uses them */
 export function shutOff(p: Project, A: Stock, up: (o: Obj, box: number[]) => number = () => 0): Set<string> {

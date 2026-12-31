@@ -16,7 +16,7 @@ const LIST: Record<string, [string, string, string, string?, string?, string?]> 
   'Görünce ateş etmesin': ['Düşmanı görünce', 'Ateş etmesin', 'Ateş etsin', 'When he sees the enemy', 'Holds his fire', 'Shoots'],
   'Yoldayken ateş etme': ['Yoldayken', 'Ateş etmesin', 'Ateş etsin', 'On the way', 'Holds fire', 'Shoots'],
   'Yerinden kıpırdamasın': ['Yerinden', 'Kıpırdamasın', 'Ayrılabilsin', 'His place', 'Never leaves it', 'May leave it'],
-  'Esir olarak başlasın': ['Başta', 'Esir olsun', 'Serbest olsun', 'At first', 'Prisoner', 'Free'],
+  'Esir olarak başlasın': ['Durumu', 'Esir olsun', 'Serbest olsun', 'His state', 'Prisoner', 'Free'],
   'Ölünce sağlık çantası bırakabilir': ['Ölünce sağlık çantası', 'Bırakabilsin', 'Bırakmasın', 'Health pack when he dies', 'May drop one', 'Never'],
   'Ölünce silahı düşmesin': ['Ölünce silahı', 'Düşmesin', 'Düşsün', 'His weapon when he dies', 'Is gone', 'Falls'],
   'Kovalasın (konvoy değil)': ['Öndeki aracı', 'Kovalasın', 'Konvoyla izlesin', 'The vehicle ahead', 'Chase it', 'Follow in convoy'],

@@ -1,4 +1,5 @@
 /** Project -> solid geometry. Shared by the 3D view (triangles) and the compiler (.map text). */
+import { liftOf } from './legs.ts'
 import { areaPts, inPoly } from './area.ts'
 import { sandbags } from './sandbags.ts'
 import { CARDS, PLANTS, SPECIES } from './plants.ts'
@@ -385,9 +386,9 @@ function lakePrims(q: Course, g: Ground, shown: boolean): Prim[] {
 }
 /** convex outline, counter clockwise, without points that lie on a side */
 function hull(P: XY[]): XY[] { const Q = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (L: XY[]) => { const o: XY[] = []; for (const p of L) { while (o.length > 1) { const a = o[o.length - 2], b = o[o.length - 1]; if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 24) break; o.pop() } o.push(p) } o.pop(); return o }; return [...half(Q), ...half(Q.reverse())] }
-export const worldPos = (g: Ground, o: { p: Vec }): V3 => g.floor ? [o.p[0], o.p[1], o.p[2]] : [o.p[0], o.p[1], (hung(o as Obj) ? g.before(o.p[0], o.p[1]) : g.at(o.p[0], o.p[1])) + o.p[2]]
+export const worldPos = (g: Ground, o: { p: Vec }): V3 => g.floor ? [o.p[0], o.p[1], o.p[2] + liftOf(o as Obj)] : [o.p[0], o.p[1], (hung(o as Obj) ? g.before(o.p[0], o.p[1]) : g.at(o.p[0], o.p[1])) + o.p[2] + liftOf(o as Obj)]
 /** it hangs on a wall */
-const hung = (o: { t?: string; d?: Record<string, any> }) => o.t === 'brk' || o.t === 'window' || o.t === 'prop' && !!o.d?.host
+const hung = (o: { t?: string; d?: Record<string, any> }) => o.t === 'brk' || o.t === 'window' || (o.t === 'prop' || o.t === 'camp') && !!o.d?.host
 
 /** q3map numbers the corners of one surface with 16 bits and joins everything of one texture: ground of more than about 10900 triangles breaks it.
  *  Parts of a texture that is used too often get names of their own; `name` makes them. Returns nothing, renames in place. */

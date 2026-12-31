@@ -5,6 +5,7 @@ import type { PVert } from './mapfile.ts'
 import type { Obj, Project } from './schema.ts'
 import { LINES } from './schema.ts'
 import { sinkAt, sinkOf } from './skin.ts'
+import { liftOf } from './legs.ts'
 import { digGround } from './groundcut.ts'
 import type { Dig } from './groundcut.ts'
 import { dip, gapFn, gapLines, gapReach, gapsOf, heldSide } from './earthgap.ts'
@@ -19,7 +20,7 @@ export interface Fill { box: Box; at(x: number, y: number): number | null; /** t
 export const REACH = 384
 const smooth = (t: number) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q) }
 /** is the raised earth to stay up to the walls of this house? Maps of older versions have no answer: there the site is levelled as before */
-export const keepsEarth = (o: Obj) => (o.t === 'house' || o.t === 'building') && o.d.earth === 'near'
+export const keepsEarth = (o: Obj) => (o.t === 'house' || o.t === 'building') && o.d.earth === 'near' && !liftOf(o)
 /** height of the earth behind a wall */
 export const bankOf = (o: Obj) => o.t === 'wall' && LINES[o.d.line]?.group === 'wall' ? Math.max(0, +(o.d.bankh ?? 0) || 0) : 0
 

@@ -9,7 +9,7 @@ import { HOLEW, addHole, fullPlan, roomAt, setRoom, withPlan } from './planedit.
 export type PartKind = 'room' | 'open' | 'tunnel'
 export const TUNNEL = 96
 /** the plan with its walls as one sees them: ends that lie close to the outer wall reach it. Without this a gap opens there as soon as the cellar grows */
-export const seenPlan = (o: Obj): Plan => { const p = fullPlan(o), W = layOf(withPlan(o, p)).floors[0].walls; return { ...p, floors: [{ ...p.floors[0], walls: W.map(w => ({ ...w, holes: [...w.holes] })) }] } }
+export const seenPlan = (o: Obj): Plan => { const p = fullPlan(o), W = layOf(withPlan(o, p)).floors[0].walls; return { ...p, floors: [{ ...p.floors[0], walls: W.map(({ blind, ...w }) => ({ ...w, holes: [...w.holes, ...(blind ?? []).map(b => b.h)] })) }] } }
 /** the settings a step changes */
 export interface Shape { main?: Rect; more: Rect[]; plan: Plan; dset?: Record<string, any> }
 type Fail = L

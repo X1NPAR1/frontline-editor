@@ -45,7 +45,7 @@ export function Beat({ e }: { e: Ev }) {
   return <span className="beat"><Chip f={F} a={{ delay: e.delay }} on={(c, k) => setEv(e.id, c, k)} txt={e.delay ? t([`${e.delay} sn sonra`, `${e.delay} s later`]) : t(['hemen', 'at once'])} /><Chip f={{ k: 'repeat', l: ['Kaç kez', 'How often'], f: 'bool', def: false }} a={{ repeat: !!e.repeat }} on={c => setEv(e.id, c)} txt={t(e.repeat ? ['her seferinde', 'every time'] : ['bir kez', 'once'])} /></span>
 }
 /** which kinds can be clicked on the map for a question */
-export const mapKinds = (to: string[]) => to.flatMap(x => x === 'thing' ? ['prop', 'block', 'part', 'fx', 'noise'] : x === 'struct' ? ['house', 'building', 'wall'] : x === 'home' ? ['house', 'building'] : x === 'door' ? ['house', 'building', 'part', 'door', 'gate'] : x === 'win' ? ['house', 'building', 'window'] : [x])
+export const mapKinds = (to: string[]) => to.flatMap(x => x === 'thing' ? ['prop', 'block', 'part', 'fx', 'noise'] : x === 'struct' ? ['house', 'building', 'wall'] : x === 'home' ? ['house', 'building'] : x === 'door' ? ['house', 'building', 'part', 'door', 'gate'] : x === 'win' ? ['house', 'building', 'window'] : x === 'gun' ? ['item', 'prop'] : [x])
 const onMap = (g: Gap) => mapKinds(g.f.to ?? []).some(k => KINDS[k]) && !g.f.to!.some(x => x === 'door' || x === 'win')
 /** asks for one open place after the other on the map, then goes back to where the author was */
 export function fillOnMap(id: string) {

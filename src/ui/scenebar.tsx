@@ -19,14 +19,18 @@ import type { Ready } from '../core/ready.ts'
 import { placeAt } from '../core/posts.ts'
 import { windowGun } from '../core/shutters.ts'
 import { objLabel, OVER, coverGroups, settle, squad, squads, CARS, COMES, RECIPES, STEPS, TEAMS, afterScene, answer, hurtOf, apply, doneStep, dropScene, dropStep, setWhen, freeObjective, missing, needOf, putTimer, newScene, objectives, offer, putScene, sceneOf, warnOf, whenOf } from '../core/quick.ts'
+import { newEvent } from '../core/defaults.ts'
 import type { Ask, AskMode, Recipe } from '../core/quick.ts'
 import type { Act, Cond, L, Obj, Project, Scene as Sc, Vec } from '../core/schema.ts'
 import { Choice, Modal, Num, Search, Secs, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { T, edit, get, noNumber, obj, set, setD, t2, toast, useS, useT } from './store.ts'
 import type { RStep, ScnUi } from './store.ts'
+import { gunIn } from '../core/compile.ts'
 import { tagsOf, ARMS, LEADS, MOVES, PLANES, SEATS, VEH } from '../core/schema.ts'
 
+/** one man who can be held prisoner */
+const O1 = (o: Obj) => o.t === 'soldier' && String(o.d.ai).startsWith('ally')
 const cur = () => { const s = get(); return s.p.scenes?.find(q => q.id === s.scn?.id) }
 const ui = (c: Partial<ScnUi>) => { const s = get(); if (s.scn) set({ scn: { ...s.scn, ...c } }) }
 const nameOf = (id: string) => { if (id === '@near') return t2('en yakın siper', 'the nearest cover'); if (String(id).startsWith('#')) return t2(`“${id.slice(1)}” grubu`, `Group “${id.slice(1)}”`); const o = get().p.objs.find(q => q.id === String(id).split(':')[0]); return o ? objName(o) : '?' }
@@ -36,7 +40,7 @@ const patch = (c: Partial<Sc>) => { const s = cur(); if (s) c.when ? edit(p => s
 
 /** questions answered in the strip, not on the map */
 const FORMS: string[] = ['text', 'sec', 'hp', 'objn', 'grp']
-const TO: Record<AskMode, string[]> = { zone: ['zone'], man: ['soldier'], veh: ['vehicle'], to: [], door: ['door'], win: ['win'], mg: ['mg'], place: ['point'], wp: ['wp'], climb: ['climb'], car: ['truck'], tank: ['tank'], air: ['point'], foe: ['soldier'], thing: ['vehicle', 'use', 'item', 'flak', 'point'], mark: ['player', 'soldier', 'vehicle', 'flak', 'brk', 'point'], home: ['home', 'zone'], text: [], sec: [], objn: [], grp: [], gun: ['item'], cover: ['cover'], hp: [], border: ['border'], crew: ['soldier'], hurt: ['live', 'soldier'] }
+const TO: Record<AskMode, string[]> = { zone: ['zone'], man: ['soldier'], veh: ['vehicle'], to: [], door: ['door'], win: ['win'], mg: ['mg'], place: ['point'], wp: ['wp'], climb: ['climb'], car: ['truck'], tank: ['tank'], air: ['point'], foe: ['soldier'], thing: ['vehicle', 'use', 'item', 'flak', 'point'], mark: ['player', 'soldier', 'vehicle', 'flak', 'brk', 'point'], home: ['home', 'zone'], text: [], sec: [], objn: [], grp: [], gun: ['gun'], cover: ['cover'], hp: [], border: ['border'], crew: ['soldier'], hurt: ['live', 'soldier'] }
 const ghost = (m: AskMode, team = '', car = '') => { const K: Partial<Record<AskMode, [string, any]>> = { zone: ['zone', { w: 320, l: 320 }], home: ['zone', { w: 480, l: 480 }], man: ['soldier', { ai: TEAMS.find(x => x.id === team)?.ai ?? TEAMS[0].ai, count: 1 }], veh: ['vehicle', CARS.find(c => c.id === car)?.d ?? CARS[0].d], to: ['vwp', {}], tank: ['vehicle', CARS.find(c => c.id === 'tiger')!.d], mg: ['mg', { manned: false }], place: ['point', {}], air: ['point', {}], thing: ['point', {}], gun: ['item', { item: 'mp40' }], mark: ['point', {}], wp: ['wp', {}], climb: ['climb', {}], cover: ['cover', { cov: 'crouch' }], crew: ['soldier', { ai: 'ally_airborne_garand_82nd', count: 1 }], hurt: ['live', { scn: car || 'carry_us' }] }, g = K[m]; return g && { t: g[0], d: g[1] } }
 
 /** a cover point that is there already, right beside the click */
@@ -191,6 +195,13 @@ const VFIRE = (o: Obj) => get().scn?.rest.some(r => r.t === 'fire') && ['tiger',
 export function order(who: string, t: string, a: Record<string, any>, add: Obj[] = [], next = 0) { const id = openScene('', { alone: true }), s = cur(); if (!s) return; write({ ...s, steps: [{ t, a: { u: who, ...a } }] }, add, next); set({ scn: { id, m: 'when', rest: [], pick: who } }); if (missing({ t, a: { u: who, ...a } } as Act)) askStep(0) }
 /** a whole group gets its order. When most of them stand in one house, that is the house */
 export function orderSquad(tag: string) { const M = squad(get().p, '#' + tag), n = new Map<string, number>(); for (const m of M) { const h = homeAt(get().p, m.p); if (h) n.set(h, (n.get(h) ?? 0) + 1) } const [h, c] = [...n].sort((a, b) => b[1] - a[1])[0] ?? ['', 0], o = c * 2 > M.length ? h : ''; order('#' + tag, 'squad', o ? { o } : {}); const z = cur(); if (o && z) ui({ m: 'posts', i: 0, ask: undefined, pick: '' }) }
+/** a friend becomes a prisoner, or what happens when this one is freed */
+export function prisonerMenu(o: Obj): { l: L; icon: string; go: () => void }[] {
+  const R: { l: L; icon: string; go: () => void }[] = [], add = (l: L, icon: string, go: () => void) => R.push({ l, icon, go })
+  if (O1(o)) add(o.d.captive ? ['Serbest olsun', 'Is free'] : ['Esir olsun', 'Is a prisoner'], 'lock', () => { setD([o.id], o.d.captive ? { captive: false } : { captive: true, ...(!o.d.cby ? { cby: get().p.objs.some(q => ['house', 'building', 'door', 'part'].includes(q.t) && Math.hypot(q.p[0] - o.p[0], q.p[1] - o.p[1]) < 900) ? 'door' : 'use' } : {}) }); set({ sel: [o.id] }) })
+  if (o.d.captive) add(['Kurtarılınca olacakları ayarla…', 'Set what happens when he is freed…'], 'flow', () => { const p = { ...get().p }, old = p.events.find(e => e.on.t === 'freed' && e.on.a.u === o.id); if (old) { set({ ev: old.id, view: 'story' }); return } const e = newEvent(p, 'freed', { u: o.id }, get().p.lang === 'en' ? `${objName(o)} is freed` : `${objName(o)} kurtarılınca`); edit(q => ({ ...q, next: p.next, events: [...q.events, e] })); set({ ev: e.id, view: 'story' }) })
+  return R
+}
 /** the orders that make sense for what was clicked */
 export function ordersFor(o: Obj, hit: Obj | undefined, key: string, at: Vec): { l: L; icon: string; go: () => void }[] {
   if (o.t === 'vehicle' && VEH[o.d.veh]?.gun) { const at0 = () => { if (hit && TO.mark.includes(hit.t)) return { a: hit.id, O: [] as Obj[], n: 0 }; const p = { ...get().p }, O = answer(p, 'mark', at); return { a: O[0].id, O, n: p.next } }; return [{ l: ['Buraya bir top mermisi atsın…', 'Fire one shell here…'] as L, icon: 'fx', go: () => { const q = at0(); order(o.id, 'shot', { p: q.a }, q.O, q.n) } }, { l: ['Topunu buraya çevirsin…', 'Aim the main gun here…'] as L, icon: 'target', go: () => { const q = at0(); order(o.id, 'aim', { p: q.a }, q.O, q.n) } }] }
@@ -200,7 +211,8 @@ export function ordersFor(o: Obj, hit: Obj | undefined, key: string, at: Vec): {
   if (hit && (key.startsWith('w:') || hit.t === 'window')) { const k = key.startsWith('w:') ? key.slice(2) : ''; add(['Bu panjuru açsın', 'Open these shutters'], 'window', () => { (window as any).feScene?.addShut(hit.id, k); order(o.id, 'shutman', { o: k ? hit.id + ':' + k : hit.id }) }) }
   add(['Buraya panzerfaustla bir kez ateş etsin…', 'Hit this with a panzerfaust…'], 'fx', () => { if (hit && hit.id !== o.id && TO.mark.includes(hit.t)) order(o.id, 'faust', { p: hit.id === get().p.objs.find(q => q.t === 'player')?.id ? '@player' : hit.id }); else { const { O, n } = mk('mark'); order(o.id, 'faust', { p: O[0].id }, O, n) } })
   if (hit?.t === 'cover') for (const g of tagsOf(hit.d)) add([`“${g}” siperlerine geçsin…`, `Take the cover points “${g}”…`], 'cover', () => order(o.id, 'cover', { c: '#' + g })); if (hit?.t === 'cover') add(['Bu sipere geçsin…', 'Take this cover…'], 'cover', () => order(o.id, 'cover', { c: hit.id })); else if (!hit || ['house', 'building', 'part', 'block', 'wall', 'prop', 'rubble', 'road', 'bridge', 'window', 'coverzone'].includes(hit.t)) add(['Burada sipere geçsin…', 'Take cover here…'], 'cover', () => { const has = coverBy(at); if (has) { order(o.id, 'cover', { c: has }); return } const { O, n } = mk('cover'); order(o.id, 'cover', { c: coverAt(O)[0].id }, O, n) })
-  if (hit?.t === 'item') add(['Bu silahı alsın', 'Take this weapon'], 'item', () => order(o.id, 'takegun', { o: hit.id }))
+  if (hit && gunIn(hit)) add(['Bu silahı alsın', 'Take this weapon'], 'item', () => order(o.id, 'takegun', { o: hit.id }))
+  R.push(...prisonerMenu(o))
   if (hit?.t === 'zone') add(['Bu alana girene kadar beni takip etsin', 'Follow me until I enter this area'], 'pick', () => order(o.id, 'followtill', { z: hit.id }))
   if (hit?.t === 'mg') add(['Bu MG’nin başına geçsin', 'Take this machine gun'], 'mg', () => order(o.id, 'mg', { m: hit.id })); if (hit?.t === 'vehicle' && SEATS[hit.d.veh]) add(['Bu araca binsin', 'Get in this vehicle'], 'vehicle', () => order(o.id, 'board', { v: hit.id }))
   if (hit?.t === 'vehicle' && ['tiger', 'panzer', 't34', 'tigercamo', 'panzercamo'].includes(hit.d.veh)) add(['Bu tanka çıkıp patlatsın…', 'Climb this tank and blow it up…'], 'breach', () => order(o.id, 'hunt', { v: hit.id })); if (hit?.t === 'soldier' && hit.id !== o.id && String(hit.d.ai).slice(0, 4) !== String(o.d.ai).slice(0, 4)) add(['Buna saldırsın', 'Attack him'], 'warn', () => order(o.id, 'attack', { t: hit.id })); if (hit?.t === 'player' && String(o.d.ai).startsWith('axis')) add(['Oyuncuya saldırsın', 'Attack the player'], 'warn', () => order(o.id, 'attack', { t: '@player' }))

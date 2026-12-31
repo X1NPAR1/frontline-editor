@@ -6,6 +6,13 @@ Son çalıştırma: 31 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.45.0: kamp denemesi: üç baraka, kule, bayraklar, kilitli kapı, iki yüzü ayrı duvar, çatı dokusu (oyunda; godmode, noclip, notarget açık) | 11 görüntüye tek tek bakıldı, betik hatası 0 |
+| 0.45.0: üç evde askerlerin kapıdan geçip odalara yürümesi, baraka merdivenini çıkıp inmesi (oyunda, hileler açık) | 5/5 asker en geç 3,8 saniyede vardı. Önceden açık kapı kanadına takılıyorlardı |
+| 0.45.0: Price’ı kurtarma sahnesi (oyunda, hileler açık) | kapı açıldı, yardımcı asker koşup kolundan tuttu ve kaldırdı; adı kırmızı, öteki esir kurtulunca yeşil oldu. İlk denemelerde esir 20 birim havada oturuyor, hücre kapısı 10 derece açılıyordu; ikisi de düzeltildi |
+| 0.45.0: gerçek bir kamp haritasının kopyasında aynı sahne: komutan gelip kaldırır, esir eşya olarak konan MP40’ı alıp oyuncuyla gelir; kurtarılınca, ayağa kalkınca, silahını alınca olayları (oyunda, hileler açık) | hepsi çalıştı, betik hatası 0 |
+| 0.45.0: hendek ucundaki boşluk, 6 rastgele yokuş ve gerçek bir harita (ölçüm) | en çok 14 birimken 0 |
+| 0.45.0: tutamaç ve kısayol denemesi, gerçek tuşlarla, Türkçe ve İngilizce (editörde) | 34 tuş basışı doğru sonuç verdi, konsol hatası 0 |
+| 0.45.0: birim testleri | 958 geçti, 0 kaldı |
 | 0.44.0: 16 hazır haritanın hepsi baştan derlendi (q3map, vis, ışık) | 16/16 derlendi, 92–257 sn |
 | 0.44.0: 16 hazır haritada oyunda gezi, harita başına 11–13 görüntü (godmode, noclip, notarget açık) | 14’ü ilk turda temiz. Sovyet fabrikası ve İngiliz çelik köprüsü aynı yere düşen yürüme noktaları yüzünden açılmıyordu; düzeltildi ve yeniden gezildi |
 | 0.44.0: gerçek fareyle ev, yol ve nehir taşıma, sonra haritayı baştan kurup karşılaştırma (editörde) | zemin farkı 0; yol ve nehirde görüntü farkı 0, evde yalnız bir pencerenin iç ışığı farklı |

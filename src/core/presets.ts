@@ -6,7 +6,7 @@ import { bays } from './house.ts'
 import { RUBBLE, TIMBER } from './skin.ts'
 /** as many windows and doors as fit on a wall */
 const bayCount = (w: number) => bays(w)
-export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de' | 'bunk'; l: L; d: Record<string, any> }
+export interface Preset { id: string; side: 'us' | 'uk' | 'ru' | 'de' | 'bunk' | 'camp'; l: L; d: Record<string, any> }
 const P: Preset[] = [], add = (side: Preset['side'], id: string, tr: string, en: string, style: string, w: number, l: number, fl: number, roof: string, use: string, x: Record<string, any> = {}) => P.push({ id, side, l: [tr, en], d: { style, w, l, fl, roof, use, rooms: 1, stairs: fl > 1, shutters: true, chimney: true, damage: 0, seed: P.length * 7 + 3, ...(style === 'concrete' || style === 'field' ? {} : { rich: 'y', fin: 'y', wglass: 'some', wst: side === 'de' && ['white', 'brick', 'redbrick'].includes(style) ? 'de_house' : 'auto' }), ...x } })
 const front = (n: number, k: number, o: Record<string, number> = {}) => { const b: Record<string, number> = {}; for (let i = 0; i < n; i++) b[`0-0-${i}`] = k; return { bays: { ...b, ...o } } }
 // American campaign: Normandy and the Ardennes
@@ -128,6 +128,17 @@ add('bunk', 'bk_house', 'Bodrumlu çiftlik evi', 'Farmhouse with a cellar', 'sto
   add('us', 'us_hillmill', 'Yamaç ambarı', 'Barn on a slope', 'stone', 512, 352, 2, 'gable', 'barn', { rooms: 1, sink: '1', dkind: 'open', chimney: false, wst: 'uk_sash', skin: { f0: S, f1: 'russia/walls/wood@shackwall1wtorn', gable: 'russia/walls/wood@shackwall1wtorn' } })
   add('de', 'de_hill', 'Alman dağ evi', 'German hillside house', 'white', 576, 384, 3, 'gable', 'home', { rooms: 2, sink: '1', dkind: 'open', skin: { f0: S, f1: 'normandy/walls/concrete@dirtywhite_wallwthrd', f2: 'russia/walls/wood@shackwall1wtorn', gable: 'russia/walls/wood@shackwall1wtorn' }, pitch: .6 })
   add('uk', 'uk_timber', 'Ahşap iskeletli İngiliz evi', 'English timber-framed house', 'brick2', 480, 368, 2, 'gable', 'home', { rooms: 1, dkind: 'open', skin: { f0: 'normandy/walls/brick@redbrick1', f1: T, gable: T }, pitch: 1 })
+}
+{ // huts of a prison camp: dark boards, a tin roof, wooden steps, the floor above the ground
+  const H = { shutters: false, chimney: false, dkind: 'open', pitch: .55, rooft: 'y', legs: 'boards', legh: 32 }, gates = (w: number, l: number) => { const n = bayCount(l), m = Math.floor(n / 2); void w; return { [`1-0-${m}`]: 2, [`3-0-${m}`]: 2 } }
+  add('camp', 'cp_long', 'Uzun yatakhane', 'Long sleeping hut', 'hut', 960, 320, 1, 'gable', 'barracks', { ...H, rooms: 2, bays: gates(960, 320) })
+  add('camp', 'cp_posts', 'Direkler üstünde baraka', 'Hut on posts', 'hut', 640, 288, 1, 'gable', 'barracks', { ...H, rooms: 1, legs: 'posts', legh: 40, bays: gates(640, 288) })
+  add('camp', 'cp_office', 'Kamp komutanlığı', 'Camp office', 'hut', 512, 320, 1, 'gable', 'office', { ...H, rooms: 1, chimney: true })
+  add('camp', 'cp_mess', 'Kamp yemekhanesi', 'Camp mess hut', 'hut', 736, 352, 1, 'gable', 'cafe', { ...H, rooms: 1, chimney: true, open: true })
+  add('camp', 'cp_sick', 'Kamp reviri', 'Camp sick bay', 'hut', 576, 288, 1, 'gable', 'hospital', { ...H, rooms: 1 })
+  add('camp', 'cp_store', 'Kamp deposu', 'Camp store', 'hut', 480, 288, 1, 'gable', 'store', { ...H, rooms: 0, legs: 'posts', legh: 36 })
+  add('camp', 'cp_guard', 'Nöbetçi barakası', 'Guard hut', 'hut', 256, 208, 1, 'gable', 'empty', { ...H, rooms: 0, legh: 24 })
+  add('camp', 'cp_high', 'Yüksek direkli kulübe', 'Hut on high posts', 'hut', 288, 256, 1, 'hip', 'radio', { ...H, rooms: 0, legs: 'posts', legh: 96 })
 }
 { const r = STARTS.find(q => q.id === 'raid')!; P.unshift({ id: 'us_raid', side: 'us', l: r.l, d: r.d }) }
 export const PRESET_HOUSES = P

@@ -441,9 +441,9 @@ Open **Make a house** on the left and choose a start (small house, two-storey ho
 2. **Walls** has two tabs. **Outside:** click a part of the outer wall and make it a window, door, shop window, wide gate or plain wall. For a door, *How far a door opens* sets the angle and a green slice shows it. The style and the extension are here too.
    **Inner walls:** hold and drag to draw a wall. Then choose a door, an opening, a double door, a wide opening or a hatch and click a wall. **Select and shift** lets you drag walls and doors, Delete removes them. A storey can be copied to another.
 3. **Rooms and furniture** has two tabs too. **Rooms:** click a room and choose what it is; it furnishes itself. Each room can have its own walls, floor, ceiling and lamp.
-   **Furniture:** choose a thing and click its place. Cupboards and couches move to the wall, vases and lamps stand on the table, pictures hang on the wall. Drag: move, R: turn, arrow keys: fine steps. Click a thing the program placed and all furniture of that room becomes yours.
+   **Furniture:** choose a thing and click its place. Cupboards and couches move to the wall, vases and lamps stand on the table, pictures hang on the wall. Drag: move, **R** and **E**: turn 15 degrees (90 with Shift), arrow keys: fine steps. **Its angle** takes any degree from 0 to 359. The search box looks through all furniture. Click a thing the program placed and all furniture of that room becomes yours.
 4. **Look:** shape, texture and chimney of the roof. The tab **Unseen sides** (caulk) takes sides nobody sees out of the drawing.
-5. **Finish:** give it a name and keep it. The house now stays in **Make a house** and in **Buildings › My houses** and can be placed on any map like a ready building. You can also save it as a file for a friend.
+5. **Finish:** give it a name and keep it. You need not wait for this step: **Keep the house** stands at the top in every step. The house now stays in **Make a house** and in **Buildings › My houses** and can be placed on any map like a ready building. You can also save it as a file for a friend.
 
 Walls shift by themselves so they never end in a window. A room nobody can enter, a thing before a door and an upper storey without stairs are marked on the plan; **Add a door** beside a closed room does it for you. A drawn house works like every other one: soldiers walk in it, open its doors and take position inside.
 
@@ -452,7 +452,7 @@ Limits: walls are straight and at right angles. The inside of an extension is no
 ### Height of the storeys, stairs and raised floors
 - **The height of every storey** is set apart in step 1: ground floor, floor 1, floor 2 and floor 3. Walls, stairs, lamps, trims and the ways of the soldiers follow by themselves. The lowest value is a common house, 4.5 m has the high ceiling of a mansion or a shop.
 - **Stairs:** click them on the plan to select them. Drag them anywhere, into the middle of the house too; near a wall they stand right at it. **Turn** and **Climb the other way** change the direction. The **Shape** is straight, with a landing or round a corner. **Walls right beside it** puts a wall flush with the left, the right or the back of the stairs, and it moves with them. Width and depth of the steps can be set. The program tells you when there is no room.
-- **A room that is not made:** click a room in step 3 (**Rooms**) and choose **Is left out** for **Inside of the room**. Nobody gets in: its doors become wall, its windows are curtained and from outside the house looks whole. **Make only this room on this storey** leaves out all others, **Make every room of this storey** brings them back.
+- **A room that is not made:** click a room in step 3 (**Rooms**) and choose **Is left out** for **Inside of the room**. Nobody gets in: its open doorways become wall, its windows are curtained and from outside the house looks whole. **Make only this room on this storey** leaves out all others, **Make every room of this storey** brings them back. You can still put a **Door** into your own wall beside it: the door is seen but stays locked. Click the room and choose **Stay locked** or **Become wall** for its doors.
 - **Raised floors:** in step 1 (**Size**), step 2 (**Inner walls**) or step 3 (**Furniture**) choose **Single step**, **Raised floor** or **Platform with steps** and click the plan. Close to a wall it lies flush with it. Change its width, depth, height and texture. A high one gets steps at its front; turn it to choose the front. Things you put on it are lifted, and soldiers walk up too. The **raised floor with a railing** is like the one in the raided house of Pathfinder: a railing on its edge and narrow steps in the middle, on the left or on the right. Do you not want the steps? Set **Its steps** to **Without**: a wall and a railing take their place and soldiers cannot get up there. **Where the steps are** can be the left, the middle, the right or **At both ends**.
 - **A barricade before the stairs or a door:** put a crate or a cupboard there if you like. The program does not stop you, it only says that soldiers may not get past.
 
@@ -596,6 +596,18 @@ The page **Ideas** at the top has four parts:
 
 **Buildings > Buildings > Mills, well** has a stone well with a crank, a stone windmill, a wooden windmill and a water mill with a wheel. You can go into all three mills. **Start and end of a stream: stone arch** is clicked onto a stream you have drawn: it stands across it at the height of the water. Put one at the start of the stream and one at its end. Place the water mill on the bank with its wheel towards the water.
 
+### Textures, rugs and rooms of your own
+- **Walls, floor, ceiling of a room:** click the room in step 3 (**Rooms**). At the top press **Walls**, **Floor** or **Ceiling** and click a picture. **Use these textures in every room of this storey** makes them all alike.
+- **One inner wall:** click the wall in step 2 (**Inner walls**). Choose a texture for **Both sides**, the front or the back.
+- **Rugs:** group **Rugs** in step 3 (**Furniture**): plain, bordered, oval, round and long ones. Click a rug to change its cloth, size and angle.
+- **Your own room:** furnish a room, write a name under **Your own room** and press **Keep this room**. In another house click an empty room and press your room in the list: it comes with its textures and furniture. In a smaller room things that do not fit are left out, and the program says how many.
+
+### Making a camp
+- **Huts:** eight ready ones under **Camp huts** in **Build**. They stand above the ground with wooden steps at their doors.
+- **Raising your own house:** step 1 of the workshop, **Raised above the ground**: on open posts or closed with boards, and how high. Steps come by themselves; furniture and soldiers rise with the floor. A house with a cellar cannot be raised.
+- **Flags, posters, signs, watchtower, barrier:** group **Flags, camp** in **Objects**. Click a wall and what hangs goes onto it. A ladder on the back leads up the tower.
+- **Texture of the roof:** select the house, or go to step 4 of the workshop, and click one of the pictures. **Every texture of the game** shows the rest.
+
 ## Houses on a slope, textures of walls and rooms
 - **One side in the earth?** The back, front, right or left leans on high earth that falls along the sides. Windows and doors under it become wall. When the earth is one storey high (136) a door of the upper storey leads out onto it. If no door is left below, one opens on the opposite side.
 - **Wall textures:** the small pictures are ready mixes such as stone below and timber above. Under them you choose every storey, the extension and the pointed ends. **Set the sides one by one** separates front, right, back and left.
@@ -625,7 +637,7 @@ With **Only for show** switched on, doors and windows close and the inside is le
 ## Prisoners, mortars, shutters, vehicle speed
 
 - **Prison:** **Structures › Buildings › German** has a prison with six cells and a small one with two: guard room, iron double door, corridor, barred doors, plank bunks.
-- **Prisoner:** use the ready scene **Free a prisoner**, or select a soldier and choose **He is a prisoner**. Set how he is freed (his door opens, F beside him, you come near, the scenario), where his weapon comes from (from the ground, his own, none) and what he does then (follows you, defends, goes somewhere, waits). Put a sitting man before the bunk with his back to it. Events can be tied to **When freed** and **When he has his weapon**. If the player takes the weapon first, he gets up with his own.
+- **Prisoner:** use the ready scene **Free a prisoner**, or select a soldier and choose **He is a prisoner**. Set how he is freed (his door opens, F beside him, you come near, the scenario), where his weapon comes from (from the ground, his own, none) and what he does then (follows you, defends, goes somewhere, waits). He sits on the map as he will in the game: on the bunk near him, or on one that is put under him. With **Rescue scene › A friend helps him up** the man you choose runs to him, takes his arm and helps him up, as with Price in the castle (ready scene **Rescue Price**). **How his health shows › Red** writes his name in red and shows wounds; it can turn green when he is freed. Right-click him and choose **Set what happens when he is freed**; there are events for **on his feet** and **has his weapon** too. If the player takes the weapon first, he gets up with his own.
 - Any soldier can be told to **take a weapon** or to **follow until** you enter an area, a signal comes or the time is up.
 - **Mortar area:** a zone with start, number of shells, chance to hit each side and damage to the player. A shell that lands close without killing dazes the player.
 - **Shutters:** nobody takes cover at a shut window. The player opens them with F, an event or a soldier can open them. There are twelve kinds.
@@ -682,7 +694,7 @@ To use men already on the map, select one, right click the tank and choose **Cli
 - After pressing **Move** the thing waits where it is. Hold the button and drag: it goes exactly as far as the mouse. Or click once where it should go. **Esc** puts it back. It stays on the screen even when the mouse leaves the map.
 - Click the same place again to select what lies beneath. **Things here** in the right click menu lists them all by name.
 - **Go inside** (or a double click) opens the roof; only the inside can be clicked. **Leave** takes you out.
-- A **locked** thing is not clicked or moved. Right click it, or use the lock in the “On the map” list, to unlock it.
+- A **locked** thing is not clicked or moved. Click it and press **Unlock**; zones open the same way. All locked things also stand at the top of the **On map** list on the left.
 
 A moved thing stands on the ground, floor or crate beneath it. Hold **Shift** while dragging to keep its height.
 
@@ -711,7 +723,7 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 
 ### Trenches, trench roads and roads through hills
 
-**Trench:** choose **Trench** under **Draw**, or one of its kinds under **Buildings**: wickerwork, planks, stone, bare earth. Click along on the map and double click to end. It is dug into the ground by itself.
+**Trench:** choose **Trench** under **Draw**, or one of its kinds under **Build**: wickerwork, planks, stone, bare earth. Click along on the map and double click to end. It is dug into the ground by itself.
 - Touch an older trench with the end of a new one: they join and the side between them opens. They may cross as well.
 - Free ends come up a slope. Choose **Ends at a wall** for **Its start** or **Its end** to close them.
 - **How deep?** Fire standing, fire kneeling or out of sight. With the first two, soldiers fire over the edge; the green marks show where they stand.
@@ -1055,8 +1067,22 @@ The program first tries to solve it: when the map is too full it thins out the p
 | J | Show covers |
 | K | Caulk brush |
 | Ctrl+F | Search everything |
-| Ctrl+D | Duplicate |
-| F1 | Help |
+| F1 / F2 / F3 / F4 | With something selected, handles: move / turn / tilt / resize |
+| Arrow keys | Push the selection: 8 units (Shift: 32, Ctrl: 1). With nothing selected, move over the map |
+| M | Carry the selection with the mouse |
+| Q / E | Rotate: 15° (Shift: 90°) |
+| R / C | Raise / lower (Shift: more) |
+| End | Put on the ground |
+| Enter | Open the selected house in the workshop |
+| V | Hide the selection for now (Shift+V: show all again) |
+| L | Lock or unlock its place |
+| Ctrl+C / X / V / D | Copy / cut / paste / duplicate |
+| Ctrl+A / Ctrl+Shift+A | Select everything / all like it |
+| Ctrl+1 … Ctrl+9 | Pages on the left: Ground, Build, Objects, Plants, Soldiers, Vehicles, Routes, Zones, Light |
+| 1 – 5 | View: 3D, top, front, side, all four |
+| F6 / F7 / F8 | Map / Scenario / Mission |
+| F2 | Scenario panel, with nothing selected |
+| ? | Help (F1 with nothing selected) |
 | F5 | Play |
 
 Drag the little person onto the map to walk around in it.

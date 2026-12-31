@@ -39,7 +39,7 @@ export function pullRoom(o: Obj, x: number, y: number, k: number, v: number): (S
   const mine = far.some(Boolean) || line.length && (line[0].a > s0 + 9 || line.at(-1)!.b < s1 - 9) ? P.findIndex(r => Math.abs(r[k] - old) < 1 && Math.abs(r[la] - s0) < 9 && Math.abs(r[la + 2] - s1) < 9) : -2
   if (mine === -1 || !wall) return MIXED; if (wall.own) return STAIRW; const i0 = Math.max(s0, Math.min(...line.map(q => q.a))), i1 = Math.min(s1, Math.max(...line.map(q => q.b)))
   // an inner wall: only the piece beside this room moves, the walls at its ends grow or shrink with it
-  const c = wall.c, dir = wall.dir, W = F.walls.map(w => ({ ...w, holes: [...w.holes] })), me = W.find(w => w.id === wall.id)!, para = F.strips.filter(s => s.dir === dir && s.wall.id !== wall.id && s.b > s0 + 1 && s.a < s1 - 1)
+  const c = wall.c, dir = wall.dir, W = F.walls.map(({ blind, ...w }): PWall => ({ ...w, holes: [...w.holes, ...(blind ?? []).map(b => b.h)] })), me = W.find(w => w.id === wall.id)!, para = F.strips.filter(s => s.dir === dir && s.wall.id !== wall.id && s.b > s0 + 1 && s.a < s1 - 1)
   let nc = snap(v + sg * HALF); if (nc === c) return FULL
   const block = [...para.filter(s => sg * (s.c - c) > 1).map(s => s.c - sg * HALF), ...[i0 + 1, (i0 + i1) / 2, i1 - 1].map(s => { const t = stretches(P, ax ? 'y' : 'x', s).find(q => c >= q[0] && c <= q[1]); return t ? t[sg > 0 ? 1 : 0] : c })].reduce((m, q) => sg * (q - m) < 0 ? q : m, sg * 1e9), top = block - sg * (KEEP + HALF), low = B[(k + 2) % 4] + sg * (KEEP + HALF)
   if (sg * (nc - top) > 0) nc = sg * (top - c) > 0 ? top : c; if (sg * (nc - low) < 0) nc = sg * (low - c) < 0 ? low : c; if (Math.abs(nc - c) < 1) return FULL

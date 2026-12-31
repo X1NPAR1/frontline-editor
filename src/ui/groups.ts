@@ -21,14 +21,14 @@ export const PANELS: Record<string, Group[]> = {
 PANELS.building = PANELS.house
 const door = 'wst wglass shutters dkind dturn dup dway dfall dfuse dhold dhurt', inside = 'fin bod bodlid bodls bodhi bodlk bodx body bodsh use rooms ents rub rubm burn hfire hfk hsmoke hoff stairs srail lamps open seed'
 const F: Record<string, Record<string, string>> = {
-  house: { gen: 'w l fl fh0 fh1 fh2 fh3 noin seal damage', out: 'style roof chimney turn pitch rich earth sink sinkh sinkrun lum lumc', door, in: inside },
-  soldier: { job: 'task rz ridle rsee rout rlook rlost rpace gait form wp post fdist fcov covm covz radius still captive cpose cby cdoor cwait carm cgun cthen', come: 'start delay born spots sorder away late chute cfrom ch cspeed cfall cwide cland waves alive gap', fight: 'hp acc nades god calm spare sight first unseen tough gun dropmed f_brave f_bias f_supp f_stat f_gap f_walk f_rate f_stand f_pain f_die f_fav s_hp s_acc s_n' },
+  house: { gen: 'w l fl fh0 fh1 fh2 fh3 noin seal damage', out: 'style roof roofsh aroofsh rooft roofk legs legh chimney turn pitch rich earth sink sinkh sinkrun lum lumc', door, in: inside },
+  soldier: { gen: 'ai captive cpose cseat csith cscene chelp csay cby cdoor cwait carm cgun cthen cto hurt', job: 'task rz ridle rsee rout rlook rlost rpace gait form wp post fdist fcov covm covz radius still', come: 'start delay born spots sorder away late chute cfrom ch cspeed cfall cwide cland waves alive gap', fight: 'hp acc nades god calm spare sight first unseen tough gun dropmed f_brave f_bias f_supp f_stat f_gap f_walk f_rate f_stand f_pain f_die f_fav s_hp s_acc s_n' },
   vehicle: { way: 'start delay born late route move mto mh mside msec mdmg lead space chase cpos cside cstart czone crash cdir cto pf speed stopm nobend give pull fit', men: 'men pman driver crew crewai crewhp crewwp crewdo fcov crewcov arms rshoot enterby pseat px py pz enter leave', fire: 'fire firewp firezone mg mgfire target rate miss mgacc', ev: 'jcnt jl jn jt jwhen jz jafter jhide' },
   flak: { men: 'men job target rate miss task post wp chp', ev: 'bomb fuse jcnt jl jn jt jwhen jz jafter jhide' },
 }
 F.building = { out: F.house.out, door, in: inside }
 export const groupOf = (kind: string, f: { k: string; l: L }): string => {
-  if (kind === 'soldier' && f.k === 'cto') return /^Uçak/.test(f.l[0]) ? 'come' : 'job'
+  if (kind === 'soldier' && f.k === 'cto') return /^Uçak/.test(f.l[0]) ? 'come' : 'gen'
   for (const [g, ks] of Object.entries(F[kind] ?? {})) if (ks.split(' ').includes(f.k)) return g
   return 'gen'
 }
