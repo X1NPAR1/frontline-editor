@@ -36,7 +36,7 @@ export function waterPrims(o: Obj): Prim[] {
   return out
 }
 export function ladderPrims(o: Obj, shown = false): Brush[] {
-  const h = o.d.h, m = 'normandy/trim/wood@trim_beam1', out: Brush[] = [box(-1, -10, 0, 1, 10, h, shown ? CAULK : 'common/ladder')]
+  const h = o.d.h, m = 'normandy/trim/wood@trim_beam1', out: Brush[] = [/* wider than the rails and before them: a player who touches a rail first cannot climb */ shown ? box(-1, -10, 0, 1, 10, h, CAULK) : box(-2.5, -14, 0, 2.5, 14, h, 'common/ladder')]
   for (const s of [-1, 1]) out.push(box(-1.5, s * 10 - 1.5, 0, 1.5, s * 10 + 1.5, h + 6, m)); for (let z = 10; z < h; z += 14) out.push(box(-1, -9, z, 1, 9, z + 2, m)); return out
 }
 

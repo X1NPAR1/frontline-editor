@@ -1111,7 +1111,7 @@ take_over (q)
 	else if (q.kind == "attack")
 		self a_attack ("@self", q.a, q.b, q.c, q.d);
 	else if (q.kind == "defend")
-		self a_defend ("@self", q.a, q.b);
+		self a_defend ("@self", q.a, q.b, q.go, q.how, q.near, q.close, q.slot, q.many);
 	else if (q.kind == "follow")
 		self a_follow ("@self", q.a, q.b, q.c, q.d);
 	else if (q.kind == "roam")
@@ -1388,6 +1388,13 @@ task (u)
 		self thread follow_player();
 	else if (u.task == "roam" && isdefined (u.roam))
 		self thread roam_life (u.roam);
+	else if (u.task == "guard" && isdefined (u.dhow))
+	{
+		if (!isdefined (u.dslot))
+			u.dslot = 0;
+		self thread a_defend ("@self", u.post, u.radius, u.dgo, u.dhow, u.dnear, u.dclose, u.dslot % u.dmany, u.dmany);
+		u.dslot++;
+	}
 	else if (u.task == "guard")
 		self setgoalpos (self place (u.post));
 	else if (u.task == "siege" && isdefined (level.fe_siege[u.id]))
@@ -1515,6 +1522,7 @@ newtask()
 	self post_level();
 	self.fe_did = undefined;
 	self.fe_close = undefined;
+	self.fe_sortie = undefined;
 	if (isdefined (self.fe_suppwas))
 		self.suppressionwait = self.fe_suppwas;
 	self.fe_suppwas = undefined;
@@ -4122,18 +4130,339 @@ cover_type (n)
 	return undefined;
 }
 
-a_defend (u, p, r)
+// go: how they get there; how: what they do there; near: what follows when the enemy is closer than this. Without these: as always
+a_defend (u, p, r, go, how, near, close, slot, many)
 {
 	self till_born (u);
 	org = self place (p);
 	list = self order_men (u);
+	team = spawnstruct();
+	team.men = [];
+	if (!isdefined (go))
+		go = "";
+	if (!isdefined (how))
+		how = "";
+	if (!isdefined (near))
+		near = "";
+	if (!isdefined (close))
+		close = 350;
+	if (!isdefined (many))
+		many = list.size;
 	for (i = 0; i < list.size; i++)
 	{
 		list[i] newtask();
 		list[i] did ("defend", p, r);
-		list[i].goalradius = r;
-		list[i] setgoalpos (org);
+		if (go == "" && how == "")
+		{
+			list[i].goalradius = r;
+			list[i] setgoalpos (org);
+			continue;
+		}
+		n = i;
+		if (isdefined (slot))
+			n = slot;
+		q = list[i].fe_did;
+		q.go = go;
+		q.how = how;
+		q.near = near;
+		q.close = close;
+		q.slot = n;
+		q.many = many;
+		team.men[i] = list[i];
+		list[i] thread defend_man (org, r, go, how, near, close, n, many, team);
 	}
+}
+
+// a defence that is led: the way there, then a place of his own that he holds, changes or leaves for a moment
+defend_man (org, r, go, how, near, close, n, many, team)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	println ("FE DEFEND ", self.fe, " ", n, " go ", go, " how ", how, " near ", near);
+	self defend_way (org, r, go);
+	if (how == "")
+	{
+		self.goalradius = r;
+		self setgoalpos (org);
+		return;
+	}
+	hops = how == "hop" || how == "half" && n % 2;
+	a = vectortoangles (self.origin - org);
+	yaw = a[1];
+	if (how == "round")
+		yaw = 360 * n / many;
+	bad = [];
+	c = undefined;
+	why = "first";
+	behind = 0;
+	turned = 0;
+	deep = 0;
+	rest = 0;
+	next = 0;
+	calm = gettime();
+	was = yaw;
+	while (1)
+	{
+		foe = self foe_near (6000);
+		sees = isdefined (foe) && self cansee (foe);
+		if (isdefined (foe))
+		{
+			a = vectortoangles (foe.origin - org);
+			yaw = a[1];
+			if (distance (foe.origin, self.origin) < close * 1.5)
+				calm = gettime();
+		}
+		if (why == "" && near != "" && sees && gettime() > rest && distance (foe.origin, self.origin) < close)
+		{
+			if (near == "back" && deep < 3)
+			{
+				deep++;
+				why = "back";
+				rest = gettime() + 5000;
+			}
+			else if (near == "out" && team defend_out() * 2 < many)
+			{
+				self defend_charge (foe, org, r + close);
+				rest = gettime() + 6000;
+				why = "home";
+			}
+		}
+		// it has been quiet for a while: forward again
+		if (why == "" && deep && gettime() > calm + 15000)
+		{
+			deep = 0;
+			why = "forward";
+		}
+		if (why == "" && isdefined (c) && sees && how != "round" && ahead (c.origin, c.angles[1], foe.origin) < 0 - 0.1)
+			behind++;
+		else
+			behind = 0;
+		if (behind > 5)
+			why = "behind";
+		if (how == "front" && isdefined (foe) && turned_away (yaw, was))
+			turned++;
+		else
+			turned = 0;
+		if (why == "" && turned > 5)
+			why = "turn";
+		if (why == "" && next && gettime() > next)
+		{
+			// half of them at most are on the move at the same time
+			if (team defend_moving() * 2 < many)
+				why = "hop";
+		}
+		if (why != "")
+		{
+			next = 0;
+			wide = r * (1 - deep * 0.28);
+			if (wide < 130)
+				wide = 130;
+			if (wide > r)
+				wide = r;
+			to = self.origin;
+			look = yaw;
+			if (how == "round")
+			{
+				look = 360 * n / many;
+				f = anglestoforward ((0, look, 0));
+				to = org + (f[0] * wide * 0.7, f[1] * wide * 0.7, 0);
+			}
+			else if (how == "front")
+			{
+				f = anglestoforward ((0, yaw, 0));
+				side = (n - (many - 1) / 2) * 100;
+				if (side > wide * 0.75)
+					side = wide * 0.75;
+				if (side < 0 - wide * 0.75)
+					side = 0 - wide * 0.75;
+				to = org + (f[0] * wide * 0.6 - f[1] * side, f[1] * wide * 0.6 + f[0] * side, 0);
+			}
+			else if (hops)
+			{
+				f = anglestoforward ((0, randomfloat (360), 0));
+				k = wide * randomfloat (1);
+				to = org + (f[0] * k, f[1] * k, 0);
+			}
+			else if (deep || distance (self.origin, org) > wide)
+				to = org;
+			was = yaw;
+			old = c;
+			if (why == "home" || why == "first")
+				old = undefined;
+			q = self cover_pick (to, look, org, wide, old, bad);
+			if (!isdefined (q) && isdefined (c) && distance (c.origin, org) <= wide)
+				q = c;
+			if (isdefined (q))
+			{
+				c = q;
+				println ("FE DEFEND ", why, " ", self.fe, " ", c.type, " ", c.origin, " off ", distance (c.origin, org));
+				if (!(self defend_to (c)))
+				{
+					bad[bad.size % 8] = c;
+					c = undefined;
+					self.fe_covmine = undefined;
+					foe = self foe_near (1200);
+					if (!isdefined (foe))
+					{
+						why = "stuck";
+						wait (0.5);
+						continue;
+					}
+					// the enemy holds him here: he fights where he is and tries again later
+					println ("FE DEFEND here ", self.fe);
+					self.goalradius = 60;
+					self setgoalpos (self.origin);
+					next = gettime() + 4000 + randomint (3000);
+					why = "";
+					continue;
+				}
+			}
+			else
+			{
+				// no cover here: he fights from open ground at his place
+				c = undefined;
+				self.fe_covmine = undefined;
+				p = open_place (to, org, wide);
+				println ("FE DEFEND open ", self.fe, " ", p);
+				self.goalradius = 60;
+				self setgoalpos (p);
+				next = gettime() + 12000 + randomint (5000);
+				bad = [];
+			}
+			if (hops)
+				next = gettime() + 5000 + randomint (5000);
+			why = "";
+		}
+		wait (0.4 + randomfloat (0.2));
+	}
+}
+
+// the way to the place that is defended
+defend_way (org, r, go)
+{
+	far = r * 0.8;
+	if (far < 100)
+		far = 100;
+	if (go == "" || distance (self.origin, org) <= far)
+		return;
+	if (go == "cover")
+	{
+		self safe_way (org, far);
+		return;
+	}
+	still = 0;
+	for (t = 0; t < 90 && still < 6 && distance (self.origin, org) > far; t++)
+	{
+		old = self.origin;
+		self.goalradius = 48;
+		self eyes_shut();
+		self setgoalpos (org);
+		if (go == "rush")
+			wait (1);
+		else
+			wait (2.6 + randomfloat (1.2));
+		if (distance (old, self.origin) < 12)
+			still++;
+		else
+			still = 0;
+		if (go == "rush")
+			continue;
+		self eyes_open();
+		self.goalradius = 40;
+		self setgoalpos (self.origin);
+		wait (0.4);
+		see = self foe_near (3000);
+		if (isdefined (see) && self cansee (see))
+			wait (1.2 + randomfloat (1.2));
+	}
+	self eyes_open();
+	println ("FE DEFEND there ", self.fe, " ", distance (self.origin, org));
+}
+
+// runs to this cover; false when he cannot get there
+defend_to (n)
+{
+	self cover_take (n);
+	self thread roam_way (n);
+	if (!isdefined (self foe_near (300)))
+		self eyes_shut();
+	slow = 0;
+	for (t = 0; t < 60 && slow < 9 && distance (self.origin, n.origin) > 40; t++)
+	{
+		old = self.origin;
+		wait (0.25);
+		if (distance (old, self.origin) < 5)
+			slow++;
+		else
+			slow = 0;
+	}
+	self eyes_open();
+	self.fe_covrun = undefined;
+	return distance (self.origin, n.origin) <= 60;
+}
+
+// at the enemy who has come too close, and back as soon as he is dead or too far away
+defend_charge (foe, org, far)
+{
+	println ("FE DEFEND out ", self.fe);
+	self.fe_sortie = gettime() + 9000;
+	self.fe_covmine = undefined;
+	self.goalradius = 90;
+	for (t = 0; t < 16; t++)
+	{
+		if (!isdefined (foe) || !isalive (foe) || distance (self.origin, org) > far || distance (foe.origin, org) > far + 200)
+			break;
+		self setgoalpos (foe.origin);
+		wait (0.5);
+	}
+	self.fe_sortie = undefined;
+}
+
+defend_out()
+{
+	k = 0;
+	for (i = 0; i < self.men.size; i++)
+		if (isdefined (self.men[i]) && isalive (self.men[i]) && isdefined (self.men[i].fe_sortie) && self.men[i].fe_sortie > gettime())
+			k++;
+	return k;
+}
+
+defend_moving()
+{
+	k = 0;
+	for (i = 0; i < self.men.size; i++)
+		if (isdefined (self.men[i]) && isalive (self.men[i]) && isdefined (self.men[i].fe_covrun))
+			k++;
+	return k;
+}
+
+// these two directions are far apart
+turned_away (a, b)
+{
+	f = anglestoforward ((0, a, 0));
+	g = anglestoforward ((0, b, 0));
+	return f[0] * g[0] + f[1] * g[1] < 0.57;
+}
+
+// a place he can stand on near this one, inside the ring
+open_place (to, org, wide)
+{
+	all = all_nodes();
+	best = org;
+	far = 100000;
+	for (i = 0; i < all.size; i++)
+	{
+		o = all[i].origin;
+		if (distance (o, org) > wide || positive (o[2] - org[2]) > 100)
+			continue;
+		d = distance (o, to);
+		if (d < far)
+		{
+			far = d;
+			best = o;
+		}
+	}
+	return best;
 }
 
 // they run to their places whatever happens; fire: they shoot on the way
@@ -16834,7 +17163,8 @@ kick_next (team, mid, men)
 	for (i = 0; i < list.size; i++)
 	{
 		m = list[i];
-		if (!isalive (m) || !isdefined (m.fe_unit) || (isdefined (m.fe_unit.crew) && !isdefined (m.fe_out)) || isdefined (m.fe_unit.sc))
+		// never a prisoner: the order would free him before his time
+		if (!isalive (m) || !isdefined (m.fe_unit) || isdefined (m.fe_captive) || (isdefined (m.fe_unit.crew) && !isdefined (m.fe_out)) || isdefined (m.fe_unit.sc))
 			continue;
 		if (isdefined (m.fe_busy))
 		{

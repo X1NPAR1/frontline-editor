@@ -14,7 +14,7 @@ export interface Rule { k: string; l: L; c: string; /** the middle: a field with
 const PLAYER = () => '@player'
 export const OBJRINGS: Record<string, Rule[]> = {
   soldier: [{ k: 'fdist', l: ['yanında bu kadar yakın durur', 'he stays this close to you'], c: STAY, of: PLAYER },
-    { k: 'radius', l: ['bu halkadan uzağa gitmez', 'he does not go farther than this'], c: STAY, of: d => d.task === 'guard' ? d.post : '@self', on: d => ['hold', 'guard'].includes(d.task ?? 'hold') && !d.captive },
+    { k: 'radius', l: ['bu halkadan uzağa gitmez', 'he does not go farther than this'], c: STAY, of: d => d.task === 'guard' ? d.post : '@self', on: d => ['hold', 'guard'].includes(d.task ?? 'hold') && !d.captive }, { k: 'dclose', l: ['düşman buraya kadar gelince', 'when the enemy is this close'], c: DANGER, on: d => !d.captive && d.task === 'guard' && !!d.dhow && !!d.dnear },
     { k: 'away', l: ['sana bundan yakında ortaya çıkmaz', 'he never appears closer to you than this'], c: BORN, of: PLAYER },
     { k: 'sight', l: ['buraya kadar görür', 'he sees this far'], c: EYES, on: d => d.sight > 0 },
     { k: 'cwide', l: ['bu halkaya dağılarak inerler', 'they come down spread over this ring'], c: BORN },
@@ -48,7 +48,7 @@ export const CONDRINGS: Record<string, Rule[]> = {
 export const ACTRINGS: Record<string, Rule[]> = {
   raid: [{ k: 'r', l: ['patlama buraya kadar zarar verir', 'the blast does harm this far'], c: DANGER, of: 'p' }],
   attack: [{ k: 'close', l: ['buraya kadar yaklaşırlar', 'they come this close'], c: STAY, of: 't', on: d => !!d.how }], airraid: [{ k: 'len', l: ['bombalar bu halkaya düşer', 'the bombs fall inside this ring'], c: DANGER, of: 'p', on: d => !d.q && d.how !== 'pass' }, { k: 'len', l: ['mermiler bu halkaya düşer', 'the bullets hit inside this ring'], c: DANGER, of: 'g', on: d => ['bombgun', 'gunbomb'].includes(d.how) }],
-  defend: [{ k: 'r', l: ['bu halkayı savunurlar', 'they defend this ring'], c: STAY, of: 'p' }], newjob: [{ k: 'r', l: ['bu halkadan uzağa gitmezler', 'they do not go farther than this'], c: STAY, of: 'p' }],
+  defend: [{ k: 'r', l: ['bu halkayı savunurlar', 'they defend this ring'], c: STAY, of: 'p' }, { k: 'close', l: ['düşman buraya kadar gelince', 'when the enemy is this close'], c: DANGER, of: 'u', on: d => !!d.how && !!d.near }], newjob: [{ k: 'r', l: ['bu halkadan uzağa gitmezler', 'they do not go farther than this'], c: STAY, of: 'p' }, { k: 'dclose', l: ['düşman buraya kadar gelince', 'when the enemy is this close'], c: DANGER, of: 'o', on: d => d.how === 'guard' && !!d.dhow && !!d.dnear }],
   follow: [{ k: 'dist', l: ['bu kadar yakında takip eder', 'he follows this close'], c: STAY, of: 't' }], followtill: [{ k: 'dist', l: ['bu kadar yakında takip eder', 'he follows this close'], c: STAY, of: PLAYER }],
   tone: [{ k: 'range', l: ['ses buraya kadar duyulur', 'heard up to here'], c: SOUND, of: 'from' }], leapon: [{ k: 'd', l: ['asker en çok buradan atlar', 'a man jumps from here at most'], c: NEAR, of: 'v' }],
   boom: [{ k: 'r', l: ['patlama buraya kadar zarar verir', 'the blast does harm this far'], c: DANGER, of: 'p' }], mortar: [{ k: 'r', l: ['mermiler bu halkanın içine düşer', 'the shells fall inside this ring'], c: DANGER, of: 'p' }],

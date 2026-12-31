@@ -68,6 +68,6 @@ export function campPrims(o: Pick<Obj, 'd'>, shown = false): Brush[] {
   const lx = -R - 9, x = new Xf(0, [lx, 0, 0]); for (const b of ladder(H, shown)) out.push(b.moved(x)); return out
 }
 /** a man climbs on its brush, and steps onto the deck */
-const ladder = (h: number, shown: boolean): Brush[] => { const out = [box(-1, -10, 0, 1, 10, h, shown ? 'common/caulk' : 'common/ladder')]; for (const s of [-1, 1]) out.push(box(-1.5, s * 10 - 1.5, -10, 1.5, s * 10 + 1.5, h + 5, WOOD)); for (let z = 10; z < h; z += 14) out.push(box(-1, -9, z, 1, 9, z + 2, WOOD)); return out }
+const ladder = (h: number, shown: boolean): Brush[] => { const out = [/* wider than the rails and before them: a player who touches a rail first cannot climb */ shown ? box(-1, -10, 0, 1, 10, h, 'common/caulk') : box(-2.5, -14, 0, 2.5, 14, h, 'common/ladder')]; for (const s of [-1, 1]) out.push(box(-1.5, s * 10 - 1.5, -10, 1.5, s * 10 + 1.5, h + 5, WOOD)); for (let z = 10; z < h; z += 14) out.push(box(-1, -9, z, 1, 9, z + 2, WOOD)); return out }
 /** the box it takes, from back to front and from side to side */
 export const campBox = (d: Record<string, any>): [number, number, number, number] => { const q = lookOf(d), k = size(d); if (q.wall) { const y = hangSize(d)[0] / 2; return [-3, -y, 6, y] } if (q.id === 'pole' || q.id === 'polesoviet') return [-10, -10, 10, (q.id === 'pole' ? 112 : 84) * k + 6]; if (q.id === 'bar') return [-8, -88 * k - 36, 8, 88 * k + 8]; const f = q.foot ?? [20, 20]; return [-f[0], -f[1], f[0], f[1]] }
