@@ -980,13 +980,14 @@ Pathfinder görevindeki MG’li ev gibi: bomba düşer, duvar kırılır, yerdek
 1. **Yapı › Yıkıntı** içinden **Yanacak zemin**i seç, evin içinde yere tıkla. Duvar için **Yanacak duvar**ı seç, duvara tıkla. Boyunu sağdan ya da kenarından çekerek ayarla. İstediğin kadar koy.
    - Kendi biçimini istersen **Çizerek yap**ı seç: yerde ya da duvarda basılı tutup çevresini çiz, bırak. Sonra **Biçimini çiz** ile yeniden çizebilirsin.
 2. **Kırılacak yer** ile duvarda yıkılacak parçayı çiz.
-3. Senaryoda **Şu olunca** kısmını seç, yapılacak iş olarak **Baskın bombası: ev vurulsun, yansın** ekle.
+3. Senaryoda **Şu olunca** kısmını seç, yapılacak iş olarak **Eve bomba düşsün: kırılsın, yansın** ekle.
 4. **Bomba nereye düşsün**: çizdiğin kırılacak yeri seç. **Nereler yanık tahta olsun**: yanacak yerleri seç.
 5. İstersen **Hangi MG yok olsun**, **silinecek eşyalar**, **evden duman** ve **küçük patlamalar** ayarlarını da ver.
 
 - Yanacak yerde **Kaç yerde ateş olsun**, **Ateşin boyu** ve **Kaç saniye yansın** ayarlanır. Ateş sönünce tahta kor halinde kalır.
 - **Baştan beri yansın** dersen bomba beklemez.
-- Bomba olmadan yakmak için **Yanacak yeri yak** işini kullan.
+- Bomba olmadan yakmak için **Yanacak yeri yak** işini kullan. Yakınına uçak bombası düşerse de tutuşur.
+- Bir yeri hiçbir şey yakmıyorsa **Denetle** bunu sana söyler.
 - Zeminin kırılıp delik açıldığı yerde yanık tahta görünmez.
 
 ## Yıkıntı, yangın, duman

@@ -20762,6 +20762,20 @@ raid_guns (a, d, z, len, dmg)
 	}
 }
 
+// a bomb of a plane lights the places that burn where it comes down
+raid_fire (org)
+{
+	wait (0.85);
+	if (!isdefined (level.fe_charids))
+		return;
+	for (i = 0; i < level.fe_charids.size; i++)
+	{
+		c = level.fe_char[level.fe_charids[i]];
+		if (distance ((c.org[0], c.org[1], 0), (org[0], org[1], 0)) < c.r + 120)
+			level thread char_burn (level.fe_charids[i]);
+	}
+}
+
 raid_bombs (a, d, z, len, dmg)
 {
 	k = len / 420;
@@ -20770,7 +20784,9 @@ raid_bombs (a, d, z, len, dmg)
 	for (i = 0; i <= k; i++)
 	{
 		x = len * i / k;
-		level thread shell (ground_at ((a[0] + d[0] * x + randomint (120) - 60, a[1] + d[1] * x + randomint (120) - 60, z + 60)), dmg);
+		g = ground_at ((a[0] + d[0] * x + randomint (120) - 60, a[1] + d[1] * x + randomint (120) - 60, z + 60));
+		level thread shell (g, dmg);
+		level thread raid_fire (g);
 		wait (len / k / 3200 + 0.05);
 	}
 }

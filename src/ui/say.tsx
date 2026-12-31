@@ -49,8 +49,8 @@ export const mapKinds = (to: string[]) => to.flatMap(x => x === 'thing' ? ['prop
 const onMap = (g: Gap) => mapKinds(g.f.to ?? []).some(k => KINDS[k]) && !g.f.to!.some(x => x === 'door' || x === 'win')
 /** asks for one open place after the other on the map, then goes back to where the author was */
 export function fillOnMap(id: string) {
-  const s = get(), back = { view: s.view, sel: s.sel }, next = () => { const e = get().p.events.find(q => q.id === id), g = e && gapsOf(e).find(onMap); if (!g) return set(back)
-    set({ view: 'map', tool: { k: 'pick', to: mapKinds(g.f.to!), q: g.f.l, done: v => { edit(p => ({ ...p, events: p.events.map(q => q.id === id ? fillGap(q, g, v) : q) })); next() } } }) }
+  const s = get(), back = { view: s.view, sel: s.sel }, e0 = s.p.events.find(q => q.id === id), all = e0 ? gapsOf(e0).filter(onMap).length : 0; let n = 0; const next = () => { const e = get().p.events.find(q => q.id === id), g = e && gapsOf(e).find(onMap); if (!g) return set(back)
+    set({ view: 'map', tool: { k: 'pick', to: mapKinds(g.f.to!), q: g.f.l, nth: all > 1 ? [++n, Math.max(all, n)] : undefined, done: v => { edit(p => ({ ...p, events: p.events.map(q => q.id === id ? fillGap(q, g, v) : q) })); next() } } }) }
   next()
 }
 /** says what is still missing and leads there */

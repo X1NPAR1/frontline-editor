@@ -944,13 +944,14 @@ Like the house with the machine gun in Pathfinder: a bomb falls, the wall breaks
 1. In **Buildings › Ruins** choose **Floor that burns** and click a floor inside the house. For a wall choose **Wall that burns** and click the wall. Set the size on the right or pull its sides. Put as many as you like.
    - For a shape of your own choose **Draw it**: hold and draw round it on a floor or a wall, then let go. **Draw its shape** draws it again later.
 2. Draw the part of the wall that falls with **Breakable part**.
-3. In the scenario choose when it happens and add the action **Bomb on the house: it breaks and burns**.
+3. In the scenario choose when it happens and add the action **A bomb hits the house: it breaks and burns**.
 4. **Where the bomb hits:** the breakable part you drew. **What turns into burnt boards:** the places that burn.
 5. If you like, also set the machine gun that is destroyed, things that disappear, smoke from the house and small explosions.
 
 - A place that burns has a number and size of fires and a time. When the fires are out, the boards keep glowing.
 - With **From the start** it does not wait for a bomb.
-- **Set a place on fire** lights it without a bomb.
+- **Set a place on fire** lights it without a bomb. A bomb from a plane that falls close to it lights it too.
+- If nothing ever lights the place, **Check** tells you so.
 - No burnt boards show over a hole in the floor.
 
 ## Ruins, fires, smoke

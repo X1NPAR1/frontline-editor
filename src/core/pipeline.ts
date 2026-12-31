@@ -176,6 +176,10 @@ export function ownLight(file: string, built: Built) {
   const T = built.tints ?? [], b = fs.readFileSync(file), E = new Bsp(b).ents, m = E.some(e => e.fe_lum); if (!T.length && !m) return
   const t = Buffer.from(tintMap(b, T)); fs.writeFileSync(file, m ? writeEnts(t, entText(lumEnts(E)).replace(/\0$/, '')) : t)
 }
+/** no more than this many seconds for the light of the sky */
+export const MOSTLIGHT = 600
+/** how many seconds flare still needs, by its own words: "1.65% complete, 2:37 done, 2:35:46 remaining" */
+export function leftOf(s: string): number | null { const m = [...s.matchAll(/complete, [^%]*? done, (?:(\d+) seconds?|([\d:]+)) remaining/g)].at(-1); return !m ? null : m[1] ? +m[1] : m[2].split(':').reduce((a, q) => a * 60 + +q, 0) }
 export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fast' | 'full', log: Log, signal?: AbortSignal) {
   const base = path.join(d.game, 'Main', 'maps', p.map), bin = d.tools, tail = (s: string) => s.trim().split(/[\r\n]+/).slice(-3).join(' | ').slice(-300)
   for (const e of ['.bsp', '.prt', '.lin']) fs.rmSync(base + e, { force: true })
@@ -188,7 +192,14 @@ export async function compileMap(p: Project, built: Built, d: Dirs, quality: 'fa
   if (fs.existsSync(base + '.lin') || /leaked/i.test(r.out)) throw new BuildError('leak', tail(r.out)); if (r.code !== 0 || !fs.existsSync(base + '.bsp')) throw new BuildError('bsp', tail(r.out))
   const warn = r.out.split(/[\r\n]+/).filter(l => /MAX_|not found|degenerate|duplicate plane|bad (brush|side)|couldn't|error/i.test(l)).slice(0, 20)
   log('vis', '', .25); r = await run(path.join(bin, 'q3map.exe'), ['-vis', ...(quality === 'fast' ? ['-fast'] : []), base + '.map'], bin, s => log('vis', s, .3), signal); if (r.code !== 0) throw new BuildError('vis', tail(r.out))
-  log('light', '', .4); r = await litShort(base + '.bsp', () => run(path.join(bin, 'flare.exe'), [...(quality === 'fast' ? ['-Fast'] : []), '-MergeOccluders', '-sundiffusesamples', quality === 'fast' ? '4' : ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6', base + '.bsp'], bin, s => log('light', s, .55), signal))
+  log('light', '', .4); const flare = (a: string[], sig = signal, see?: (s: string) => void) => litShort(base + '.bsp', () => run(path.join(bin, 'flare.exe'), [...a, base + '.bsp'], bin, s => { log('light', s, .55); see?.(s) }, sig))
+  if (quality === 'fast') r = await flare(['-Fast', '-MergeOccluders', '-sundiffusesamples', '4'])
+  else {
+    // the light of the whole sky takes hours on a rich map: when it says so itself, the sky is taken from straight above, which takes seconds. All else stays as fine
+    const stop = new AbortController(), pass = () => stop.abort(), dark = fs.readFileSync(base + '.bsp'); let at = 0, long = false; signal?.addEventListener('abort', pass)
+    r = await flare(['-MergeOccluders', '-sundiffusesamples', ({ soft: '4', sharp: '10' } as Record<string, string>)[p.env.shq] ?? '6'], stop.signal, s => { const left = leftOf(s); if (left === null || long) return; if (left <= MOSTLIGHT) { at = 0; return } at ||= Date.now(); if (Date.now() - at > 25000) { long = true; stop.abort() } })
+    signal?.removeEventListener('abort', pass); if (long && !signal?.aborted) { fs.writeFileSync(base + '.bsp', dark); log('light', 'the light of the sky is made the short way', .5); r = await flare(['-MergeOccluders', '-FastDiffuseSun']) }
+  }
   const b = new Bsp(fs.readFileSync(base + '.bsp')); if (r.code !== 0 || !b.lump[1].len && !p.base) throw new BuildError('light', tail(r.out))
   ownLight(base + '.bsp', built)
   return { warn, hidden, soups: b.soups.length, indexes: b.soups.reduce((s, q) => s + q.ni, 0), light: b.lump[1].len }

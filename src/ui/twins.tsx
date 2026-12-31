@@ -5,13 +5,16 @@ import { slips } from '../core/storycheck.ts'
 import type { Slip } from '../core/storycheck.ts'
 import { mates, twinText, twins } from '../core/twice.ts'
 import type { Twin } from '../core/twice.ts'
-import type { Ev } from '../core/schema.ts'
+import type { Ev, Project } from '../core/schema.ts'
 import { Icon } from './icons.tsx'
 import { edit, set, toast, useS, useT } from './store.ts'
+/** several places of the screen ask for the same: it is worked out once for each state of the project */
+function shared<T>(f: (p: Project) => T) { let was: any[] = [], got: T; return (p: Project) => { const k = [p.events, p.scenes, p.objs, p.talks, p.whole]; if (!got || k.some((v, i) => v !== was[i])) { got = f(p); was = k } return got } }
+const allTwins = shared(twins), allSlips = shared(slips)
 /** the doubles of one event; empty when all is well */
-export function useTwins(ev?: string): Twin[] { const p = useS(s => s.p), all = useMemo(() => twins(p), [p.events, p.scenes, p.objs]); return ev ? all.filter(t => t.at.some(s => s.ev === ev)) : all }
+export function useTwins(ev?: string): Twin[] { const p = useS(s => s.p), all = allTwins(p); return ev ? all.filter(t => t.at.some(s => s.ev === ev)) : all }
 /** the slips of the scenario, see storycheck.ts */
-export function useSlips(ev?: string): Slip[] { const p = useS(s => s.p), all = useMemo(() => slips(p), [p.events, p.scenes, p.objs, p.talks]); return ev ? all.filter(s => s.ev === ev) : all }
+export function useSlips(ev?: string): Slip[] { const p = useS(s => s.p), all = allSlips(p); return ev ? all.filter(s => s.ev === ev) : all }
 const open = (e: Ev) => e.scene ? set({ view: 'map', sel: [], tool: { k: 'select' }, scn: { id: e.scene, m: 'next', rest: [] } }) : set({ view: 'story', ev: e.id })
 export function Doubles({ ev }: { ev: string }) {
   const t = useT(), p = useS(s => s.p), L = useTwins(ev), G = useSlips(ev), M = useMemo(() => mates(p).get(ev) ?? [], [p.events, p.scenes, ev]); if (!L.length && !M.length && !G.length) return null

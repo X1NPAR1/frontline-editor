@@ -23,7 +23,7 @@ const label = (p: Project, id: any, e: 0 | 1): string => { const s = String(id ?
 export function wordsOf(p: Project, a: Act): L {
   const B = ACTS[a.t], one = (e: 0 | 1) => (B.say?.(a.a) ?? B.s)[e].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = a.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][e] ?? String(v ?? '') : f?.f === 'bool' ? word(f, v ?? f.def, a.a)[e] : Array.isArray(v) ? v.map(q => label(p, q, e)).join(', ') : label(p, v, e) }); return [one(0), one(1)]
 }
-interface Item { a: Act; key: string; words: L; at: Spot; /** how many long jobs come before it */ m: number; bg: boolean; ev: Ev }
+interface Item { a: Act; key: string; /** put into words only when they are shown */ words: () => L; at: Spot; /** how many long jobs come before it */ m: number; bg: boolean; ev: Ev }
 const start = (e: Ev) => e.on.t === 'called' ? 'called ' + e.id : JSON.stringify([e.on.t, Object.entries(e.on.a).filter(q => q[1] !== '' && q[1] !== undefined).sort(), e.delay || 0, ...(e.also?.length ? [e.also, !!e.all] : [])])
 const not = (a: Cond[], b: Cond[]) => a.some(x => b.some(y => x.t === y.t && JSON.stringify(x.a) === JSON.stringify(y.a) && !!x.not !== !!y.not))
 /** the events that count: not switched off, not the helpers a scene writes for itself */
@@ -31,7 +31,7 @@ const real = (p: Project) => p.events.filter(e => e.enabled && (!e.scene || e.id
 const whenOf = (p: Project, e: Ev): L => { const one = (o: On): L => { const B = EVENTS[o.t], z = (i: 0 | 1) => B.s[i].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = o.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][i] ?? '' : label(p, v, i) }); return [z(0), z(1)] }, L = onsOf(e).map(one); return [L.map(q => q[0]).join(e.all ? ' ve ' : ' ya da '), L.map(q => q[1]).join(e.all ? ' and ' : ' or ')] }
 function itemsOf(p: Project, e: Ev): Item[] {
   const out: Item[] = [], sc = e.scene ? p.scenes?.find(s => s.id === e.scene) : undefined; let m = 0
-  const put = (l: Act[], i: number, bg: boolean, words?: L) => { for (const a of l) { if (a.off || !ACTS[a.t]) continue; if (a.t === 'loop' && a.a.n === 1) { put(a.a.acts ?? [], i, bg || !!a.bg); continue } if (!SKIP.has(a.t)) out.push({ a, key: actKey(a), words: words ?? wordsOf(p, a), at: { ev: e.id, scene: sc?.id, i, name: e.name }, m, bg: bg || !!a.bg, ev: e }); if (LONG.has(a.t) && !bg && !a.bg) m++ } }
+  const put = (l: Act[], i: number, bg: boolean, words?: L) => { for (const a of l) { if (a.off || !ACTS[a.t]) continue; if (a.t === 'loop' && a.a.n === 1) { put(a.a.acts ?? [], i, bg || !!a.bg); continue } if (!SKIP.has(a.t)) out.push({ a, key: actKey(a), words: () => words ?? wordsOf(p, a), at: { ev: e.id, scene: sc?.id, i, name: e.name }, m, bg: bg || !!a.bg, ev: e }); if (LONG.has(a.t) && !bg && !a.bg) m++ } }
   if (sc) sc.steps.forEach((s, i) => { if (!doneStep(s)) return; const S = STEPS[s.t], w: L = [S.s(id => label(p, id, 0), s.a)[0], S.s(id => label(p, id, 1), s.a)[1]]; put(S.acts(s.a, p), i, !!s.bg, s.t === 'ready' ? undefined : w) })
   else e.acts.forEach((a, i) => put([a], i, false))
   return out
@@ -40,12 +40,12 @@ function itemsOf(p: Project, e: Ev): Item[] {
 const men = (p: Project, u: any): string[] => String(u ?? '').startsWith('#') ? squad(p, u).map((o: Obj) => o.id) : u ? [u] : []
 export function twins(p: Project): Twin[] {
   if (p.whole) return []
-  const I = real(p).flatMap(e => itemsOf(p, e)), out: Twin[] = [], seen = new Set<string>()
+  const I = real(p).flatMap(e => itemsOf(p, e)), out: Twin[] = [], seen = new Set<string>(), S = new Map<Ev, string>(), first = (e: Ev) => S.get(e) ?? S.set(e, start(e)).get(e)!, crew = new Map<string, string[]>(), who = (u: any) => crew.get(String(u)) ?? crew.set(String(u), men(p, u)).get(String(u))!
   for (let i = 0; i < I.length; i++) for (let j = i + 1; j < I.length; j++) {
-    const a = I[i], b = I[j], one = a.ev === b.ev; if (!one && not(a.ev.conds, b.ev.conds)) continue; if (one && a.at.i === b.at.i) continue
-    const together = one ? a.m === b.m && (a.bg || b.bg) : a.m === 0 && b.m === 0 && start(a.ev) === start(b.ev), when = whenOf(p, a.ev), add = (t: Twin) => { const k = [t.k, t.key, a.at.ev, a.at.i, b.at.ev, b.at.i].join('|'); if (!seen.has(k)) { seen.add(k); out.push(t) } }
-    if (a.key === b.key && (ONCE.has(a.a.t) || together || !one && start(a.ev) === start(b.ev) || one && a.m === b.m)) { add({ k: 'same', key: a.key, what: a.words, at: [a.at, b.at], together: together || one && a.m === b.m, par: !one && start(a.ev) === start(b.ev), when, obj: p.objs.find(o => o.id === String(a.a.a.o ?? a.a.a.u ?? '').split(':')[0])?.id }); continue }
-    if (together && MOVE.has(a.a.t) && MOVE.has(b.a.t)) { const A = men(p, a.a.a.u), hit = men(p, b.a.a.u).find(q => A.includes(q)); if (hit) add({ k: 'clash', key: a.key + b.key, what: a.words, other: b.words, at: [a.at, b.at], together, when, obj: hit }) }
+    const a = I[i], b = I[j], one = a.ev === b.ev; if (a.key !== b.key && !(MOVE.has(a.a.t) && MOVE.has(b.a.t))) continue; if (!one && not(a.ev.conds, b.ev.conds)) continue; if (one && a.at.i === b.at.i) continue
+    const together = one ? a.m === b.m && (a.bg || b.bg) : a.m === 0 && b.m === 0 && first(a.ev) === first(b.ev), add = (t: Omit<Twin, 'when'>) => { const k = [t.k, t.key, a.at.ev, a.at.i, b.at.ev, b.at.i].join('|'); if (!seen.has(k)) { seen.add(k); out.push({ ...t, when: whenOf(p, a.ev) }) } }
+    if (a.key === b.key && (ONCE.has(a.a.t) || together || !one && first(a.ev) === first(b.ev) || one && a.m === b.m)) { add({ k: 'same', key: a.key, what: a.words(), at: [a.at, b.at], together: together || one && a.m === b.m, par: !one && first(a.ev) === first(b.ev), obj: p.objs.find(o => o.id === String(a.a.a.o ?? a.a.a.u ?? '').split(':')[0])?.id }); continue }
+    if (together && MOVE.has(a.a.t) && MOVE.has(b.a.t)) { const A = who(a.a.a.u), hit = who(b.a.a.u).find(q => A.includes(q)); if (hit) add({ k: 'clash', key: a.key + b.key, what: a.words(), other: b.words(), at: [a.at, b.at], together, obj: hit }) }
   } return out
 }
 /** events that start at the same moment, by event */
