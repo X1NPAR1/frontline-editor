@@ -426,6 +426,23 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - **Askeri sipere gönderme:** askeri seç, bir siper noktasına sağ tıkla ve **Bu sipere geçsin…** de. Duvara, sandığa, pencereye ya da boş yere sağ tıklarsan **Burada sipere geçsin…** çıkar; yakındaki siperi kendisi bulur. Ev seçmen gerekmez, kapılara dokunulmaz. Senaryo sayfasında birden çok asker için birkaç siper ekleyebilirsin.
 - **Askerin canını olayla değiştirme:** sahnede **Canı değişsin**, Senaryo sayfasında **Askerin canını değiştir**. Örnek: panzerfaust atmadan önce 2500, attıktan sonra 5. Normal asker 100'dür. Asker o an ölümsüzse yeni can, ölümsüzlük bitince geçerli olur.
 
+## Bir olayı birkaç şey başlatsın
+Olayın **Şu olunca** kısmının altında **Başlatan bir şey daha ekle** düğmesi vardır. Bir olaya en çok 6 başlatan koyabilirsin.
+1. Senaryo'da olayı aç, **Başlatan bir şey daha ekle** de ve listeden seç: kapı açılınca, sinyal gelince, düşman ölünce gibi.
+2. Üstünde sor: **Biri olunca** mı, **Hepsi olunca** mı?
+- **Biri olunca:** hangisi önce olursa olay o anda çalışır.
+- **Hepsi olunca:** her biri bir kez olmuş olmalı. Aynı anda olmaları gerekmez, sıraları da önemli değildir.
+- **Hâlâ öyleyse** çalışsın istersen (örneğin “kamyon o sırada yaşıyorsa”) başlatan değil **şart** ekle.
+- Yanındaki kalem ayarını açar, çarpı o başlatanı çıkarır.
+
+## Kapıyı aç, kır, kilitle
+**Bölge › Etkileşim** sayfasında iki bölüm vardır.
+- **Kapılar: aç, kır, kilitle:** bir kart seç, sonra haritada kapıya tıkla. *F ile kırıp açsın* (F’ye basınca kapı kırılır ve hep açık kalır), *F ile açılıp kapansın, Ateşle kırılsın, Bombayla patlasın, Kilitli dursun.* Binanın kapısıysa önce binaya tıkla.
+- **Kapıyı ne açsın, ne kırsın?** Kart sana sırayla sorar:
+  - **Kol kapıyı açsın / kırsın:** kapıya, sonra kolun duracağı yere tıkla.
+  - **Bölgeye girince açılsın / kırılsın:** kapıya, sonra bölgenin yerine tıkla.
+  - **Asker gelip kırsın:** askere, kapıya, sonra bölgenin yerine tıkla. Sen o bölgeye girince asker koşup kapıyı kırar.
+
 ## Kapı kırdırma ve duvardan atlatma
 
 - **Asker kapıyı kırsın:** bir asker, bir etiket ya da bütün Almanlar veya dostlar arasından en yakını ya da rastgele biri gider. **Yanında siper alacaklar** kapının yanına, duvar dibine dizilir. Kapı kırılınca hepsi seçtiğin yere girer. Asker kapıya varmadan ölürse aynı taraftan en yakın asker işi devralır. **Kapı kırılana kadar ölmesin** açıksa vurulsa da ölmez, kapı kırılınca yine ölebilir olur. Baştan **Ölmez** yaptığın asker (mesela Foley ya da Moody) kapıdan sonra da ölmez kalır.
@@ -587,7 +604,7 @@ Asker listesi kümelere ayrılmıştır. Müttefikler: Amerikan, İngiliz, Sovye
 ## Kendi seferin, bitiş ekranı ve bölge havası
 
 - **Görev bitince (Görev sekmesi):** sıradaki görevi seç. Kendi görevin de orijinal bir görev de olabilir. Her görevde sıradakini seçersen kendi seferin olur; sıra ekranda kutularla görünür. Kurulmamış görevi aç, bir kez **Oyna**’ya bas.
-- **Oyuncunun silahları: Yanında kalsın / Sıradaki görev versin.** Yanında kalırsa mermisi de aynı kalır.
+- **Bu haritadaki silahlar: Sıradaki haritaya taşınsın / Bu haritada kalsın.** Taşınırsa mermisi de aynı kalır. Orijinal görevlere silah taşınmaz.
 - Sıradaki görev, **Bölümü bitir** adımı çalışınca zafer ekranındaki düğmeyle açılır.
 - **Yükleme ekranı:** **Görev** sayfasında resme bas, oyunun resimlerinden seç ya da kendi resmini ekle. Oyun resmi bütün ekrana gerer; ekranınla aynı oranda, örneğin 1920×1080 kullan. Harita yüklenmeye başlamadan önce kısa bir an oyunun kendi resmi görünebilir.
 - **Ölüm ve zafer ekranı:** üstte yazan adı, resmi ve sözü değiştir. **Bilgisayardan resim ekle** ile kendi JPG ya da PNG resmini kullanırsın. Aynı resimler **Tam ekran resim** adımında da çıkar.
@@ -1067,6 +1084,18 @@ Başlangıç ekranında **Dışarıdan harita aç** eski ya da başkasının yap
 
 ## Sis
 **Işık, ses** sekmesindeki **Sis** düğmeleri: Yok, Hafif, Puslu, Sisli, Yoğun sis. Askerler de sisin arkasını göremez, uzaktan ateş etmez. Sisi görmek için **İçinde yürü**'ye bas.
+
+## Harita paketi
+**Sol üstteki menü › Harita paketi…** ya da başlangıç ekranındaki **Harita paketleri** birkaç haritanı bir arada yayınlar.
+1. **Yeni paket** de, adını yaz.
+2. **Pakete harita ekle** ile kayıtlı görevlerini seç. Oklarla sırala: 1., 2., 3. bölüm.
+3. **Nasıl oynansın:** *Sırayla, bölüm bölüm* dersen bir bölüm bitince zafer ekranındaki düğme sıradakini açar. *Ayrı ayrı* dersen seçtiğin haritalar yalnız aynı depoda durur.
+4. **Son harita bitince:** jenerik oynasın ya da başka bir göreve geçsin.
+5. **Dosyalar:** *Yalnız kaynak dosyaları* dersen indiren kişi `derleme.bat` ile kendisi derler. *Oynamaya hazır haritalar da olsun* dersen `oyna.bat` haritaları oyununa koyup ilk bölümü açar; bunun için her görevi önce bir kez **Oyna** ile kur.
+6. **GitHub'a gönder** hepsini tek depoya koyar. **Klasöre kaydet** aynı dosyaları bilgisayarına yazar.
+- Aynı paketi yeniden gönderirsen yalnız değişen dosyalar gider.
+- Görevlerinin kendisi değişmez. Kendi oyununda da art arda açılsınlar istersen **Bu sırayı kendi görevlerime de yaz** de.
+- İki görevin harita adı aynı olamaz. Orijinal haritanın üstüne yapılan görev pakete girmez, çünkü içinde oyunun kendi dosyaları vardır.
 
 ## GitHub'a göndermek
 **Sol üstteki menü › GitHub'a gönder…** görevini kendi GitHub hesabına düz dosyalar olarak koyar.

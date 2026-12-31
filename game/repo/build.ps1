@@ -1,6 +1,6 @@
 # Builds this Call of Duty (2003) mission from its plain files: copies them into the game, packs the tables,
 # runs q3map (bsp, vis) and flare (light), lets the game work out the ways of the soldiers, and starts it.
-param([string]$Game = '', [switch]$Fast, [switch]$NoPlay, [int]$Width = 0, [int]$Height = 0)
+param([string]$Game = '', [switch]$Fast, [switch]$NoPlay, [switch]$Part, [int]$Width = 0, [int]$Height = 0)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot; $map = '@MAP@'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
@@ -124,4 +124,4 @@ if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
 if (-not $done) { Fail ($T.nopaths + ' ' + $log) }
 Clean
 Say $T.done
-if (-not $NoPlay) { Start-Process -FilePath (Join-Path $Game 'CoDSP.exe') -WorkingDirectory $Game -ArgumentList (@('+set', 'com_introPlayed', '1') + $size + @('+set', 'sv_cheats', '1', '+set', 'g_connectpaths', '0', '+devmap', $map)) }
+if (-not $NoPlay -and -not $Part) { Start-Process -FilePath (Join-Path $Game 'CoDSP.exe') -WorkingDirectory $Game -ArgumentList (@('+set', 'com_introPlayed', '1') + $size + @('+set', 'sv_cheats', '1', '+set', 'g_connectpaths', '0', '+devmap', $map)) }

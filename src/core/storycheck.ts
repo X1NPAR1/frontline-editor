@@ -1,6 +1,6 @@
 /** Slips that are easy to make in a scenario and only show in the game: men left behind, a wave that is counted as dead before all of it came, too many men at once, a last speech nobody stands around for. Each has a way to mend it. */
 import { newEvent } from './defaults.ts'
-import { tagsOf } from './schema.ts'
+import { onsOf, tagsOf } from './schema.ts'
 import type { Act, Ev, L, Obj, Project } from './schema.ts'
 export type SlipKind = 'follow' | 'squad' | 'yet' | 'ring' | 'crowd'
 export interface Slip { k: SlipKind; ev: string; obj?: string; m: L; /** can be mended by itself */ can: boolean }
@@ -39,7 +39,7 @@ export function slips(p: Project): Slip[] {
 const speaker = (p: Project, talk: string) => { const w = p.talks.find(t => t.id === talk)?.lines.find(l => l.who)?.who ?? '', o = p.objs.find(q => q.id === w); return o && ally(o) && !o.hidden ? o : undefined }
 /** the events that still bring men of the group this one waits for */
 function notYet(p: Project, e: Ev): Ev[] {
-  const u = e.on.t === 'dead' ? String(e.on.a.u ?? '') : ''; if (u[0] !== '#') return []
+  const u = e.on.t === 'dead' && !e.also?.length ? String(e.on.a.u ?? '') : ''; if (u[0] !== '#') return []
   const G = p.objs.filter(o => o.t === 'soldier' && !o.hidden && covers(u, o)), by = p.events.filter(q => q.enabled && q !== e && [...deep(q.acts)].some(a => a.t === 'spawn' && G.some(o => covers(a.a.u, o))))
   const brought = (o: Obj) => by.filter(q => [...deep(q.acts)].some(a => a.t === 'spawn' && covers(a.a.u, o))), first = G.some(o => !brought(o).length && (o.d.start ?? 'begin') === 'begin')
   if (by.length + (first ? 1 : 0) < 2) return []

@@ -2,7 +2,7 @@
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import { newEvent } from './defaults.ts'
 import { ownNumbers } from './objn.ts'
-import { defaults } from './schema.ts'
+import { onsOf, defaults } from './schema.ts'
 import type { Block } from './blocks.ts'
 import type { Act, Ev, Field, L, Project } from './schema.ts'
 type A = [string, Record<string, any>?]
@@ -34,6 +34,6 @@ export function wishEvent(p: Project, w: Wish, name: string): Ev {
 export interface Gap { in: 'on' | 'conds' | 'acts'; i: number; f: Field; b: Block; a: Record<string, any> }
 export function gapsOf(e: Ev): Gap[] {
   const out: Gap[] = [], see = (k: Gap['in'], i: number, b: Block | undefined, a: Record<string, any>) => { if (b) for (const f of b.f) if (f.f === 'ref' && !f.opt && !f.adv && !f.fine && !a[f.k] && (f.def === '' || f.def === undefined) && (!f.show || f.show({ ...defaults(b.f), ...a }))) out.push({ in: k, i, f, b, a }) }
-  if (!e.host) see('on', 0, EVENTS[e.on.t], e.on.a); e.conds.forEach((c, i) => see('conds', i, CONDS[c.t], c.a)); e.acts.forEach((a: Act, i) => { if (!a.off) see('acts', i, ACTS[a.t], a.a) }); return out
+  if (!e.host) onsOf(e).forEach((o, i) => see('on', i, EVENTS[o.t], o.a)); e.conds.forEach((c, i) => see('conds', i, CONDS[c.t], c.a)); e.acts.forEach((a: Act, i) => { if (!a.off) see('acts', i, ACTS[a.t], a.a) }); return out
 }
-export const fillGap = (e: Ev, g: Gap, v: string): Ev => g.in === 'on' ? { ...e, on: { ...e.on, a: { ...e.on.a, [g.f.k]: v } } } : { ...e, [g.in]: (e[g.in] as Act[]).map((x, i) => i === g.i ? { ...x, a: { ...x.a, [g.f.k]: v } } : x) }
+export const fillGap = (e: Ev, g: Gap, v: string): Ev => g.in === 'on' && g.i ? { ...e, also: e.also!.map((o, i) => i === g.i - 1 ? { ...o, a: { ...o.a, [g.f.k]: v } } : o) } : g.in === 'on' ? { ...e, on: { ...e.on, a: { ...e.on.a, [g.f.k]: v } } } : { ...e, [g.in]: (e[g.in] as Act[]).map((x, i) => i === g.i ? { ...x, a: { ...x.a, [g.f.k]: v } } : x) }

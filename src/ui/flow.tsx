@@ -9,7 +9,7 @@ import { newEvent } from '../core/defaults.ts'
 import { arrange, linksOf, tie, untie } from '../core/flow.ts'
 import type { Link } from '../core/flow.ts'
 import type { Ev, Project } from '../core/schema.ts'
-import { Sentence } from './fields.tsx'
+import { OnSay, Sentence } from './fields.tsx'
 import { actKey, mates, twiceKeys } from '../core/twice.ts'
 import { Icon } from './icons.tsx'
 import { whenText } from './scenebar.tsx'
@@ -23,7 +23,7 @@ function Box({ data, selected }: { data: any; selected?: boolean }) {
   const e = data.e as Ev, t = useT(), scenes = useS(s => s.p.scenes), n = data.n as { in: number; out: number }, c = EVENTS[e.on.t]?.cat ?? 'logic', sc = e.scene ? scenes?.find(q => q.id === e.scene) : undefined, main = !e.scene || e.id === e.scene, M = data.mates as Ev[] | undefined, bad = data.twice as Set<string> | undefined, alone = e.on.t === 'called' && !n.in && !e.host, tied = hostText(useS(s => s.p), e)
   return <div className={`fbox c-${c}${e.enabled ? '' : ' off'}${selected ? ' sel' : ''}`}><Handle type="target" position={Position.Left} title={t(['Bağlantı buraya gelir', 'Links arrive here'])} />
     <header><i><Icon n={e.scene ? 'story' : ICON[c]} s={16} /></i><b>{e.name || t(EVENTS[e.on.t].l)}</b>{e.repeat && <Icon n="undo" s={13} />}</header>
-    <p className={'w' + (alone ? ' bad' : '')}>{alone ? <><Icon n="warn" s={14} />{t([NONE + ', bir bağlantı çek', 'Does not start by itself, link it'])}</> : tied ? t([`${tied.who} · ${tied.n}. ${tied.when[0]}`, `${tied.who} · ${tied.n}. ${tied.when[1]}`]) : sc && main ? whenText(sc.when, t) : <Sentence b={EVENTS[e.on.t]} a={e.on.a} />}</p>
+    <p className={'w' + (alone ? ' bad' : '')}>{alone ? <><Icon n="warn" s={14} />{t([NONE + ', bir bağlantı çek', 'Does not start by itself, link it'])}</> : tied ? t([`${tied.who} · ${tied.n}. ${tied.when[0]}`, `${tied.who} · ${tied.n}. ${tied.when[1]}`]) : sc && main ? whenText(sc.when, t) : <OnSay e={e} />}</p>
     {!!M?.length && <p className="mate"><Icon n="time" s={13} />{t(['Aynı anda başlar: ', 'Starts together with: '])}{M.slice(0, 3).map(q => q.name).join(', ')}{M.length > 3 && ` +${M.length - 3}`}</p>}
     {!!e.conds.length && <p className="i"><Icon n="lock" s={13} />{t(['Ama önce: ', 'But first: '])}<Sentence b={CONDS[e.conds[0].t]} a={e.conds[0].a} />{e.conds.length > 1 && ` +${e.conds.length - 1}`}</p>}
     <ol>{e.acts.slice(0, 6).map((a, i) => ACTS[a.t] && <li key={i} className={`c-${ACTS[a.t].cat}${a.off ? ' off' : ''}${bad?.has(actKey(a)) ? ' twice' : ''}`} title={bad?.has(actKey(a)) ? t(['Bu iş iki kere yaptırılıyor ya da başka bir emirle çakışıyor. Ayrıntısı Denetim’de.', 'This is done twice or clashes with another order. See Check for details.']) : undefined}><i><Icon n={a.t === 'wait' ? 'time' : ICON[ACTS[a.t].cat] ?? 'play'} s={13} /></i><span><Sentence b={ACTS[a.t]} a={a.a} /></span></li>)}{!e.acts.length && <li className="no">{t(['Henüz bir şey yapmıyor', 'Does nothing yet'])}</li>}</ol>{e.acts.length > 6 && <small>{t([`ve ${e.acts.length - 6} iş daha`, `and ${e.acts.length - 6} more`])}</small>}

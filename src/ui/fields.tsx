@@ -7,10 +7,10 @@ import { modelName } from '../core/names.ts'
 import { FURN } from '../core/plan.ts'
 import { fits } from './kit.tsx'
 import { OBSTACLES, obstacleName, obstacleOf } from '../core/obstacles.ts'
-import { ACTS, ACT_CATS, ORIGACT, ORIGCAT } from '../core/blocks.ts'
+import { EVENTS, ACTS, ACT_CATS, ORIGACT, ORIGCAT } from '../core/blocks.ts'
 import type { Block } from '../core/blocks.ts'
-import { aiOf, heroOf, HEROES, tagsOf, KINDS, defaults, CREWS, crewOf, manHp, SEATS, menOf, playerSeat, countOf, HPMAX, logPos, logVal } from '../core/schema.ts'
-import type { Act, Field, Obj, Vec } from '../core/schema.ts'
+import { onsOf, aiOf, heroOf, HEROES, tagsOf, KINDS, defaults, CREWS, crewOf, manHp, SEATS, menOf, playerSeat, countOf, HPMAX, logPos, logVal } from '../core/schema.ts'
+import type { Act, Ev, Field, Obj, Vec } from '../core/schema.ts'
 import { newObj } from '../core/defaults.ts'
 import { ITEMS, WEAPONS, gunIn, needsPlain } from '../core/compile.ts'
 import { ActorPlayer, getAnim, thumb } from './assets3d.ts'
@@ -53,6 +53,8 @@ export function refName(v: string): string {
 }
 export const fmt = (f: Field, v: any, a?: Record<string, any>): string => f.f === 'objn' ? f.give ? a?.nm?.trim() ? `${a.nm.trim()} (#${v})` : String(v) : +v > 0 ? objLabel(objectives(get().p), +v) : t2('yok', 'none') : f.f === 'ref' ? refName(v) : f.f === 'conds' ? condText(v, a?.any) : f.f === 'refs' ? (v ?? []).map(refName).join(', ') || '…' : f.f === 'bool' ? T(word(f, v, a)) : f.f === 'sel' ? T(f.opts?.find(o => o[0] === String(v))?.[1]) : f.f === 'weapon' ? T((WEAPONS.find(w => w[0] === v) ?? ITEMS.find(w => w[0] === v))?.[1]) || '…' : v === '' || v == null ? '…' : far(f, a) && Number.isFinite(+v) ? T(metreSay(+v)) : String(v).replace(/^wav:/, '')
 /** "{u} walks to {w}" with the values filled in */
+/** what an event starts on, in one line */
+export function OnSay({ e }: { e: Pick<Ev, 'on' | 'also' | 'all'> }) { const t = useT(); return <>{onsOf(e).map((o, i) => EVENTS[o.t] && <span key={i}>{i > 0 && t(e.all ? [' ve ', ' and '] : [' ya da ', ' or '])}<Sentence b={EVENTS[o.t]} a={o.a} /></span>)}</> }
 export function Sentence({ b, a }: { b: Block; a: Record<string, any> }) { useS(s => s.p); const t = useT(); return <>{t(b.say?.(a) ?? b.s).split(/(\{\w+\})/).map((q, i) => { const f = q[0] === '{' && b.f.find(x => x.k === q.slice(1, -1)); return f ? <b key={i} className={'v' + (a[f.k] === '' && !f.opt ? ' none' : '')}>{fmt(f, a[f.k] ?? f.def, a)}</b> : <span key={i}>{q}</span> })}</> }
 
 export function Thumb({ k }: { k: string }) { const [u, su] = useState(''), r = useRef<HTMLDivElement>(null); useEffect(() => { let on = true; su(''); const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); thumb(k).then(v => { if (on) su(v) }) } }, { rootMargin: '200px' }); io.observe(r.current!); return () => { on = false; io.disconnect() } }, [k]); return <div className="thumb" ref={r} data-k={k}>{u && <img src={u} alt="" draggable={false} />}</div> }

@@ -12444,6 +12444,7 @@ door_set (on)
 	}
 	self.fe_moving = 1;
 	self.fe_open = on;
+	self.fe_kicked = undefined;
 	m = self door_mate();
 	if (isdefined (m) && !isdefined (m.fe_gone))
 		m thread door_set (on);
@@ -12613,9 +12614,9 @@ doors()
 						near thread door_charge();
 				}
 			}
-			else if (k == "locked" || (k == "break" && !near.fe_open))
+			else if (k == "locked" || (k == "break" && !near.fe_open) || (isdefined (near.fe_kicked) && near.fe_open))
 			{
-				// shut for the player: nothing moves, so nothing is heard
+				// shut for the player, or broken in and open for good: nothing moves, so nothing is heard
 			}
 			else if (k == "kick" && !near.fe_open)
 			{
@@ -15354,6 +15355,31 @@ ev_ran (e)
 	println ("FE EVENT ", e);
 }
 
+// an event that needs several things: each of them counts from the moment it happened
+kept (e, i, now)
+{
+	k = e + "kept" + i;
+	s = level.fe_seen[k];
+	if (!isdefined (s))
+		s = 0;
+	// 0 waits, 1 has happened, 2 has been used and must be over before it counts again
+	if (s == 2 && !now)
+		s = 0;
+	else if (!s && now)
+	{
+		s = 1;
+		println ("FE KEPT ", e, " ", i);
+	}
+	level.fe_seen[k] = s;
+	return s == 1;
+}
+
+kept_new (e, n)
+{
+	for (i = 0; i < n; i++)
+		level.fe_seen[e + "kept" + i] = 2;
+}
+
 // who caused the event; actions use it as "@self"
 who()
 {
@@ -15632,6 +15658,7 @@ door_kicked (from)
 	if (isdefined (self.fe_open) && self.fe_open)
 		return;
 	self.fe_open = 1;
+	self.fe_kicked = 1;
 	self.fe_moving = 1;
 	m = self door_mate();
 	if (isdefined (m) && !isdefined (m.fe_gone))

@@ -1,6 +1,6 @@
 /** The "Fix" buttons of the check: each one mends exactly the problem it stands next to and can be undone. */
 import { inLake, isLake } from './lake.ts'
-import { newObj } from './defaults.ts'
+import { newEvent, newObj } from './defaults.ts'
 import { dropStep, putScene } from './quick.ts'
 import { twins } from './twice.ts'
 import { riding, KINDS } from './schema.ts'
@@ -9,11 +9,11 @@ import { mendSlip } from './storycheck.ts'
 import type { SlipKind } from './storycheck.ts'
 import { lift } from './skyway.ts'
 import { Ground, edgeLine, edgeOf, inLine, linePts } from './world.ts'
-export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift' | 'seen' | 'odone' | 'keep' | 'start' | SlipKind; l: L; at?: Vec }
+export interface Fix { k: 'now' | 'zone' | 'aside' | 'player' | 'inside' | 'route' | 'drop' | 'links' | 'single' | 'lines' | 'win' | 'enter' | 'guard' | 'once' | 'lift' | 'seen' | 'odone' | 'keep' | 'came' | 'fire' | 'start' | SlipKind; l: L; at?: Vec }
 export const FIX = {
   follow: ['Sonra yine takip etsinler', 'Let them follow again'], squad: ['Gruba al', 'Put him in the group'], yet: ['Hepsi gelene kadar bekle', 'Wait until all have come'], ring: ['Önce halka olsunlar', 'Gather around first'], crowd: ['Grubu böl', 'Split the group'],
   now: ['Hemen gelsin', 'Appear at the start'], zone: ['Oyuncu bir yere gelince…', 'When the player gets somewhere…'], aside: ['Yana çek', 'Move it aside'], player: ['Koy', 'Place it'], inside: ['Haritanın içine al', 'Bring it back'], route: ['Yol çiz', 'Draw a route'], lift: ['Havaya kaldır', 'Lift into the air'],
-  drop: ['Kaldır', 'Remove it'], links: ['Bağı temizle', 'Clean the link'], single: ['Fazlasını sil', 'Remove the others'], lines: ['Boş repliği sil', 'Remove the empty line'], win: ['Bitiş sahnesi kur', 'Make an ending'], enter: ['İçine girilsin', 'Let people in'], once: ['Tekrarını sil', 'Remove the second one'], seen: ['Baştan gözüksün', 'Show it from the start'], odone: ['Bu görevi bitirsin', 'Let it complete this objective'], start: ['Durduğu yerden başlasın', 'Start where it stands'], keep: ['Şart tutana kadar beklesin', 'Wait until the condition is met'], guard: ['Kapı kırılana kadar ölmesin', 'Cannot die until it is open'],
+  came: ['Araç gelmeden çalışmasın', 'Only once it has come'], fire: ['İzni geri ver: ilk ateşte', 'Let them fire at the first shot'], drop: ['Kaldır', 'Remove it'], links: ['Bağı temizle', 'Clean the link'], single: ['Fazlasını sil', 'Remove the others'], lines: ['Boş repliği sil', 'Remove the empty line'], win: ['Bitiş sahnesi kur', 'Make an ending'], enter: ['İçine girilsin', 'Let people in'], once: ['Tekrarını sil', 'Remove the second one'], seen: ['Baştan gözüksün', 'Show it from the start'], odone: ['Bu görevi bitirsin', 'Let it complete this objective'], start: ['Durduğu yerden başlasın', 'Start where it stands'], keep: ['Şart tutana kadar beklesin', 'Wait until the condition is met'], guard: ['Kapı kırılana kadar ölmesin', 'Cannot die until it is open'],
 } satisfies Record<Fix['k'], L>
 export const fix = (k: Fix['k'], at?: Vec): Fix => ({ k, l: FIX[k] as L, ...(at ? { at } : {}) })
 /** these need the map: the window opens the scene strip or shows where to click */
@@ -37,6 +37,8 @@ export function applyFix(p0: Project, f: Fix, i: { obj?: string; ev?: string; ta
     case 'seen': return on(o => ({ ...o, d: { ...o.d, off: false, ...(o.d.glowon === 'event' ? { glowon: 'begin' } : {}) } }))
     case 'odone': return f.at ? on(o => ({ ...o, d: { ...o.d, odone: f.at![0] } })) : p
     case 'start': return i.obj ? startHere(p, i.obj) : p
+    case 'came': return { ...p, events: p.events.map(e => e.id === i.ev ? { ...e, conds: [...e.conds, { t: 'alive', a: { u: i.obj, op: '>=', n: 1 } }] } : e) }
+    case 'fire': { const back = JSON.stringify(p.events.flatMap(e => e.acts.filter(a => a.t === 'calm' && a.a.on !== false).map(a => a.a.u))), u = p.events.find(e => e.id === i.ev)?.acts.find(a => !a.off && a.t === 'calm' && a.a.on === false && !back.includes(JSON.stringify(a.a.u)))?.a.u; if (!u) return p; const q = { ...p }, e = newEvent(q, 'shot', { p: '', d: 1000 }, 'Ateş izni'); e.acts = [{ t: 'calm', a: { u, on: true } }]; return { ...q, events: [...q.events, e] } }
     case 'keep': return { ...p, events: p.events.map(e => e.id === i.ev ? { ...e, keep: true } : e) }
     case 'lift': return i.obj ? lift(p, new Ground(p), i.obj) : p
     case 'drop': return { ...p, events: p.events.filter(e => e.id !== i.ev) }

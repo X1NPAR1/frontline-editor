@@ -19,7 +19,10 @@ export type RefTo = 'unit' | /** a weapon that lies on the map, also one put the
 export type Vec = [number, number, number]
 export interface Act { t: string; a: Record<string, any>; bg?: boolean; off?: boolean }
 export interface Cond { t: string; a: Record<string, any>; not?: boolean }
-export interface Ev { id: string; name: string; on: { t: string; a: Record<string, any> }; repeat: boolean; enabled: boolean; delay: number; any: boolean; conds: Cond[]; acts: Act[]; x: number; y: number; group?: string; /** the conditions may come true later: it waits for them */ keep?: boolean; /** made by a scene */ scene?: string; /** belongs to a moment of a thing or of another event: it starts there, in its turn (owned.ts) */ host?: { o: string; k: string }; /** starts together with the one before it */ par?: boolean }
+export interface On { t: string; a: Record<string, any> }
+/** everything an event starts on: the first thing and the further ones */
+export const onsOf = (e: Pick<Ev, 'on' | 'also'>): On[] => e.also?.length ? [e.on, ...e.also] : [e.on]
+export interface Ev { id: string; name: string; on: On; /** further things it starts on */ also?: On[]; /** all of them have to happen, in any order; without it one is enough */ all?: boolean; repeat: boolean; enabled: boolean; delay: number; any: boolean; conds: Cond[]; acts: Act[]; x: number; y: number; group?: string; /** the conditions may come true later: it waits for them */ keep?: boolean; /** made by a scene */ scene?: string; /** belongs to a moment of a thing or of another event: it starts there, in its turn (owned.ts) */ host?: { o: string; k: string }; /** starts together with the one before it */ par?: boolean }
 export interface Obj { id: string; t: string; name: string; p: Vec; yaw: number; d: Record<string, any>; hidden?: boolean; locked?: boolean; layer?: string; stock?: boolean }
 export interface TalkLine { who: string; sound: string; text: string; anim: string; look: string; pause: number; secs: number; face?: string }
 export interface Talk { id: string; name: string; lines: TalkLine[] }

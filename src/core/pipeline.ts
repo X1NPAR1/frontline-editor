@@ -125,13 +125,18 @@ export function plainFiles(p: Project, A: Game, d: Dirs): { files: { name: strin
   for (const m of b.calm) { const src = A.fs.read('xmodel/' + m); if (!src) continue; const k = calmModel(src).skins; copies.push(`skin|xmodel/${m}|xmodel/fe_calm_${m}|${k[0] ? calmSkin(k[0]).replace(/\.dds$/, '') : m}`); for (const s of k) copies.push(`copy|skins/${s}|skins/${calmSkin(s)}`) }
   return { files: [{ name: `maps/${p.map}.map`, data: Buffer.from(litNames(b.map), 'latin1') }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }, ...tables(p, b, d).map(f => ({ name: 'pk3/' + f.name, data: f.data }))], copies }
 }
-export function exportPk3(p: Project, b: Built, A: Game, d: Dirs, out: string) { b.extra ??= extras(p, b, A, d); const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(f)) }
+/** our scripts in a package under names of their own. A package goes before the loose files of the game, so a script with the common name
+ *  would take the place of the newer one of every other mission */
+const named = (l: { name: string; data: Uint8Array }[], map: string) => l.map(q => /\.gsc$/.test(q.name) ? { name: ownNames(q.name.slice(0, -4), map) + '.gsc', data: Buffer.from(ownNames(Buffer.from(q.data).toString('latin1'), map), 'latin1') } : q)
+/** the finished package of a mission in memory, with the script as it is given here and not as it lies in the game */
+export function readyPk3(p: Project, A: Game, d: Dirs): Buffer { const b = build(p, A); b.extra = extras(p, b, A, d); return zip(named([...tables(p, b, d), { name: `maps/${p.map}.bsp`, data: fs.readFileSync(path.join(mapsDir(p, d.game), p.map + '.bsp')) }, { name: `maps/${p.map}.gsc`, data: Buffer.from(b.gsc, 'latin1') }, { name: 'maps/_fe.gsc', data: fs.readFileSync(d.runtime) }], p.map)) }
+export function exportPk3(p: Project, b: Built, A: Game, d: Dirs, out: string) { b.extra ??= extras(p, b, A, d); const m = mapsDir(p, d.game), f = [...tables(p, b, d), ...(p.whole ? scripts(b) : [])]; for (const n of [p.map + '.bsp', ...(p.whole ? [] : [p.map + '.gsc']), '_fe.gsc']) f.push({ name: 'maps/' + n, data: fs.readFileSync(path.join(m, n)) }); fs.writeFileSync(out, zip(named(f, p.map))) }
 /** the package that puts a changed original mission in place of the stock one. The files of the game stay as they are: a package with a
  *  later name is read first. Its own scripts get names of their own, so several changed missions do not disturb each other */
 export const placeFile = (game: string, base: string) => path.join(game, 'Main', `zzz_fe_orj_${base}.pk3`)
 export function ownNames(text: string, base: string) { return text.replace(/\bmaps([\\/])(_fe|fe_extra)\b/g, (_, s, n) => `maps${s}${n}_${base}`) }
 export function placeOrig(p: Project, b: Built, d: Dirs) {
-  const base = p.base!, m = mapsDir(p, d.game), out = placeFile(d.game, base), f = [...tables(p, b, d), ...scripts(b), { name: 'maps/_fe.gsc', data: fs.readFileSync(path.join(m, '_fe.gsc')) }].map(q => /\.gsc$/.test(q.name) ? { name: ownNames(q.name.slice(0, -4), base) + '.gsc', data: Buffer.from(ownNames(Buffer.from(q.data).toString('latin1'), base), 'latin1') } : q)
+  const base = p.base!, m = mapsDir(p, d.game), out = placeFile(d.game, base), f = named([...tables(p, b, d), ...scripts(b), { name: 'maps/_fe.gsc', data: fs.readFileSync(path.join(m, '_fe.gsc')) }], base)
   f.push({ name: `maps/${base}.bsp`, data: fs.readFileSync(path.join(m, base + '.bsp')) }); const t = out + '.new'; try { fs.writeFileSync(t, zip(f)); fs.renameSync(t, out) } catch (e) { fs.rmSync(t, { force: true }); throw e } return out
 }
 /** missions that stand in place of the original ones */

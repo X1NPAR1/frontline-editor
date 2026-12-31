@@ -65,3 +65,5 @@ export function freeDoor(o: Obj): Door {
 }
 /** doors and empty doorways of a house with their boxes */
 export function doorBoxes(o: Obj): { key: string; a: V3; b: V3; gap: boolean }[] { const h: House = readHouse(o); return [...h.doors.filter(d => d.kind !== 'blocked').map(d => ({ key: d.key, a: d.size[0], b: d.size[1], gap: false })), ...h.gaps.map(d => ({ key: d.key, a: d.size[0], b: d.size[1], gap: true }))] }
+/** the project after a door got another kind; a building clicked as a whole changes all its doors */
+export const kindTo = (p: Project, r: { id?: string; key?: string }, kind: string): Project => { const o = p.objs.find(q => q.id === r.id); return !o ? p : r.key || o.t === 'door' || o.t === 'gate' ? putDoor(p, o.id, r.key ?? '', kind) : { ...p, objs: p.objs.map(q => q === o ? { ...q, d: { ...q.d, dkind: kind } } : q) } }

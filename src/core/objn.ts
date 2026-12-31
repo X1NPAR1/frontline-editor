@@ -1,13 +1,13 @@
 /** Objectives by name. The game counts them with a number from 1 to 15; the author may give each one a name and choose it by that. */
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
-import { KINDS } from './schema.ts'
+import { onsOf, KINDS } from './schema.ts'
 import type { Act, Field, Project } from './schema.ts'
 export interface Goal { n: number; /** what the player reads */ text: string; /** what the author calls it */ name: string }
 /** every place in the project where an objective number stands: the settings it belongs to and their description */
 function places(p: Pick<Project, 'events' | 'objs' | 'scenes'>, see: (a: Record<string, any>, f: Field) => void, /** also steps that are switched off */ off = false) {
   const all = (fs: Field[] | undefined, a: Record<string, any>) => { for (const f of fs ?? []) { if (f.f === 'objn') see(a, f); else if (f.f === 'acts' && Array.isArray(a?.[f.k])) acts(a[f.k]) } }
   const acts = (l: Act[]) => l?.forEach(a => { if (a.off && !off) return; all(ACTS[a.t]?.f, a.a) })
-  for (const e of p.events) { all(EVENTS[e.on.t]?.f, e.on.a); e.conds.forEach(c => all(CONDS[c.t]?.f, c.a)); acts(e.acts) }
+  for (const e of p.events) { onsOf(e).forEach(o => all(EVENTS[o.t]?.f, o.a)); e.conds.forEach(c => all(CONDS[c.t]?.f, c.a)); acts(e.acts) }
   for (const o of p.objs) all(KINDS[o.t]?.fields, o.d)
   for (const s of p.scenes ?? []) { all(EVENTS[s.when.t]?.f, s.when.a ?? {}); s.need?.forEach(c => all(CONDS[c.t]?.f, c.a)); acts(s.steps as Act[]) }
 }

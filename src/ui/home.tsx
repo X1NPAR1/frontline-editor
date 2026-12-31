@@ -5,6 +5,7 @@ import { sketchSvg } from '../core/sketch.ts'
 import type { Sketch } from '../core/sketch.ts'
 import { Fresh } from './fresh.tsx'
 import { openLearn } from './guide.tsx'
+import { openPacks } from './packs.tsx'
 import { Icon, Logo } from './icons.tsx'
 import { call, load, set, useS, useT } from './store.ts'
 import { TASKS, startTour, tourSeen } from './tour.tsx'
@@ -33,6 +34,7 @@ export function Home({ open, Originals, Outside }: { open: (f?: string) => void;
       <nav aria-label={t(['Ne yapmak istiyorsun?', 'What would you like to do?'])}>{nav('new', 'plus', ['Yeni görev', 'New mission'], ['Boş arazi ya da 16 hazır harita', 'Empty ground or 16 ready maps'])}
         <button className={'bigb' + (page ? '' : ' on')} aria-current={page ? undefined : 'page'} onClick={home}><Icon n="map" s={20} /><b>{t(['Görevlerim', 'My missions'])}</b><small>{t(['Kaldığın yerden devam et', 'Go on where you stopped'])}</small></button>
         <button className="bigb" onClick={() => open()}><Icon n="open" s={20} /><b>{t(['Dosya aç', 'Open a file'])}</b><small>{t(['Bilgisayarındaki bir .femap', 'A .femap on your computer'])}</small></button>
+        <button className="bigb" onClick={() => openPacks('start')}><Icon n="folder" s={20} /><b>{t(['Harita paketleri', 'Map packs'])}</b><small>{t(['Haritaları sırala, GitHub’a gönder', 'Put maps in order, send them to GitHub'])}</small></button>
         {nav('game', 'flag', ['Orijinal görevi düzenle', 'Edit an original mission'], ['Oyunun 27 görevi', 'The 27 missions of the game'])}{nav('out', 'get', ['Dışarıdan harita aç', 'Open a map from outside'], ['Eski bir .bsp, .map ya da .pk3', 'An old .bsp, .map or .pk3'])}
         <button className="bigb" onClick={openLearn}><Icon n="help" s={20} /><b>{t(['Öğretici', 'Guide'])}</b><small>{t(['Her düğme anlatılır', 'Every button explained'])}</small></button></nav>
       <footer>{up?.now && t([`Sürüm ${up.now}`, `Version ${up.now}`])}</footer></aside>

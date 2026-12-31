@@ -1,6 +1,6 @@
 const REPO = 'X1NPAR1/frontline-editor', LATEST = `https://github.com/${REPO}/releases/latest`
 const TR = {
-  skip: 'İçeriğe geç', menu: 'Menü', nTry: 'Dene',
+  skip: 'İçeriğe geç', nVid: 'Video', vid: 'Bir görev nasıl yapılıyor, izle', vplay: 'Videoyu oynat', vyt: 'YouTube’da izle', aVid: 'Tanıtım videosunun kapağı', menu: 'Menü', nTry: 'Dene',
   k0: 'Sarı noktalara bas,', q0: 'o parçanın ne işe yaradığını gör.', k1: 'Buradan seç:', q1: 'ev, eşya, ağaç, asker, araç. Hepsi resmiyle durur.', k2: 'Haritaya koy:', q2: 'tıkladığın yere gelir. Sürükle, çevir, çoğalt.', k3: 'Senaryoyu yaz:', q3: 'şu olunca bunlar olsun. Hazır cümlelerden seçersin.', k4: 'Oyna:', q4: 'harita kurulur ve oyun senin görevinle açılır.',
   try: 'Burada dene: bir sahne kur', tryp: 'Ne zaman başlayacağını ve ne olacağını seç, Oyna’ya bas. Programda da böyle çalışır.', when: 'Ne zaman?', then: 'Ne olsun?', w1: 'Oyuncu köye girince', w2: '3 saniye geçince', w3: 'Telsiz yok edilince', a1: 'Kamyon asker getirsin', a2: 'Uçak bomba atsın', a3: 'Evden nöbetçiler çıksın', play: 'Oyna', again: 'Bir daha oyna', aDemo: 'Yolu, evleri ve oyuncusu olan küçük bir harita; seçtiğin şey üstünde canlanır',
   look: 'Görevine neler koyabilirsin', f1: 'Hazır haritalar', g1: 'Arazisi, yolları ve evleriyle on altı harita. Birini seç, senaryoyla başla.', f2: 'Askerler', g2: 'Siper alan, nöbet tutan, saldıran ya da oyuncuyu izleyen dostlar ve düşmanlar.', f3: 'Araçlar', g3: 'Tank, kamyon, yarım paletli, uçak. Gideceği yolu sen çizersin.', f4: 'Kullanılan eşyalar', g4: 'Şalter, telsiz, belge, patlayıcı. Kullanılınca ne olacağını sen söylersin.', f5: 'Konuşmalar', g5: 'Kim, ne zaman konuşsun, altyazıda ne yazsın.', f6: 'Hazır sahneler', g6: 'Orijinal görevlerdekine benzer sahneler. Birine tıkla, haritana koy.', big: 'Büyük resim', close: 'Kapat', zoom: 'Resmi büyüt', nHow: 'Nasıl çalışır', nNew: 'Yenilikler', nAsk: 'Geri bildirim',
@@ -17,7 +17,9 @@ const TR = {
   aMap: 'Editörde hazır bir harita: taş köprülü köy', aShop: 'Ev atölyesi: solda duvarlar, ortada kat planı, sağda evin 3 boyutlu hali', aScene: 'Çatısı açık bir ev, altında olabilecek işler: asker, araç, uçak, patlama', aIn: 'Görev sayfası: oyuncunun silahları, hava ve ışık',
   newest: 'En yeni', fail: 'Sürümler şu an yüklenemedi. Hepsi GitHub’da duruyor.', ver: 'Sürüm', none: 'Bu sürümün notu yok.',
 }
-const EN = { menu: 'Menu', k1: 'Choose here:', q1: 'houses, objects, trees, soldiers, vehicles. Each one has its picture.', k2: 'Put it on the map:', q2: 'it lands where you click. Drag it, turn it, copy it.', k3: 'Write the story:', q3: 'when this happens, do that. You pick from ready sentences.', k4: 'Play:', q4: 'the map is built and the game opens with your mission.', again: 'Play again', aDemo: 'A small map with a road, houses and a player; what you choose comes alive on it', big: 'Large picture', close: 'Close', zoom: 'Enlarge the picture', aMap: 'A ready map in the editor: a village at a stone bridge', aShop: 'The house workshop: walls on the left, the plan in the middle, the house in 3D on the right', aScene: 'A house with its roof open, and below it what can happen: soldiers, vehicles, a plane, an explosion', aIn: 'The mission page: weapons of the player, weather and light', newest: 'Newest', fail: 'The versions could not be loaded just now. All of them are on GitHub.', ver: 'Version', none: 'There are no notes for this version.' }
+const EN = { menu: 'Menu', aVid: 'Cover of the video', k1: 'Choose here:', q1: 'houses, objects, trees, soldiers, vehicles. Each one has its picture.', k2: 'Put it on the map:', q2: 'it lands where you click. Drag it, turn it, copy it.', k3: 'Write the story:', q3: 'when this happens, do that. You pick from ready sentences.', k4: 'Play:', q4: 'the map is built and the game opens with your mission.', again: 'Play again', aDemo: 'A small map with a road, houses and a player; what you choose comes alive on it', big: 'Large picture', close: 'Close', zoom: 'Enlarge the picture', aMap: 'A ready map in the editor: a village at a stone bridge', aShop: 'The house workshop: walls on the left, the plan in the middle, the house in 3D on the right', aScene: 'A house with its roof open, and below it what can happen: soldiers, vehicles, a plane, an explosion', aIn: 'The mission page: weapons of the player, weather and light', newest: 'Newest', fail: 'The versions could not be loaded just now. All of them are on GitHub.', ver: 'Version', none: 'There are no notes for this version.' }
+/** the video in the language of the page */
+const VIDEO = { tr: 'IG5DA1i5fyo', en: 'NN5r2ZxBp7I' }
 const $ = (s, r = document) => [...r.querySelectorAll(s)]
 for (const e of $('[data-t]')) EN[e.dataset.t] = e.textContent
 let lang = 'en', list = null, failed = false
@@ -62,7 +64,7 @@ function draw() {
   for (const e of $('[data-l]')) e.setAttribute('aria-label', t(e.dataset.l))
   for (const e of $('[data-img]')) { const s = shot(e.dataset.img); if (e.getAttribute('src') !== s) e.src = s; e.alt = e.dataset.alt === 'aTab' ? $('[aria-selected=true] b')[0]?.textContent ?? '' : t(e.dataset.alt) }
   for (const b of $('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang)
-  $('[data-guide]')[0].href = `https://github.com/${REPO}/blob/main/docs/${lang === 'tr' ? 'kilavuz' : 'guide'}.md`
+  film(); $('[data-guide]')[0].href = `https://github.com/${REPO}/blob/main/docs/${lang === 'tr' ? 'kilavuz' : 'guide'}.md`
   if (!busy) tell()
   const top = list?.[0], exe = file(top, /setup.*\.exe$/i), zip = file(top, /portable.*\.zip$/i)
   $('[data-get]')[0].href = exe?.browser_download_url ?? LATEST; $('[data-zip]')[0].href = zip?.browser_download_url ?? LATEST
@@ -72,6 +74,16 @@ function draw() {
   else if (list) box.replaceChildren(...list.map((r, i) => {
     const d = el('details'), s = el('summary', r.tag_name.replace(/^v/, '')), w = el('time', day(r.published_at)); d.className = 'rel'; d.open = !i; w.dateTime = r.published_at; s.append(w); if (!i) s.append(el('mark', t('newest'))); d.append(s, notes(r.body)); return d
   }))
+}
+// ---- the video: a picture until it is pressed, so nothing is asked of YouTube before that
+const vbox = $('[data-vid]')[0], cover = vbox.firstElementChild; let shown = ''
+function film() {
+  const at = `https://www.youtube.com/watch?v=${VIDEO[lang]}`; cover.href = $('[data-vlink]')[0].href = at
+  if (shown && shown !== lang) { shown = ''; vbox.replaceChildren(cover) }
+}
+cover.onclick = e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); shown = lang
+  const f = el('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${VIDEO[lang]}?autoplay=1&rel=0&hl=${lang}`; f.title = t('vid'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; vbox.replaceChildren(f); f.focus()
 }
 for (const b of $('[data-lang]')) b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('lang', lang) } catch { } draw() }
 

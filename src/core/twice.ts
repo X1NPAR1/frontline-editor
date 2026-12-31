@@ -3,8 +3,8 @@ import { word } from './yesno.ts'
 import { batches } from './owned.ts'
 import { ACTS, EVENTS } from './blocks.ts'
 import { STEPS, doneStep, squad } from './quick.ts'
-import { KINDS } from './schema.ts'
-import type { Act, Cond, Ev, L, Obj, Project } from './schema.ts'
+import { onsOf, KINDS } from './schema.ts'
+import type { Act, Cond, Ev, L, Obj, On, Project } from './schema.ts'
 export interface Spot { ev: string; scene?: string; /** number of the step or action */ i: number; name: string }
 export interface Twin { k: 'same' | 'clash'; key: string; what: L; /** the second thing of a clash */ other?: L; at: [Spot, Spot]; together: boolean; /** two events that start at one moment */ par?: boolean; when: L; obj?: string }
 /** doing these a second time is never meant */
@@ -24,11 +24,11 @@ export function wordsOf(p: Project, a: Act): L {
   const B = ACTS[a.t], one = (e: 0 | 1) => (B.say?.(a.a) ?? B.s)[e].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = a.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][e] ?? String(v ?? '') : f?.f === 'bool' ? word(f, v ?? f.def, a.a)[e] : Array.isArray(v) ? v.map(q => label(p, q, e)).join(', ') : label(p, v, e) }); return [one(0), one(1)]
 }
 interface Item { a: Act; key: string; words: L; at: Spot; /** how many long jobs come before it */ m: number; bg: boolean; ev: Ev }
-const start = (e: Ev) => e.on.t === 'called' ? 'called ' + e.id : JSON.stringify([e.on.t, Object.entries(e.on.a).filter(q => q[1] !== '' && q[1] !== undefined).sort(), e.delay || 0])
+const start = (e: Ev) => e.on.t === 'called' ? 'called ' + e.id : JSON.stringify([e.on.t, Object.entries(e.on.a).filter(q => q[1] !== '' && q[1] !== undefined).sort(), e.delay || 0, ...(e.also?.length ? [e.also, !!e.all] : [])])
 const not = (a: Cond[], b: Cond[]) => a.some(x => b.some(y => x.t === y.t && JSON.stringify(x.a) === JSON.stringify(y.a) && !!x.not !== !!y.not))
 /** the events that count: not switched off, not the helpers a scene writes for itself */
 const real = (p: Project) => p.events.filter(e => e.enabled && (!e.scene || e.id === e.scene))
-const whenOf = (p: Project, e: Ev): L => { const B = EVENTS[e.on.t], z = (i: 0 | 1) => B.s[i].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = e.on.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][i] ?? '' : label(p, v, i) }); return [z(0), z(1)] }
+const whenOf = (p: Project, e: Ev): L => { const one = (o: On): L => { const B = EVENTS[o.t], z = (i: 0 | 1) => B.s[i].replace(/\{(\w+)\}/g, (_: string, k: string) => { const f = B.f.find(q => q.k === k), v = o.a[k]; return f?.f === 'sel' ? f.opts?.find(q => q[0] === v)?.[1][i] ?? '' : label(p, v, i) }); return [z(0), z(1)] }, L = onsOf(e).map(one); return [L.map(q => q[0]).join(e.all ? ' ve ' : ' ya da '), L.map(q => q[1]).join(e.all ? ' and ' : ' or ')] }
 function itemsOf(p: Project, e: Ev): Item[] {
   const out: Item[] = [], sc = e.scene ? p.scenes?.find(s => s.id === e.scene) : undefined; let m = 0
   const put = (l: Act[], i: number, bg: boolean, words?: L) => { for (const a of l) { if (a.off || !ACTS[a.t]) continue; if (a.t === 'loop' && a.a.n === 1) { put(a.a.acts ?? [], i, bg || !!a.bg); continue } if (!SKIP.has(a.t)) out.push({ a, key: actKey(a), words: words ?? wordsOf(p, a), at: { ev: e.id, scene: sc?.id, i, name: e.name }, m, bg: bg || !!a.bg, ev: e }); if (LONG.has(a.t) && !bg && !a.bg) m++ } }

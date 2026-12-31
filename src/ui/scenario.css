@@ -26,3 +26,4 @@
 .fshow{display:flex;flex-direction:column;gap:10px}.fshow>img,.fnone{width:100%;height:300px;object-fit:contain;background:var(--p1);border-radius:var(--r);padding:8px}.fnone{display:grid;place-items:center;color:var(--ln3)}.fshow h2{font-size:22px}.fshow .btn{align-self:flex-start;margin-top:6px;height:40px;padding:0 20px}
 @media(max-width:1000px){.fresh{grid-template-columns:1fr 300px;gap:18px}.freshs{grid-template-columns:1fr 1fr}.fshow>img,.fnone{height:220px}}
 .plan .hatch{pointer-events:none}.plan .hatch>rect{fill:#1d2321;stroke:#d9c27a;stroke-width:2;stroke-dasharray:6 4}.plan .hatch .rail{fill:#8a6335}.plan .hatch line{stroke:#e8d3a2;stroke-width:2.4}.plan .hatch .hinge{stroke:#d9c27a;stroke-width:6}
+.when .oneof+.oneof{margin-top:-2px}.when .oneof .line{margin-bottom:8px}.when>h3 .seg{margin-left:auto}

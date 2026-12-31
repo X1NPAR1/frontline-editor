@@ -2,7 +2,7 @@
  *  Nothing is stored in a project. The scene draws them only for what is selected or open at the moment. */
 import { ACTS, CONDS, EVENTS } from './blocks.ts'
 import { PERM, far } from './metres.ts'
-import { KINDS, defaults, tagsOf } from './schema.ts'
+import { onsOf, KINDS, defaults, tagsOf } from './schema.ts'
 import type { Act, Ev, Field, L, Obj, Project, Scene } from './schema.ts'
 import { TONE, toneOf } from './tones.ts'
 type D = Record<string, any>
@@ -86,8 +86,8 @@ const steps = (p: Project, l: any, T: typeof ACTS, R: Record<string, Rule[]>, sp
 })
 const inner = (p: Project, F: Field[], a: D, spot: Spot, self: string): Ring[] => F.flatMap(f => { const s = { ...spot, way: [...spot.way, f.k] }; return f.f === 'acts' ? steps(p, a[f.k], ACTS, ACTRINGS, s, self) : f.f === 'conds' ? steps(p, a[f.k], CONDS, CONDRINGS, s, self) : [] })
 export const evRings = (p: Project, e: Ev): Ring[] => {
-  const s = (...way: string[]): Spot => ({ in: 'events', id: e.id, way }), self = e.host?.o ?? '', B = EVENTS[e.on.t]
-  return [...(B ? [...rule(p, EVRINGS[e.on.t], B.f, e.on.a, s('on', 'a'), self), ...inner(p, B.f, e.on.a, s('on', 'a'), self)] : []), ...steps(p, e.conds, CONDS, CONDRINGS, s('conds'), self), ...steps(p, e.acts, ACTS, ACTRINGS, s('acts'), self)]
+  const s = (...way: (string | number)[]): Spot => ({ in: 'events', id: e.id, way }), self = e.host?.o ?? ''
+  return [...onsOf(e).flatMap((o, i) => { const B = EVENTS[o.t], at = i ? s('also', i - 1, 'a') : s('on', 'a'); return B ? [...rule(p, EVRINGS[o.t], B.f, o.a, at, self), ...inner(p, B.f, o.a, at, self)] : [] }), ...steps(p, e.conds, CONDS, CONDRINGS, s('conds'), self), ...steps(p, e.acts, ACTS, ACTRINGS, s('acts'), self)]
 }
 export const objRings = (p: Project, o: Obj): Ring[] => {
   const F = KINDS[o.t]?.fields; if (!F) return []

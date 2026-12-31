@@ -20,7 +20,7 @@ export const SAVEON: Record<string, { l: L; a: () => Record<string, any> }> = {
   dead: { l: ['Düşmanlar ölünce', 'Enemies are dead'], a: () => ({ u: '' }) },
 }
 /** only a save and nothing else: these are shown on the mission page */
-export const isSave = (e: Ev) => !!SAVEON[e.on.t] && !e.host && !e.conds.length && e.acts.length === 1 && e.acts[0].t === 'save'
+export const isSave = (e: Ev) => !!SAVEON[e.on.t] && !e.host && !e.also?.length && !e.conds.length && e.acts.length === 1 && e.acts[0].t === 'save'
 export const saves = (p: Project): Ev[] => p.events.filter(isSave)
 export function addSave(p: Project, on = 'enter', a: Record<string, any> = {}): Project { const q = { ...p }, e = newEvent(q, on, { ...SAVEON[on].a(), ...a }, 'Otomatik kayıt'); e.acts = [{ t: 'save', a: {} }]; return { ...q, events: [...q.events, e] } }
 export const zoneSave = (p: Project, z: string) => saves(p).find(e => e.on.t === 'enter' && e.on.a.z === z && e.on.a.u === '@player')

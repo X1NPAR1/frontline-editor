@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { EVENTS } from '../core/blocks.ts'
 import { newEvent } from '../core/defaults.ts'
-import { KINDS } from '../core/schema.ts'
+import { KINDS, onsOf } from '../core/schema.ts'
 import type { Obj, Project } from '../core/schema.ts'
 import { Acts, Sentence, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
@@ -11,7 +11,7 @@ import { edit, get, set, setD, useS, useT } from './store.ts'
 const isPoint = (o: Obj) => (o.t === 'wp' || o.t === 'vwp') && !o.stock
 /** a waypoint in the place where the id of an open event is kept */
 export const pointOf = (p: Project, ev: string): Obj | undefined => ev?.[0] === '@' ? p.objs.find(o => o.id === ev.slice(1) && isPoint(o)) : undefined
-const waits = (p: Project, id: string) => p.events.filter(e => e.on.t === 'arrive' && e.on.a.w === id)
+const waits = (p: Project, id: string) => p.events.filter(e => onsOf(e).some(o => o.t === 'arrive' && o.a.w === id))
 const jobs = (o: Obj) => (o.d.acts ?? []).filter((a: any) => !a.off).length
 export function WayCat({ on, open }: { on: string; open: (id: string) => void }) {
   const t = useT(), p = useS(s => s.p), [shut, ss] = useState(true), [all, sa] = useState(false), L = useMemo(() => p.objs.filter(isPoint), [p.objs]), busy = L.filter(o => jobs(o) || waits(p, o.id).length || '@' + o.id === on), idle = L.filter(o => !busy.includes(o)), here = pointOf(p, on)

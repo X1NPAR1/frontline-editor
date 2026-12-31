@@ -6,7 +6,7 @@ import { addCat, blocksOf, dropCat, moveBlock, moveCat, setCat } from '../core/e
 import type { Block, EvCat } from '../core/evcats.ts'
 import { KINDS } from '../core/schema.ts'
 import type { Ev } from '../core/schema.ts'
-import { Sentence, objName } from './fields.tsx'
+import { OnSay, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { hostText } from './ownset.tsx'
 import { openScene, whenText } from './scenebar.tsx'
@@ -23,7 +23,7 @@ export function EvList({ on, open, add, only }: { on: string; open: (id: string)
   /** a place where something can be dropped; `mark` says which one is lit */
   const drop = (mark: string, takes: 'ev' | 'any', f: (d: NonNullable<Drag>) => void) => ({ onDragOver: (e: DragEvent) => { if (!drag || takes === 'ev' && drag.k !== 'ev') return; e.preventDefault(); e.stopPropagation(); if (over !== mark) so(mark) }, onDrop: (e: DragEvent) => { if (!drag || takes === 'ev' && drag.k !== 'ev') return; e.preventDefault(); e.stopPropagation(); f(drag); end() } })
   const make = () => { let id = ''; edit(q => { const [n, i] = addCat(q, t(['Yeni kategori', 'New category'])); id = i; return n }); sn(id) }
-  const under = (q: Ev) => q.scene ? whenText(p.scenes?.find(s => s.id === q.scene)?.when ?? { t: '', a: {} }, t) || t(['Sahneden önce', 'Before the scene']) : q.host ? (h => h && t([`${h.n}. ${h.when[0]}`, `${h.n}. ${h.when[1]}`]))(hostText(p, q)) : <Sentence b={EVENTS[q.on.t]} a={q.on.a} />
+  const under = (q: Ev) => q.scene ? whenText(p.scenes?.find(s => s.id === q.scene)?.when ?? { t: '', a: {} }, t) || t(['Sahneden önce', 'Before the scene']) : q.host ? (h => h && t([`${h.n}. ${h.when[0]}`, `${h.n}. ${h.when[1]}`]))(hostText(p, q)) : <OnSay e={q} />
   const block = (b: Block) => <div key={b.key} className={'evb' + (drag?.id === b.key ? ' held' : '') + (over === 'b' + b.key && drag?.id !== b.key ? ' over' : '')} {...hold({ k: 'ev', id: b.key })} {...drop('b' + b.key, 'ev', d => edit(q => moveBlock(q, d.id, b.cat, b.key)))}>
     {b.o && <button className="evo" onClick={() => set({ view: 'map', sel: [b.o!.id] })} title={t(['Haritada göster', 'Show on the map'])}><Icon n={KINDS[b.o.t].icon} s={15} /><b>{objName(b.o)}</b></button>}
     {b.rows.map(({ e: q, d }) => <button key={q.id} style={d ? { marginLeft: Math.min(d, 5) * 16, width: `calc(100% - ${Math.min(d, 5) * 16}px)` } : undefined} className={'evi' + (d ? ' kid' : '') + (on === q.id ? ' on' : '') + (q.enabled ? '' : ' off')} onClick={() => open(q.id)}><b>{q.name || t(EVENTS[q.on.t].l)}</b><small>{under(q)}</small>{twin.some(w => w.at.some(s => s.ev === q.id)) && <span className="twb" title={t(['Burada bir iş iki kere yaptırılıyor', 'Something here is done twice'])}><Icon n="warn" s={15} /></span>}{slip.some(s => s.ev === q.id && s.k !== 'ring' && s.k !== 'crowd') && !twin.some(w => w.at.some(s => s.ev === q.id)) && <span className="twb" title={t(['Düşündüğün gibi çalışmayabilir. Aç, tek tıkla düzelt', 'It may not work as you think. Open it and fix it with one click'])}><Icon n="warn" s={15} /></span>}<em>{q.acts.length}</em></button>)}</div>

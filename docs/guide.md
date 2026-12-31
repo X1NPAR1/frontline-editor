@@ -416,6 +416,23 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - **Send a soldier to a cover point:** select the soldier, right click a cover point and choose **Take this cover…**. On a wall, a crate, a window or an empty place it is **Take cover here…**, and the nearest cover is found for you. No house is needed and no door is touched. On the scenario page you can add several cover points for several men.
 - **Change the health of a soldier with an event:** **His health changes** in a scene, **Change the health of a soldier** on the scenario page. For example 2500 before he fires a panzerfaust and 5 afterwards. A normal soldier has 100. While he cannot die, the new health waits until that ends.
 
+## Several things that start one event
+Under **When this happens** of an event there is the button **Add another thing that starts it**. One event can have up to 6 starters.
+1. Open the event in Scenario, press **Add another thing that starts it** and choose: a door opens, a signal comes, an enemy dies and so on.
+2. Say above them whether **one of them** is enough or **all of them** are needed.
+- **One of them:** the event runs as soon as the first of them happens.
+- **All of them:** each has to have happened once. They need not happen together, and the order does not matter.
+- If something has to be **still true** at that moment (for example “the truck is alive then”), add a **condition** instead of a starter.
+- The pen opens the settings of a starter, the cross takes it out.
+
+## Open, break and lock doors
+**Zones › Actions** has two parts.
+- **Doors: open, break, lock:** choose a card, then click a door on the map. *F breaks it open* (pressing F breaks the door and it stays open), *F opens and closes it, Breaks when shot, Blown open with a bomb, Stays locked.* For a door of a building click the building first.
+- **What opens or breaks the door?** The card asks step by step:
+  - **A lever opens / breaks a door:** click the door, then the place of the lever.
+  - **Opens / breaks when you enter a zone:** click the door, then the place of the zone.
+  - **A soldier breaks it:** click the soldier, the door, then the place of the zone. When you enter it the soldier runs over and breaks the door.
+
 ## Breaking doors and jumping walls
 
 - **A soldier breaks a door in:** one soldier, a tag, or any German or ally. The nearest or a random man goes. **Men who cover him** line up along the wall beside the door, and everybody goes in when it breaks. If he dies on the way, the nearest soldier of his side takes over. With **Cannot die until the door is open** he survives until then and can die again afterwards. A soldier you set to **Cannot die** (Foley or Moody, for example) stays that way.
@@ -574,7 +591,7 @@ The list of soldiers is grouped. Allies: American, British, Soviet. Germans: Weh
 ## Your own campaign, the end screens and weather of a zone
 
 - **After the mission (Mission tab):** choose the next mission, one of yours or an original one. Choose the next one in every mission and you have a campaign; the order is shown as boxes. Open a mission that is not built yet and press **Play** once.
-- **The player’s weapons: He keeps them / The next mission gives them.** Kept weapons keep their ammunition too.
+- **The weapons of this map: Go along to the next map / Stay in this map.** Their ammunition goes along too. Nothing goes along to an original mission.
 - The next mission starts from the victory screen, once the step **Mission complete** has run.
 - **Loading screen:** on the **Mission** page, press the picture and choose one of the game or add your own. The game stretches it over the whole screen, so use the shape of your screen, such as 1920×1080. The game’s own picture may still show for a moment before the map starts to load.
 - **Defeat and victory screen:** change the name at the top, the picture and the words. **Add a picture from this computer** takes a JPG or PNG of your own. The same pictures are there for the step **Full screen picture**.
@@ -1031,6 +1048,18 @@ Under **Street lamps** in the **Light, sound** tab. The lamps of the game come w
 
 ## Fog
 The **Fog** buttons are in the **Light, sound** tab: None, Light, Hazy, Foggy, Thick fog. Soldiers cannot see through it either, so nobody shoots from beyond it. Use **Walk inside** to see it.
+
+## Map pack
+**The menu at the top left › Map pack…** or **Map packs** on the start screen publishes several of your maps together.
+1. Press **New pack** and give it a name.
+2. Choose your saved missions with **Add a map to the pack**. Order them with the arrows: chapter 1, 2, 3.
+3. **How they are played:** with *In order, as chapters* the button on the victory screen opens the next chapter. With *Each on its own* the maps you chose only share one repository.
+4. **After the last map:** the credits play, or another mission starts.
+5. **Files:** with *Only the source files* whoever downloads it builds the maps with `compile.bat`. With *Maps ready to play as well* `play.bat` puts the maps into the game and starts the first one; for that, build every mission once with **Play**.
+6. **Send to GitHub** puts everything into one repository. **Save to a folder** writes the same files to your computer.
+- Sending the same pack again only sends what changed.
+- Your missions themselves stay as they are. If they should follow each other in your own game too, press **Write this order into my missions too**.
+- Two missions cannot have the same map name. A mission built on an original map does not go into a pack, because it holds files of the game.
 
 ## Sending to GitHub
 **The menu at the top left › Send to GitHub…** puts your mission into your own GitHub account as plain files.

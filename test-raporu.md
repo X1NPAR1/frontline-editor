@@ -6,6 +6,13 @@ Son çalıştırma: 31 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.46.0: bir olayı başlatan birkaç şey: biri, hepsi, yinelenen (oyunda; godmode, noclip, notarget açık) | 3., 6., 8. ve 12. saniyede, beklendiği gibi çalıştı; eksik kalan olay hiç çalışmadı |
+| 0.46.0: iki haritalık paket: `derleme.bat` ile derleme, `oyna.bat` dosyalarıyla kurma, bölüm bitince sıradaki, sonunda jenerik (oyunda, hileler açık) | iki yolla da harita 1, harita 2, jenerik sırasıyla açıldı |
+| 0.46.0: harita paketi penceresi ve gönderme, Türkçe ve İngilizce (editörde, taklit GitHub sunucusuyla) | sıra, sonraki harita ve dosyalar doğru, konsol hatası 0. Gerçek GitHub’a paket gönderilmedi |
+| 0.46.0: kapı kartları, Türkçe ve İngilizce (editörde); kolla açma, bölgeye girince kırma, askerin kırması (oyunda, hileler açık) | üç kapı da açıldı, betik hatası 0 |
+| 0.46.0: F ile kırılan kapıya üç kez F (oyunda, hileler açık) | hep açık kaldı; düzeltmeden önce ikinci F geri kapatıyordu |
+| 0.46.0: silahı sıradaki haritaya taşıma, yalnız paylaşılan dosyalardan (oyunda, hileler açık) | bırakılan M1 gelmedi, Thompson, tabanca ve bomba geldi |
+| 0.46.0: birim testleri | 968 geçti, 0 kaldı |
 | 0.45.0: kamp denemesi: üç baraka, kule, bayraklar, kilitli kapı, iki yüzü ayrı duvar, çatı dokusu (oyunda; godmode, noclip, notarget açık) | 11 görüntüye tek tek bakıldı, betik hatası 0 |
 | 0.45.0: üç evde askerlerin kapıdan geçip odalara yürümesi, baraka merdivenini çıkıp inmesi (oyunda, hileler açık) | 5/5 asker en geç 3,8 saniyede vardı. Önceden açık kapı kanadına takılıyorlardı |
 | 0.45.0: Price’ı kurtarma sahnesi (oyunda, hileler açık) | kapı açıldı, yardımcı asker koşup kolundan tuttu ve kaldırdı; adı kırmızı, öteki esir kurtulunca yeşil oldu. İlk denemelerde esir 20 birim havada oturuyor, hücre kapısı 10 derece açılıyordu; ikisi de düzeltildi |

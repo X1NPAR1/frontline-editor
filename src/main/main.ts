@@ -7,6 +7,10 @@ import { stockOf } from '../core/posts.ts'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, safeStorage, shell } from 'electron'
 import { GhError, GitHub } from './github.ts'
 import { repoFiles } from '../core/repofiles.ts'
+import { PackError, linked, packFiles } from '../core/pack.ts'
+import type { PackMap } from '../core/pack.ts'
+import { chained, nextIn, readPack } from '../core/packlist.ts'
+import type { Pack } from '../core/packlist.ts'
 import { repoSlug } from '../core/slug.ts'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,7 +34,7 @@ import { lightOf, relitOf } from '../core/lightset.ts'
 import { Bsp } from '../core/bsp.ts'
 import { cutTints, tintMap } from '../core/tint.ts'
 import type { Tint } from '../core/tint.ts'
-import { BuildError, compileBase, compileMap, litBase, exportPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
+import { BuildError, compileBase, compileMap, litBase, exportPk3, readyPk3, mapsDir, modOf, placed, placeFile, placeOrig, writeSources } from '../core/pipeline.ts'
 import type { L, Project } from '../core/schema.ts'
 import { readKept } from '../core/planedit.ts'
 import { readRoom } from '../core/roomkeep.ts'
@@ -103,13 +107,15 @@ const scriptErrors = (t: string) => { const o: string[] = [], L = t.split(/\r?\n
 async function open(p: Project) { const text = await startGame(p.map, modOf(p), []); play!.on('exit', () => { const t = text(); send('played', { errors: scriptErrors(t), events: [...new Set([...t.matchAll(/FE EVENT (\w+)/g)].map(m => m[1]))] }) }) }
 /** starts the map as it was built last, nothing is built or written */
 async function again(p: Project): Promise<'ok' | 'none' | 'busy'> { p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; if (cur || (await running()).length) return 'busy'; if (!readJ<any>(P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), {}).paths || !fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'none'; await open(p); return 'ok' }
+/** what the finished map depends on */
+const builtKey = (p: Project, b: Built, quality: string) => createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + JSON.stringify(b.cuts ?? '') + p.base + JSON.stringify([p.env.relit ?? 0, cutTints(p.objs, cutBox)]) : '') + JSON.stringify(b.tints ?? 0) + quality).digest('hex')
 async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean; from?: string; paths?: boolean; trace?: boolean }) {
   if (cur) throw new Error('busy'); const ac = cur = new AbortController(), t0 = Date.now(), step = (s: string, f: number, t = '') => send('build', { step: s, frac: f, line: t, sec: Math.round((Date.now() - t0) / 1000) })
   try {
     if (!useGuest(p.guest?.id)) return { ok: false, step: 'guest' }
     p = { ...p, map: p.whole ? p.base! : mapName(p.map || p.title) }; step('write', .02); let b: Built = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from }), iss = check(p, G(), b); if (iss.some(i => i.lv === 'error')) return { ok: false, step: 'check', issues: iss }
     const part = p.base ? null : buildKeys(b.ents, o.quality + (p.env.shq ?? ''))
-    const tg = toolGame(), key = createHash('sha1').update(b.map + JSON.stringify(b.keep ?? '') + (p.base ? JSON.stringify(b.ents.map(e => e.k)) + JSON.stringify(b.cuts ?? '') + p.base + JSON.stringify([p.env.relit ?? 0, cutTints(p.objs, cutBox)]) : '') + JSON.stringify(b.tints ?? 0) + o.quality).digest('hex'), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
+    const tg = toolGame(), key = builtKey(p, b, o.quality), kf = P('build', (p.whole ? 'fe_w_' : '') + p.map + '.json'), old = readJ<any>(kf, {}), bsp = path.join(mapsDir(p, S.game), p.map + '.bsp'); let r: any = old.r, did: L[] = old.did ?? [], thin: number = old.thin ?? 0, how = 'all'
     let same = old.key === key && fs.existsSync(bsp); if (same) how = 'none'
     const lean = (n: number) => { b = writeSources(p, G(), dirs(), { trace: o.trace, from: o.from, lean: LEAN[n] }) }
     if (same && thin) lean(thin)
@@ -149,6 +155,20 @@ mcp.onCall = () => send('aiSeen', mcp.last)
 async function aiRun(anew = false) { aiSaid = ''; if (!S.ai) { mcp.stop(); return } const key = aiKey(anew); mcp.setKey(key); try { const port = await mcp.start(process.env.FE_AIPORT ? Number(process.env.FE_AIPORT) : undefined); saveSafe(aiFile(), JSON.stringify({ port, key })); fs.rmSync(aiFile() + '.bak', { force: true }) } catch { aiSaid = 'port' } }
 /** what the user pastes into the helper */
 const aiInfo = () => { const url = `http://127.0.0.1:${mcp.port}/mcp`, br = path.join(__dirname, 'bridge.cjs'); return { on: mcp.on, last: mcp.last, error: aiSaid, code: mcp.on ? `claude mcp add --transport http frontline ${url} --header "Authorization: Bearer ${aiKey()}"` : '', desktop: JSON.stringify({ mcpServers: { frontline: { command: process.execPath, args: [br, aiFile()], env: { ELECTRON_RUN_AS_NODE: '1' } } } }, null, 2), url } }
+/** is the map in the game the one this project makes? */
+function fresh(p: Project): '' | 'none' | 'old' | 'fast' | 'full' {
+  if (p.base) return ''; const old = readJ<any>(P('build', p.map + '.json'), {}); if (!old.paths || !fs.existsSync(path.join(mapsDir(p, S.game), p.map + '.bsp'))) return 'none'
+  try { const b = build(p, G()); return (['fast', 'full'] as const).find(q => builtKey(p, b, q) === old.key) ?? 'old' } catch { return 'old' }
+}
+/** the missions of a pack; the one that is open counts as it is on the screen */
+function packMaps(k: Pack, now?: { f: string; p: Project }): PackMap[] { return k.maps.map(f => { const p = now && now.f === f ? now.p : readJ<Project | null>(f, null); if (!p) throw new PackError('gone', path.basename(f, '.femap')); return { p } }) }
+function packAll(k: Pack, now?: { f: string; p: Project }) {
+  const L = packMaps(k, now), Q = linked(k, L); if (k.ready) Q.forEach((p, i) => { const s = fresh({ ...L[i].p, map: p.map }); if (s === 'none' || s === 'old') throw new PackError(s === 'none' ? 'nobuild' : 'stale', p.title || p.map); L[i].ready = readyPk3(p, G(), dirs()); if (L[i].ready!.length > 7e7) throw new PackError('large', p.title || p.map) })
+  return packFiles(k, L, G(), dirs(), S.lang === 'tr')
+}
+const packFail = (e: unknown) => e instanceof PackError ? { error: e.code, more: e.what } : ghFail(e)
+/** into a new folder, or over what this program wrote there before */
+function intoFolder(at: string, n: string, f: { path: string; data: Buffer }[]) { let dir = path.join(at, n); for (let i = 2; fs.existsSync(dir) && !fs.existsSync(path.join(dir, 'frontline.json')); i++) dir = path.join(at, `${n}-${i}`); for (const q of f) { const t = path.join(dir, q.path); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, q.data) } return path.join(dir, 'README.md') }
 const H: Record<string, (...a: any[]) => any> = {
   aiInfo: () => aiInfo(), aiSet: async (on: boolean) => { S = { ...S, ai: !!on }; saveS(); await aiRun(); return aiInfo() }, /** the old key stops working at once */ aiNewKey: async () => { await aiRun(true); return aiInfo() }, aiDone: (n: number, r: any) => { aiJobs.get(n)?.(r) },
   ghWho: async () => { if (!ghLoad()) return { error: 'none' }; try { return { login: (await new GitHub(ghKey, ghApi).user()).login } } catch (e) { return ghFail(e) } },
@@ -156,7 +176,16 @@ const H: Record<string, (...a: any[]) => any> = {
   ghLogout: () => { ghKey = ''; fs.rmSync(ghFile(), { force: true }); return true },
   ghSend: async (p: Project, o: { name: string; priv: boolean }) => { try { if (!ghLoad()) throw new GhError('login'); const f = repoFiles(p, G(), dirs(), S.lang === 'tr'); return await new GitHub(ghKey, ghApi).send(repoSlug(o.name), f, { priv: o.priv !== false, msg: `${p.title || p.map}: Frontline Editor`, about: `${p.title || p.map} - Call of Duty (2003)` }, (f, t) => send('gh', { f, t })) } catch (e) { return ghFail(e) } },
   /** the same files in a new folder of their own */
-  ghFolder: async (p: Project, to = '') => { try { const f = repoFiles(p, G(), dirs(), S.lang === 'tr'), at = to || (await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] })).filePaths[0]; if (!at) return {}; const n = repoSlug(p.title || p.map || ''); let dir = path.join(at, n); for (let i = 2; fs.existsSync(dir) && !fs.existsSync(path.join(dir, 'frontline.json')); i++) dir = path.join(at, `${n}-${i}`); for (const q of f) { const t = path.join(dir, q.path); fs.mkdirSync(path.dirname(t), { recursive: true }); fs.writeFileSync(t, q.data) } return { dir: path.join(dir, 'README.md') } } catch (e) { return ghFail(e) } },
+  ghFolder: async (p: Project, to = '') => { try { const f = repoFiles(p, G(), dirs(), S.lang === 'tr'), at = to || (await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] })).filePaths[0]; if (!at) return {}; const n = repoSlug(p.title || p.map || ''); return { dir: intoFolder(at, n, f) } } catch (e) { return ghFail(e) } },
+  packs: () => { const d = path.dirname(P('packs', 'x')); return fs.readdirSync(d).filter(n => n.endsWith('.json')).flatMap(n => { const k = readPack(readJ(path.join(d, n), null)); return k ? [{ ...k, at: fs.statSync(path.join(d, n)).mtimeMs }] : [] }).sort((a, b) => b.at - a.at) },
+  packSave: (v: any) => { const k = readPack(v); if (!k) return false; saveSafe(P('packs', k.id + '.json'), JSON.stringify(k)); return true },
+  packDel: async (id: string) => { if (!/^[\w-]+$/.test(id)) return; for (const e of ['.json', '.json.bak']) { const f = P('packs', id + e); if (fs.existsSync(f)) await shell.trashItem(f) } },
+  /** how far each mission of a pack is built */
+  packLook: (v: any, now?: { f: string; p: Project }) => { const k = readPack(v); return !k ? [] : k.maps.map(f => { const p = now && now.f === f ? now.p : readJ<Project | null>(f, null); return p ? fresh({ ...p, map: mapName(p.map || p.title) }) : 'gone' }) },
+  packSend: async (v: any, o: { name: string; priv: boolean }, now?: { f: string; p: Project }) => { try { if (!ghLoad()) throw new GhError('login'); const k = readPack(v)!, f = packAll(k, now); return await new GitHub(ghKey, ghApi).send(repoSlug(o.name), f, { priv: o.priv !== false, msg: `${k.title}: Frontline Editor`, about: `${k.title} - Call of Duty (2003)` }, (f, t) => send('gh', { f, t })) } catch (e) { return packFail(e) } },
+  packFolder: async (v: any, now?: { f: string; p: Project }, to = '') => { try { const k = readPack(v)!, f = packAll(k, now), at = to || (await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] })).filePaths[0]; return at ? { dir: intoFolder(at, repoSlug(k.title), f) } : {} } catch (e) { return packFail(e) } },
+  /** writes the order into the missions themselves, so that it also holds for playing here; the open one is changed by the window */
+  packWrite: (v: any, now?: { f: string; p: Project }) => { try { const k = readPack(v)!, Q = linked(k, packMaps(k, now)), names = Q.map(q => q.map); k.maps.forEach((f, i) => { if (now?.f === f) return; const p = readJ<Project | null>(f, null)!; saveSafe(f, JSON.stringify(chained(p, nextIn(names, i, k.end), !!k.keep, names))) }); return { names } } catch (e) { return packFail(e) } },
   upState: () => up.st, upLook: () => up.look(), upLoad: () => up.load(), upRun: () => upRun(true), upPage: () => shell.openExternal(RELEASES),
   /** once at every start */
   upStart: async () => { if (!auto()) return up.st; const s = await up.look(); return s.s === 'found' && !s.tried ? up.load() : s },
@@ -196,7 +225,7 @@ const H: Record<string, (...a: any[]) => any> = {
   addPic: async () => { const f = (await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'JPG, PNG', extensions: ['jpg', 'jpeg', 'png'] }] })).filePaths[0]; return f ? H.takePic(f) : '' },
   takePic: (f: string) => { const i = nativeImage.createFromPath(f); if (i.isEmpty()) return ''; const n = (path.basename(f).replace(/\.\w+$/, '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_').slice(0, 30) || 'resim') + '.jpg'; fs.writeFileSync(P('pics', n), i.resize({ width: 1024, height: 1024, quality: 'best' }).toJPEG(88)); return 'pic:' + n },
   pic: (n: string) => { const f = P('pics', path.basename(n)); return fs.existsSync(f) ? 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64') : '' }, picList: () => fs.readdirSync(path.dirname(P('pics', 'x'))).filter(n => n.endsWith('.jpg')).sort(),
-  missions: () => { const d = path.dirname(P('projects', 'x')); return [...new Set([...fs.readdirSync(d).filter(n => n.endsWith('.femap')).map(n => path.join(d, n)), ...S.recent])].flatMap(f => { const p = fs.existsSync(f) ? readJ<any>(f, null) : null; if (!p || p.format !== 1 || p.whole) return []; const map = mapName(p.map || p.title); return [{ f, title: String(p.title || map), map, next: String(p.start?.end?.next ?? ''), built: ['.bsp'].every(x => fs.existsSync(path.join(S.game, 'Main', 'maps', map + x))) || fs.existsSync(path.join(S.game, 'Main', `zzz_${map}.pk3`)), at: fs.statSync(f).mtimeMs }] }).sort((a, b) => b.at - a.at).filter((q, i, l) => l.findIndex(z => z.map === q.map) === i) },
+  missions: () => { const d = path.dirname(P('projects', 'x')); return [...new Set([...fs.readdirSync(d).filter(n => n.endsWith('.femap')).map(n => path.join(d, n)), ...S.recent])].flatMap(f => { const p = fs.existsSync(f) ? readJ<any>(f, null) : null; if (!p || p.format !== 1 || p.whole) return []; const map = mapName(p.map || p.title); return [{ f, title: String(p.title || map), map, base: !!p.base, next: String(p.start?.end?.next ?? ''), built: ['.bsp'].every(x => fs.existsSync(path.join(S.game, 'Main', 'maps', map + x))) || fs.existsSync(path.join(S.game, 'Main', `zzz_${map}.pk3`)), at: fs.statSync(f).mtimeMs }] }).sort((a, b) => b.at - a.at).filter((q, i, l) => l.findIndex(z => z.map === q.map) === i) },
   houses: () => { const d = path.dirname(P('houses', 'x')); return fs.readdirSync(d).filter(n => /^[\w-]+\.fehouse$/.test(n)).flatMap(n => { const v = readJ<any>(path.join(d, n), null), k = readKept(v); return k ? [{ id: n.replace(/\.fehouse$/, ''), at: +v.at || 0, ...k }] : [] }).sort((a, b) => b.at - a.at) },
   rooms: () => { const d = path.dirname(P('rooms', 'x')); return fs.readdirSync(d).filter(n => /^[\w-]+\.feroom$/.test(n)).flatMap(n => { const v = readJ<any>(path.join(d, n), null), k = readRoom(v); return k ? [{ id: n.replace(/\.feroom$/, ''), at: +v.at || 0, ...k }] : [] }).sort((a, b) => b.at - a.at) },
   roomSave: (v: any) => { const k = readRoom(v); if (!k) return ''; const id = mapName(k.name) + '-' + Date.now().toString(36); try { saveSafe(P('rooms', id + '.feroom'), JSON.stringify({ format: 'feroom', v: 1, at: Date.now(), ...k })); return id } catch { return '' } },
