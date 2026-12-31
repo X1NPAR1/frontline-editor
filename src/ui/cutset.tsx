@@ -9,8 +9,8 @@ import { call, edit, remove, set, setD, toast, useS, useT } from './store.ts'
 type LL = [string, string]
 const SIZE: [boolean, LL, LL][] = [[true, ['Bütün bina', 'Whole building'], ['Tıkladığın evin tamamı', 'All of the house you click']], [false, ['Tek parça', 'Single piece'], ['Yalnız tıkladığın duvar, basamak ya da eşya', 'Only the wall, step or thing you click']]]
 export function PieceButton() {
-  const t = useT(), base = useS(s => s.p.base), scn = useS(s => s.scn), tool = useS(s => s.tool); if (!base || scn) return null; const on = tool.k === 'piece'
-  return <button className={'btn drawb' + (on ? ' lit' : '')} aria-pressed={on} title={t(['Haritanın kendi duvarını, evini, çitini seç: sil, taşı, çoğalt, dokusunu değiştir', 'Choose a wall, house or fence of the map itself: delete, move, duplicate, change its textures'])} onClick={() => set({ tool: on ? { k: 'select' } : { k: 'piece', all: true }, sel: [] })}><Icon n="cube" />{t(['Haritadan parça seç', 'Choose a piece of the map'])}{on && <Icon n="x" s={14} />}</button>
+  const t = useT(), base = useS(s => s.p.base), scn = useS(s => s.scn), tool = useS(s => s.tool); if (!base) return null; const on = tool.k === 'piece'
+  return <button className={'pieceb' + (on ? ' on' : '')} disabled={!!scn} aria-pressed={on} title={t(['Haritanın kendi duvarını, evini, çitini seç: sil, taşı, çoğalt, dokusunu değiştir', 'Choose a wall, house or fence of the map itself: delete, move, duplicate, change its textures'])} onClick={() => set({ tool: on ? { k: 'select' } : { k: 'piece', all: true }, sel: [] })}><Icon n={on ? 'x' : 'cube'} s={20} /><span>{t(['Parça seç', 'Pick piece'])}</span></button>
 }
 export function PieceBar() { const t = useT(), tool = useS(s => s.tool); if (tool.k !== 'piece') return null; return <div className="linebar"><b>{t(['Haritadan parça seç', 'Choose a piece of the map'])}</b><div className="seg">{SIZE.map(q => <button key={q[1][1]} title={t(q[2])} className={tool.all === q[0] ? 'on' : ''} onClick={() => set({ tool: { k: 'piece', all: q[0] } })}>{t(q[1])}</button>)}</div></div> }
 /** settings of one piece */

@@ -434,7 +434,7 @@ Hazır sahnelerdeki **Tankı yok etme görevi** bunların hepsini kurulu getirir
 - Yeni koyduğun evin ve binanın kapıları **kilitli** gelir, evin içindeki kapılar da; onları senaryo açar (**Kapıyı aç / kapat**, **Kapıyı kırsın**). Oyuncu F ile açsın istersen binanın kapı ayarını *F ile açılır* yap. Kilitli kapıda F ses çıkarmaz. Eski haritalardaki kapılar olduğu gibi kalır.
 - **Açılsın, Kırılsın:** binayı seç, sağdaki **Kapılar** listesine bak. Her kapının iki düğmesi vardır. İkisi de kapalıysa kapı kilitlidir, onu yalnız senaryo açar ya da kırar. Kapıya sağ tıklayınca da aynı düğmeler çıkar.
 - **Oyun başında kapı: Açık dursun:** seçtiğin kapı oyun başlarken açıktır, asker de oyuncu da geçer. F ile açılan kapıyı oyuncu yine kapatabilir. Hep açık kalsın istersen o kapıyı aynı listede Açılmasın ve Kırılmasın yap.
-- **Başka bir yere kapı:** **Yapı › Duvar, blok › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
+- **Başka bir yere kapı:** **Yapı › Kapı ekle**, sonra bir kapı boşluğuna tıkla. Kapı boşluğun boyuna göre oturur.
 - **Çift kapı:** geniş boşluğa iki kanat takılır; sol kanat sola, sağ kanat sağa açılır, ikisi de ortaya bakar.
 
 **Kapı kaç derece açılsın** 15 ile 170 derece arasındadır. Bunu ayarladığın kapı kırılınca menteşesinden çıkmaz, tam o kadar açılır; duvara ya da eşyaya çarpacaksa önünde durur.
@@ -622,7 +622,7 @@ Binayı seç, sağdaki **Pencereler** bölümünden camı ve panjuru seç. Pence
 
 Kendi binanda **Boyu ve yeri** bölümünde duvarın dışarıdan resmi çıkar: pencereyi ortasından tut kaydır, kenarından ya da köşesinden tut büyüt, küçült. Altındaki oklar azar azar kaydırır, **+** ve **−** boyunu değiştirir. Bu resim ev atölyesinde **Dış duvar** adımında pencereye tıklayınca, haritada pencereye sağ tıklayınca ve **Pencereleri tek tek ayarla** listesinde gelir. Pencere kendi duvar parçasının içinde kalır.
 
-Kendi binanda **Boyu ve yeri** ile pencerenin genişliğini, yüksekliğini ve yerden yüksekliğini seçersin. Üstteki ayar bütün pencereler içindir; tek bir pencereyi ayrıca sola ve sağa da kaydırabilirsin. Oyundan gelen hazır binalarda pencerenin boyu değişmez. Kapalı pencereler ve panjurlu pencereler **Yapı › Duvar, blok** içinden duvara tek tek de konur.
+Kendi binanda **Boyu ve yeri** ile pencerenin genişliğini, yüksekliğini ve yerden yüksekliğini seçersin. Üstteki ayar bütün pencereler içindir; tek bir pencereyi ayrıca sola ve sağa da kaydırabilirsin. Oyundan gelen hazır binalarda pencerenin boyu değişmez. Kapalı pencereler ve panjurlu pencereler **Yapı** içinden duvara tek tek de konur.
 
 **Süs bina** açılırsa bütün kapılar kapanır, pencereler düz resim olur, binanın içi caulk ile dolar. Kapatınca bina eski haline döner. Baştan süs bina koymak için Yapı sayfasındaki “Süs bina olarak koy” düğmesini aç. Yalnız dışarıdan görünecek binalarda kullan: harita daha hızlı kurulur. Panjurlarını yine tek tek seçebilirsin. Senaryo o binanın içini ya da kapısını kullanıyorsa **Denetle** uyarır. Editör de süs binanın yalnız dışını çizer.
 
@@ -718,11 +718,11 @@ Taşınan şey altındaki zemine, döşemeye ya da kasaya oturur. Bilerek yukar�
 **Yokuşta kendisi ayarlanır:** araç, sandık ve silah yamacın eğimine yatar; ağaç, direk ve çit dik durur. Başka türlü istersen **Diğer ayarlar › Yokuşta** seçeneğini değiştir ya da kırmızı ve yeşil halkayla elle eğ.
 
 ## Duvar ve yol çizmek
-1. **Yapı › Duvar, blok** içinden bir duvar ya da **Zemin** içinden bir yol seç.
+1. **Yapı** içinden bir duvar ya da **Zemin** içinden bir yol seç.
 2. Haritaya iki, üç nokta tıkla. Üstteki çubuktan **Kıvrımlı** dersen noktalardan yay gibi geçer, **Köşeli** dersen dümdüz gider. Basılı tutup sürüklersen kalem gibi çizer. Uzunluk imlecin yanında yazar.
 3. **Enter** ya da çift tık bitirir, **geri tuşu** son noktayı siler.
 
-**Tahtadan yapılma çitler** (Yapı › Duvar, blok) resim değil, gerçek tahtalardır: üç sıra kalaslı çiftlik çiti, direkli iki kirişli çit, eğri büğrü çit, aralıklı dikey çit ve kapalı tahta perde. **Ne kadar eski ve dökük olsun** tahtaları eğer, kırar ve düşürür. Aralıklı olanların arkası görünür, o yüzden askerler onları siper saymaz.
+**Tahtadan yapılma çitler** (Yapı) resim değil, gerçek tahtalardır: üç sıra kalaslı çiftlik çiti, direkli iki kirişli çit, eğri büğrü çit, aralıklı dikey çit ve kapalı tahta perde. **Ne kadar eski ve dökük olsun** tahtaları eğer, kırar ve düşürür. Aralıklı olanların arkası görünür, o yüzden askerler onları siper saymaz.
 
 Seçiliyken sağda **Uzunluk ve biçim** bölümü açılır:
 - **Uzunluk:** metre olarak yaz ya da kaydır; biçim bozulmadan uzar, kısalır.
@@ -740,7 +740,7 @@ Oyundaki bütün yol dokuları toprak, taş, asfalt ve kar diye gruplanır. Doku
 
 ### Siper hendeği, siper yolu ve yarma yol
 
-**Siper hendeği (Brecourt'taki gibi):** **Çiz**'den **Siper hendeği**'ni ya da **Yapı > Duvar, blok**'tan bir türünü seç: örme dal, tahta kaplama, taş, çıplak toprak. Haritada tıkla tıkla ilerle, çift tıkla bitir. Toprağa kendisi kazılır.
+**Siper hendeği (Brecourt'taki gibi):** **Çiz**'den **Siper hendeği**'ni ya da **Yapı**'tan bir türünü seç: örme dal, tahta kaplama, taş, çıplak toprak. Haritada tıkla tıkla ilerle, çift tıkla bitir. Toprağa kendisi kazılır.
 - Yeni bir siperin ucunu eskisine değdir: birleşir, aradaki duvar kendiliğinden açılır. Ortadan da kesişebilir.
 - Boş uçlar yokuşla yukarı çıkar. **Başı** ya da **Sonu** için **Duvarla kapansın** seçersen kapanır.
 - **Ne kadar derin?** Ayakta ateş, çömelerek ateş ya da tam gizli. İlk ikisinde askerler kenardan ateş eder; yeşil işaretler durdukları yerlerdir.
@@ -766,7 +766,7 @@ Oyundaki bütün yol dokuları toprak, taş, asfalt ve kar diye gruplanır. Doku
 Tren garındaki gibi: binanın önü yerden yüksektir, basamaklı merdivenle çıkılır.
 
 - **Binayı yükselt:** evi ya da binayı seç, sağda **Önüne yükselti** bölümünden görünüşü seç, **Yükseltinin üstüne koy** düğmesine bas. Bina içindekilerle birlikte kalkar; kapının önünde yer ve basamaklar olur. Bodrumlu evde bu düğme görünmez.
-- **Tek başına koy:** *Yapı → Duvar, blok → Blok* bölümünde **Karlı tuğla peron**, **Beton peron**, **Taş sahanlık** ve **Tahta rampa** vardır. Ya da **Çiz → Basamaklı yükselti** de, haritada basılı tutup çek.
+- **Tek başına koy:** *Yapı → Blok* bölümünde **Karlı tuğla peron**, **Beton peron**, **Taş sahanlık** ve **Tahta rampa** vardır. Ya da **Çiz → Basamaklı yükselti** de, haritada basılı tutup çek.
 - **Merdiveni:** sağda hangi kenarda, kenarın neresinde ve ne kadar geniş olduğunu seç. Dört yana da konabilir, hiç konmayabilir.
 - **Görünüşü:** üstü, yanı ve kenar şeridi ayrı ayrı seçilir. Sarı köşeleri çekip büyüt.
 - **Oyundan gelenler:** **Gar binası ve peronu (Railyard)** hazır sahnesi binayı, peronu, kum torbasını, sandıkları ve nöbetçileri getirir. Hazır binalardaki **Gar hangarı, ofisi ve peronu** ise odalarıyla birlikte o binanın kendisidir.
@@ -796,7 +796,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 ## Ağaç, çalı ve 2D orman
 - **Bitki › Alana serp:** hazır karışımlardan birini koy. Sıklığı artırsan da her ağaç türü payını korur.
 - **Ağaç ve çalı sırasının sıklığı:** sırayı seç, **Sıra ne kadar sık olsun?** altından Seyrek, Orta ya da Sık de. Uzman modda yüzde olarak verirsin.
-- **Çizdiğin şeklin içini doldur:** Yapı sayfasında **Duvar, blok** altından **Ağaç sırası** ya da **Çalı sırası** ile en az üç köşe çiz, sonra **Çizdiğin şeklin içi: Dolsun** de. Açık kalan kenar kendiliğinden kapanır. İçinin sıklığı ayrı ayarlanır. Bitkiler evlerin, yolların ve suyun üstüne taşmaz. Bir şeklin içine en çok 2000 bitki konur.
+- **Çizdiğin şeklin içini doldur:** **Bitki** sayfasında **Sıra çiz** altından **Ağaç sırası** ya da **Çalı sırası** ile en az üç köşe çiz, sonra **Çizdiğin şeklin içi: Dolsun** de. Açık kalan kenar kendiliğinden kapanır. İçinin sıklığı ayrı ayarlanır. Bitkiler evlerin, yolların ve suyun üstüne taşmaz. Bir şeklin içine en çok 2000 bitki konur.
 - **Kendi karışımın:** alanı seç, **Hangileri olsun?** altından ağaç, çalı ve çimen işaretle. Ağaç ve çalı sırasında, harita sınırında da aynı seçim vardır.
 - **2D ağaç ve çalı görselleri:** *Bitki* sayfasından birini seç, haritada tıklayarak çiz, çift tıkla bitir. Uzaktan bakılacak yerlere koy; yakından düz bir resim olduğu anlaşılır ve içinden geçilir.
 - **Artı ağaç:** iç içe iki resim, biri kuzey güney, öbürü doğu batı. *Bitki* sayfasındaki **Artı şeklinde 2D ağaç** başlığından birini seç, haritaya tıkla. Yol kenarına sıra dizmek için **Artı ağaç sırası**’nı seçip çiz; aralığı ve boyu sağda. Tek ağaçların gövdesinden geçilmez.
@@ -852,7 +852,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 **Bölge** koy, **İçeri giren çıkabilsin mi?** bölümünde kimin çıkamayacağını seç: dost askerler, Almanlar ya da bütün askerler. O taraftan bir asker bölgeye bir kez girince dışarı çıkmaz, içeride savaşır. Sen her zaman çıkabilirsin. Senaryoda **Bölgeden çıkma yasağı** bunu başlatır ya da bitirir.
 
 ## Duvar geçidi ve demir kapı
-1. Önce duvarı çiz. Sonra **Yapı › Duvar, blok › Duvar geçidi** altından bir kapı seç (paslı demir, mızrak uçlu demir, ahşap çit, dikenli tel, tel örgü) ya da **Kapısız geçit** de ve duvarın üstüne tıkla. Duvar orada kendi açılır; iki yana direk, üstüne üçgen tepe gelir. Geçit duvarın dokusunu ve yüksekliğini alır.
+1. Önce duvarı çiz. Sonra **Yapı › Duvar geçidi** altından bir kapı seç (paslı demir, mızrak uçlu demir, ahşap çit, dikenli tel, tel örgü) ya da **Kapısız geçit** de ve duvarın üstüne tıkla. Duvar orada kendi açılır; iki yana direk, üstüne üçgen tepe gelir. Geçit duvarın dokusunu ve yüksekliğini alır.
 2. Geçidi seçince sağda kapının nasıl açılacağı (F, tekme, bomba, kilitli), üstü (üçgen, düz, yalnız direkler), genişliği, yüksekliği ve dokusu ayarlanır. Tank geçecekse **Tank** genişliğini seç.
 - **Araç çarpınca:** aracın yolunu geçidin içinden çiz. *Yere devrilsin* seçiliyse Dawnville’deki tank gibi iki kanat yere yatar, araç üstünden geçer. *Savrulup açılsın* seçiliyse esir kampındaki kamyon gibi kanatlar iki yana savrulur.
 - **Yalnız kapı:** direk ve beton istemiyorsan listenin üstünden **Yalnız kapı**yı seç. Duvar kapının iki yanında düz biter.
@@ -865,7 +865,7 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 
 ## Kırık yer çizmek
 Bir duvarı baştan kırık göstermek için olay ya da bomba gerekmez.
-1. Üstteki **Çiz › Kırık yer** ya da **Yapı › Duvar, blok › Kırık yer çiz** seç.
+1. Üstteki **Çiz › Kırık yer** ya da **Yapı › Kırık yer çiz** seç.
 2. Evin, duvarın, bloğun ya da çatının üstünde fareyi basılı tut ve çevresini çiz. Bıraktığın an orası kırılır, oyunda da aynen öyle durur.
 3. **Evin içinde:** **Çatıyı aç** ile iç duvara çiz. Ya da **İçinde yürü** ile gezerken **B**’ye bas, duvara çiz, **B** ile bitir.
 
@@ -878,7 +878,7 @@ Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayaca
 **Duvarın bir bölümünü ayırmak:** duvarı seç, **Bölümünü ayır**'a bas. Fareyle gösterdiğin bölüm sarı parlar; tıkla ya da duvar boyunca sürükleyip istediğin kadarını seç. Ayrılan bölümün türü, yüksekliği ve toprağı artık yalnız kendisine aittir.
 
 ## Kırılacak yer çizmek
-1. **Yapı › Duvar, blok › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
+1. **Yapı › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
 2. Sağda ayarla: **Ne kırsın** (her patlama, yalnız tank ve panzerfaust, mermi de, yalnız senaryo), mermiyle kaç vuruşta kırılacağı, araç geçince kırılması, parçaların nereye savrulacağı, eni ve boyu.
 3. Çizdiğin yerin içindeki panjur ve kapılar da birlikte kırılır. Tutup sürükleyince aynı ya da başka bir duvara taşınır. Binayı taşırsan delik onunla gider, binayı silersen o da silinir.
 
@@ -926,7 +926,7 @@ Bölge sekmesinden birini seç, haritaya tıkla. Sağda önce **Oyunda ne olacak
 - **Ne zaman yapılabilsin?** Önce yapılması gereken başka bir iş ve o zamana kadar çıkan yazı (örnek: Önce patlayıcıyı bul).
 
 ## Yıkıntı, yangın, duman
-**Yapı › Yıkıntı** sekmesinde yıkık evler, enkaz yığınları, ateşler ve dumanlar durur. Her evde ve oyundan gelen hazır binalarda şu ayarlar vardır:
+**Yapı** sayfasında **Yıkık evler** ve altındaki başlıklarda yıkık evler, enkaz yığınları, ateşler ve dumanlar durur. Her evde ve oyundan gelen hazır binalarda şu ayarlar vardır:
 - **Odalarda enkaz:** içeri moloz, kiriş ve tahta dağıtır. Askerler etrafından dolaşır.
 - **Yanık izi:** yer yer is ya da bütün zemini yanmış.
 - **İçeride kaç yer yansın, Tüten duman:** ateş, ışığı ve sesiyle gelir.

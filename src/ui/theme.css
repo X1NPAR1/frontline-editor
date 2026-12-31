@@ -1,0 +1,19 @@
+/* Every colour, size and letter of Frontline Editor. Decided 2026-12-31: neutral dark grey, map yellow only for what is chosen and for Play.
+   Four tones: ground, panel, control, under the mouse. Three more for lines of text fields, floating windows and quiet marks. */
+:root{
+  --bg:#161616;--p1:#1f1f1f;--p2:#2a2a2a;--p3:#363636;--p4:#474747;
+  --ln:#2f2f2f;--ln2:#434343;--ln3:#6b6b6b;
+  --tx:#ededed;--dim:#a6a6a6;--ink:#161616;--paper:#e2e2e2;--paper2:#fff;
+  --ac:#e3c94f;--ac2:#ecd97f;--sel:#3a3522;--bad:#ef8372;--bad2:#4a2620;--ok:#8fc37c;--bl:#8fb9dc;
+  --t1:13px;--t2:14px;--t3:16px;--t4:22px;
+  --h1:32px;--h2:40px;
+  --r:4px;--lift:0 8px 28px #000a;
+  --cond:"Sofia Sans Semi Condensed Variable","Sofia Sans Variable","Segoe UI",sans-serif;
+  color-scheme:dark;font:14px/1.42 "Sofia Sans Variable","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html,body,#root{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--tx)}body{user-select:none}
+::selection{background:var(--ac);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--ac2);outline-offset:1px}
+h1,h2,h3,h4,p{margin:0}h2{font-size:var(--t3);font-weight:600}h3{font-size:var(--t2);font-weight:600;color:var(--tx);margin:16px 0 8px;display:flex;align-items:center;gap:8px}h4{font-size:var(--t1);font-weight:600;color:var(--dim)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--p4);border-radius:5px;border:2px solid var(--p1)}::-webkit-scrollbar-track{background:transparent}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

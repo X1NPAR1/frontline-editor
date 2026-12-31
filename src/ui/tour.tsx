@@ -11,7 +11,7 @@ const P = () => get().p, sc = () => (window as any).feScene, houses = () => P().
 const btn = (css: string, text: string[]) => [...document.querySelectorAll(css)].find(e => text.some(x => e.textContent?.includes(x)))
 const inHouse = () => men().some(m => houses().some(h => Math.hypot(m.p[0] - h.p[0], m.p[1] - h.p[1]) < Math.max(h.d.w ?? 400, h.d.l ?? 400) * .5 + 20)), step = (t: string) => !!P().scenes?.some(s => s.steps.some(x => x.t === t))
 const view = { x: 0, y: 0, d: 0, a: 0 }, look = () => { const c = sc(); if (c) Object.assign(view, { x: c.tgt.x, y: c.tgt.y, d: c.dist, a: c.az }) }
-const tab = (t: any) => () => set({ view: 'map', tab: t, sel: [], tool: { k: 'select' }, modal: '' })
+const tab = (t: any) => () => set({ view: 'map', open: true, tab: t, sel: [], tool: { k: 'select' }, modal: '' })
 export const TASKS: Task[] = [
   { t: ['Haritada gez', 'Move around the map'], go: () => { tab('build')(); look() }, end: ['Haritada gezebiliyorsun.', 'You can move around.'], do: [
     { l: ['Sağ tuşu basılı tut ve sürükle: harita kayar', 'Hold the right button and drag: the map slides'], ok: () => !!sc() && Math.hypot(sc().tgt.x - view.x, sc().tgt.y - view.y) > 120 },
@@ -20,7 +20,7 @@ export const TASKS: Task[] = [
   { t: ['Bina koy, içine asker koy', 'Place a building with a soldier inside'], go: () => { tab('build')(); const o = houses()[0]; if (!o && P().objs.length > 1) sc()?.fit(P().objs.map(q => q.id)) }, end: ['İlk binan ve askerin hazır.', 'Your first building and soldier are ready.'], do: [
     { l: ['Soldan bir bina seç, haritaya tıkla', 'Choose a building on the left and click the map'], ok: () => houses().length > 0, mark: () => document.querySelector('.cards .card') },
     { l: ['Binaya tıkla, sonra alttaki “İçine gir” düğmesine bas', 'Click the building, then press “Go inside” below'], ok: () => !!get().inside, mark: () => btn('button', ['İçine gir', 'Go inside']) },
-    { l: ['Soldan Asker’i aç, birini seç, odanın içine tıkla', 'Open Soldiers on the left, choose one and click inside the room'], ok: inHouse, mark: () => get().tab === 'soldier' ? document.querySelector('.cards .card') : btn('.tabs button', ['Asker', 'Soldier']) },
+    { l: ['Soldan Asker’i aç, birini seç, odanın içine tıkla', 'Open Soldiers on the left, choose one and click inside the room'], ok: inHouse, mark: () => get().tab === 'soldier' && get().open ? document.querySelector('.cards .card') : btn('.tabs button', ['Asker', 'Soldier']) },
     { l: ['Dışarı çık', 'Go outside again'], ok: () => !get().inside && inHouse(), mark: () => btn('button', ['Dışarı çık', 'Go outside', 'Leave']) }] },
   { t: ['Askere emir ver', 'Give a soldier an order'], go: tab('soldier'), end: ['Askerler emrini dinliyor.', 'Soldiers follow your orders.'], do: [
     { l: ['Haritada bir askere tıkla', 'Click a soldier on the map'], ok: () => get().sel.length === 1 && men().some(m => m.id === get().sel[0]) },
@@ -28,7 +28,7 @@ export const TASKS: Task[] = [
     { l: ['“Oyun başlayınca” seçeneğine bas', 'Press “The game starts”'], ok: () => !!P().scenes?.some(s => s.when.t && s.steps.some(x => x.t === 'go')), mark: () => btn('.scn .tile2', ['Oyun başlayınca', 'The game starts']) },
     { l: ['“Bitti” düğmesine bas', 'Press “Done”'], ok: () => !get().scn && step('go'), mark: () => btn('.scn .btn.go', ['Bitti', 'Done']) }] },
   { t: ['Sahne kur: sen gelince kapı kırılsın', 'Make a scene: a door is broken in when you arrive'], go: tab('build'), end: ['İlk sahneni kurdun.', 'You made your first scene.'], do: [
-    { l: ['“Sahne kur” düğmesine bas', 'Press “Make a scene”'], ok: () => !!get().scn || step('kick'), mark: () => document.querySelector('.scnb .btn.go') },
+    { l: ['Soldaki şeritte “Sahne” düğmesine bas', 'Press “Scene” in the strip on the left'], ok: () => !!get().scn || step('kick'), mark: () => document.querySelector('.scnb button') },
     { l: ['“Oyuncu bir yere gelince” seç, haritada yeri çiz', 'Choose “The player gets somewhere” and draw the area'], ok: () => !!P().scenes?.some(s => s.when.t === 'enter'), mark: () => btn('.scn .tile2', ['Oyuncu bir yere', 'gets somewhere']) },
     { l: ['“Asker gelsin” seç, kim ve nereden geleceğini göster', 'Choose “Soldiers come”, who and from where'], ok: () => !!P().scenes?.some(s => s.steps.some(x => x.t === 'come' && x.a.u)), mark: () => btn('.scn .tile2', ['Asker gelsin', 'Soldiers come', 'Amerikan', 'American']) },
     { l: ['“Kapıyı kırsın” seç, parlayan bir kapıya tıkla', 'Choose “Breaks a door in” and click a shining door'], ok: () => !!P().scenes?.some(s => s.steps.some(x => x.t === 'kick' && x.a.o)), mark: () => btn('.scn .tile2', ['Kapıyı kırsın', 'Breaks a door in']) },

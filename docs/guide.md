@@ -424,7 +424,7 @@ The ready scene **Destroy the tank mission** comes with all of this set up.
 - The doors of a new house or building are **locked**, those inside of a house too, and the scenario opens them (**Open / close a door**, **Break the door**). For doors the player opens with F, change the door setting of the building. F on a locked door makes no sound. Doors of older maps stay as they were.
 - **Opens, Breaks:** select the building and look at the **Doors** list on the right. Each door has two switches. With both off the door is locked: only the scenario opens or breaks it. A right click on a door shows the same switches.
 - **At the start the door: Stands open:** this door is open when the mission begins, for soldiers and the player. A door that opens with F can be shut again. To keep it open for good, switch off both Opens and Breaks for it.
-- **A door anywhere else:** **Build › Walls, blocks › Add a door**, then click a doorway. The door takes the size of the opening.
+- **A door anywhere else:** **Build › Add a door**, then click a doorway. The door takes the size of the opening.
 - **Double doors:** a wide opening gets two leaves; the left one opens to the left, the right one to the right, both face the middle.
 
 ## Make a house: draw your own
@@ -604,7 +604,7 @@ The page **Ideas** at the top has four parts:
 - Original maps are shown in their own light, so the button is not there.
 
 ## Windows and shutters
-Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** comes with its frame: **With cross bars** or **One piece, no bars**. One sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. **Frame outside** puts wood, stone or brick round the window. In a building of your own **Size and place** sets width, height and height above the floor, for all windows or for one; a single window also moves left and right. Windows of buildings from the game keep their size. Shut windows and windows with shutters can also be put on walls from **Build › Walls, blocks**.
+Select a building and choose glass and shutters under **Windows**. A window is there as a whole or not at all; without one an empty opening stays, and one can shoot through it. **Set windows one by one** changes each one on its own; right clicking a window on the map works too. **Glass that breaks when shot** comes with its frame: **With cross bars** or **One piece, no bars**. One sees through it, and when shot it falls into triangular pieces and leaves an opening to fire through. Only in buildings one can enter. **Frame outside** puts wood, stone or brick round the window. In a building of your own **Size and place** sets width, height and height above the floor, for all windows or for one; a single window also moves left and right. Windows of buildings from the game keep their size. Shut windows and windows with shutters can also be put on walls from **Build**.
 
 In a house of your own **Size and place** shows the wall from outside: hold the window in the middle to move it, hold an edge or a corner to change its size. The arrows below move it a little, **+** and **−** change its size. You get this picture in the house workshop under **Outside** when you click a window, with a right click on a window on the map, and under **Set windows one by one**. A window stays inside its own piece of wall.
 
@@ -683,7 +683,7 @@ A moved thing stands on the ground, floor or crate beneath it. Hold **Shift** wh
 **On a slope it sets itself:** vehicles, crates and weapons lie along the hill; trees, posts and fences stay upright. To change that use **More settings › On a slope**, or tilt it by hand with the red and green rings.
 
 ## Drawing walls and roads
-1. Pick a wall in **Build › Walls, blocks** or a road in **Ground**.
+1. Pick a wall in **Build** or a road in **Ground**.
 2. Click two or three points on the map. **Curved** in the bar at the top runs through them like an arc, **Corners** goes straight. Hold and drag to draw as with a pen. The length is shown beside the pointer.
 3. **Enter** or a double click finishes, **Backspace** removes the last point.
 
@@ -705,7 +705,7 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 
 ### Trenches, trench roads and roads through hills
 
-**Trench:** choose **Trench** under **Draw**, or one of its kinds under **Buildings > Walls, blocks**: wickerwork, planks, stone, bare earth. Click along on the map and double click to end. It is dug into the ground by itself.
+**Trench:** choose **Trench** under **Draw**, or one of its kinds under **Buildings**: wickerwork, planks, stone, bare earth. Click along on the map and double click to end. It is dug into the ground by itself.
 - Touch an older trench with the end of a new one: they join and the side between them opens. They may cross as well.
 - Free ends come up a slope. Choose **Ends at a wall** for **Its start** or **Its end** to close them.
 - **How deep?** Fire standing, fire kneeling or out of sight. With the first two, soldiers fire over the edge; the green marks show where they stand.
@@ -733,7 +733,7 @@ All road textures of the game are grouped into earth, stone, asphalt and snow. A
 As in the rail yard: the ground before the building is raised and you climb it by steps.
 
 - **Raise a building:** select a house or a building, choose a look under **A raised floor before it** on the right and press **Put it on a raised floor**. The building goes up with all that stands in it, with floor and steps before its doors. Houses with a cellar do not have this button.
-- **On its own:** *Build → Walls, blocks → Block* has a **Snowy brick platform**, **Concrete platform**, **Stone landing** and **Wooden dock**. Or choose **Draw → Raised floor with steps** and pull it on the map.
+- **On its own:** *Build → Block* has a **Snowy brick platform**, **Concrete platform**, **Stone landing** and **Wooden dock**. Or choose **Draw → Raised floor with steps** and pull it on the map.
 - **Its steps:** choose on the right which sides have them, where along the side and how wide. All four sides may have steps, or none.
 - **Its look:** top, sides and edge strip are chosen one by one. Pull the yellow corners to change its size.
 - **From the game:** the ready scene **Station building and its dock (Railyard)** brings a building, dock, sandbags, crates and guards. **Rail yard hall, office and dock** among the ready buildings is the building itself, with its rooms.
@@ -819,7 +819,7 @@ Choose one under **Ground › Draw a bridge** (wood, plank footbridge, stone, st
 Place a **Zone** and choose under **May those inside leave?** who stays: allied soldiers, Germans or all soldiers. Once a man of that side is inside he does not go out again and fights in there. You can always leave. The action **Keep soldiers in a zone** starts or ends this in the scenario.
 
 ## Gateways and iron gates
-1. Draw the wall first. Then choose a gate under **Build › Walls, blocks › Gateway in a wall** (rusty iron, iron with spear tips, wooden fence, barbed wire, wire mesh) or **Open passage** and click the wall. It opens there by itself, with a pillar on both sides and a pointed top. The gateway takes the texture and the height of the wall.
+1. Draw the wall first. Then choose a gate under **Build › Gateway in a wall** (rusty iron, iron with spear tips, wooden fence, barbed wire, wire mesh) or **Open passage** and click the wall. It opens there by itself, with a pillar on both sides and a pointed top. The gateway takes the texture and the height of the wall.
 2. Select the gateway to set how the gate opens (F, kick, bomb, locked), its top (pointed, flat, only pillars), width, height and texture. Choose the width **Tank** when a tank has to pass.
 - **When a vehicle hits it:** draw the way of the vehicle through the gateway. With *Falls flat* both leaves go down as with the tank in Dawnville and it drives on over them. With *Is thrown open* they fly to both sides as with the truck in the prison camp.
 - **Only the gate:** choose it above the list when you want no pillars and no concrete. The wall ends flat on both sides.
@@ -845,7 +845,7 @@ Click the place to set its width and height, whether rubble lies at its foot and
 **Walls inside a house:** go into the house or open the roof and draw the broken place on the inner wall. Then set **Wooden studs in the hole** to **Close** (men shoot through but cannot pass) or **Wide** (one can walk through).
 
 ## Drawing a part that breaks
-1. Pick **Build › Walls, blocks › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
+1. Pick **Build › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
 2. Set it on the right: what breaks it (any explosion, only tanks and Panzerfaust, bullets too, only the scenario), how many bullets it takes, whether a vehicle breaks it by driving through, where the pieces fly, its width and height.
 3. Shutters and doors inside the outline break with it. Drag it to another place on the same wall or on another one. It moves with its building and goes away when the building is deleted.
 

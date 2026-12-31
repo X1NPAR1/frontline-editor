@@ -15,7 +15,7 @@ import { edit, get, set, setD, setObj, t2, toast, useExpert, useS, useT } from '
 const tell = (o: Obj): Tell => ({ p: get().p, o, n: refName, ai: id => (get().ix?.ai.find(a => a.id === id)?.name ?? [id, id]) as L })
 export function AreaSet({ o }: { o: Obj }) {
   useS(s => s.p); const t = useT(), T = tell(o), P = partsOf(o), M = missing(T), [open, so] = useState<string | null>(M[0]?.part ?? null), jump = (id: string) => { so(id); setTimeout(() => document.getElementById('ap_' + id)?.scrollIntoView({ block: 'nearest' }), 30) }
-  return <div className="areaset"><section className="astory"><h3>{t(['Oyunda ne olacak?', 'What happens in the game?'])}</h3>{storyOf(T).map((l, i) => <p key={i}>{t(l)}</p>)}</section>
+  return <div className="areaset"><section className="astory"><h3 data-open>{t(['Oyunda ne olacak?', 'What happens in the game?'])}</h3>{storyOf(T).map((l, i) => <p key={i}>{t(l)}</p>)}</section>
     {M.map(m => <button key={m.part} className="amiss" onClick={() => jump(m.part)}><Icon n="warn" s={17} /><span>{t(m.l)}</span><Icon n="down" s={14} /></button>)}
     {P.map((x, i) => <div key={x.id} id={'ap_' + x.id} className={'apart' + (open === x.id ? ' open' : '') + (M.some(m => m.part === x.id) ? ' miss' : '')}><button className="aph" aria-expanded={open === x.id} onClick={() => so(open === x.id ? null : x.id)}><i>{i + 1}</i><span><b>{t(x.l)}</b><small>{t(saysOf(x, T))}</small></span><Icon n={open === x.id ? 'up' : 'down'} s={15} /></button>{open === x.id && <PartSet o={o} x={x} />}</div>)}</div>
 }

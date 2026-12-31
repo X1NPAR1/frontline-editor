@@ -21,7 +21,7 @@ export function Find() {
     const o: Row[] = [], add = (l: string, g: L, icon: string, go: () => void, more = '') => o.push({ l, g, icon, go, s: plain(l + ' ' + more) }), place = (k: string, d: any, tab: string, name = '') => () => set({ modal: '', view: 'map', tab: tab as any, sel: [], tool: { k: 'place', t: k, d, name } }), on: L = ['Haritada', 'On the map'], put: L = ['Yerleştir', 'Place']
     for (const x of p.objs) add(x.name || t(KINDS[x.t].l) + ' ' + x.id.replace(/\D/g, ''), on, KINDS[x.t].icon, () => { set({ modal: '', view: 'map', tool: { k: 'select' }, sel: [x.id] }); setTimeout(() => (window as any).feScene?.focus(x.id), 80) }, [t(KINDS[x.t].l), x.d.group, x.d.model, x.d.ai].join(' '))
     for (const e of p.events) add(e.name || e.id, ['Senaryo', 'Scenario'], 'story', () => set({ modal: '', view: 'story', ev: e.id }))
-    add(t(['Ev yap', 'Make a house']), put, 'pen', () => set({ modal: '', view: 'map', tab: 'home', sel: [], tool: { k: 'select' } }), 'ev atölyesi iç duvar oda çatı eşya benim evlerim house workshop inner wall room my houses')
+    add(t(['Ev yap', 'Make a house']), put, 'pen', () => set({ modal: '', view: 'map', open: true, tab: 'home', sel: [], tool: { k: 'select' } }), 'ev atölyesi iç duvar oda çatı eşya benim evlerim house workshop inner wall room my houses')
     for (const h of mine) add(h.name, put, 'house', place('house', { ...h.d, kept: h.id }, 'home', h.name), 'benim evim bina my house building')
     for (const h of PRESET_HOUSES) add(t(h.l), put, 'house', place('house', h.d, 'build', t(h.l)), h.l.join(' ') + ' bina building')
     for (const [k, v] of Object.entries(VEH)) add(t(v.l), put, KINDS.vehicle.icon, place('vehicle', { veh: k }, 'vehicle'), v.l.join(' ') + ' ' + k)
