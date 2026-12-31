@@ -3,7 +3,8 @@ import { useMine } from './house.tsx'
 import { useMemo, useRef, useState } from 'react'
 import { PRESET_HOUSES } from '../core/presets.ts'
 import { KINDS, LINES, VEH } from '../core/schema.ts'
-import { SHELLS, SPEEDS, BARLINES, MINES, obstacleName, obstacleOf } from '../core/obstacles.ts'
+import { modelName } from '../core/names.ts'
+import { SHELLS, SPEEDS, BARLINES, MINES, obstacleOf } from '../core/obstacles.ts'
 import type { L } from '../core/schema.ts'
 import { SCN } from '../core/scenes.ts'
 import { Modal } from './fields.tsx'
@@ -29,7 +30,7 @@ export function Find() {
     for (const a of ix?.ai ?? []) add(t(a.name), put, KINDS.soldier.icon, place('soldier', { ai: a.id }, 'soldier'), a.id)
     add(t(['Kırık yer çiz', 'Draw a broken place']), put, 'breach', () => set({ modal: '', view: 'map', tab: 'build', sel: [], tool: { k: 'breach', shape: 'pen', w: 112, h: 96, pre: true } }), 'kırık delik yıkık duvar hasar broken hole damaged wall')
     for (const [k, K] of Object.entries(KINDS)) if (!['part', 'cut', 'player', 'building', 'house', 'soldier', 'vehicle', 'live', 'prop'].includes(k)) add(t(K.l), put, K.icon, K.poly ? () => set({ modal: '', view: 'map', tab: K.tool as any, sel: [], tool: { k: 'line', t: k, d: {}, pts: [] } }) : k === 'brk' ? () => set({ modal: '', view: 'map', tab: 'build', sel: [], tool: { k: 'breach', shape: 'pen', w: 112, h: 96 } }) : place(k, {}, K.tool), K.l.join(' ') + ' ' + t(K.desc))
-    for (const m of ix?.models ?? []) if (m.cat !== 'hidden') { const o = obstacleOf(m.n), l = obstacleName(m.n); add(l ? t(l) : m.n.replace(/_/g, ' '), ['Eşya', 'Object'], 'prop', place('prop', { model: m.n, ...(o?.z ? { z: o.z } : {}) }, 'prop'), m.n + (o ? ' ' + o.l.join(' ') + ' ' + o.more : '')) }
+    for (const m of ix?.models ?? []) if (m.cat !== 'hidden') { const o = obstacleOf(m.n), l = modelName(m.n); add(t(l), ['Eşya', 'Object'], 'prop', place('prop', { model: m.n, ...(o?.z ? { z: o.z } : {}) }, 'prop'), m.n + ' ' + l.join(' ') + (o ? ' ' + o.l.join(' ') + ' ' + o.more : '')) }
     for (const k of BARLINES) add(t(LINES[k].l), put, 'cover', () => set({ modal: '', view: 'map', tab: 'prop', sel: [], tool: { k: 'line', t: 'wall', d: { line: k }, pts: [] } }), LINES[k].l.join(' ') + ' barikat engel barricade obstacle')
     add(t(SPEEDS.l), put, 'vehicle', place('zone', SPEEDS.d, 'zone', t(SPEEDS.l)), SPEEDS.l.join(' ') + ' hız yavaşlat hızlandır speed slow')
     add(t(SHELLS.l), put, 'fx', place('zone', SHELLS.d, 'zone', t(SHELLS.l)), SHELLS.l.join(' ') + ' havan mortar bombardıman topçu')

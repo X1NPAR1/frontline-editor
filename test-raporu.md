@@ -6,6 +6,12 @@ Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.41.0: 1500 piksel genişlikte haritaya kalan yer, seçim yokken | önce 812, sonra 1444 piksel |
+| 0.41.0: 1280, 1500 ve 1920 genişlikte altı ekran, Türkçe Kolay ve İngilizce Uzman | taşan ya da üst üste binen parça 0, konsol hatası 0 |
+| 0.41.0: sık yapılan dokuz işin tıklama sayısı (ev, asker, siper, yol, çatı, sahne, silme, olay, liste) | sekizi aynı; “haritadakiler” listesi eskiden hep açıktı, şimdi 1 tık |
+| 0.41.0: 0.40.2’deki bütün kısa düğme ve ayar yazılarının yeni programda aranması | kayıp 0 (adı değişenler listeli); bundan sonra birim testi |
+| 0.41.0: kılavuzun 87 durağı | 84’ü gösterdiği yeri buldu; kalan 3’ü ancak o iş yapılınca görünen yerler |
+| 0.41.0: birim testleri | geçti: 913 |
 | 0.40.2: aşağı atlama, 44–190 birim arası altı yükseklik, hem kendi yolunda hem “atlasın” işiyle | önce 128’lik yerde asker 32 birim havada 0,6 saniye asılı kalıyor, 44’lük yerde yere gömülüyordu; sonra hepsi kesintisiz yere indi |
 | 0.40.2: pencere siperindeki asker, oyuncu görünmezken haberdar olunca | önce oyuncu karşısına gelse de hiç ateş etmiyordu; sonra siper önce de panjur önce de verilse ateş etti. Pencereye çok yandan (45–50 derece) gelince yana kayıp ateş etti; diğer yandan, çok yakın ve dik bir yerde 8 saniyede ateş etmedi. Oyuncu görünsün diye hilesiz denendi |
 | 0.40.2: birim testleri | geçti: 912 |

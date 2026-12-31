@@ -26,3 +26,14 @@
 .srail .mw>.cnt{position:absolute;right:0;top:0;width:auto;min-width:20px;min-height:20px;height:20px;padding:0 5px;background:var(--p4);color:var(--tx);font:600 var(--t1)/1 var(--cond);border-radius:10px}.srail .mw>.cnt:hover{background:var(--ln3)!important}
 .spane>.pbody{flex:1;min-height:0;position:relative;overflow:hidden}
 .mapv:has(.dock.wide) .zoomb{top:56px;bottom:auto}
+.palette .cards{margin-bottom:12px}.palette .vlist .cards{margin-bottom:0}.palette .kind>i{color:var(--dim)!important}.palette .kind.on>i{color:var(--ac)!important}
+.srail .menu{max-height:calc(100vh - 96px)}.srail .mw>button.on:disabled{opacity:1}.srail .mw:has(>.cnt)>button:first-child .ic{transform:translateX(-6px)}
+.insp>.scroll{scrollbar-gutter:stable}.palette .orow .ib.q{opacity:.6}.palette .orow:hover .ib.q,.palette .orow .ib.q:focus-visible{opacity:1}
+.dock:not(.wide){left:calc(56px + var(--pl))}.evlist .catnew{position:static}
+
+/* the disk says its name while something is not saved */
+.topbar .ib.sv{display:inline-flex;flex-direction:row;align-items:center;width:auto;padding:0 10px;gap:6px;font-size:13px}
+.insp .ingame .f,.insp .ingame>*{margin-left:0;padding-left:0}
+.emap>div{display:flex;justify-content:center}
+.emap>div>button{width:213px}
+.evlist .empty .btn{margin-top:8px}

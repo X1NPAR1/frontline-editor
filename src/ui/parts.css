@@ -19,3 +19,5 @@ h3.lid{margin:0;min-height:var(--h2);padding:0;cursor:pointer;gap:8px;border-top
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:200;display:flex;gap:12px;align-items:center;max-width:min(720px,90vw);min-height:var(--h2);background:var(--p3);border-radius:6px;padding:8px 16px;box-shadow:0 0 0 1px var(--ln2),var(--lift)}.toast.here{position:static;transform:none;pointer-events:auto;z-index:auto}.toast.bad{color:var(--bad)}.toast button{color:var(--ac2);font-weight:600;padding:0 8px;border-radius:var(--r)}.toast button:hover{background:var(--p4)}
 .empty .btn{margin-top:4px}
 .f.yn{align-items:center}.f.yn>.lb{line-height:1.3}
+.f.yn>.lb{flex:1 1 72px}.f.yn>.seg{margin-left:auto}.lb:has(>.q){padding-right:17px}.lb .q{margin-right:-17px}
+.card.surc small{padding:0}.surr label.f{align-items:center;justify-content:space-between}.surr{border-bottom:0;margin-bottom:0}

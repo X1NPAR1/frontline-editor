@@ -9,7 +9,7 @@ import type { Ev } from '../core/schema.ts'
 import { Sentence, objName } from './fields.tsx'
 import { Icon } from './icons.tsx'
 import { hostText } from './ownset.tsx'
-import { whenText } from './scenebar.tsx'
+import { openScene, whenText } from './scenebar.tsx'
 import { edit, get, set, useS, useT } from './store.ts'
 import { useSlips, useTwins } from './twins.tsx'
 import { WayCat } from './waypts.tsx'
@@ -39,7 +39,7 @@ export function EvList({ on, open, add, only }: { on: string; open: (id: string)
     {C.length > 0 ? <section className={'evc none' + (over === 'c' ? ' over' : '')} {...drop('c', 'any', d => edit(q => d.k === 'cat' ? moveCat(q, d.id, '') : moveBlock(q, d.id, '')))}><header><span className="ct"><b>{t(['Kategorisiz', 'No category'])}</b><em>{rest.reduce((s, b) => s + b.rows.length, 0)}</em></span></header>{rest.length ? rest.map(block) : drag && <p className="evdrop">{t(['Kategoriden çıkarmak için buraya bırak', 'Drop here to take it out of its category'])}</p>}</section> : rest.map(block)}
     <WayCat on={on} open={open} />
     {p.events.length > 0 && <button className="addact catnew" onClick={make}><Icon n="folder" s={16} />{t(['Kategori ekle', 'Add a category'])}</button>}
-    {!p.events.length && <div className="empty"><Icon n="story" s={34} /><p>{t(['Senaryo, “şu olunca şunları yap” kutularından oluşur. İlkini ekle ya da hazır bir sahneyle başla.', 'A scenario is made of “when this happens, do that” boxes. Add the first one or start from a ready scene.'])}</p></div>}</div>
+    {!p.events.length && <div className="empty"><Icon n="story" s={34} /><p>{t(['Senaryo, “şu olunca şunları yap” kutularından oluşur. İlkini ekle ya da hazır bir sahneyle başla.', 'A scenario is made of “when this happens, do that” boxes. Add the first one or start from a ready scene.'])}</p><button className="btn" onClick={() => { set({ view: 'map' }); openScene() }}><Icon n="clap" s={17} />{t(['Haritada sahne kur', 'Make a scene on the map'])}</button></div>}</div>
 }
 /** the same without dragging, in the settings of an event */
 export function CatPick({ e }: { e: Ev }) { const t = useT(), p = useS(s => s.p), b = useMemo(() => blocksOf(p).find(q => q.rows.some(r => r.e.id === e.id)), [p, e.id]); return !p.evcats?.length || !b ? null : <label className="catpick"><Icon n="folder" s={15} /><span>{t(['Kategori', 'Category'])}</span><select value={b.cat} onChange={x => edit(q => moveBlock(q, b.key, x.target.value))}><option value="">{t(['Yok', 'None'])}</option>{p.evcats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label> }
