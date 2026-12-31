@@ -14,7 +14,7 @@ const TR = {
   new: 'Yenilikler', wait: 'Son sürümler yükleniyor…', all: 'Daha eski bütün sürümler GitHub’da',
   ask: 'Eksik ya da çalışmayan bir şey mi var?', askp: 'İsteklerini, fikirlerini ve sorunları GitHub’daki Issues bölümüne yazabilirsin. Türkçe de İngilizce de olur. Sorun yazıyorsan sürümü, ne yaptığını ve varsa bir resim ekle.', write: 'Bize yaz', read: 'Yazılanları oku',
   guide: 'Bütün özelliklerin kılavuzu', lic: 'Lisans: GPL-3.0', legal: 'Hayran projesidir, Activision ile bağı yoktur. Call of Duty, Activision’ın markasıdır. Program, oyunun hiçbir dosyasını içermez.',
-  aMap: 'Editörde örnek görev: köyün sokağı, evler ve askerler', aShop: 'Ev atölyesi: solda duvarlar, ortada kat planı, sağda evin 3 boyutlu hali', aScene: 'Çatısı açık bir ev, altında olabilecek işler: asker, araç, uçak, patlama', aIn: 'Görev sayfası: oyuncunun silahları, hava ve ışık',
+  aMap: 'Editörde hazır bir harita: taş köprülü köy', aShop: 'Ev atölyesi: solda duvarlar, ortada kat planı, sağda evin 3 boyutlu hali', aScene: 'Çatısı açık bir ev, altında olabilecek işler: asker, araç, uçak, patlama', aIn: 'Görev sayfası: oyuncunun silahları, hava ve ışık',
   newest: 'En yeni', fail: 'Sürümler şu an yüklenemedi. Hepsi GitHub’da duruyor.', ver: 'Sürüm', none: 'Bu sürümün notu yok.',
 }
 const EN = { menu: 'Menu', k1: 'Choose here:', q1: 'houses, objects, trees, soldiers, vehicles. Each one has its picture.', k2: 'Put it on the map:', q2: 'it lands where you click. Drag it, turn it, copy it.', k3: 'Write the story:', q3: 'when this happens, do that. You pick from ready sentences.', k4: 'Play:', q4: 'the map is built and the game opens with your mission.', again: 'Play again', aDemo: 'A small map with a road, houses and a player; what you choose comes alive on it', big: 'Large picture', close: 'Close', zoom: 'Enlarge the picture', aMap: 'A ready map in the editor: a village at a stone bridge', aShop: 'The house workshop: walls on the left, the plan in the middle, the house in 3D on the right', aScene: 'A house with its roof open, and below it what can happen: soldiers, vehicles, a plane, an explosion', aIn: 'The mission page: weapons of the player, weather and light', newest: 'Newest', fail: 'The versions could not be loaded just now. All of them are on GitHub.', ver: 'Version', none: 'There are no notes for this version.' }
@@ -55,7 +55,7 @@ function notes(body) {
 }
 const file = (r, re) => r?.assets?.find(a => re.test(a.name))
 const day = s => new Date(s).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-const shot = n => `img/${lang}/${lang === 'tr' && n === 'readymap.jpg' ? 'map.jpg' : n}`
+const shot = n => `img/${lang}/${n}`
 function draw() {
   document.documentElement.lang = lang
   for (const e of $('[data-t]')) e.textContent = t(e.dataset.t)

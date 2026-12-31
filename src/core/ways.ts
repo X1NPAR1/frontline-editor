@@ -58,6 +58,13 @@ export function houseNet(o: Obj, h: House): { ways: V3[]; lost: V3[] } {
         let p: V3 | null = null; for (let r = 24; r <= 180 && !p; r += 12) for (let q = 0; q < 24 && !p; q++) { const w: V3 = [c.o[0] + Math.cos(q * Math.PI / 12) * r, c.o[1] + Math.sin(q * Math.PI / 12) * r, z]; if (line(w, c.o) && good.some(n => line(n, w))) p = w }
         if (p) { out.push(p); N.push(p); up.push(up.length); up[up.length - 1] = [...ok][0] } else lost.push(c.o)
       }
+      // an open leaf cuts every line that crosses it, though a man can walk round its end: on both sides of a door a point beyond the end of the leaf
+      for (const d of h.doors) {
+        if (d.raw || other(d.mid)) continue; const len = Math.hypot(d.mid[0] - d.hinge[0], d.mid[1] - d.hinge[1]) * 2; if (len < 40) continue; const f = d.leaf * Math.PI / 180, nx1 = -Math.sin(f), ny1 = Math.cos(f)
+        for (const e of [-1, 1]) { const a: V3 = [d.mid[0] + nx1 * e * 34, d.mid[1] + ny1 * e * 34, z]; let p: V3 | null = null
+          for (const r of [22, 32]) for (const s of [0, 12, -12]) if (!p) { const w: V3 = [d.mid[0] + nx1 * e * (len + r) + ny1 * s, d.mid[1] + ny1 * e * (len + r) - nx1 * s, z], i = ci(w[0]), j = cj(w[1]); if (i >= 0 && j >= 0 && i < nx && j < ny && free[j * nx + i] && line(a, w) && C.every(q => Math.hypot(q[0] - w[0], q[1] - w[1]) >= 34)) p = w }
+          if (p && !N.some(n => Math.hypot(n[0] - p![0], n[1] - p![1]) < 18)) { out.push(p); N.push(p); up.push(up.length); up[up.length - 1] = [...ok][0] } }
+      }
     }
   }
   return { ways: out, lost }

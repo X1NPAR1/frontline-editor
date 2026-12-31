@@ -35,6 +35,7 @@ import type { L, Project } from '../core/schema.ts'
 import { readKept } from '../core/planedit.ts'
 import { MODDB, MODDB_MD5, checkGame, findGames, installTools } from './tools.ts'
 import { createHash } from 'node:crypto'
+import { sketch } from '../core/sketch.ts'
 import { Mcp, newKey } from './mcp.ts'
 
 const packed = app.isPackaged, res = packed ? process.resourcesPath : path.join(__dirname, '..')
@@ -45,6 +46,8 @@ const P = (...a: string[]) => { const f = path.join(home, ...a); fs.mkdirSync(pa
 const readJ = <T,>(f: string, d: T): T => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
 /** a house the user made, kept as an own file; gives its name on disk */
 const keepHouse = (h: { id?: string; name: string; d: any }): string => { const k = readKept(h); if (!k) return ''; const id = h.id && /^[\w-]+$/.test(h.id) ? h.id : mapName(k.name) + '-' + Date.now().toString(36); try { saveSafe(P('houses', id + '.fehouse'), JSON.stringify({ format: 'fehouse', v: 1, at: Date.now(), ...k })); return id } catch { return '' } }
+/** the picture of a mission for the start screen */
+const coverOf = (f: string) => P('covers', createHash('sha1').update(path.resolve(f).toLowerCase()).digest('hex').slice(0, 20) + '.jpg')
 const saveSafe = (f: string, s: string) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', s); if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak'); fs.renameSync(f + '.tmp', f) }
 interface Settings { lang: 'tr' | 'en'; game: string; recent: string[]; width: number; height: number; fps: number; hints: boolean; done: boolean; /** lines of the game for developers at the top left */ tech?: boolean; /** every setting is shown */ expert?: boolean; /** false: only looks for a new version when asked */ autoUpdate?: boolean; /** a helper with artificial intelligence may connect (mcp.ts) */ ai?: boolean }
 /** the language chosen in the installer */
@@ -202,7 +205,9 @@ const H: Record<string, (...a: any[]) => any> = {
   save: async (p: Project, f?: string) => { if (!f) f = (await dialog.showSaveDialog(win, { defaultPath: P('projects', mapName(p.title) + '.femap'), filters: [{ name: 'Frontline', extensions: ['femap'] }] })).filePath; if (!f) return ''; saveSafe(f, JSON.stringify(p)); S.recent = [f, ...S.recent.filter(q => q !== f)].slice(0, 8); saveS(); return f },
   auto: (p: Project, f: string) => { saveSafe(P('autosave.json'), JSON.stringify({ f, t: Date.now(), p })); return true }, autoLoad: () => readJ(P('autosave.json'), null), autoClear: () => fs.rmSync(P('autosave.json'), { force: true }),
   open: async (f?: string) => { if (!f) f = (await dialog.showOpenDialog(win, { defaultPath: P('projects', 'x').slice(0, -1), properties: ['openFile'], filters: [{ name: 'Frontline', extensions: ['femap'] }] })).filePaths[0]; if (!f) return null; const p = readJ<any>(f, null); if (!p || p.format !== 1) return { error: true }; S.recent = [f, ...S.recent.filter(q => q !== f)].slice(0, 8); saveS(); return { f, p } },
-  samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), p: readJ<any>(path.join(res, 'samples', f), {}).title })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
+  library: () => { const d = path.dirname(P('projects', 'x')); return [...new Set([...S.recent, ...(fs.existsSync(d) ? fs.readdirSync(d).filter(n => n.endsWith('.femap')).map(n => path.join(d, n)) : [])])].flatMap(f => { try { return [{ f, at: fs.statSync(f).mtimeMs }] } catch { return [] } }).sort((a, b) => b.at - a.at).slice(0, 30).flatMap(({ f, at }) => { const p = readJ<any>(f, null); if (!p || p.format !== 1) return []; const c = coverOf(f); return [{ f, at, title: String(p.title || path.basename(f, '.femap')), s: sketch(p), pic: fs.existsSync(c) ? 'data:image/jpeg;base64,' + fs.readFileSync(c).toString('base64') : '' }] }) },
+  coverHas: (f: string) => fs.existsSync(coverOf(f)), coverSave: (f: string, b: string) => { fs.mkdirSync(path.dirname(coverOf(f)), { recursive: true }); fs.writeFileSync(coverOf(f), Buffer.from(b, 'base64')); return true },
+  samples: () => { try { return fs.readdirSync(path.join(res, 'samples')).filter(f => f.endsWith('.femap')).map(f => ({ f: path.join(res, 'samples', f), ...(p => ({ p: p.title, s: sketch(p) }))(readJ<any>(path.join(res, 'samples', f), {})) })) } catch { return [] } }, sample: (f: string) => readJ(f, null),
   check: (p: Project) => { try { return check(p, G(), build(p, G())) } catch (e) { return [{ lv: 'error', m: [String(e), String(e)] }] } },
   build: doBuild, again, cancel: () => { cur?.abort(); return true }, running,
   /** which original missions are replaced; taking one out brings the stock mission back */

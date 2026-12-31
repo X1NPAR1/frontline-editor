@@ -14,6 +14,12 @@ Press **Start** when the program opens for the first time. Five tasks teach by d
 4. Make a scene: a door is broken in when you arrive
 5. Play
 
+## Start screen and tabs
+
+- **Start screen:** what you can do is on the left, your missions on the right. The last one is large and on top; press **Continue**. The pictures are taken by themselves when you save or open a mission.
+- **The lists on the left have tabs:** in Build there are Houses, Walls, Doors and Ruins. A search looks through all tabs.
+- **So do the settings on the right:** a building has General, Outside, Doors, Inside and Events; a soldier has Who, Task, Arrival, Combat and Events.
+
 ## Ready maps
 
 **New mission** starts with **Empty field** selected. You can choose one of 16 ready maps instead: American 3 summer and 3 winter, Soviet 3 summer and 3 winter, British 4. The picture shows houses, roads, rivers and trees from above. The maps have villages and towns, bridges, fields, mountains and plants, but no soldiers, events or mission: those are yours to make. Everything on the map belongs to you and can be moved, deleted or changed.

@@ -1,3 +1,4 @@
+import { coverSoon } from './cover.ts'
 import { allAlike } from '../core/alike.ts'
 import { kept } from './keep.ts'
 import { needStair } from '../core/planedit.ts'
@@ -110,7 +111,7 @@ export const pickAlike = (ids: string[]) => { const L = allAlike(get().p.objs, i
 export const veilAll = (ids: string[], off: boolean) => { const v = new Set(get().veil); for (const i of ids) off ? v.add(i) : v.delete(i); set({ veil: v, sel: get().sel.filter(i => !v.has(i)) }) }
 export const link = (a: string, b: string) => { const o = obj(a); if (!o || a === b) return; const l = o.d.links ?? []; setD([a], { links: l.some((q: any) => q.to === b) ? l.filter((q: any) => q.to !== b) : [...l, { to: b, w: 1 }] }) }
 export type { Act }
-export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear') } return f }
-export function load(p: Project, file = '') { last = ''; call('guestUse', p.guest?.id ?? '').then(ok => { if (!ok) toast(`Bu görevin haritası (${p.guest?.from}) bu bilgisayarda yok. Dosyayı “Dışarıdan harita aç” ile bir kez aç.`, `The map of this mission (${p.guest?.from}) is not on this computer. Open the file once with “Open a map from outside”.`) }); p = withPlayer(settle(hush(manyTones(oldDoors(manyRelief(oldFollow(oldLoops(p)))))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, open: get().pin || p.objs.every(o => o.t === 'player'), undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
+export async function save(as = false) { const s = get(), f = await call('save', s.p, as ? '' : s.file); if (f) { set({ file: f, dirty: false }); toast('Kaydedildi', 'Saved'); call('autoClear'); coverSoon(f, 400) } return f }
+export function load(p: Project, file = '') { last = ''; coverSoon(file, 6000, true); call('guestUse', p.guest?.id ?? '').then(ok => { if (!ok) toast(`Bu görevin haritası (${p.guest?.from}) bu bilgisayarda yok. Dosyayı “Dışarıdan harita aç” ile bir kez aç.`, `The map of this mission (${p.guest?.from}) is not on this computer. Open the file once with “Open a map from outside”.`) }); p = withPlayer(settle(hush(manyTones(oldDoors(manyRelief(oldFollow(oldLoops(p)))))))); if (!p.lang) p = { ...p, lang: get().settings?.lang === 'en' ? 'en' : 'tr' }; set({ p, file, dirty: false, open: get().pin || p.objs.every(o => o.t === 'player'), undo: [], redo: [], sel: [], ev: '', talk: '', issues: null, tool: { k: 'select' }, view: 'map', veil: new Set(), inside: '', scn: null }) }
 
 export const pct = (n: number) => t2('%' + n, n + '%')

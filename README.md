@@ -54,7 +54,7 @@ New versions are announced inside the program.
 
 ![Start screen](docs/img/en/start.jpg)
 
-From here you start a new mission, open a file, look at the sample mission, or open one of the **27 original levels**.
+What you can do is on the left: a new mission, open a file, or one of the **27 original levels**. Your missions are on the right with their own pictures, the last one on top: press **Continue**.
 
 You can also **open a map from outside**: choose the `.bsp`, `.map` or `.pk3` of an old map and its scripts, sounds and textures are found by themselves.
 
@@ -400,7 +400,7 @@ Yeni sürüm çıkınca program haber verir.
 
 ![Başlangıç ekranı](docs/img/tr/start.jpg)
 
-Buradan yeni görev başlatır, dosya açar, örnek göreve bakar ya da **27 orijinal bölümden** birini açarsın.
+Yapabileceklerin solda: yeni görev, dosya açma ve **27 orijinal bölüm**. Görevlerin kendi resimleriyle sağda durur, en son çalıştığın en üsttedir: **Devam et**’e bas.
 
 **Dışarıdan harita** da açılır: eski bir haritanın `.bsp`, `.map` ya da `.pk3` dosyasını seç; betikleri, sesleri ve dokuları kendiliğinden bulunur.
 

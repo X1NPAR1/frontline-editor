@@ -5154,6 +5154,7 @@ post_hold (p, stay, list, o)
 		self thread press_stop (o);
 	self.fe_post = p;
 	self.fe_stays = stay;
+	self.fe_nopush = undefined;
 	p.man = self;
 	if (self is_safe())
 		self safe_way (p.org, 230);
@@ -5188,15 +5189,19 @@ post_hold (p, stay, list, o)
 			still = 0;
 			old = self.origin;
 		}
-		else if (!isdefined (self.fe_pushing) && !(isdefined (self.fe_press) && self.fe_press == "stop"))
+		else if (!isdefined (self.fe_pushing) && !isdefined (self.fe_nopush) && !(isdefined (self.fe_press) && self.fe_press == "stop"))
 			self thread push_on (self.fe_press);
 		if (distance (self.origin, old) < 8)
 			still++;
 		else
+		{
 			still = 0;
+			self.fe_nopush = undefined;
+		}
 		old = self.origin;
-		// he does not get there and has nobody to shoot at: another free place, instead of standing about
-		if (!stay && still && distance (self.origin, p.org) > 90 && !(isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy)))
+		// he does not get there and has nobody to shoot at: another free place, instead of standing about.
+		// It is no enemy that holds him when he did not move with his eyes shut either: then the way is shut
+		if ((!stay || still > 1) && still && distance (self.origin, p.org) > 90 && (isdefined (self.fe_nopush) || !(isdefined (self.enemy) && isalive (self.enemy) && self cansee (self.enemy))))
 		{
 			q = undefined;
 			if (tries < 6)
@@ -5242,6 +5247,20 @@ post_hold (p, stay, list, o)
 		self post_rove (list, o);
 }
 
+// how far beside the front of this place he is, in degrees
+post_off (p, foe)
+{
+	a = vectortoangles (foe.origin - p.org);
+	d = a[1] - p.yaw;
+	while (d > 180)
+		d = d - 360;
+	while (d < -180)
+		d = d + 360;
+	if (d < 0)
+		return 0 - d;
+	return d;
+}
+
 // he can hit him from here
 post_clear (org, foe)
 {
@@ -5275,6 +5294,9 @@ post_awake()
 	self endon ("fe_newtask");
 	idle = 0;
 	blind = 0;
+	mute = 0;
+	clip = 0;
+	steep = undefined;
 	aside = undefined;
 	while (1)
 	{
@@ -5283,7 +5305,7 @@ post_awake()
 		if (!isdefined (p) || p.name == "" || isdefined (self.fe_halt) || isdefined (self.fe_captive))
 			continue;
 		foe = self.enemy;
-		if (!isdefined (aside) && (self.pacifist || !isdefined (foe) || !isalive (foe) || distance (self.origin, p.org) > 40))
+		if (!isdefined (aside) && !isdefined (steep) && (self.pacifist || !isdefined (foe) || !isalive (foe) || distance (self.origin, p.org) > 40))
 		{
 			idle = 0;
 			blind = 0;
@@ -5293,6 +5315,26 @@ post_awake()
 		if (!isdefined (n))
 			continue;
 		sees = isdefined (foe) && isalive (foe) && self post_clear (p.org, foe);
+		// from behind a cover he shoots only at what is before it. Who comes at him from the side is fought standing free
+		if (isdefined (steep))
+		{
+			if (sees && !self.pacifist && post_off (p, foe) > 33)
+			{
+				blind = 0;
+				continue;
+			}
+			blind++;
+			if (blind < 3)
+				continue;
+			println ("FE POST front ", self.fe);
+			steep = undefined;
+			blind = 0;
+			mute = 0;
+			self post_level();
+			self.goalradius = 20;
+			self setgoalnode (n);
+			continue;
+		}
 		if (isdefined (aside))
 		{
 			// back to his cover as soon as that one does as well, or when this place is no good any more
@@ -5326,6 +5368,24 @@ post_awake()
 			if (isdefined (self.node))
 			{
 				idle = 0;
+				if (self.bulletsinclip < clip || post_off (p, foe) < 40)
+					mute = 0;
+				else
+					mute++;
+				clip = self.bulletsinclip;
+				if (mute < 4)
+					continue;
+				println ("FE POST side ", self.fe, " ", post_off (p, foe));
+				steep = 1;
+				mute = 0;
+				if (p.kind == "win")
+				{
+					self.fe_upright = 1;
+					self allowedstances ("stand");
+				}
+				self.goalradius = 16;
+				self setgoalpos (self.origin);
+				self post_forget();
 				continue;
 			}
 			idle++;
@@ -5339,7 +5399,7 @@ post_awake()
 			continue;
 		}
 		idle = 0;
-		if (p.kind != "win" || !isdefined (self.fe_stays) || !self.fe_stays)
+		if (p.kind != "win" || !(isdefined (self.fe_stays) && self.fe_stays) && (!isdefined (foe) || distance (foe.origin, self.origin) > 700))
 			continue;
 		blind++;
 		if (blind < 3)
@@ -5933,7 +5993,10 @@ push_on (how)
 				self.ignoreme = true;
 			// it is no enemy that holds him
 			if (still >= first + 12)
+			{
+				self.fe_nopush = 1;
 				break;
+			}
 		}
 		else if (calm && gettime() > calm)
 		{

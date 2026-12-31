@@ -2,10 +2,18 @@
 
 Yalnız gerçekten denenenler "geçti" sayılır. / Only what was really tried counts as passed.
 
-Son çalıştırma: 30 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
+Son çalıştırma: 31 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemeleri ayrı bir kopyada, 1920x1080 tam ekran, son turlar 1280x720 pencerede yapıldı.
 
 | Denenen | Sonuç |
 |---|---|
+| 0.43.0: asker denemesi, 12 iş, dört yönden gelen düşman (oyunda, oyuncu hedef olduğu için hilesiz) | ölçülebilen 43 denemenin çoğunda ilk atış 0,3–3 sn. 3 sn’yi aşanlar: bölge bekçisi arkasından gelince 4,2 ve 4,5 sn, evdeki nöbetçi bir yönde 4,4 sn, pencereci bir koşuda 3,7 sn (tekrarında 0–1 sn). “Binayı ele geçir” ölçülemedi: asker evin içinde kaldığından bu düzenekte onu gören yer yok |
+| 0.43.0: yolu kilitli evin içine düşen bölge bekçisi | önce yerinde donuyor, düşmana 4 sn’den önce bakmıyordu; şimdi başka sipere geçip dört yönde de ateş etti |
+| 0.43.0: büyük örnek görevin tam akışı (oyunda, godmode, noclip, notarget açık) | 255 sn’de bitti, betik hatası 0 |
+| 0.43.0: 28 ekran; 1280 ve 1920 Türkçe Kolay, 1500 İngilizce Uzman | taşan parça 0, örtülen pencere 0, konsol hatası 0 |
+| 0.43.0: sekmelere bölünen 6 panel, sekme sekme sayım | kaybolan başlık ya da ayar 0 |
+| 0.43.0: deneme görevi fareyle baştan oynandı | takılmadan bitti |
+| 0.43.0: iki denetçinin 24 bulgusu | gerçek olanlar düzeltildi; dördü bilerek bırakıldı (üçü ad değişikliği, biri araç yolu ipucu) |
+| 0.43.0: birim testleri | 918 test, hepsi geçti |
 | 0.42.0: 27 ekran ve pencere; 1280, 1500, 1920 genişlikte Türkçe, 1500’de İngilizce Uzman | taşan parça 0, örtülen pencere 0, konsol hatası 0 |
 | 0.42.0: deneme görevinin 2. ve 3. bölümü fareyle baştan oynandı | takılmadan bitti; kart ile şerit arasında 284 piksel boşluk |
 | 0.42.0: iki denetçinin 22 bulgusu | hepsi düzeltildi |

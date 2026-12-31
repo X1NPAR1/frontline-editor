@@ -16,9 +16,6 @@ button,.card,.tile,input,select,.sw>i,.tog i{transition:background-color .15s,bo
 .mapv>.gl3{bottom:28px}.dock,.dock.wide{bottom:40px}.zoomb{bottom:42px}.mapv>.hint{bottom:42px}.walking .edge{display:none}
 /* the first page: a folded sheet with its squares showing through, one thing to press, the rest a plain list */
 .shade.solid{background:linear-gradient(var(--p1) 0 0) 0 0/1px 100% no-repeat,repeating-linear-gradient(90deg,transparent 0 127px,#ecebe20b 127px 128px),repeating-linear-gradient(transparent 0 127px,#ecebe20b 127px 128px),var(--bg)}
-.start .sg{gap:56px;grid-template-columns:1.15fr 1fr}.start .sh{margin-bottom:30px}
-.start .bigb{background:none;border:0;border-top:1px solid var(--ln);border-radius:0;margin:0;padding:15px 12px}.start .bigb .ic{color:var(--dim)}.start .bigb:hover{background:var(--p1)}.start .bigb:hover .ic{color:var(--tx)}.start .bigb:last-child{border-bottom:1px solid var(--ln)}
-.start .bigb:first-child{background:var(--paper);color:var(--ink);border:0;border-radius:var(--r);padding:19px 12px;margin-bottom:12px}.start .bigb:first-child:hover{background:var(--paper2)}.start .bigb:first-child .ic{color:var(--ink)}.start .bigb:first-child small{color:#4b5049}.start .bigb:nth-child(2){border-top:0}
 .rec,.firstrun{background:var(--p2);border-color:var(--ln2)}
 .tabs .on .ic{color:var(--paper)}
 .btn.caulkb{margin:0 12px 6px 0}.pbody>.tog,.seg+.tog{margin:0 12px 6px 0;padding:0 4px}

@@ -14,6 +14,12 @@ Programı ilk açtığında **Başlayalım** de. Beş görev yaptırarak öğret
 4. Sahne kur: sen gelince kapı kırılsın
 5. Oyna
 
+## Ana menü ve sekmeler
+
+- **Ana menü:** solda yapılacak işler, sağda görevlerin. En sonuncusu en üstte büyük durur; **Devam et**’e bas. Resimleri kaydedince ya da açınca kendiliğinden çekilir.
+- **Soldaki listeler sekmelidir:** Yapı’da Evler, Duvar ve çit, Kapı ve cam, Yıkıntı gibi. Aramak bütün sekmelere bakar.
+- **Sağdaki ayarlar da sekmelidir:** binada Genel, Dış, Kapı ve cam, İç, Olay; askerde Kim, Görev, Geliş, Savaş, Olay.
+
 ## Hazır haritalar
 
 **Yeni görev** deyince **Boş arazi** seçili gelir. İstersen onun yerine 16 hazır haritadan birini seç: Amerikan 3 yaz ve 3 kış, Sovyet 3 yaz ve 3 kış, İngiliz 4 harita. Resimde evler, yollar, nehirler ve ağaçlar üstten görünür. Haritalarda köy ve kasabalar, köprüler, tarlalar, dağlar ve bitki örtüsü vardır; asker, olay ya da görev yoktur. Onları sen kurarsın. Haritadaki her şey senindir: taşınır, silinir, değiştirilir.
