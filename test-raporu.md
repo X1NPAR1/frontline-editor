@@ -6,6 +6,8 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.50.1: yollar bağlanırken iptal edilen derleme (editörde ve oyunda) | sonraki derleme yalnız yolları bağladı, sonra oyun derlemesiz açıldı |
+| 0.50.1: birim testleri | 997 geçti, 0 kaldı |
 | 0.50.0: Oyna düğmesi, haritada değişiklik yokken (editörde ve oyunda) | derleme penceresi açılmadı, oyun 1,1 saniyede başladı; bir şey değişince yine gereken kısım kuruldu |
 | 0.50.0: son kalitede kurulan harita (editörde) | hızlı Oyna olduğu gibi açtı; oyuncunun yeri değişince yalnız yürüme yolları kuruldu, son kalite ışık kaldı |
 | 0.50.0: birim testleri | 997 geçti, 0 kaldı |

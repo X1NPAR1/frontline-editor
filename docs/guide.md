@@ -1111,6 +1111,7 @@ To stop this, turn off **Update itself** in **Settings**. Then it only updates w
 ## Play: starting quickly
 - When walls, ground and light are unchanged the map is not built from the start; soldiers, events and settings get into the game within seconds.
 - **When nothing changed on the map, Play builds nothing** and opens the game right away. This also holds for a map built in final quality; changing soldiers and events keeps its final light.
+- When only the walking paths are missing, only they are connected.
 - **The arrow beside Play › Open without building:** opens the map as it was built last, right away.
 
 ## When Play ends in an error
