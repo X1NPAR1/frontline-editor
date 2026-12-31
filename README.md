@@ -229,6 +229,9 @@ Name, army, weapons at the start, weather and light, automatic saves.
 - Buildings of France, Britain, Germany and the Soviet Union; windows and shutters one by one
 - Nine street and wall lamps of the game that come with their light
 - Ruins, rubble, burnt floors, fire and smoke that the scenario can light and put out
+- A bomb on a house: the wall breaks, the floor turns into glowing, burnt boards and catches fire
+- How an attack advances: from cover to cover, step by step, by halves, round both sides or in a rush
+- A ground brush in eight forms: round, oval, square, strip, triangle, diamond, hexagon, star
 - Parts of a wall that break: draw the outline, around a corner too, and a tank or a blast opens a real hole; the upper floor behind it breaks into torn boards
 - Zones that soldiers do not leave once they are inside
 - Barricades, barbed wire, tank traps, minefields
@@ -592,6 +595,9 @@ Görevin adı, oyuncunun ordusu, başlangıç silahları, hava ve ışık, otoma
 - Fransız, İngiliz, Alman ve Sovyet binaları; tek tek ayarlanan pencere ve panjurlar
 - Oyunun dokuz sokak ve duvar lambası, ışığıyla birlikte
 - Yıkıntı, enkaz, yanık zemin; senaryonun yakıp söndürdüğü ateş ve duman
+- Eve düşen bomba: duvar kırılır, zemin kor halinde yanık tahtaya döner ve tutuşur
+- Saldırının biçimi: siperden sipere, adım adım, yarısı ateş ederken, iki yandan ya da koşarak
+- Zemin fırçası sekiz biçimde: yuvarlak, oval, kare, şerit, üçgen, baklava, altıgen, yıldız
 - Kırılan duvar: çevresini çizersin, köşeyi de dönebilirsin; tank ya da patlama gerçek bir delik açar, arkasındaki üst kat zemini de tahta tahta kopar
 - İçine giren askerin dışarı çıkmadığı bölgeler
 - Barikat, dikenli tel, tank tuzağı, mayın tarlası

@@ -265,7 +265,7 @@ export function cutBatches<T extends { sh: string; texel: boolean; pos: number[]
 /** other sizes for an outline; its corners stay where they are */
 export function stretch(d: Record<string, any>, kw: number, kh: number): { pts: UV[] } { const c = (d.fold as Fold[] | undefined)?.[0]?.y ?? 0; return { pts: (d.pts as UV[]).map(q => [Math.round(c + (q[0] - c) * kw), Math.round(q[1] * kh)]) } }
 /** holes and windows hang on a wall */
-export const hangs = (o: Obj) => o.t === 'brk' || o.t === 'window' || (o.t === 'prop' || o.t === 'camp') && !!o.d.host
+export const hangs = (o: Obj) => o.t === 'brk' || o.t === 'window' || o.t === 'char' && o.d.on === 'wall' || (o.t === 'prop' || o.t === 'camp') && !!o.d.host
 /** holes move and turn with the wall they were drawn on */
 export function carryHoles(a: Obj[], b: Obj[]): Obj[] {
   if (a === b || !b.some(o => (hangs(o) || o.t === 'gate') && o.d.host)) return b; const was = new Map(a.map(o => [o.id, o])), now = new Map(b.map(o => [o.id, o]))

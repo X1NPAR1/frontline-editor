@@ -17,6 +17,9 @@ export function heldBack(p: Project): Held[] {
     }
     if (o.t === 'relief' && !o.d.off && !offs.has(o.id)) { const c = L.find(q => q.a.t === 'relief' && q.a.a.o === o.id && q.a.a.on !== false); if (c) R.set(o.id, { id: o.id, how: 'on', ev: c.ev }) }
   }
-  return [...R.values()]
+  // one that an event calls stands at the start of its way as well, when another order tells it to leave
+  const P = new Map(p.objs.map(o => [o.id, o])), halts = (o: Obj) => { const seen = new Set<string>(), Q = [String(o.d.route)]; while (Q.length) { const id = Q.pop()!, w = P.get(id); if (!w || seen.has(id)) continue; seen.add(id); if (JSON.stringify(w.d.acts ?? []).includes('"vstop"')) return true; for (const l of w.d.links ?? []) Q.push(l.to) } return false }
+  const D = p.objs.flatMap((o): Held[] => { if (o.hidden || o.t !== 'vehicle' || !o.d.route || R.get(o.id)?.how === 'drive' || (o.d.start ?? 'begin') !== 'event' && R.get(o.id)?.how !== 'call' || stops.has(o.id) || tagsOf(o.d).some(t => stops.has('#' + t)) || halts(o)) return []; const g = L.find(q => q.a.t === 'vgo' && mine(o, q.a.a.v)); return g ? [{ id: o.id, how: 'drive', ev: g.ev }] : [] })
+  return [...R.values(), ...D]
 }
-export function holdBack(p: Project): Project { const H = new Map(heldBack(p).map(h => [h.id, h.how])); return H.size ? { ...p, objs: p.objs.map(o => { const h = H.get(o.id); return h ? { ...o, d: { ...o.d, ...(h === 'call' ? { start: 'event' } : h === 'drive' ? { parked: true } : { off: true }) } } : o }) } : p }
+export function holdBack(p: Project): Project { const H = new Map<string, any>(); for (const h of heldBack(p)) H.set(h.id, { ...H.get(h.id), ...(h.how === 'call' ? { start: 'event' } : h.how === 'drive' ? { parked: true } : { off: true }) }); return H.size ? { ...p, objs: p.objs.map(o => H.has(o.id) ? { ...o, d: { ...o.d, ...H.get(o.id) } } : o) } : p }

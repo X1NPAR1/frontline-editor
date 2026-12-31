@@ -115,6 +115,8 @@ Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
 - **Şu şartlar doğru olunca:** herhangi bir şartı olaya çevirir. Örnek: “Bölgede en çok 2 Alman kaldı” ve “60 saniye geçti” birlikte doğru olunca başlasın.
 - **Eylemlerin arasında:** **Eğer… ise şunu, değilse bunu yap**, **Şu doğru olana kadar bekle** ve **Şu doğru oldukça yinele** kutuları vardır.
 - **Takviyenin / askerlerin işini değiştir:** dost takviyesi önce yanına geliyorsa, sinyal gelince (ya da başka bir olayda) artık bir evde mevzilensin, bir yeri savunsun, beklesin ya da saldırsın diyebilirsin. Şimdikiler, sonra gelecekler ya da ikisi birden seçilir. **Benim yazdıklarımı yapsınlar** dersen her askere kendi listeni verirsin.
+- **Saldır:** askerlerin hedefe nasıl gideceğini **Nasıl ilerlesinler** ile seç: serbest · siperden sipere, birbirini koruyarak · adım adım (ilerle, dur, ateş et) · yarısı ateş etsin, yarısı ilerlesin · iki yandan sarsınlar · hiç durmadan üstüne koşsunlar. Yanında **Ne kadar yaklaşsınlar** ve **Yaklaşınca** (siper alsınlar, üstüne gitmeye devam etsinler, oldukları yerde dursunlar) ayarları çıkar.
+- **Uçak saldırısı:** **Hedef neresi** kutusuna basıp haritada vurulacak yeri seç, bu kadarı yeter. İstersen şunları da seç: **Nereden gelsinler** (boşsa arkandan), **Sonra nereye gitsinler** (boşsa dümdüz), **Hedefte alçalsınlar mı** (aynı yükseklik, yavaş yavaş alçalma, hedefe dalış) ve **Yerden ne kadar yükseğe insinler**. **Ne yapsınlar** kutusunda **Önce bomba, sonra makineli** ya da tersini seçersen iki yer verirsin: bombalar **Hedef neresi**ne düşer, makineli **Nereyi tarasınlar**ı vurur. Köprü ya da yol gibi uzun bir hedefte **Hedef uzunsa sonu**na bir nokta daha ver.
 - **Yol noktaları:** olay listesinin altındaki bu kategoride noktaların işleri durur. Birini açınca oraya gelenin ne yapacağını yazar ya da **Buraya varınca yeni olay** ile yeni bir olay başlatırsın.
 - **Serbest dolaşsınlar:** asker kendi kararını verir. Bir bölge seçersen orada, boş bırakırsan her yerde gezer. Düşman yokken ne yapacağını (siperden sipere geçsin, açıkta dolaşsın, en yakın siperde beklesin, olduğu yerde dursun, ilk yerine dönsün) ve düşmanı görünce ne yapacağını (ona karşı siper alsın, siperden sipere üstüne gitsin, koşup saldırsın, durup ateş etsin, geri çekilip siper alsın) ayrı ayrı seçersin. Aynı seçenek askerin kendi **Görevi** ayarında da var: **Serbest dolaş, kendin karar ver**.
 - **Yolda düşman görürlerse:** mevzi adımında seçilir. Durmadan giderler, çatışarak ilerlerler, hiç ateş etmeden koşarlar ya da durup çatışma bitince devam ederler. Kapı kırılacaksa hepsi kapının yanında bekler, açılınca kapıyı kıranla birlikte içeri girer.
@@ -339,6 +341,7 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **Virajlar:** yol keskin dönüyorsa araç dönüşten önce yavaşlar, çıkınca hızlanır. İstemezsen Uzman modda **Virajlara da tam hızla girsin** ayarını aç.
 - **Önüne biri çıkınca:** kendi tarafındakilere ya da herkese yol verir: fren yapar, bekler, yol açılınca gider. Yol 8 saniye açılmazsa ağır ağır ilerler, böylece görev kilitlenmez.
 - **Canı yarıya inince tütsün ve yavaşlasın:** vurulan araç duman çıkarır ve hızının altıda onuyla gider.
+- **Çağrılan araç beklesin:** bir olay aracı getirsin, başka bir olay “Duran araç yola çıksın” desin. Araç yolunun başında bekler, o emir gelince gider.
 - Aracı seçince ayarların üstünde yolculuğu tek satırda yazar: kaç metre, yaklaşık kaç saniye, kaç viraj, kaç bekleme. **Durduğu yer** düğmesi seni oraya götürür.
 - Hızların yanında km/sa karşılığı da yazar.
 
@@ -724,6 +727,9 @@ Esir olmayan askerler için de iki emir var: **Yerden silah alsın** ve **Bir al
 - **Oyuncu da atlasın:** oyuncu başlangıcını seç, **Paraşütle insin** de. Görev uçaktan yeni atlamış gibi başlar.
 - Görevin ortasında indirmek için **Sahne kur › Paraşütçüler insin**.
 
+### Paraşütçüler inince bir şey olsun
+Senaryoda **Şu olunca** listesinden **Paraşütçüler inince**yi seç, paraşütçülerini göster. **Hepsi yere inince** ya da **İlki yere değince** olabilir. Havada vurulan beklenmez. Oyuncuyu seçersen kendi paraşütün yere değince olur.
+
 ## Başlangıç yazısı, kararma ve geri sayım
 
 - **Siyah ekranda başlangıç yazısı** orijinal görevlerdeki açılışı yapar: her satır ayrı yazılır, sonra ekran açılır. Eylem ancak ekran açılınca biter; altına yazdığın eylem o anda başlar.
@@ -859,6 +865,8 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 
 **Yumuşat** fırçası keskin kenarı ve basamağı alır, tepenin yüksekliğini korur. Evin tam altına dokunmaz.
 
+**Fırça kutusu:** Yükselt, Alçalt, Düzle, Yumuşat ya da boyama seçilince haritanın sağ üstünde açılır. Boyu, gücü ve biçimi (yuvarlak, oval, kare, uzun şerit, üçgen, baklava, altıgen, yıldız) oradadır. **Fırçayı çevir** onu döndürür. **Kenarı** keskin olursa düz tepeli, dik kenarlı yükseltirsin.
+
 ## Nehir, dere, kanal çizmek
 **Zemin › Nehir çiz** içinden birini seç, yol gibi çiz: tıklayarak, basılı tutup kalemle, dümdüz ya da kıvrımlı. Yatağını ve kıyısını araziye kendisi kazar; sağdan genişlik, derinlik, kıyının yumuşaklığı, suyun kıyıdan ne kadar aşağıda duracağı ve yatağın dokusu ayarlanır.
 - **Su yüzeyi:** yokuş aşağı akar ya da baştan sona aynı yükseklikte durur.
@@ -962,6 +970,24 @@ Bölge sekmesinden birini seç, haritaya tıkla. Sağda önce **Oyunda ne olacak
 - **Nasıl yapılsın?** Basılı tutma süresi, ekrandaki yazı, ses.
 - **Sonra ne olsun?** Eylemler, tamamlanacak görev, oyunu kaydetme.
 - **Ne zaman yapılabilsin?** Önce yapılması gereken başka bir iş ve o zamana kadar çıkan yazı (örnek: Önce patlayıcıyı bul).
+
+## Eve bomba düşsün, içi yansın
+Pathfinder görevindeki MG’li ev gibi: bomba düşer, duvar kırılır, yerdeki tahtalar kor halinde yanar.
+
+**Hazırı:** Hazır sahneler › **MG’li ev bombalanır (Pathfinder)**. Paraşütçüler inince MG ateşe başlar, nişancı ölünce ya da 25 saniye sonra bomba düşer.
+
+**Kendi evine yapmak için:**
+1. **Yapı › Yıkıntı** içinden **Yanacak zemin**i seç, evin içinde yere tıkla. Duvar için **Yanacak duvar**ı seç, duvara tıkla. Boyunu sağdan ya da kenarından çekerek ayarla. İstediğin kadar koy.
+   - Kendi biçimini istersen **Çizerek yap**ı seç: yerde ya da duvarda basılı tutup çevresini çiz, bırak. Sonra **Biçimini çiz** ile yeniden çizebilirsin.
+2. **Kırılacak yer** ile duvarda yıkılacak parçayı çiz.
+3. Senaryoda **Şu olunca** kısmını seç, yapılacak iş olarak **Baskın bombası: ev vurulsun, yansın** ekle.
+4. **Bomba nereye düşsün**: çizdiğin kırılacak yeri seç. **Nereler yanık tahta olsun**: yanacak yerleri seç.
+5. İstersen **Hangi MG yok olsun**, **silinecek eşyalar**, **evden duman** ve **küçük patlamalar** ayarlarını da ver.
+
+- Yanacak yerde **Kaç yerde ateş olsun**, **Ateşin boyu** ve **Kaç saniye yansın** ayarlanır. Ateş sönünce tahta kor halinde kalır.
+- **Baştan beri yansın** dersen bomba beklemez.
+- Bomba olmadan yakmak için **Yanacak yeri yak** işini kullan.
+- Zeminin kırılıp delik açıldığı yerde yanık tahta görünmez.
 
 ## Yıkıntı, yangın, duman
 **Yapı** sayfasında **Yıkık evler** ve altındaki başlıklarda yıkık evler, enkaz yığınları, ateşler ve dumanlar durur. Her evde ve oyundan gelen hazır binalarda şu ayarlar vardır:

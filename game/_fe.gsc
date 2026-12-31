@@ -22,6 +22,8 @@ tables()
 	level.fe_mgb = [];
 	level.fe_gungone = [];
 	level.fe_ruin = [];
+	level.fe_char = [];
+	level.fe_charids = [];
 	level.fe_tone = [];
 	level.fe_gun = [];
 	level.fe_climb = [];
@@ -252,6 +254,9 @@ run_all()
 		thread use_point (level.fe_useids[i]);
 	for (i = 0; i < level.fe_fxids.size; i++)
 		thread fx_loop (level.fe_fxids[i]);
+	for (i = 0; i < level.fe_charids.size; i++)
+		if (level.fe_char[level.fe_charids[i]].now)
+			thread char_burn (level.fe_charids[i]);
 	for (i = 0; i < level.fe_noiseids.size; i++)
 		noise_set (level.fe_noiseids[i], level.fe_noise[level.fe_noiseids[i]].on);
 	for (i = 0; i < level.fe_unitids.size; i++)
@@ -1104,7 +1109,7 @@ take_over (q)
 		self.fe_did = q;
 	}
 	else if (q.kind == "attack")
-		self a_attack ("@self", q.a);
+		self a_attack ("@self", q.a, q.b, q.c, q.d);
 	else if (q.kind == "defend")
 		self a_defend ("@self", q.a, q.b);
 	else if (q.kind == "follow")
@@ -1509,6 +1514,10 @@ newtask()
 	self fled();
 	self post_level();
 	self.fe_did = undefined;
+	self.fe_close = undefined;
+	if (isdefined (self.fe_suppwas))
+		self.suppressionwait = self.fe_suppwas;
+	self.fe_suppwas = undefined;
 	self.fe_gar = undefined;
 	self.fe_way = undefined;
 	self.fe_press = undefined;
@@ -2468,6 +2477,226 @@ beside (e, side, far)
 	return org;
 }
 
+// the nearest living one of these
+prey (ref)
+{
+	foe = undefined;
+	list = self ents (ref);
+	for (i = 0; i < list.size; i++)
+	{
+		if (issentient (list[i]) && !isalive (list[i]))
+			continue;
+		if (!isdefined (foe) || distance (self.origin, list[i].origin) < distance (self.origin, foe.origin))
+			foe = list[i];
+	}
+	return foe;
+}
+
+// an attack that is led: from cover to cover, in steps, by halves, round the sides or straight on
+assault (ref, how, close, there, n, team)
+{
+	self endon ("death");
+	self endon ("fe_newtask");
+	if (ref == "@player" && self.team != "axis")
+		ref = "@axis";
+	println ("FE ASSAULT ", self.fe, " ", how, " ", n);
+	side = 1;
+	if (n % 2)
+		side = -1;
+	if (how == "half" && n % 2)
+	{
+		// this half fires from where it is until the others are close
+		self fight_cover (450);
+		for (t = 0; t < 30 && !(team half_there()); t++)
+			wait (1);
+		println ("FE ASSAULT second half ", self.fe);
+	}
+	if (how == "flank")
+		self flank_way (ref, close, side);
+	old = self.origin;
+	still = 0;
+	while (1)
+	{
+		wait (0.05);
+		foe = self prey (ref);
+		if (isdefined (foe))
+			to = foe.origin;
+		else if (isdefined (level.fe_org[ref]))
+			to = level.fe_org[ref];
+		else
+		{
+			self eyes_open();
+			self.fe_safe = undefined;
+			wait (2);
+			continue;
+		}
+		if (distance (self.origin, to) <= close + 40)
+		{
+			self eyes_open();
+			self.fe_safe = undefined;
+			if (isdefined (self.fe_suppwas))
+				self.suppressionwait = self.fe_suppwas;
+			if (!isdefined (self.fe_close))
+				println ("FE ASSAULT close ", self.fe, " ", distance (self.origin, to));
+			self.fe_close = 1;
+			if (there == "on")
+			{
+				self.goalradius = 120;
+				self setgoalpos (to);
+				wait (2);
+				continue;
+			}
+			if (there == "hold")
+			{
+				self.goalradius = 40;
+				self setgoalpos (self.origin);
+			}
+			else
+				self fight_cover (260);
+			// he stays until that one is dead or has gone away
+			while (1)
+			{
+				wait (1);
+				if (isdefined (foe))
+				{
+					if (issentient (foe) && !isalive (foe) || distance (self.origin, foe.origin) > close * 1.4 + 300)
+						break;
+				}
+				else if (isdefined (self prey (ref)))
+					break;
+			}
+			continue;
+		}
+		if (how == "rush")
+		{
+			if (!isdefined (self.fe_suppwas))
+				self.fe_suppwas = self.suppressionwait;
+			self.suppressionwait = 0;
+			self eyes_shut();
+			self.goalradius = 48;
+			self setgoalpos (to);
+			wait (0.5);
+			if (distance (old, self.origin) < 8)
+				still++;
+			else
+				still = 0;
+			old = self.origin;
+			// something holds him: he looks around and fights for a moment
+			if (still > 7)
+			{
+				self eyes_open();
+				wait (3);
+				still = 0;
+			}
+		}
+		else if (how == "step")
+		{
+			self.goalradius = 48;
+			self eyes_shut();
+			self setgoalpos (to);
+			wait (2.6 + randomfloat (1.2));
+			self eyes_open();
+			see = self foe_near (3000);
+			self.goalradius = 40;
+			self setgoalpos (self.origin);
+			wait (0.4);
+			if (isdefined (see) && self cansee (see))
+				wait (1.2 + randomfloat (1.2));
+		}
+		else
+			self safe_way (to, close, 1);
+	}
+}
+
+// the first half has come close, or nobody of it is left
+half_there()
+{
+	for (i = 0; i < self.men.size; i = i + 2)
+		if (isdefined (self.men[i]) && isalive (self.men[i]) && !isdefined (self.men[i].fe_close))
+			return 0;
+	return 1;
+}
+
+// the nearest free cover within this reach; without one he stays where he is
+fight_cover (r)
+{
+	z = spawnstruct();
+	z.org = self.origin;
+	z.c = 1;
+	z.s = 0;
+	z.w = r;
+	z.l = r;
+	z.h = 72;
+	n = self cover_in (z);
+	self.goalradius = 40;
+	if (!isdefined (n))
+	{
+		self setgoalpos (self.origin);
+		return;
+	}
+	self.fe_covmine = n;
+	self.goalradius = 24;
+	self setgoalnode (n);
+	for (i = 0; i < 24 && distance (self.origin, n.origin) > 40; i++)
+		wait (0.25);
+	println ("FE ASSAULT cover ", self.fe, " ", distance (self.origin, n.origin));
+}
+
+// to a place at the side of the enemy, each half on its own side
+flank_way (ref, close, side)
+{
+	foe = self prey (ref);
+	if (isdefined (foe))
+		to = foe.origin;
+	else if (isdefined (level.fe_org[ref]))
+		to = level.fe_org[ref];
+	else
+		return;
+	a = vectortoangles (self.origin - to);
+	far = close + 250;
+	if (far < 600)
+		far = 600;
+	if (distance (self.origin, to) < far)
+		return;
+	f = anglestoforward ((0, a[1] + side * 75, 0));
+	p = to + (f[0] * far, f[1] * far, 0);
+	all = all_nodes();
+	best = undefined;
+	near = 420;
+	for (i = 0; i < all.size; i++)
+	{
+		d = distance (all[i].origin, p);
+		if (d < near)
+		{
+			near = d;
+			best = all[i];
+		}
+	}
+	if (!isdefined (best))
+		return;
+	println ("FE ASSAULT flank ", self.fe, " ", side, " ", best.origin);
+	self.goalradius = 80;
+	old = self.origin;
+	still = 0;
+	for (i = 0; i < 160 && still < 12 && distance (self.origin, best.origin) > 110; i++)
+	{
+		// he runs past the enemy and fights only when that one is near
+		if (isdefined (self foe_near (420)))
+			self eyes_open();
+		else
+			self eyes_shut();
+		self setgoalpos (best.origin);
+		wait (0.25);
+		if (distance (self.origin, old) < 4)
+			still++;
+		else
+			still = 0;
+		old = self.origin;
+	}
+	self eyes_open();
+	println ("FE ASSAULT side ", self.fe, " ", distance (self.origin, best.origin));
+}
+
 hunt (ref)
 {
 	self endon ("death");
@@ -2948,8 +3177,12 @@ a_go (u, w, pace, press)
 	}
 }
 
-a_attack (u, t)
+a_attack (u, t, how, close, there)
 {
+	if (!isdefined (how))
+		how = "";
+	team = spawnstruct();
+	team.men = [];
 	self till_born (u);
 	cars = self ents (u);
 	for (i = 0; i < cars.size; i++)
@@ -2960,8 +3193,14 @@ a_attack (u, t)
 	{
 		list[i] newtask();
 		if (t != "@self")
-			list[i] did ("attack", t);
-		list[i] thread hunt (t);
+			list[i] did ("attack", t, how, close, there);
+		if (how == "")
+			list[i] thread hunt (t);
+		else
+		{
+			team.men[i] = list[i];
+			list[i] thread assault (t, how, close, there, i, team);
+		}
 		foe = list[i] ents (t);
 		if (foe.size == 1 && foe[0] != level.player)
 			list[i].favoriteenemy = foe[0];
@@ -6618,6 +6857,140 @@ ruin_go (p, key, from)
 		o playloopsound ("fe_snd_fire");
 	}
 	println ("FE RUIN ", key, " at ", floor, " gone ", r.gone.size, " fires ", r.fn);
+}
+
+// a bomb on a house, the way pathfinder does it: the wall breaks out, the floor behind catches fire bit by bit, smoke rises
+a_raid (p, key, fall, brks, chars, r, dmg, smoke, pops)
+{
+	org = self place (p);
+	if (fall)
+		bomb_fall (org);
+	boom (org, r, dmg);
+	println ("FE RAID ", p, " breaks ", brks.size, " burns ", chars.size);
+	if (isdefined (level.fe_brk[p]))
+		brk_down (p, undefined);
+	for (i = 0; i < brks.size; i++)
+		if (isdefined (level.fe_brk[brks[i]]))
+			brk_down (brks[i], undefined);
+	if (key != "")
+		self ruin_go (p, key, undefined);
+	// the nearest one catches fire first
+	left = [];
+	for (i = 0; i < chars.size; i++)
+		if (isdefined (level.fe_char[chars[i]]))
+			left[left.size] = chars[i];
+	n = left.size;
+	for (k = 0; k < n; k++)
+	{
+		best = 0;
+		for (i = 1; i < left.size; i++)
+			if (distance (level.fe_char[left[i]].org, org) < distance (level.fe_char[left[best]].org, org))
+				best = i;
+		c = level.fe_char[left[best]];
+		c.from = org;
+		level thread char_burn (left[best]);
+		if (pops)
+			level thread char_pops (c, 1.5 + k * 1.3);
+		next = [];
+		for (i = 0; i < left.size; i++)
+			if (i != best)
+				next[next.size] = left[i];
+		left = next;
+		wait (0.1);
+	}
+	if (smoke)
+		level thread raid_smoke (org);
+}
+
+raid_smoke (org)
+{
+	wait (1.4);
+	for (i = 0; i < 400; i++)
+	{
+		if (distance (level.player.origin, org) < 7000)
+			playfx (level._effect["smoke/windowsmoke_col1"], org + (0, 0, 40));
+		wait (0.4);
+	}
+}
+
+// things in the burning rooms go off, without harm to anybody
+char_pops (c, late)
+{
+	wait (late);
+	for (i = 0; i < 2; i++)
+	{
+		at = c.org;
+		if (c.at.size)
+			at = c.at[randomint (c.at.size)];
+		playfx (level._effect["fe_boom"], at + (0, 0, 10));
+		o = spawn ("script_origin", at);
+		o playsound ("fe_snd_boom");
+		o thread late_remove();
+		earthquake (0.2, 0.8, at, 1200);
+		wait (1.5 + randomfloat (3));
+	}
+}
+
+a_char (o) { level thread char_burn (o); }
+
+char_burn (id)
+{
+	c = level.fe_char[id];
+	if (!isdefined (c) || isdefined (c.burns))
+		return;
+	c.burns = 1;
+	list = getentarray ("fe_" + id, "targetname");
+	for (i = 0; i < list.size; i++)
+	{
+		list[i].fe_hidden = undefined;
+		list[i] show();
+		list[i] notsolid();
+	}
+	println ("FE CHAR ", id, " burns, fires ", c.at.size, " sheets ", list.size);
+	if (!c.at.size)
+	{
+		if (c.kill)
+			radiusdamage (c.org + (0, 0, 10), 100, 1000, 1000);
+		return;
+	}
+	o = spawn ("script_origin", c.org);
+	o playloopsound ("fe_snd_fire");
+	// along the floor, away from the bomb
+	done = [];
+	for (k = 0; k < c.at.size; k++)
+	{
+		best = -1;
+		for (i = 0; i < c.at.size; i++)
+		{
+			if (isdefined (done[i]))
+				continue;
+			if (best < 0 || isdefined (c.from) && distance (c.at[i], c.from) < distance (c.at[best], c.from))
+				best = i;
+		}
+		done[best] = 1;
+		if (c.kill)
+			radiusdamage (c.at[best] + (0, 0, 10), 100, 1000, 1000);
+		level thread char_fire (c, c.at[best]);
+		wait (0.1);
+	}
+	if (c.sec <= 0)
+		return;
+	wait (c.sec);
+	c.out = 1;
+	o stoploopsound();
+	wait (0.2);
+	o delete();
+	println ("FE CHAR ", id, " out");
+}
+
+char_fire (c, at)
+{
+	while (!isdefined (c.out))
+	{
+		if (distance (level.player.origin, at) < 7000)
+			playfx (level._effect[c.fx], at);
+		wait (c.every);
+	}
 }
 
 ruin_floor (p)
@@ -11324,6 +11697,7 @@ veh_copy (v)
 	c.born = 0;
 	c.more = [];
 	c.parked = v.parked;
+	c.early = v.early;
 	c.model = v.model;
 	c.type = v.type;
 	c.front = v.front;
@@ -11903,13 +12277,12 @@ a_timer (sec, key, spot, fail, fkey, until)
 	h.sort = 12;
 	if (spot == "right")
 	{
-		h.x = 470;
+		// the text ends beside the time and grows to the left: never glued to it, never over the edge
+		h.x = 598;
 		h.y = 150;
 		h.alignx = "left";
 		h.aligny = "middle";
 		h.fontscale = 1.2;
-		if (key != "")
-			h.label = level.fe_full[key];
 	}
 	else
 	{
@@ -11920,13 +12293,24 @@ a_timer (sec, key, spot, fail, fkey, until)
 	}
 	h settimer (sec);
 	level.fe_clock = h;
-	if (key != "" && spot != "right")
+	if (key != "")
 	{
 		t = newhudelem();
-		t.x = 615;
-		t.y = 42;
+		t.sort = 12;
 		t.alignx = "right";
-		t.fontscale = 1.1;
+		if (spot == "right")
+		{
+			t.x = 590;
+			t.y = 150;
+			t.aligny = "middle";
+			t.fontscale = 1.2;
+		}
+		else
+		{
+			t.x = 615;
+			t.y = 42;
+			t.fontscale = 1.1;
+		}
 		t settext (level.fe_full[key]);
 		level.fe_clocktext = t;
 	}
@@ -14006,6 +14390,9 @@ e_enterveh (ev, v) { return fresh (ev, "entered" + v); }
 
 e_near (ev, u, p, d)
 {
+	// a vehicle that has not come yet is not near, unless this very event calls it
+	if (isdefined (level.fe_v[p]) && !isdefined (level.fe_v[p].ready) && !isdefined (level.fe_v[p].early))
+		return false;
 	org = level place (p);
 	list = level ents (u);
 	for (i = 0; i < list.size; i++)
@@ -14970,6 +15357,43 @@ leap_hold (t, tag)
 		self setgoalpos (self.origin);
 	}
 	self unlink();
+}
+
+// paratroopers on the ground; a man shot in the air is not waited for
+e_landed (ev, u, how)
+{
+	if (u == "@player")
+		return fresh (ev, "landed@player");
+	if (how == "first")
+		return fresh_of (ev, "landed", u);
+	return fresh_of (ev, "landall", u) && chute_all (u);
+}
+
+// all men of this unit are down, and one of them at least is alive
+chute_done (u)
+{
+	if (u.coming <= 0 && u.hanging <= 0 && isdefined (u.landed))
+		pulse ("landall" + u.id);
+}
+
+// has everybody of them come down, with at least one alive to tell of it
+chute_all (ref)
+{
+	down = 0;
+	for (i = 0; i < level.fe_unitids.size; i++)
+	{
+		q = level.fe_u[level.fe_unitids[i]];
+		if (!isdefined (q.chute) || !(q.id == ref || isdefined (q.tags[ref]) || "@" + q.team == ref))
+			continue;
+		// a unit that was not called yet does not count for a whole side or a tag
+		if (!isdefined (q.came))
+			continue;
+		if (q.coming > 0 || isdefined (q.hanging) && q.hanging > 0)
+			return false;
+		if (isdefined (q.landed))
+			down += q.landed;
+	}
+	return down > 0;
 }
 
 e_leapt (ev, v) { return fresh_of (ev, "leapt", v); }
@@ -19189,6 +19613,7 @@ chute_player (id, land)
 	level.player allowprone (true);
 	level.player allowcrouch (true);
 	level.fe_chute = undefined;
+	pulse ("landed@player");
 	println ("FE CHUTE player ", level.player.origin);
 	p unlink();
 	o delete();
@@ -19231,7 +19656,10 @@ chute_down (u)
 	self linkto (o);
 	h = self.health;
 	self.health = 500000;
-	level thread chute_lost (self, p, o);
+	if (!isdefined (u.hanging))
+		u.hanging = 0;
+	u.hanging++;
+	level thread chute_lost (self, p, o, u);
 	fall = c.fall + randomfloat (1) - 0.5;
 	o chute_mover (land, fall);
 	p animscripted ("chutedone", o.origin, o.angles, p.jump);
@@ -19247,6 +19675,12 @@ chute_down (u)
 	self animscripted ("landdone", o.origin, o.angles, %airborne_hitA);
 	self waittillmatch ("landdone", "end");
 	self notify ("chute_ok");
+	u.hanging--;
+	if (!isdefined (u.landed))
+		u.landed = 0;
+	u.landed++;
+	pulse ("landed" + u.id);
+	chute_done (u);
 	self unlink();
 	p unlink();
 	o delete();
@@ -19257,10 +19691,12 @@ chute_down (u)
 	level thread chute_away (p);
 }
 
-chute_lost (man, p, o)
+chute_lost (man, p, o, u)
 {
 	man endon ("chute_ok");
 	man waittill ("death");
+	u.hanging--;
+	chute_done (u);
 	wait (4);
 	p delete();
 	o delete();
@@ -20060,19 +20496,282 @@ a_execute (u, t)
 }
 
 // ---- planes that bomb or strafe a line (pavlov, stalingrad, airfield)
-a_airraid (p, q, how, n, h, dmg, model, snd)
+a_airraid (how, p, q, g, src, dst, low, glow, lowh, len, n, h, dmg, model, snd)
 {
-	a = self place (p);
-	b = self place (q);
-	d = vectornormalize ((b[0], b[1], 0) - (a[0], a[1], 0));
-	side = (0 - d[1], d[0], 0);
+	two = (how == "bombgun" || how == "gunbomb");
+	if (!two)
+	{
+		g = "";
+		glow = low;
+	}
+	// where they come from: behind the player, or over the chosen place
+	d = anglestoforward ((0, level.player.angles[1], 0));
+	at = undefined;
+	if (src != "")
+		at = self place (src);
+	jobs = [];
+	if (how == "gunbomb")
+		jobs[0] = self raid_job ("strafe", g, "", at, d, len, glow);
+	k = jobs.size;
+	job = how;
+	if (two)
+		job = "bomb";
+	if (k > 0)
+	{
+		at = jobs[0].b;
+		d = jobs[0].d;
+	}
+	jobs[k] = self raid_job (job, p, q, at, d, len, low);
+	if (how == "bombgun")
+		jobs[1] = self raid_job ("strafe", g, "", jobs[0].b, jobs[0].d, len, glow);
+	plain = (jobs.size == 1 && dst == "" && low == "" && (q == "" || src == ""));
 	for (i = 0; i < n; i++)
 	{
 		off = (i % 3 - 1) * 420;
+		if (q == "" && len < 600)
+			off = off * len / 600;
 		if (n == 1)
 			off = 0;
-		level thread raider (a + (side[0] * off, side[1] * off, 0), b + (side[0] * off, side[1] * off, 0), d, how, h + (i % 2) * 90, dmg, model, snd);
+		if (plain)
+		{
+			side = (0 - jobs[0].d[1] * off, jobs[0].d[0] * off, 0);
+			level thread raider (jobs[0].a + side, jobs[0].b + side, jobs[0].d, how, h + (i % 2) * 90, dmg, model, snd);
+		}
+		else
+			level thread raid_fly (self raid_way (jobs, src, dst, h + (i % 2) * 90, lowh, off), jobs, off, dmg, model, snd);
 		wait (0.5 + randomfloat (0.7));
+	}
+}
+
+// one thing to hit: from a to b, flown in the direction d
+raid_job (how, p, q, from, d, len, low)
+{
+	j = spawnstruct ();
+	j.how = how;
+	j.low = low;
+	j.a = self place (p);
+	if (q != "")
+	{
+		j.b = self place (q);
+		if (distance ((j.a[0], j.a[1], 0), (j.b[0], j.b[1], 0)) > 1)
+			d = vectornormalize ((j.b[0], j.b[1], 0) - (j.a[0], j.a[1], 0));
+		j.d = d;
+		return j;
+	}
+	if (isdefined (from) && distance ((from[0], from[1], 0), (j.a[0], j.a[1], 0)) > 64)
+		d = vectornormalize ((j.a[0], j.a[1], 0) - (from[0], from[1], 0));
+	j.d = d;
+	m = j.a;
+	j.a = m - (d[0] * len, d[1] * len, 0);
+	j.b = m + (d[0] * len, d[1] * len, 0);
+	return j;
+}
+
+// the places a plane flies through: org, dir (undefined: found from its neighbours) and the job that begins there
+raid_way (jobs, src, dst, h, lowh, off)
+{
+	top = jobs[0].a[2];
+	for (i = 0; i < jobs.size; i++)
+	{
+		if (jobs[i].a[2] > top)
+			top = jobs[i].a[2];
+		if (jobs[i].b[2] > top)
+			top = jobs[i].b[2];
+	}
+	top = top + h;
+	w = [];
+	first = jobs[0].a;
+	d = jobs[0].d;
+	if (src != "")
+	{
+		s = self place (src);
+		s = (s[0], s[1], top);
+		if (distance ((s[0], s[1], 0), (first[0], first[1], 0)) > 64)
+			d = vectornormalize ((first[0], first[1], 0) - (s[0], s[1], 0));
+		w[0] = raid_pt ((s[0] - d[0] * 9000, s[1] - d[1] * 9000, top), d);
+		if (distance ((s[0], s[1], 0), (first[0], first[1], 0)) > 3500)
+			w[1] = raid_pt (s, undefined);
+	}
+	else
+		w[0] = raid_pt ((first[0] - d[0] * 9000, first[1] - d[1] * 9000, top), d);
+	for (i = 0; i < jobs.size; i++)
+	{
+		j = jobs[i];
+		z = top;
+		if (j.low != "")
+		{
+			z = j.a[2];
+			if (j.b[2] > z)
+				z = j.b[2];
+			z = z + lowh;
+			if (z > top)
+				z = top;
+		}
+		// room to come down before it and to climb after it
+		r = 4500;
+		if (j.low == "dive")
+			r = 2400;
+		q = w[w.size - 1].org;
+		c = (j.a[0] - j.d[0] * r, j.a[1] - j.d[1] * r, top);
+		if (distance ((q[0], q[1], 0), (j.a[0], j.a[1], 0)) > r + 1500)
+			w[w.size] = raid_pt (c, j.d);
+		k = w.size;
+		w[k] = raid_pt ((j.a[0], j.a[1], z), j.d);
+		w[k].job = i;
+		w[k + 1] = raid_pt ((j.b[0], j.b[1], z), j.d);
+		c = (j.b[0] + j.d[0] * r, j.b[1] + j.d[1] * r, top);
+		far = true;
+		if (i + 1 < jobs.size)
+			far = (distance ((j.b[0], j.b[1], 0), (jobs[i + 1].a[0], jobs[i + 1].a[1], 0)) > r + 6000);
+		if (far)
+			w[w.size] = raid_pt (c, j.d);
+	}
+	q = w[w.size - 1].org;
+	d = jobs[jobs.size - 1].d;
+	if (dst != "")
+	{
+		e = self place (dst);
+		if (distance ((q[0], q[1], 0), (e[0], e[1], 0)) > 64)
+			d = vectornormalize ((e[0], e[1], 0) - (q[0], q[1], 0));
+		w[w.size] = raid_pt ((e[0], e[1], top), d);
+		q = w[w.size - 1].org;
+	}
+	w[w.size] = raid_pt ((q[0] + d[0] * 9000, q[1] + d[1] * 9000, top), d);
+	for (i = 0; i < w.size; i++)
+		if (!isdefined (w[i].dir))
+			w[i].dir = vectornormalize ((w[i + 1].org[0], w[i + 1].org[1], 0) - (w[i - 1].org[0], w[i - 1].org[1], 0));
+	// beside the leader
+	for (i = 0; i < w.size; i++)
+		w[i].org = w[i].org + (0 - w[i].dir[1] * off, w[i].dir[0] * off, 0);
+	return w;
+}
+
+raid_pt (org, dir)
+{
+	o = spawnstruct ();
+	o.org = org;
+	o.dir = dir;
+	return o;
+}
+
+// flies a curve through all places, always equally fast; it drops and fires a little before it is over the target
+raid_fly (w, jobs, off, dmg, model, snd)
+{
+	step = 320.0;
+	pos = w[0].org;
+	o = spawn ("script_model", pos);
+	o setmodel (model);
+	yaw = vectortoangles (w[0].dir)[1];
+	o.angles = (0, yaw, 0);
+	if (snd != "")
+		o playsound (snd);
+	roll = 0.0;
+	rest = 0.0;
+	next = 0;
+	for (i = 0; i + 1 < w.size; i++)
+	{
+		p0 = w[i].org;
+		p1 = w[i + 1].org;
+		l = distance ((p0[0], p0[1], 0), (p1[0], p1[1], 0));
+		if (l < 1)
+			continue;
+		t0 = (w[i].dir[0] * l, w[i].dir[1] * l, 0);
+		t1 = (w[i + 1].dir[0] * l, w[i + 1].dir[1] * l, 0);
+		u = rest / l;
+		while (u < 1)
+		{
+			u2 = u * u;
+			u3 = u2 * u;
+			c1 = 3 * u2 - 2 * u3;
+			c0 = 1 - c1;
+			k0 = u3 - 2 * u2 + u;
+			k1 = u3 - u2;
+			org = (p0[0] * c0 + p1[0] * c1 + t0[0] * k0 + t1[0] * k1, p0[1] * c0 + p1[1] * c1 + t0[1] * k0 + t1[1] * k1, p0[2] * c0 + p1[2] * c1);
+			e1 = 6 * u - 6 * u2;
+			g0 = 3 * u2 - 4 * u + 1;
+			g1 = 3 * u2 - 2 * u;
+			v = ((p1[0] - p0[0]) * e1 + t0[0] * g0 + t1[0] * g1, (p1[1] - p0[1]) * e1 + t0[1] * g0 + t1[1] * g1, 0);
+			s = distance (v, (0, 0, 0));
+			if (s < l * 0.3)
+				s = l * 0.3;
+			if (distance (org, pos) > 1)
+			{
+				a = vectortoangles (org - pos);
+				turn = a[1] - yaw;
+				while (turn > 180)
+					turn = turn - 360;
+				while (turn < -180)
+					turn = turn + 360;
+				yaw = a[1];
+				lean = 0 - turn * 7;
+				if (lean > 60)
+					lean = 60;
+				if (lean < -60)
+					lean = -60;
+				roll = roll + (lean - roll) * 0.3;
+				o moveto (org, 0.1);
+				o rotateto ((a[0], yaw, roll), 0.1);
+				pos = org;
+			}
+			if (next < jobs.size)
+			{
+				j = jobs[next];
+				side = (0 - j.d[1] * off, j.d[0] * off, 0);
+				if (distance ((pos[0], pos[1], 0), (j.a[0] + side[0], j.a[1] + side[1], 0)) < 1700)
+				{
+					o thread raid_hit (j, side, dmg);
+					next++;
+				}
+			}
+			wait (0.1);
+			u = u + step / s;
+			if (u >= 1)
+				rest = (u - 1) * s;
+		}
+	}
+	println ("FE RAID ", jobs[0].how, " ", next);
+	o delete ();
+}
+
+raid_hit (j, side, dmg)
+{
+	a = j.a + side;
+	d = j.d;
+	len = distance ((a[0], a[1], 0), (j.b[0] + side[0], j.b[1] + side[1], 0));
+	z = a[2];
+	if (j.b[2] > z)
+		z = j.b[2];
+	if (j.how == "strafe")
+		self raid_guns (a, d, z, len, dmg);
+	else if (j.how == "bomb")
+		self raid_bombs (a, d, z, len, dmg);
+}
+
+raid_guns (a, d, z, len, dmg)
+{
+	for (x = 0; x < len && isdefined (self); x = x + 110)
+	{
+		g = ground_at ((a[0] + d[0] * x + randomint (80) - 40, a[1] + d[1] * x + randomint (80) - 40, z + 60));
+		playfx (level._effect["fe_strafe"], g);
+		bullettracer (self.origin + (0, 0, -30), g);
+		if (x % 330 == 0)
+			self playsound ("fe_snd_shot");
+		if (dmg > 0)
+			radiusdamage (g + (0, 0, 20), 70, dmg, dmg * 0.4);
+		wait (0.05);
+	}
+}
+
+raid_bombs (a, d, z, len, dmg)
+{
+	k = len / 420;
+	if (k < 1)
+		k = 1;
+	for (i = 0; i <= k; i++)
+	{
+		x = len * i / k;
+		level thread shell (ground_at ((a[0] + d[0] * x + randomint (120) - 60, a[1] + d[1] * x + randomint (120) - 60, z + 60)), dmg);
+		wait (len / k / 3200 + 0.05);
 	}
 }
 
@@ -20095,31 +20794,9 @@ raider (a, b, d, how, h, dmg, model, snd)
 	len = distance ((a[0], a[1], 0), (b[0], b[1], 0));
 	wait ((9000 - h * 0.4) / speed);
 	if (how == "strafe")
-	{
-		for (x = 0; x < len; x = x + 110)
-		{
-			g = ground_at ((a[0] + d[0] * x + randomint (80) - 40, a[1] + d[1] * x + randomint (80) - 40, z + 60));
-			playfx (level._effect["fe_strafe"], g);
-			bullettracer (o.origin + (0, 0, -30), g);
-			if (x % 330 == 0)
-				o playsound ("fe_snd_shot");
-			if (dmg > 0)
-				radiusdamage (g + (0, 0, 20), 70, dmg, dmg * 0.4);
-			wait (0.05);
-		}
-	}
+		o raid_guns (a, d, z, len, dmg);
 	else if (how == "bomb")
-	{
-		k = len / 420;
-		if (k < 1)
-			k = 1;
-		for (i = 0; i <= k; i++)
-		{
-			x = len * i / k;
-			level thread shell (ground_at ((a[0] + d[0] * x + randomint (120) - 60, a[1] + d[1] * x + randomint (120) - 60, z + 60)), dmg);
-			wait (len / k / speed + 0.05);
-		}
-	}
+		o raid_bombs (a, d, z, len, dmg);
 	wait (9000 / speed + 1);
 	println ("FE RAID ", how);
 	o delete();

@@ -117,6 +117,8 @@ They appear in the Expert view, or after **Show all** in a list.
 - **When these conditions are true:** turns any condition into an event. For example: “at most 2 Germans in the zone” and “60 seconds have passed”.
 - **Between the actions:** **If… then this, else that**, **Wait until this is true** and **Repeat as long as this is true**.
 - **Give reinforcements or soldiers another job:** reinforcements that come to you can, on a signal or any other event, take position in a house, defend a place, wait or attack from then on. Choose those here, those still to come, or both. With **Do what I list** every man gets your own list.
+- **Attack:** choose with **How they advance** how the men get to the target: freely · from cover to cover, covering each other · step by step (move, stop, fire) · half of them fire while the others move up · come round from both sides · rush in without stopping. Then set **How close they come** and **When they are close** (take cover, keep closing in, stop there).
+- **Air attack:** click **What is the target** and choose the place to be hit; that is all it needs. You can also choose **Where they come from** (empty: from behind you), **Where they go then** (empty: straight on), **Do they come down at the target** (same height, slowly down, a dive) and **How high above the ground they come down**. With **Bombs first, then guns** or the other way round you give two places: the bombs fall on the target, the guns hit **What the guns hit**. For a long target like a bridge or a road give a second place under **End of a long target**.
 - **Waypoints:** this category below the events holds what happens at the points of a route. Open one to say what somebody does there, or start a **New event for this point**.
 - **Move freely:** the soldier decides for himself, in an area you choose or anywhere. You choose what he does with no enemy in sight (go from cover to cover, wander in the open, wait in the nearest cover, stand, go back) and what he does when he sees one (take cover against him, close in from cover to cover, run at him, stop and shoot, fall back into cover). The same choice is in the **Task** of a soldier: **Move freely, decide for yourself**.
 - **When they see an enemy on the way:** chosen in the step that sends men to a position. They keep going, fight their way there, run without a shot, or stop and go on when it is over. When a door has to be broken in they all wait beside it and go in together with the man who broke it.
@@ -320,6 +322,7 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **How it stops:** the driver sees the end of the way coming and takes the speed down bit by bit (30, 29, 28 … 10), then stops. *At once* stops like before. It also pulls away gently, and slows down before sharp bends unless **Take bends at full speed too** is on (Expert).
 - **When somebody is in the way:** the vehicle can stop for its own side or for everybody. It drives on when the way is free; after 8 seconds it creeps on, so the mission cannot get stuck.
 - **Smoke and slow down below half health:** a vehicle that was hit hard smokes and loses speed.
+- **A called vehicle that waits:** let one event bring the vehicle and another one say “A standing vehicle drives off”. It stands at the start of its way until that order comes.
 - **The trip in one line:** with a vehicle selected you see how many metres and seconds its way takes, how many bends and waits, and a button that shows where it stops. Speeds are also given in km/h.
 - **Vehicle ahead in the convoy:** follows it and keeps the distance. With **Chase** on, it speeds up to catch up and does not stop.
 - **Chase scene:** select the chaser, choose the vehicle of the player under **Which vehicle does it follow** and switch on the chase. **Where does it drive then** puts it behind you, on your left or on your right; once there it drives at your speed. The chaser needs no route of its own.
@@ -684,6 +687,9 @@ Place the card **Soldiers › Paratroopers**, or switch on **Lands by parachute*
 - **Who jumps:** a card for every man, like the seats of a truck. Click a card to choose his type or take him out. **Add a man** adds one more (12 at most). All groups of soldiers have these cards.
 - **Their health:** **Health of all** under the cards is for the whole group. Click a card and use **Health** to change only that man.
 
+### When the paratroopers have landed
+In the scenario choose the trigger **Paratroopers have landed** and pick your paratroopers: when **all are on the ground** or when **the first one** is. Nobody waits for men shot in the air. With the player it happens when his own parachute is down.
+
 ## Opening text, fades and the countdown
 
 - **Opening text on a black screen** gives the start of the original missions: one row for each line, then the screen opens. The action ends when the screen is clear, so the next action starts at that moment.
@@ -822,6 +828,8 @@ Choose a kind in **Ground › Make mountains**: green hill, rocky mountain, clif
 
 The **Smooth** brush takes edges and steps away and keeps the height of the hill. It leaves the ground right under a house alone.
 
+**The brush box** opens in the upper right corner of the map as soon as you raise, lower, flatten, smooth or paint. It holds size, strength and form (round, oval, square, long strip, triangle, diamond, hexagon, star). **Turn the brush** turns it. With a sharp **edge** you get a flat top with steep sides.
+
 ## Drawing rivers, streams and canals
 Pick one in **Ground › Draw a river** and draw it like a road: by clicking, or like with a pen, straight or curved. It digs its bed and banks into the ground by itself. On the right you set the width, the depth, how gentle the bank is, how far the water lies below it and the look of the bed.
 - **Water surface:** runs downhill, or stays at the same height all along.
@@ -926,6 +934,24 @@ Choose one in the Zones tab and click the map. On the right you first read **Wha
 - **How is it done?** Hold time, text on the screen, sound.
 - **What happens then?** Actions, an objective that is done, saving the game.
 - **When is it possible?** Something that has to be done first, and the text shown until then (example: Find the explosives first).
+
+## A bomb hits the house and it burns
+Like the house with the machine gun in Pathfinder: a bomb falls, the wall breaks and the floor turns into glowing, burnt boards.
+
+**Ready made:** Ready scenes › **The house with the gun is bombed (Pathfinder)**. The gun opens fire once the paratroopers are down; the bomb falls when the gunner is dead or after 25 seconds.
+
+**For your own house:**
+1. In **Buildings › Ruins** choose **Floor that burns** and click a floor inside the house. For a wall choose **Wall that burns** and click the wall. Set the size on the right or pull its sides. Put as many as you like.
+   - For a shape of your own choose **Draw it**: hold and draw round it on a floor or a wall, then let go. **Draw its shape** draws it again later.
+2. Draw the part of the wall that falls with **Breakable part**.
+3. In the scenario choose when it happens and add the action **Bomb on the house: it breaks and burns**.
+4. **Where the bomb hits:** the breakable part you drew. **What turns into burnt boards:** the places that burn.
+5. If you like, also set the machine gun that is destroyed, things that disappear, smoke from the house and small explosions.
+
+- A place that burns has a number and size of fires and a time. When the fires are out, the boards keep glowing.
+- With **From the start** it does not wait for a bomb.
+- **Set a place on fire** lights it without a bomb.
+- No burnt boards show over a hole in the floor.
 
 ## Ruins, fires, smoke
 The tab **Buildings › Ruins** has ruined houses, rubble heaps, fires and smoke. Every house, and every ready building from the game, has these settings:

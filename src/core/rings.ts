@@ -46,6 +46,8 @@ export const CONDRINGS: Record<string, Rule[]> = {
   close: [NEARP(['bu halkanın içindeyse', 'if he is inside this ring'])], allnear: [NEARP(['hepsi bu halkanın içindeyse', 'if all are inside this ring'])], looking: [NEARP(['bu halkadan bakıyorsa', 'if he looks from inside this ring'], EYES)],
 }
 export const ACTRINGS: Record<string, Rule[]> = {
+  raid: [{ k: 'r', l: ['patlama buraya kadar zarar verir', 'the blast does harm this far'], c: DANGER, of: 'p' }],
+  attack: [{ k: 'close', l: ['buraya kadar yaklaşırlar', 'they come this close'], c: STAY, of: 't', on: d => !!d.how }], airraid: [{ k: 'len', l: ['bombalar bu halkaya düşer', 'the bombs fall inside this ring'], c: DANGER, of: 'p', on: d => !d.q && d.how !== 'pass' }, { k: 'len', l: ['mermiler bu halkaya düşer', 'the bullets hit inside this ring'], c: DANGER, of: 'g', on: d => ['bombgun', 'gunbomb'].includes(d.how) }],
   defend: [{ k: 'r', l: ['bu halkayı savunurlar', 'they defend this ring'], c: STAY, of: 'p' }], newjob: [{ k: 'r', l: ['bu halkadan uzağa gitmezler', 'they do not go farther than this'], c: STAY, of: 'p' }],
   follow: [{ k: 'dist', l: ['bu kadar yakında takip eder', 'he follows this close'], c: STAY, of: 't' }], followtill: [{ k: 'dist', l: ['bu kadar yakında takip eder', 'he follows this close'], c: STAY, of: PLAYER }],
   tone: [{ k: 'range', l: ['ses buraya kadar duyulur', 'heard up to here'], c: SOUND, of: 'from' }], leapon: [{ k: 'd', l: ['asker en çok buradan atlar', 'a man jumps from here at most'], c: NEAR, of: 'v' }],

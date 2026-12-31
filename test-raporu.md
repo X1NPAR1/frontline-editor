@@ -6,6 +6,14 @@ Son çalıştırma: 31 Aralık 2026, Call of Duty 1.3, Windows 10. Oyun denemele
 
 | Denenen | Sonuç |
 |---|---|
+| 0.47.0: MG’li evin bombalanması: paraşütçüler inince MG, bomba, kırılan duvar, yanan yerler (oyunda; godmode, noclip, notarget açık) | sırasıyla çalıştı, betik hatası 0. Oyuncunun kendi paraşütü ve yanan duvar oyunda ayrıca denenmedi |
+| 0.47.0: saldırının altı biçimi, altışar askerle (oyunda, hileler açık) | her biri kendi gibi ilerledi: koşanlar ve saranlar 20 saniyede vardı, siperden sipere gidenler yavaş yavaş yaklaştı |
+| 0.47.0: olayla gelen kamyon “yola çıksın” emrini bekler, gelmemiş araca yaklaşma olayı çalışmaz (oyunda, hileler açık) | kamyon emre kadar bekledi, oyuncu ve iki asker binince gitti |
+| 0.47.0: geri sayım yazısı ve süre, havadaki siyah şerit (oyunda, hileler açık) | yazı süreye değmiyor, şerit yok |
+| 0.47.0: fırça kutusu ve biçimleri, yanacak yeri çizme, Türkçe ve İngilizce (editörde) | çalıştı, konsol hatası 0 |
+| 0.47.0: uçak saldırısı yalnız hedefle, seçilen yandan ve uzun hedefle (oyunda, hileler açık) | uçaklar geldi, bombalar hedefe düştü, betik hatası 0 |
+| 0.47.0: uçakların yavaş alçalması, dalışı, önce bomba sonra makineli ve tersi, seçilen yere dönüp gitmesi (oyunda, hileler açık) | hepsi seçilen yoldan uçtu, istenen yüksekliğe indi, betik hatası 0 |
+| 0.47.0: birim testleri | 983 geçti, 0 kaldı |
 | 0.46.0: bir olayı başlatan birkaç şey: biri, hepsi, yinelenen (oyunda; godmode, noclip, notarget açık) | 3., 6., 8. ve 12. saniyede, beklendiği gibi çalıştı; eksik kalan olay hiç çalışmadı |
 | 0.46.0: iki haritalık paket: `derleme.bat` ile derleme, `oyna.bat` dosyalarıyla kurma, bölüm bitince sıradaki, sonunda jenerik (oyunda, hileler açık) | iki yolla da harita 1, harita 2, jenerik sırasıyla açıldı |
 | 0.46.0: harita paketi penceresi ve gönderme, Türkçe ve İngilizce (editörde, taklit GitHub sunucusuyla) | sıra, sonraki harita ve dosyalar doğru, konsol hatası 0. Gerçek GitHub’a paket gönderilmedi |

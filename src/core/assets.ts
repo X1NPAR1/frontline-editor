@@ -35,6 +35,8 @@ import { softTris, underTri } from './softfloor.ts'
 import type { Floor } from './base.ts'
 import type { Cuts } from './cut.ts'
 
+/** Crumbs no thicker than a finger, mostly undrawn in the original too, stay but are not drawn: the compiler of the game throws a corner of such a face twice as far out, and a dark strip hangs in the air. */
+export const crumbless = (l: Prim[]): Prim[] => l.map(b => { if (!(b instanceof Brush) || b.faces.length !== 6 || b.faces.filter(f => /^common\//.test(f.sh)).length < 3 || b.faces.every(f => /^common\//.test(f.sh))) return b; const V = b.verts(), D = [0, 1, 2].map(k => Math.max(...V.map(v => v[k])) - Math.min(...V.map(v => v[k]))).sort((x, y) => x - y); if (!(D[0] < 1.1 && D[1] < 2.1 && D[2] < 33)) return b; const q = Object.assign(new Brush(b.faces.map(f => ({ ...f, sh: 'common/caulk' }))), { detail: b.detail, lvl: b.lvl }); return q })
 export interface BuildingDef { id: string; map: string; box: Box6; ground: number; name: [string, string]; tags: string[]; enter: boolean; yaw?: number; fix?: [number, number][]; mend?: Mend; /** still there for older maps, no longer offered */ old?: true }
 export interface SoundRow { name: string; file: string; type: string; kind: 'voice' | 'music' | 'ambient' | 'sfx'; char: string; sub: string }
 export interface AiType { id: string; team: 'axis' | 'allies'; name: [string, string]; weapon: string; models: string[]; gun: string }
@@ -133,7 +135,7 @@ export class Game implements Assets {
   windows(id: string): WinSpot[] { let w = this.wins.get(id); if (!w) { const p = this.piece(id); this.wins.set(id, w = p ? findWindows(p.prims, p.ents.filter(e => e.k.targetname === 'fe_stockdoor').map(e => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (const q of toBatches(e.prims)) for (let i = 0; i < q.pos.length; i++) { b[i % 3] = Math.min(b[i % 3], q.pos[i]); b[3 + i % 3] = Math.max(b[3 + i % 3], q.pos[i]) } return b })) : []) } return w }
   /** ready to be drawn and built: one picture on every place */
   private flat = new Map<string, Prim[]>()
-  settled(id: string): Prim[] { let l = this.flat.get(id); if (!l) { const p = this.piece(id); this.flat.set(id, l = p ? oneFace(p.prims, s => this.image(s)?.alpha ?? 0, s => this.size(s), p.tris) : []) } return l }
+  settled(id: string): Prim[] { let l = this.flat.get(id); if (!l) { const p = this.piece(id); this.flat.set(id, l = p ? crumbless(oneFace(p.prims, s => this.image(s)?.alpha ?? 0, s => this.size(s), p.tris)) : []) } return l }
   covs = new Map<string, Piece['nodes']>()
   /** the covers of a building, on its floors: the game keeps them somewhere above and lets them drop when it starts */
   floored(id: string) {
