@@ -11,23 +11,26 @@
 <meta name="theme-color" content="#e3c94f">
 <link rel="icon" href="site/icon.png">
 <link rel="stylesheet" href="site/site.css">
+<script>document.documentElement.classList.add("js")</script>
 <script src="site/site.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main" data-t="skip">Skip to content</a>
-<header class="hero">
-  <nav class="bar wrap" aria-label="Main">
+<div class="top" id="top"><nav class="bar wrap" aria-label="Main">
     <a class="logo" href="./"><img src="site/icon.png" alt="" width="36" height="36">Frontline Editor</a>
-    <div class="links">
+    <div class="links" id="menu">
+      <a href="#try" data-t="nTry">Try it</a>
       <a href="#how" data-t="nHow">How it works</a>
       <a href="#new" data-t="nNew">What's new</a>
       <a href="#ask" data-t="nAsk">Feedback</a>
       <a href="https://github.com/X1NPAR1/frontline-editor">GitHub</a>
     </div>
     <div class="lang" role="group" aria-label="Language / Dil">
-      <button type="button" data-lang="tr" lang="tr">Türkçe</button><button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="tr" lang="tr" aria-label="Türkçe">T<i>ürkçe</i><u>R</u></button><button type="button" data-lang="en" lang="en" aria-label="English">E<i>nglish</i><u>N</u></button>
     </div>
-  </nav>
+    <button type="button" class="burger" aria-expanded="false" aria-controls="menu" data-l="menu" aria-label="Menu"><i></i><i></i></button>
+  </nav><span class="prog" aria-hidden="true"></span></div>
+<header class="hero">
   <div class="wrap lead">
     <h1 data-t="h1">Make your own Call of Duty mission. No code.</h1>
     <div class="side">
@@ -36,12 +39,49 @@
       <p class="ver" data-ver aria-live="polite"><span data-t="free">Free and open source</span></p>
     </div>
   </div>
-  <div class="wrap shot"><img data-img="readymap.jpg" src="img/en/readymap.jpg" width="1400" height="788" alt="" data-alt="aMap"></div>
+  <div class="wrap shot"><div class="tilt"><img data-img="readymap.jpg" src="img/en/readymap.jpg" width="1400" height="788" alt="" data-alt="aMap">
+    <button type="button" class="pin" style="left:13%;top:30%" data-pin="1" data-l="k1" aria-label="Choose here"></button><button type="button" class="pin" style="left:62%;top:52%" data-pin="2" data-l="k2" aria-label="Put it on the map"></button><button type="button" class="pin" style="left:49.6%;top:2.9%" data-pin="3" data-l="k3" aria-label="Write the story"></button><button type="button" class="pin" style="left:95.6%;top:2.9%" data-pin="4" data-l="k4" aria-label="Play it"></button></div>
+    <p class="cap" aria-live="polite"><strong data-t="k0">Press a yellow dot</strong> <span data-t="q0">and see what that part does.</span></p></div>
 </header>
 
 <main id="main">
+  <section id="try" class="try">
+    <div class="wrap">
+      <div class="trytop rv"><h2 data-t="try">Try it here: make a scene</h2><p data-t="tryp">Choose when it starts and what happens, then press Play. In the program it works the same way.</p></div>
+      <div class="desk">
+        <div class="pick rv">
+          <fieldset><legend data-t="when">When?</legend>
+            <label><input type="radio" name="w" value="zone" checked><span data-t="w1">The player enters the village</span></label>
+            <label><input type="radio" name="w" value="time"><span data-t="w2">3 seconds have passed</span></label>
+            <label><input type="radio" name="w" value="radio"><span data-t="w3">The radio is destroyed</span></label></fieldset>
+          <fieldset><legend data-t="then">What happens?</legend>
+            <label><input type="radio" name="a" value="truck" checked><span data-t="a1">A truck brings soldiers</span></label>
+            <label><input type="radio" name="a" value="plane"><span data-t="a2">A plane drops a bomb</span></label>
+            <label><input type="radio" name="a" value="door"><span data-t="a3">Guards run out of the house</span></label></fieldset>
+          <button type="button" class="play" data-play><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z" fill="currentColor"/></svg><span data-t="play">Play</span></button>
+        </div>
+        <div class="map rv late">
+          <svg viewBox="0 0 1000 600" role="img" data-l="aDemo" aria-label="A small map with a road, houses, a player and what you chose">
+            <g class="ct"><path d="M-10 90C160 30 300 120 470 60S800 20 1010 80"/><path d="M-10 130C170 70 300 165 480 104S800 66 1010 124"/><path d="M-10 520C200 470 330 570 520 520S860 480 1010 540"/><path d="M-10 560C200 512 330 606 520 560S860 522 1010 580"/><path d="M640 170c70-34 150-20 170 20s-40 76-110 66-120-56-60-86z"/></g>
+            <path class="rd" d="M-20 330C200 300 330 360 520 330S820 300 1020 320"/><path class="rl" d="M-20 330C200 300 330 360 520 330S820 300 1020 320"/><path class="rd s" d="M430 338C420 440 400 500 410 620"/>
+            <g class="tr"><circle cx="90" cy="200" r="26"/><circle cx="130" cy="232" r="20"/><circle cx="66" cy="246" r="18"/><circle cx="880" cy="450" r="28"/><circle cx="924" cy="478" r="21"/><circle cx="850" cy="492" r="18"/><circle cx="250" cy="470" r="22"/><circle cx="286" cy="498" r="16"/></g>
+            <circle class="zn" cx="430" cy="334" r="74"/>
+            <g class="hs"><path d="M300 170h120v84H300z"/><path d="M300 212h120"/><path d="M560 392h104v96H560z"/><path d="M612 392v96"/><path d="M500 180h90v70h-90z"/><path d="M500 215h90"/></g>
+            <g id="tgt" class="hs"><path d="M690 196h136v82H690z"/><path d="M690 237h136"/><path class="dr" d="M744 278h28"/></g>
+            <g class="cv"><path d="M560 296h54"/><path d="M640 372h54"/><path d="M500 384l40 18"/><path d="M620 300l30-20"/></g>
+            <g id="rad" class="rad"><path d="M-12 8h24v-16h-24zM6-8l8-20"/><circle cx="-4" cy="0" r="4"/></g>
+            <g id="men"></g><g id="trk" class="trk"><rect x="-38" y="-16" width="54" height="32" rx="3"/><rect x="19" y="-14" width="20" height="28" rx="3"/></g>
+            <g id="pln" class="pln"><path d="M44 0C40-6 20-7 8-7L-8-52h-12L-12-7l-24-2-8-14h-8l3 23-3 23h8l8-14 24-2-8 45h12L8 7c12 0 32-1 36-7z"/></g><circle id="bmb" class="bmb" r="6"/><circle id="bom" class="bom" r="70"/>
+            <g id="ply" class="ply"><circle r="15"/><path d="M0-7L7 6-7 6z"/></g><text id="cnt" class="cnt" x="500" y="60"></text>
+          </svg>
+          <p class="say" aria-live="polite" data-say></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="how" class="wrap how">
-    <h2 data-t="how">From empty ground to a mission you can play</h2>
+    <h2 class="rv" data-t="how">From empty ground to a mission you can play</h2>
     <ol class="steps">
       <li>
         <div><h3 data-t="s1">Build the place</h3><p data-t="p1">Click a ready building or draw a house of your own: walls, rooms, furniture, roof. You see it in 3D with the real textures of your game.</p></div>
@@ -59,15 +99,31 @@
     </ol>
   </section>
 
+  <section class="look">
+    <div class="wrap"><h2 class="rv" data-t="look">What you can put in a mission</h2>
+      <div class="show rv">
+        <div class="tabs" role="tablist" data-l="look" aria-label="What you can put in a mission">
+          <button type="button" role="tab" data-tab="readymap.jpg"><b data-t="f1">Ready maps</b><span data-t="g1">Sixteen maps with land, roads and houses. Pick one and start with the story.</span></button>
+          <button type="button" role="tab" data-tab="soldier.jpg"><b data-t="f2">Soldiers</b><span data-t="g2">Friends and enemies who take cover, guard, attack or follow the player.</span></button>
+          <button type="button" role="tab" data-tab="vehicle.jpg"><b data-t="f3">Vehicles</b><span data-t="g3">Tanks, trucks, halftracks and planes. Draw the way they should go.</span></button>
+          <button type="button" role="tab" data-tab="use.jpg"><b data-t="f4">Things to use</b><span data-t="g4">A switch, a radio, papers, explosives. Say what happens when they are used.</span></button>
+          <button type="button" role="tab" data-tab="talk.jpg"><b data-t="f5">Dialogue</b><span data-t="g5">Who speaks, when, and what the subtitle says.</span></button>
+          <button type="button" role="tab" data-tab="ready.jpg"><b data-t="f6">Ready scenes</b><span data-t="g6">Scenes like those of the original missions. Click one and put it on your map.</span></button>
+        </div>
+        <div class="pane" role="tabpanel"><img data-img="readymap.jpg" src="img/en/readymap.jpg" width="1400" height="788" loading="lazy" alt="" data-alt="aTab"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="need">
     <div class="wrap two">
-      <div><h2 data-t="need">What you need</h2>
+      <div class="rv"><h2 data-t="need">What you need</h2>
         <ul>
           <li data-t="n1">A Windows computer. It is tested on Windows 10.</li>
           <li data-t="n2">Your own copy of Call of Duty (2003), version 1.3.</li>
           <li data-t="n3">The free CoD Tools. If they are missing, the first start helps you get them.</li>
         </ul></div>
-      <div><h2 data-t="inst">How to install it</h2>
+      <div class="rv late"><h2 data-t="inst">How to install it</h2>
         <ol>
           <li data-t="i1">Press Download and open the file.</li>
           <li data-t="i2">Windows may show a warning, because the program is not signed. Choose More info, then Run anyway.</li>
@@ -78,7 +134,7 @@
   </section>
 
   <section id="new" class="wrap new">
-    <h2 data-t="new">What's new</h2>
+    <h2 class="rv" data-t="new">What's new</h2>
     <div id="rel" aria-live="polite"><p data-t="wait">Loading the latest versions…</p></div>
     <noscript><p>The list of versions is on GitHub.</p></noscript>
     <p><a class="more" href="https://github.com/X1NPAR1/frontline-editor/releases" data-t="all">See all older versions on GitHub</a></p>
@@ -86,8 +142,8 @@
 
   <section id="ask" class="ask">
     <div class="wrap two">
-      <h2 data-t="ask">Is something missing, or not working?</h2>
-      <div><p data-t="askp">Write your wishes, ideas and problems in the Issues section on GitHub. English and Turkish are both fine. For a problem, add the version, what you did and a picture if you can.</p>
+      <h2 class="rv" data-t="ask">Is something missing, or not working?</h2>
+      <div class="rv late"><p data-t="askp">Write your wishes, ideas and problems in the Issues section on GitHub. English and Turkish are both fine. For a problem, add the version, what you did and a picture if you can.</p>
         <p class="btns"><a class="btn" href="https://github.com/X1NPAR1/frontline-editor/issues/new" data-t="write">Write to us</a><a href="https://github.com/X1NPAR1/frontline-editor/issues" data-t="read">Read what others wrote</a></p></div>
     </div>
   </section>
@@ -97,5 +153,6 @@
   <p><a data-guide href="https://github.com/X1NPAR1/frontline-editor/blob/main/docs/guide.md" data-t="guide">Guide to every feature</a><a href="https://github.com/X1NPAR1/frontline-editor">GitHub</a><a href="https://github.com/X1NPAR1/frontline-editor/blob/main/LICENSE" data-t="lic">Licence: GPL-3.0</a></p>
   <p data-t="legal">A fan project, not connected with Activision. Call of Duty is a trademark of Activision. The program contains no files of the game.</p>
 </footer>
+<dialog class="big" data-l="big" aria-label="Large picture"><button type="button" data-l="close" aria-label="Close">×</button><img alt=""></dialog>
 </body>
 </html>

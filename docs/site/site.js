@@ -1,6 +1,9 @@
 const REPO = 'X1NPAR1/frontline-editor', LATEST = `https://github.com/${REPO}/releases/latest`
 const TR = {
-  skip: 'İçeriğe geç', nHow: 'Nasıl çalışır', nNew: 'Yenilikler', nAsk: 'Geri bildirim',
+  skip: 'İçeriğe geç', menu: 'Menü', nTry: 'Dene',
+  k0: 'Sarı noktalara bas,', q0: 'o parçanın ne işe yaradığını gör.', k1: 'Buradan seç:', q1: 'ev, eşya, ağaç, asker, araç. Hepsi resmiyle durur.', k2: 'Haritaya koy:', q2: 'tıkladığın yere gelir. Sürükle, çevir, çoğalt.', k3: 'Senaryoyu yaz:', q3: 'şu olunca bunlar olsun. Hazır cümlelerden seçersin.', k4: 'Oyna:', q4: 'harita kurulur ve oyun senin görevinle açılır.',
+  try: 'Burada dene: bir sahne kur', tryp: 'Ne zaman başlayacağını ve ne olacağını seç, Oyna’ya bas. Programda da böyle çalışır.', when: 'Ne zaman?', then: 'Ne olsun?', w1: 'Oyuncu köye girince', w2: '3 saniye geçince', w3: 'Telsiz yok edilince', a1: 'Kamyon asker getirsin', a2: 'Uçak bomba atsın', a3: 'Evden nöbetçiler çıksın', play: 'Oyna', again: 'Bir daha oyna', aDemo: 'Yolu, evleri ve oyuncusu olan küçük bir harita; seçtiğin şey üstünde canlanır',
+  look: 'Görevine neler koyabilirsin', f1: 'Hazır haritalar', g1: 'Arazisi, yolları ve evleriyle on altı harita. Birini seç, senaryoyla başla.', f2: 'Askerler', g2: 'Siper alan, nöbet tutan, saldıran ya da oyuncuyu izleyen dostlar ve düşmanlar.', f3: 'Araçlar', g3: 'Tank, kamyon, yarım paletli, uçak. Gideceği yolu sen çizersin.', f4: 'Kullanılan eşyalar', g4: 'Şalter, telsiz, belge, patlayıcı. Kullanılınca ne olacağını sen söylersin.', f5: 'Konuşmalar', g5: 'Kim, ne zaman konuşsun, altyazıda ne yazsın.', f6: 'Hazır sahneler', g6: 'Orijinal görevlerdekine benzer sahneler. Birine tıkla, haritana koy.', big: 'Büyük resim', close: 'Kapat', zoom: 'Resmi büyüt', nHow: 'Nasıl çalışır', nNew: 'Yenilikler', nAsk: 'Geri bildirim',
   h1: 'Kendi Call of Duty görevini yap. Kod yok.', sub: 'Evleri, askerleri, tankları yerleştir. Ne olacağını düz cümleyle söyle. Oyna’ya bas. Call of Duty’nin (2003) tek kişilik bölümü için.',
   get: 'Windows için indir', free: 'Ücretsiz ve açık kaynak', how: 'Boş araziden oynanan göreve',
   s1: 'Yeri kur', p1: 'Hazır bir binaya tıkla ya da kendi evini çiz: duvarlar, odalar, eşyalar, çatı. Hepsini oyununun kendi dokularıyla 3 boyutlu görürsün.',
@@ -14,12 +17,16 @@ const TR = {
   aMap: 'Editörde örnek görev: köyün sokağı, evler ve askerler', aShop: 'Ev atölyesi: solda duvarlar, ortada kat planı, sağda evin 3 boyutlu hali', aScene: 'Çatısı açık bir ev, altında olabilecek işler: asker, araç, uçak, patlama', aIn: 'Görev sayfası: oyuncunun silahları, hava ve ışık',
   newest: 'En yeni', fail: 'Sürümler şu an yüklenemedi. Hepsi GitHub’da duruyor.', ver: 'Sürüm', none: 'Bu sürümün notu yok.',
 }
-const EN = { aMap: 'A ready map in the editor: a village at a stone bridge', aShop: 'The house workshop: walls on the left, the plan in the middle, the house in 3D on the right', aScene: 'A house with its roof open, and below it what can happen: soldiers, vehicles, a plane, an explosion', aIn: 'The mission page: weapons of the player, weather and light', newest: 'Newest', fail: 'The versions could not be loaded just now. All of them are on GitHub.', ver: 'Version', none: 'There are no notes for this version.' }
+const EN = { menu: 'Menu', k1: 'Choose here:', q1: 'houses, objects, trees, soldiers, vehicles. Each one has its picture.', k2: 'Put it on the map:', q2: 'it lands where you click. Drag it, turn it, copy it.', k3: 'Write the story:', q3: 'when this happens, do that. You pick from ready sentences.', k4: 'Play:', q4: 'the map is built and the game opens with your mission.', again: 'Play again', aDemo: 'A small map with a road, houses and a player; what you choose comes alive on it', big: 'Large picture', close: 'Close', zoom: 'Enlarge the picture', aMap: 'A ready map in the editor: a village at a stone bridge', aShop: 'The house workshop: walls on the left, the plan in the middle, the house in 3D on the right', aScene: 'A house with its roof open, and below it what can happen: soldiers, vehicles, a plane, an explosion', aIn: 'The mission page: weapons of the player, weather and light', newest: 'Newest', fail: 'The versions could not be loaded just now. All of them are on GitHub.', ver: 'Version', none: 'There are no notes for this version.' }
 const $ = (s, r = document) => [...r.querySelectorAll(s)]
 for (const e of $('[data-t]')) EN[e.dataset.t] = e.textContent
 let lang = 'en', list = null, failed = false
-try { lang = localStorage.getItem('lang') || (/^tr/i.test(navigator.language) ? 'tr' : 'en') } catch { }
-if (lang !== 'tr') lang = 'en'
+/** Turkish for a Turkish browser or computer, or a clock set to Turkey; English for everybody else. The visitor is not looked up anywhere.
+ *  Only a click on the language button is remembered. */
+const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone } catch { return '' } }
+const guess = () => (navigator.languages?.length ? navigator.languages : [navigator.language]).some(l => /^tr\b/i.test(l)) || /^(Europe|Asia)\/Istanbul$|^Turkey$/.test(zone()) ? 'tr' : 'en'
+let saved = null; try { saved = localStorage.getItem('lang') } catch { }
+lang = saved === 'tr' || saved === 'en' ? saved : guess()
 const t = k => (lang === 'tr' ? TR[k] : EN[k]) ?? EN[k]
 const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e }
 
@@ -48,12 +55,15 @@ function notes(body) {
 }
 const file = (r, re) => r?.assets?.find(a => re.test(a.name))
 const day = s => new Date(s).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const shot = n => `img/${lang}/${lang === 'tr' && n === 'readymap.jpg' ? 'map.jpg' : n}`
 function draw() {
   document.documentElement.lang = lang
   for (const e of $('[data-t]')) e.textContent = t(e.dataset.t)
-  for (const e of $('[data-img]')) { const s = `img/${lang}/${lang === 'tr' && e.dataset.img === 'readymap.jpg' ? 'map.jpg' : e.dataset.img}`; if (e.getAttribute('src') !== s) e.src = s; e.alt = t(e.dataset.alt) }
+  for (const e of $('[data-l]')) e.setAttribute('aria-label', t(e.dataset.l))
+  for (const e of $('[data-img]')) { const s = shot(e.dataset.img); if (e.getAttribute('src') !== s) e.src = s; e.alt = e.dataset.alt === 'aTab' ? $('[aria-selected=true] b')[0]?.textContent ?? '' : t(e.dataset.alt) }
   for (const b of $('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang)
   $('[data-guide]')[0].href = `https://github.com/${REPO}/blob/main/docs/${lang === 'tr' ? 'kilavuz' : 'guide'}.md`
+  if (!busy) tell()
   const top = list?.[0], exe = file(top, /setup.*\.exe$/i), zip = file(top, /portable.*\.zip$/i)
   $('[data-get]')[0].href = exe?.browser_download_url ?? LATEST; $('[data-zip]')[0].href = zip?.browser_download_url ?? LATEST
   if (top) $('[data-ver]')[0].textContent = `${t('ver')} ${top.tag_name.replace(/^v/, '')}, ${day(top.published_at)}${exe ? `, ${Math.round(exe.size / 1e6)} MB` : ''}. ${t('free')}.`
@@ -64,6 +74,57 @@ function draw() {
   }))
 }
 for (const b of $('[data-lang]')) b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('lang', lang) } catch { } draw() }
-draw()
+
+// ---- what moves when it comes into view. Without this file, or for people who want less motion, everything simply stands there
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement
+for (const e of $('.steps li')) e.classList.add('rv')
+if (calm || !('IntersectionObserver' in window)) root.classList.remove('js')
+else { const io = new IntersectionObserver(L => { for (const q of L) if (q.isIntersecting) { q.target.classList.add('in'); io.unobserve(q.target) } }, { rootMargin: '0px 0px -12% 0px', threshold: .08 }); for (const e of $('.rv')) io.observe(e) }
+const tilt = $('.tilt')[0], prog = $('.prog')[0], bar = $('.top')[0]; let due = false
+function scrolled() {
+  due = false; const y = scrollY, all = root.scrollHeight - innerHeight; prog.style.transform = `scaleX(${all > 0 ? y / all : 0})`; bar.classList.toggle('off', y > 30)
+  if (!calm && innerWidth > 860) { const r = tilt.parentElement.getBoundingClientRect(), k = Math.max(0, Math.min(1, (r.top - 90) / (innerHeight * .62))); tilt.style.transform = `perspective(1600px) rotateX(${(k * 13).toFixed(2)}deg) scale(${(1 - k * .035).toFixed(4)})` } else tilt.style.transform = ''
+}
+for (const n of ['scroll', 'resize']) addEventListener(n, () => { if (!due) { due = true; requestAnimationFrame(scrolled) } }, { passive: true })
+
+// ---- menu of small screens, dots on the first picture, panel of features, large pictures
+const burger = $('.burger')[0], menu = open => { bar.classList.toggle('open', open); burger.setAttribute('aria-expanded', open) }
+burger.onclick = () => menu(!bar.classList.contains('open')); for (const a of $('.links a')) a.addEventListener('click', () => menu(false)); addEventListener('keydown', e => { if (e.key === 'Escape') menu(false) })
+const cap = $('.cap')[0]
+for (const b of $('[data-pin]')) b.onclick = () => { const n = b.dataset.pin; for (const q of $('[data-pin]')) q.setAttribute('aria-pressed', q === b); cap.children[0].dataset.t = 'k' + n; cap.children[1].dataset.t = 'q' + n; cap.children[0].textContent = t('k' + n); cap.children[1].textContent = t('q' + n); if (!calm) cap.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }) }
+const tabs = $('[data-tab]'), pic = $('.pane img')[0]
+function tab(b, focus) {
+  for (const q of tabs) { q.setAttribute('aria-selected', q === b); q.tabIndex = q === b ? 0 : -1 } if (focus) b.focus()
+  if (pic.dataset.img !== b.dataset.tab) { pic.dataset.img = b.dataset.tab; pic.src = shot(b.dataset.tab); if (!calm) pic.animate([{ clipPath: 'inset(0 0 0 100%)', transform: 'translateX(24px)' }, { clipPath: 'inset(0)', transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }) } pic.alt = b.querySelector('b').textContent
+}
+tabs.forEach((b, i) => { b.onclick = () => tab(b); b.onkeydown = e => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); tab(tabs[(i + d + tabs.length) % tabs.length], true) } } })
+const big = $('dialog')[0]
+for (const i of $('.steps img, .pane img')) { const b = el('button'); b.type = 'button'; b.className = 'zoom'; b.dataset.l = 'zoom'; i.before(b); b.append(i); b.onclick = () => { const q = big.querySelector('img'); q.src = i.src; q.alt = i.alt; big.showModal() } }
+big.onclick = () => big.close()
+
+// ---- the little map
+const S = id => document.getElementById(id), at = (x, y, a = 0) => `translate(${x}px,${y}px) rotate(${a}deg)`, wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms)), NS = 'http://www.w3.org/2000/svg'
+const go = (e, P, ms, easing = 'linear') => { const K = P.map(p => ({ transform: at(...p) })); e.style.transform = K[K.length - 1].transform; return calm ? Promise.resolve() : e.animate(K, { duration: ms, easing }).finished }
+const val = n => $(`[name=${n}]`).find(q => q.checked).value, play = $('[data-play]')[0], say = $('[data-say]')[0], tgt = S('tgt'), men = S('men'), map = $('.map svg')[0]; let busy = false
+const words = () => [t({ zone: 'w1', time: 'w2', radio: 'w3' }[val('w')]), t({ truck: 'a1', plane: 'a2', door: 'a3' }[val('a')])]
+function tell(on = -1) { say.replaceChildren(...words().map((w, i) => { const e = el('span', w); if (i === on) e.className = 'on'; return e })) }
+function reset() { men.replaceChildren(); tgt.classList.remove('hit', 'out'); map.dataset.w = val('w'); S('ply').style.transform = at(130, 345, 90); S('trk').style.transform = at(1080, 322, 180); S('pln').style.transform = at(-120, 150); S('rad').style.transform = at(545, 160); S('rad').classList.remove('hit'); S('bmb').style.opacity = S('bom').style.opacity = 0; S('cnt').textContent = '' }
+const man = (x, y) => { const g = document.createElementNS(NS, 'g'), c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 9); g.append(c); g.setAttribute('class', 'mn'); g.style.transform = at(x, y); men.append(g); return g }
+const run = (x, y, P) => Promise.all(P.map(async (q, i) => { await wait(i * 190); await go(man(x, y), [[x, y], [(x + q[0]) / 2, (y + q[1]) / 2 + 14], q], 900, 'ease-in-out') }))
+const boom = async (x, y) => { const b = S('bom'); b.style.transform = at(x, y); if (!calm) await b.animate([{ opacity: 1, transform: at(x, y) + ' scale(.1)' }, { opacity: .9, transform: at(x, y) + ' scale(1)', offset: .4 }, { opacity: 0, transform: at(x, y) + ' scale(1.35)' }], { duration: 700, easing: 'ease-out' }).finished }
+async function perform() {
+  if (busy) return; busy = true; play.disabled = true; reset(); tell(0); if (innerWidth <= 860) map.parentElement.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }); const w = val('w'), a = val('a'), ply = S('ply')
+  if (w === 'zone') await go(ply, [[130, 345, 90], [240, 330, 90], [385, 345, 90]], 1900)
+  if (w === 'time') for (const n of [3, 2, 1]) { S('cnt').textContent = n; await wait(800) } S('cnt').textContent = ''
+  if (w === 'radio') { await go(ply, [[130, 345, 90], [300, 330, 80], [440, 300, 40], [470, 168, 90]], 2300); await boom(545, 160); S('rad').classList.add('hit'); await go(ply, [[470, 168, 90], [450, 280, 100]], 800) }
+  tell(1); await wait(250)
+  if (a === 'truck') { await go(S('trk'), [[1080, 322, 180], [900, 312, 178], [720, 318, 176]], 2100, 'ease-out'); await run(765, 318, [[588, 280], [668, 392], [512, 412], [650, 268]]) }
+  if (a === 'plane') { const f = go(S('pln'), [[-120, 150], [1160, 190]], 2300), b = S('bmb'); await wait(1250); if (!calm) await b.animate([{ opacity: 1, transform: at(640, 178) + ' scale(1.5)' }, { opacity: 1, transform: at(758, 237) + ' scale(.6)' }], { duration: 520, easing: 'ease-in' }).finished; tgt.classList.add('hit'); await boom(758, 237); await f }
+  if (a === 'door') { tgt.classList.add('out'); await wait(250); await run(758, 284, [[668, 392], [588, 280], [650, 268]]) }
+  await wait(300); tell(); play.disabled = false; play.querySelector('span').dataset.t = 'again'; play.querySelector('span').textContent = t('again'); busy = false
+}
+play.onclick = perform; for (const i of $('.pick input')) i.onchange = () => { if (!busy) { reset(); tell(); play.querySelector('span').dataset.t = 'play'; play.querySelector('span').textContent = t('play') } }
+
+draw(); tab(tabs[0]); reset(); scrolled()
 fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, { headers: { Accept: 'application/vnd.github+json' } })
   .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(a => { list = a.filter(r => !r.draft && !r.prerelease).slice(0, 3); failed = !list.length }).catch(() => { failed = true }).finally(draw)
