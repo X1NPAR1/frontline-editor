@@ -59,6 +59,7 @@ import type { WinSpot } from './windows.ts'
 import { OWN, bodOf, cellarOf, digsOf } from './cellar.ts'
 import { gapsOf } from './earthgap.ts'
 import { landUnder } from './earth.ts'
+import { footings } from './footing.ts'
 import { gapPrims, isTrench, trenchDigs, trenchNodes, trenchPrims } from './trench.ts'
 import { lidState } from './hatch.ts'
 import { baseNet } from './basenet.ts'
@@ -317,7 +318,7 @@ export function build(p: Project, A: Assets, opt: { trace?: boolean; from?: stri
   const held: Brush[] = []
   const digs = [...digsOf(live), ...trenchDigs(g.trenches)], soil = seenGround(digGround(terrainPatches(p, g), digs), opt.faint), busyAt = p.terrain.cut?.length ? live.filter(o => !['plants', 'edge'].includes(o.t)).flatMap((o): number[][] => KINDS[o.t].poly ? linePts(o) : [[o.p[0], o.p[1]]]) : []
   world.push(...soil.filter(q => q.sh !== 'common/caulk'), ...caulkFloors(soil.filter(q => q.sh === 'common/caulk'), (x, y) => busyAt.reduce((m, q) => Math.min(m, Math.hypot(q[0] - x, q[1] - y)), 1e9)))
-  { const w = gapPrims(gapsOf(live, g), g, landUnder(g)); world.push(...w.solid, ...w.edge); held.push(...w.solid) }
+  { const w = gapPrims(gapsOf(live, g), g, landUnder(g)); world.push(...w.solid, ...w.edge, ...footings(live, g, foot)); held.push(...w.solid) }
   const land = farGround(p, g), half = g.half, H = half + farReach(p, half), again: Record<string, string> = {}
   // coarse light is enough out there: fine light would fill the light store of the engine
   const thin = (q: Patch) => { const n = `fe/far_${copyName(q.sh)}`, body = A.body?.(q.sh), file = body ? null : A.twin?.(q.sh); if (body) again[n] = body.replace('{', '{\n\tq3map_lightmapsamplesize 128'); else if (file) again[n] = `{\n\tq3map_lightmapsamplesize 128\n\tsurfaceparm ${/snow/.test(n) ? 'snow' : /grass/.test(n) ? 'grass' : /mountain/.test(n) ? 'rock' : 'dirt'}\n\t{\n\t\tmap ${file.replace(/\.\w+$/, '')}\n\t\trgbGen exactVertex\n\tnextbundle\n\t\tmap $lightmap\n\t}\n}`; else return; q.sh = n }; land.forEach(thin)

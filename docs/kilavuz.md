@@ -235,7 +235,9 @@ Savaş bölgesi, Savunma, Dost takviyesi, Alarm bölgesi ve düz Bölge aynı d�
 
 **Dost takviyesi › Duvardan atlasınlar mı?** adımında duvarın üstünde bir ya da birkaç yere tıkla, geldikleri noktayı duvarın arkasına koy. Dostların ölünce yenileri duvarı aşıp yere atlar.
 
-**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de. Duvarın arkasını doldurmak için duvarı seç, sağda **Dolacak yanı seç**’e bas ve fareyi duvarın bir yanına götür: dolacak yer sarı görünür, tıklayınca dolar. Toprağın biçimi üç türlü olur: **Yayvan yamaç**, **Kare, köşesi keskin** ve **Kare, köşesi yumuşak**. Karelerde fareyi duvardan uzaklaştırdıkça toprak genişler. **Öbür yana geçir** toprağı karşıya alır. Duvarın yanında fırçayla yükselttiğin toprak da duvarda durur, öbür yana geçmez.
+**Yüksek toprak:** **Zemin › Yükselt** ile evin yanını yükseltince toprak duvara dayanır, içi ve kapı önü düz kalır. İstemezsen evin **Yükselttiğin toprak yanında ne olsun?** ayarında **Düzleşsin** de.
+
+**Çukurun yanındaki ev:** evi kazdığın çukurun yanına koyabilir ya da oraya sürükleyebilirsin, çukur olduğu gibi kalır. Evin altına taş temel gelir, içi ve kapı önü düz kalır. Çukurun dolmasını istersen evin **Kazdığın çukur yanında ne olsun?** ayarında **Dolsun, düzleşsin** de. 0.54.0’dan önce koyduğun evlerde bu ayar **Dolsun, düzleşsin** olarak durur, bir kez **Çukur kalsın** seçmen yeter. Duvarın arkasını doldurmak için duvarı seç, sağda **Dolacak yanı seç**’e bas ve fareyi duvarın bir yanına götür: dolacak yer sarı görünür, tıklayınca dolar. Toprağın biçimi üç türlü olur: **Yayvan yamaç**, **Kare, köşesi keskin** ve **Kare, köşesi yumuşak**. Karelerde fareyi duvardan uzaklaştırdıkça toprak genişler. **Öbür yana geçir** toprağı karşıya alır. Duvarın yanında fırçayla yükselttiğin toprak da duvarda durur, öbür yana geçmez.
 
 **Dost takviyesi › Kim gelsin?** adımına birden fazla asker tipi ekleyebilirsin. Artı ve eksi hangisinin daha sık geleceğini belirler.
 

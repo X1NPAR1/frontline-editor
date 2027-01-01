@@ -237,6 +237,8 @@ In **Allied reinforcements › Do they jump walls?** click one or more places on
 
 **High earth:** when you raise the ground beside a house with **Ground › Raise**, the earth leans on its walls; inside and in front of the doors it stays level. If you do not want that, choose **Is levelled** under **What happens to raised earth beside it?** To fill the back of a wall select it, press **Choose the side** on the right and move the mouse to one side: the part to be filled is shown in yellow, a click fills it. The earth has three shapes: a **wide slope**, a **square with sharp corners** and a **square with soft corners**. The squares get wider as you move the mouse away from the wall. **Move to the other side** swaps it. Earth you raise with the brush beside a wall stops at the wall too.
 
+**A house beside a pit:** you can place or drag a house to the edge of a pit you dug, and the pit stays as it is. The house gets a stone base underneath; inside and in front of the doors the ground stays level. If you want the pit filled, choose **Is filled and levelled** under **What happens to a pit beside it?** Houses placed before 0.54.0 are set to **Is filled and levelled**; choose **Stays a pit** once.
+
 **Allied reinforcements › Who comes?** takes several soldier types. Plus and minus set who comes more often.
 
 ## Defence: hold off the enemy

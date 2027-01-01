@@ -6,6 +6,10 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.54.0: çukurun yanına konan ev ve hazır bina (oyunda; godmode, noclip, notarget açık) | çukur kaldı, duvarın altında taş temel var, evin içi düz; “Dolsun, düzleşsin” seçili ev çukuru eskisi gibi doldurdu |
+| 0.54.0: editörde evi fareyle çukurun kenarına sürükleme | çukurun ortası sürüklemeden önce de sonra da 150 birim derin; evin dibini kazınca ayar “Çukur kalsın” oldu |
+| 0.54.0: temelin üstünde yürüyen asker, çukura bakan kapı | oyunda denenmedi |
+| 0.54.0: birim testleri | 1027 geçti, 0 kaldı |
 | 0.53.1: olayla yıkılan tahta köprü (oyunda; godmode, noclip, notarget açık) | patladı, suya çöktü; iki asker çökmeden önce yürüyerek geçti, iki asker çöktükten sonra karşıya geçmedi |
 | 0.53.1: taş ve demir köprü | yalnız birim testinde denendi, oyunda denenmedi |
 | 0.53.1: birim testleri | 1023 geçti, 0 kaldı |

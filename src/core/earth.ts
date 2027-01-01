@@ -21,12 +21,19 @@ export const REACH = 384
 const smooth = (t: number) => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q) }
 /** is the raised earth to stay up to the walls of this house? Maps of older versions have no answer: there the site is levelled as before */
 export const keepsEarth = (o: Obj) => (o.t === 'house' || o.t === 'building') && o.d.earth === 'near' && !liftOf(o)
+/** is a pit to stay right beside this house? */
+export const keepsPit = (o: Obj) => (o.t === 'house' || o.t === 'building') && o.d.hollow === 'near' && !liftOf(o)
 /** height of the earth behind a wall */
 export const bankOf = (o: Obj) => o.t === 'wall' && LINES[o.d.line]?.group === 'wall' ? Math.max(0, +(o.d.bankh ?? 0) || 0) : 0
 
 /** houses beside which earth was just raised by hand: it is to stay there */
 export function leanOn(p: Project, at: number[], r: number, foot?: Footprint): string[] {
-  return p.objs.filter(o => (o.t === 'house' || o.t === 'building') && !o.hidden && !o.locked && !keepsEarth(o)).filter(o => { const q = siteOf(o, foot); if (!q || within(q, at[0], at[1])) return false; const [u, v] = local(q, at[0], at[1]); return Math.min(...q.B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))) < r * .6 + 200 }).map(o => o.id)
+  return besideOf(p, at, r, foot).filter(o => !keepsEarth(o)).map(o => o.id)
+}
+/** the same for a pit that was just dug */
+export const digBy = (p: Project, at: number[], r: number, foot?: Footprint): string[] => besideOf(p, at, r, foot).filter(o => !keepsPit(o)).map(o => o.id)
+function besideOf(p: Project, at: number[], r: number, foot?: Footprint): Obj[] {
+  return p.objs.filter(o => (o.t === 'house' || o.t === 'building') && !o.hidden && !o.locked && !liftOf(o)).filter(o => { const q = siteOf(o, foot); if (!q || within(q, at[0], at[1])) return false; const [u, v] = local(q, at[0], at[1]); return Math.min(...q.B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))) < r * .6 + 200 })
 }
 export interface Site { o: Obj; B: Box[]; c: number; s: number }
 export const siteOf = (o: Obj, foot?: Footprint): Site | null => { const B = o.t === 'house' ? houseRects(o) : [foot?.(o)].filter((q): q is Box => !!q), a = o.yaw * Math.PI / 180; return B.length ? { o, B, c: Math.cos(a), s: Math.sin(a) } : null }
@@ -61,6 +68,22 @@ function siteFill(q: Site, all: Site[], full: Float64Array, g: Ground): Fill | n
   const P = [[0, 0], [0, V.length - 1], [U.length - 1, 0], [U.length - 1, V.length - 1]].map(([i, j]) => W(i, j)), box: Box = [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))]
   const E = [U[0], V[0], U[U.length - 1], V[V.length - 1]]
   return { box, at: (x, y) => { const [u, v] = local(q, x, y); return u < E[0] || v < E[1] || u > E[2] || v > E[3] || all.some(a => within(a, x, y, -1)) ? null : g.sample(full, x, y) }, mesh: pieces(U.length - 1, V.length - 1, on, (i, j) => { const [x, y] = W(i, j); return [x, y, g.sample(full, x, y) - (up[i][j] < .5 ? 3 : 0)] }) }
+}
+/** A house at the edge of a pit: the ground net falls away under its walls, so inside them a level sheet is laid. */
+function padFill(q: Site, g: Ground): Fill | null {
+  const z = g.sites.get(q.o.id), low = lowOf(g); if (z === undefined || !keepsPit(q.o)) return null
+  const U = net(q.B.flatMap(b => [b[0], b[2]]), 64), V = net(q.B.flatMap(b => [b[1], b[3]]), 64), W = (i: number, j: number): XY => [q.o.p[0] + U[i] * q.c - V[j] * q.s, q.o.p[1] + U[i] * q.s + V[j] * q.c], dn = U.map((_, i) => V.map((_, j) => z - low(...W(i, j))))
+  const inB = (i: number, j: number) => { const u = (U[i] + U[i + 1]) / 2, v = (V[j] + V[j + 1]) / 2; return q.B.some(b => u > b[0] && u < b[2] && v > b[1] && v < b[3]) }, on = (i: number, j: number) => inB(i, j) && Math.max(dn[i][j], dn[i + 1][j], dn[i][j + 1], dn[i + 1][j + 1]) > .5
+  if (!U.some((_, i) => i + 1 < U.length && V.some((_, j) => j + 1 < V.length && on(i, j)))) return null
+  const P = [[0, 0], [0, V.length - 1], [U.length - 1, 0], [U.length - 1, V.length - 1]].map(([i, j]) => W(i, j)), box: Box = [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))]
+  return { box, at: (x, y) => within(q, x, y, -.01) ? z : null, mesh: pieces(U.length - 1, V.length - 1, on, (i, j) => { const [x, y] = W(i, j); return [x, y, z] }) }
+}
+/** the sides of houses under which the ground falls away: from where to where (in the house), and how far down */
+export function bareSides(objs: Obj[], g: Ground, foot?: Footprint): { q: Site; b: Box; z: number; low: number }[] {
+  const low = lowOf(g); return objs.filter(o => !o.hidden && keepsPit(o) && g.sites.has(o.id)).flatMap(o => { const q = siteOf(o, foot), z = g.sites.get(o.id)!; if (!q) return []
+    return q.B.flatMap(b => ([[b[0], b[1], b[2], b[1] + 6], [b[0], b[3] - 6, b[2], b[3]], [b[0], b[1] + 6, b[0] + 6, b[3] - 6], [b[2] - 6, b[1] + 6, b[2], b[3] - 6]] as Box[]).flatMap(e => {
+      let m = 1e9; const n = Math.ceil(Math.max(e[2] - e[0], e[3] - e[1]) / 24); for (let i = 0; i <= n; i++) for (const w of [0, 1]) { const long = e[2] - e[0] > e[3] - e[1], u = long ? e[0] + (e[2] - e[0]) * i / n : w ? e[2] : e[0], v = long ? w ? e[3] : e[1] : e[1] + (e[3] - e[1]) * i / n; if (q.B.some(r => r !== b && u > r[0] + 1 && u < r[2] - 1 && v > r[1] + 1 && v < r[3] - 1)) continue; m = Math.min(m, low(q.o.p[0] + u * q.c - v * q.s, q.o.p[1] + u * q.s + v * q.c)) }
+      return m < z - 1 ? [{ q, b: e, z, low: m }] : [] })) })
 }
 type P3 = [number, number, number]
 /** A net over a place whose edges follow the given lines exactly: points close to a line are moved onto it, and what lies on the wrong side
@@ -213,9 +236,9 @@ function sinkFill(q: Site, all: Site[], g: Ground, gaps: Gap[] = []): Fill | nul
   return { box: [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))], ...(gaps.length ? { was: (x: number, y: number) => { if (all.some(a => within(a, x, y, -1))) return null; const [u, v] = local(q, x, y), a = up0(u, v); return a < .5 ? null : low(x, y) + a } } : {}), at: (x, y) => { if (all.some(a => within(a, x, y, -1))) return null; const [u, v] = local(q, x, y), a = up(u, v); return a < .5 ? null : low(x, y) + a }, mesh: pieces(U.length - 1, V.length - 1, on, (i, j) => { const [x, y] = W(U[i], V[j]); return [x, y, H(U[i], V[j])] }) }
 }
 export function fillsOf(p: Project, g: Ground, full: Float64Array | null, foot?: Footprint, held: Held[] = []): Fill[] {
-  const live = p.objs.filter(o => !o.hidden), near = live.filter(keepsEarth), walls = live.filter(o => bankOf(o) > 0), sunk = live.filter(o => sinkOf(o)); if (!walls.length && !held.length && !sunk.length && (!near.length || !full)) return []
+  const live = p.objs.filter(o => !o.hidden), near = live.filter(keepsEarth), walls = live.filter(o => bankOf(o) > 0), sunk = live.filter(o => sinkOf(o)), pits = live.filter(keepsPit); if (!pits.length && !walls.length && !held.length && !sunk.length && (!near.length || !full)) return []
   const all = live.filter(o => o.t === 'house' || o.t === 'building').map(o => siteOf(o, foot)).filter((q): q is Site => !!q)
-  const lay = (G: Gap[]) => { const on = (P: XY[]) => G.filter(q => P.length > 1 && distToLine(q.x, q.y, P)[0] < 40); return [...(full ? all.filter(q => keepsEarth(q.o)).map(q => siteFill(q, all, full, g)) : []), ...all.map(q => sinkFill(q, all, g, G.filter(a => a.host === q.o.id))), ...held.map(q => heldFill(q, g, all, on(q.P))), ...walls.map(o => wallFill(o, g, all, live.filter(q => q.t === 'wall'), G.filter(q => q.host === o.id || distToLine(q.x, q.y, rounded(o).P)[0] < 40 || o.d.kin && live.some(w => w.id === q.host && w.d.kin === o.d.kin))))].filter((q): q is Fill => !!q) }
+  const lay = (G: Gap[]) => { const on = (P: XY[]) => G.filter(q => P.length > 1 && distToLine(q.x, q.y, P)[0] < 40); return [...pits.length ? all.map(q => padFill(q, g)) : [], ...(full ? all.filter(q => keepsEarth(q.o)).map(q => siteFill(q, all, full, g)) : []), ...all.map(q => sinkFill(q, all, g, G.filter(a => a.host === q.o.id))), ...held.map(q => heldFill(q, g, all, on(q.P))), ...walls.map(o => wallFill(o, g, all, live.filter(q => q.t === 'wall'), G.filter(q => q.host === o.id || distToLine(q.x, q.y, rounded(o).P)[0] < 40 || o.d.kin && live.some(w => w.id === q.host && w.d.kin === o.d.kin))))].filter((q): q is Fill => !!q) }
   // the holes are measured from the earth as it was
   const F = lay([]); if (!live.some(o => o.t === 'brk' && o.d.pre && o.d.soil)) return F
   g.fills = F; const G = gapsOf(live, g); return G.length ? lay(G) : F

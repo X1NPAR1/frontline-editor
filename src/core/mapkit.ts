@@ -30,7 +30,7 @@ export class Kit {
   }
   L = (tr: string, e: string) => this.en ? e : tr
   rnd() { return mix(++this.n, this.seed * 977) }
-  add(t: string, x: number, y: number, yaw = 0, d: Record<string, any> = {}, name = '', z = 0): Obj { const o = newObj(this.p, t, [Math.round(x), Math.round(y), z], ((Math.round(yaw) % 360) + 360) % 360, d, name); this.p.objs.push(o); return o }
+  add(t: string, x: number, y: number, yaw = 0, d: Record<string, any> = {}, name = '', z = 0): Obj { if (t === 'house' || t === 'building') d = { hollow: 'flat', ...d } /* ready maps are laid out on levelled sites */; const o = newObj(this.p, t, [Math.round(x), Math.round(y), z], ((Math.round(yaw) % 360) + 360) % 360, d, name); this.p.objs.push(o); return o }
   line(t: string, P: P2[], d: Record<string, any>, name = '') { const [x, y] = P[0].map(Math.round), o = this.add(t, x, y, 0, d, name); o.d.pts = P.map(q => [Math.round(q[0]) - x, Math.round(q[1]) - y]); return o }
   // ---- what is where
   /** rounded course of a line, near enough to what the program draws */

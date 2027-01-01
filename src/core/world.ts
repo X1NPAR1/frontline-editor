@@ -24,7 +24,7 @@ import { farTrees, mountAt, mountLays, mountsOf, mountUv } from './mount.ts'
 import type { MountLay } from './mount.ts'
 import { wingFar, wingOf } from './cellarshape.ts'
 import { sinkOf } from './skin.ts'
-import { bankOf, fillPatches, fillsOf, holdBack, keepsEarth } from './earth.ts'
+import { bankOf, fillPatches, fillsOf, holdBack, keepsEarth, keepsPit } from './earth.ts'
 import type { Fill } from './earth.ts'
 
 export const CELL = 128
@@ -192,9 +192,11 @@ export class Ground {
       const B = o.t === 'house' ? houseRects(o) : [foot?.(o)].filter(q => !!q); if (!B.length) continue
       const a = -o.yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), z = at(o.p[0], o.p[1]), R = Math.max(...B.map(b => Math.hypot(Math.max(-b[0], b[2]), Math.max(-b[1], b[3])))) + 400
       // earth that was raised stays up to the walls; only the way out of the doors is kept level
-      const keep = keepsEarth(o), D = keep ? houseDoors.at(o) : [], far = (i: number, u: number, v: number, d: number, h: ArrayLike<number>) => !keep || h[i] <= z ? d : Math.min(1e9, ...D.map(q => { const b = B.reduce((m, r) => { const e = [q[0] - r[0], q[1] - r[1], r[2] - q[0], r[3] - q[1]].map(Math.abs), k = e.indexOf(Math.min(...e)); return e[k] < m[0] ? [e[k], k] : m }, [1e9, 0])[1], n = [[-1, 0], [0, -1], [1, 0], [0, 1]][b], t = clamp((u - q[0]) * n[0] + (v - q[1]) * n[1], 0, 110); return Math.hypot(u - q[0] - n[0] * t, v - q[1] - n[1] * t) + 40 }))
-      this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), k = clamp(1 - (far(i, u, v, d, this.h) - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if (d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z; kept[i] = keep ? 1 : 0 } })
-      if (banks) this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R + 1250, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))); banks!.add(i, before![i], z, far(i, u, v, d, before!) - 150, 1500) })
+      const keep = keepsEarth(o), pit = keepsPit(o), D = keep || pit ? houseDoors.at(o) : [], door = (u: number, v: number, out: number) => Math.min(1e9, ...D.map(q => { const b = B.reduce((m, r) => { const e = [q[0] - r[0], q[1] - r[1], r[2] - q[0], r[3] - q[1]].map(Math.abs), k = e.indexOf(Math.min(...e)); return e[k] < m[0] ? [e[k], k] : m }, [1e9, 0])[1], n = [[-1, 0], [0, -1], [1, 0], [0, 1]][b], t = clamp((u - q[0]) * n[0] + (v - q[1]) * n[1], 0, out); return Math.hypot(u - q[0] - n[0] * t, v - q[1] - n[1] * t) })), far = (i: number, u: number, v: number, d: number, h: ArrayLike<number>) => !keep || h[i] <= z ? d : door(u, v, 110) + 40
+      // a pit stays as it was dug, right up to the walls; only a landing before each door is kept
+      const open = (i: number, u: number, v: number, d: number, h: ArrayLike<number>) => pit && d > 0 && h[i] < z - .5 ? clamp(1 - (door(u, v, 64) - 100) / 90, 0, 1) : -1; this.sites.set(o.id, z)
+      this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))), low = open(i, u, v, d, this.h), k = low >= 0 ? low : clamp(1 - (far(i, u, v, d, this.h) - 150) / 230, 0, 1); this.h[i] += (z - this.h[i]) * k * k * (3 - 2 * k); if ((low < 0 || low === 1) && d < Math.max(150, this.cell * 1.42) && d < own[i]) { own[i] = d; lvl[i] = z; kept[i] = keep ? 1 : 0 } })
+      if (banks) this.near([[o.p[0], o.p[1]], [o.p[0] + 1, o.p[1]]], R + 1250, (i, x, y) => { const dx = x - o.p[0], dy = y - o.p[1], u = dx * c - dy * s, v = dx * s + dy * c, d = Math.min(...B.map(b => Math.hypot(Math.max(b[0] - u, 0, u - b[2]), Math.max(b[1] - v, 0, v - b[3])))); if (open(i, u, v, d, before!) < 0) banks!.add(i, before![i], z, far(i, u, v, d, before!) - 150, 1500) })
     }
     banks?.lay(this.h, before!)
     // a cellar that reaches out below a hollow: earth lies over it, with an easy slope round it
@@ -204,7 +206,7 @@ export class Ground {
     this.pads = own; this.shaped = Float64Array.from(this.h)
     // outside the outline of the map the land rises
     const E = edgeOf(p); if (E && (E.d.hill ?? 0) > 0) { const P = edgeLine(E), V = p.objs.filter(o => o.t === 'river' && !o.hidden).map(o => { const P = linePts(o); return { P, far: wetFar(o, P), r: o.d.bank ?? 120 } }).filter(q => q.P.length > 1), dale = (x: number, y: number) => { let k = 1; for (const q of V) { const t = clamp((q.far(x, y) - q.r) / 640, 0, 1); k = Math.min(k, .1 + .9 * t * t * (3 - 2 * t)) } return k } /* a river leaves through a valley, not through the hill */; if (P.length > 3) for (let i = 0; i < this.h.length; i++) { const x = (i % this.n) * this.cell - this.half, y = Math.floor(i / this.n) * this.cell - this.half; if (inLine(x, y, P)) continue; const t = clamp((distToLine(x, y, P)[0] - 40) / 620, 0, 1); this.h[i] += E.d.hill * t * t * (3 - 2 * t) * dale(x, y) } }
-    const held = holdBack(p, this, full); this.dig(p, net); if (near || held.length || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o)))) this.fills = fillsOf(p, this, full, foot, held); this.pave(p, foot); this.decks = decksOf(p, this)
+    const held = holdBack(p, this, full); this.dig(p, net); if (near || held.length || p.objs.some(o => !o.hidden && (bankOf(o) > 0 || sinkOf(o) || keepsPit(o)))) this.fills = fillsOf(p, this, full, foot, held); this.pave(p, foot); this.decks = decksOf(p, this)
     if (p.objs.some(o => isTrench(o) && !o.hidden)) { this.trenches = trenchesOf(p.objs, linePts, (x, y) => this.bare(x, y)); for (const t of this.trenches) for (const q of t.P) this.low = Math.min(this.low, q.za, q.zb) }
   }
   /** what the mountains add to the drawn ground, and how high up a snowy one a place is (0 to 1) */
@@ -304,6 +306,8 @@ export class Ground {
   reach = 0
   /** earth that stands against walls and houses */
   fills: Fill[] = []
+  /** the level of every building site */
+  sites = new Map<string, number>()
   /** how deep the river is here, 0 on dry land */
   deep(x: number, y: number) { if (!this.surf || !this.fine || this.deck(x, y) !== null) return 0; const i = clamp(Math.round((x + this.half) / this.cell2), 0, this.n2 - 1), j = clamp(Math.round((y + this.half) / this.cell2), 0, this.n2 - 1), I = j * this.n2 + i; return Math.max(0, this.surf[I] - this.fine[I]) }
   private dryR: { far: (x: number, y: number) => number }[] | null = null
