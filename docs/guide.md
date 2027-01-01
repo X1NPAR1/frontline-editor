@@ -315,7 +315,10 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - **How he gets in:** the default is **The one that fits**. He climbs into the back of a truck, a driver uses the door, and he jumps into a Kübelwagen. You can also choose one of three climbs, no animation, or any animation from the list. The man runs to the vehicle and waits for his turn, and the vehicle does not leave before everybody is in.
 - **Who gets out and how:** in **Unload the men** choose all of them, all but the driver, or only one soldier. The animation can be chosen as well.
 - **The player gets in:** when he is near he walks to the tail and climbs into the back. **Put the player in a vehicle** has a setting for the seat. To have him in the seat at once, as before, change **How he gets in**.
-- **The crew bails out of a tank:** select a Tiger, Panzer IV or T-34 and set **The crew when it blows up** to **Bails out**. They climb out of the hatch and throw themselves off. You choose how many, and whether they get away and fight or die.
+- **The crew jumps out of a tank that blows up:** select a Tiger or a Panzer IV and set **The crew when it blows up** to **Jumps out** or **Stays inside**. From a new tank two men jump and die as in Trainyard. **How many get out** is one or two. You choose where each of them goes: on top of the tank, left of it or behind it. Nobody jumps out of a Soviet tank.
+- **The crew survives:** set **What becomes of them** to **They survive** or **One dies, one survives**. Then choose where they run, what they do and their tag. In the scenario the event **The crew of a tank got out alive** works together with this tag.
+- **Friendly vehicles on the minimap:** Soviet tanks and trucks are marked on the minimap like friendly soldiers. Set **On the minimap (compass)** to **Hidden** if you do not want that.
+- **When somebody gets in a vehicle:** choose the event **The player or somebody gets in**. In **Who** take the player, a soldier, a tag or all Germans, and choose whether the first man counts or all of them. The event for getting out works the same way.
 - **Unarmed soldiers:** select the soldier and set **Weapons** to **Unarmed**. His hands are empty; he goes where he is told but never fires. The action **Give or take the weapon** changes it during the mission.
 - **Colour of the name:** the name of a friend turns from green to red as his health falls. A man with a health of 1 is red. **Colour of his name** makes it always red, yellow or green; his health stays the same.
 - **Health of the men inside:** under the cards **Health of all** takes weak, normal, strong, very strong or a number of your own. Click a card to set only that man. The vehicle has its own health. The crew of a flak gun works the same way.
@@ -916,6 +919,7 @@ A broken place looks like the ones in the original maps: torn stones at the edge
 - **Roofs too:** draw with the same pen on a slanted or a flat roof. The pieces fall in and broken rafters stay in the edge.
 - In the scenario the event **Breakable part is hit / breaks** starts what you like, and the action **Break a part of a wall** breaks it.
 - The switch that keeps it whole leaves the wall standing but still tells the scenario about the hit.
+- **Beams and broken boards:** not every hole needs them. Select the broken place and set **Beams and broken boards** to hidden. A plain hole is left.
 - **Studs that stay:** the card **Torn wall with its wooden frame** is here as well. The plaster and the stone fall, the studs stay. **Wooden studs in the hole** changes it later.
 - **How deep it breaks:** the orange box shows it. Everything painted, from the roof to the floor, breaks together.
 

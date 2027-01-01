@@ -315,7 +315,10 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - **Nasıl binsin:** hazır ayar **Araca uygun olanı**dır. Kamyonda kasaya tırmanır, şoför kapıdan biner, Kübelwagen’e atlar. İstersen üç ayrı tırmanmadan birini, animasyonsuz binişi ya da listeden kendi animasyonunu seç. Asker araca koşar, sırasını bekler, araç herkes binmeden kalkmaz.
 - **Kim insin, nasıl insin:** **Askerleri indir** işinde hepsi, şoför dışındakiler ya da yalnız seçtiğin asker iner. İniş animasyonunu da seçebilirsin.
 - **Oyuncu araca binerken:** yakındaysa aracın arkasına yürür ve kasaya tırmanır. **Oyuncuyu araca bindir** işinde nereye oturacağını seçersin. Eskisi gibi hemen koltukta olsun istersen **Nasıl binsin** ayarından seç.
-- **Tank patlayınca mürettebat atlasın:** Tiger, Panzer IV ya da T-34’ü seç, **Patlayınca mürettebat: Atlayıp çıksın** de. Kapaktan çıkıp kendilerini aşağı atarlar. Kaç kişinin çıkacağını ve kurtulup savaşacaklarını mı yoksa öleceklerini mi seçersin.
+- **Tank patlayınca mürettebat atlasın:** Tiger ya da Panzer IV’ü seç, **Patlayınca mürettebat: Atlasın** ya da **Atlamasın** de. Yeni koyduğun tankta iki kişi atlar ve Trainyard’daki gibi ölür. **Kaç kişi atlasın** bir ya da iki olur. Her birine **nereye atlasın** ile yön verirsin: tankın üstü, solu ya da arkası. Sovyet tankından kimse atlamaz.
+- **Mürettebat sağ kalsın:** **Atlayanlara ne olsun: Sağ kalsınlar** ya da **Biri ölsün, biri sağ kalsın** de. Sonra nereye koşacaklarını, ne yapacaklarını ve etiketlerini seç. Senaryoda **Tankın mürettebatı sağ inince** olayı ve bu etiket birlikte çalışır.
+- **Dost araç mini haritada:** Sovyet tankı ve kamyonu, dost askerler gibi mini haritada görünür. İstemezsen **Mini haritada (pusulada): Görünmesin** de.
+- **Biri araca binince:** senaryoda **Oyuncu ya da biri araca binince** olayını seç. **Kim** kutusuna oyuncuyu, bir askeri, bir etiketi ya da bütün Almanları yaz. İlk kişi binince mi, hepsi binince mi olacağını da seçersin. Araçtan inince olayı da aynıdır.
 - **Silahsız asker:** askeri seç, **Silahları** için **Silahsız** de. Eli boş olur, dediğin yere gider ama ateş etmez. Görev sırasında **Silah ver ya da silahsız bırak** işiyle silahını alır ya da bırakır.
 - **Adının rengi:** dost askerin adı canı azaldıkça yeşilden kırmızıya döner. Canı 1 olan asker kırmızı görünür. **Adı hangi renk görünsün** ayarıyla hep kırmızı, sarı ya da yeşil yapabilirsin; canı değişmez.
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Foley, Price gibi karakterler **Özel karakterler** sekmesindedir. Haritadaki askeri ya da karakteri bindirmek için onu seç, araca sağ tıkla: **Bu araca binsin**. Boş koltuklara otururlar; kamyon, yarım paletli, Kübelwagen ve motosiklet olur. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
@@ -952,6 +955,7 @@ Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayaca
 - **Çatıya da çizilir:** eğik ya da düz çatının üstünde aynı kalemle çiz. Parçalar içeri düşer, kenarda kırık kirişler kalır.
 - Senaryoda **Kırılacak yer vurulunca / kırılınca** olayı istediğini başlatır, **Kırılacak yeri kır** eylemi orayı olayla kırar.
 - **Kırılmasın, yalnız olay çalışsın** seçersen duvar durur ama vurulduğunu senaryo bilir.
+- **Kirişler ve kırık tahtalar:** her kırık yerde çıkmasını istemezsen o yeri seç, **Kirişler ve kırık tahtalar: Görünmesin** de. Geriye sade bir delik kalır.
 - **Tahta dikmeler kalsın:** **Kırık tahtalı duvar** kartı burada da var. Kırılınca sıva ve taş dökülür, dikmeler ayakta kalır. Sonradan **Deliğin içinde ahşap dikmeler** ayarından da değiştirirsin.
 - **Ne kadar derine kırılsın:** turuncu kutu derinliği gösterir. Çatıdan zemine kadar boyanan her şey birlikte kırılır.
 

@@ -20,7 +20,7 @@ export const squads = (p: Project): { tag: string; men: number; ids: string[] }[
 /** cover points with a name in common */
 export const coverGroups = (p: Project): { tag: string; ids: string[] }[] => { const m = new Map<string, string[]>(); for (const o of p.objs) if (o.t === 'cover' && !o.hidden) for (const g of tagsOf(o.d)) (m.get(g) ?? m.set(g, []).get(g)!).push(o.id); return [...m].map(([tag, ids]) => ({ tag, ids })) }
 /** puts a tag on things or takes it off */
-export const setTag = (p: Project, ids: string[], tag: string, on = true): Project => { const g = tag.replace(/[",#\\]/g, '').trim(); return !g ? p : { ...p, objs: p.objs.map(o => { if (!ids.includes(o.id)) return o; const L = tagsOf(o.d).filter(q => q !== g); if (on) L.push(g); return { ...o, d: { ...o.d, group: L.join(', ') } } }) } }
+export const setTag = (p: Project, ids: string[], tag: string, on = true): Project => { const g = tag.replace(/[",#\\]/g, '').trim(); return !g ? p : { ...p, objs: p.objs.map(o => { if (!ids.includes(o.id)) return o; const L = tagsOf({ group: o.d.group }).filter(q => q !== g); if (on) L.push(g); return { ...o, d: { ...o.d, group: L.join(', ') } } }) } }
 /** one question of the strip: which setting of the step it fills and how it is answered on the map */
 export interface Ask { k: string; q: L; m: AskMode }
 export interface StepKind { l: L; icon: string; for: 'none' | 'man' | 'veh'; ask: Ask[]; s: (n: (id: string) => string, a: Record<string, any>) => L; acts: (a: Record<string, any>, p: Project) => Act[]; easy?: boolean; /** answered without a question on the map */ ok?: (a: Record<string, any>) => boolean }

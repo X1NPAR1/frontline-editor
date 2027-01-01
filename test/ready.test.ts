@@ -42,5 +42,5 @@ test('waves lose a tank that is deleted, and end with the last one', () => {
 })
 test('a copy of a vehicle takes over every setting', () => {
   const g = fs.readFileSync(new URL('../game/_fe.gsc', import.meta.url), 'latin1'), c = fs.readFileSync(new URL('../src/core/compile.ts', import.meta.url), 'utf8'), body = g.slice(g.indexOf('veh_copy (v)\r\n{') < 0 ? g.indexOf('veh_copy (v)\n{') : g.indexOf('veh_copy (v)\r\n{')).split('\n}')[0]
-  for (const f of new Set([...c.matchAll(/\\tv\.([a-z]+)/g)].map(m => m[1]))) assert.ok(new RegExp(`c\\.${f} = v\\.${f};`).test(body), f)
+  for (const f of new Set([...c.matchAll(/\\tv\.([a-z][a-z0-9]*)/g)].map(m => m[1]))) assert.ok(new RegExp(`c\\.${f} = v\\.${f};`).test(body), f)
 })

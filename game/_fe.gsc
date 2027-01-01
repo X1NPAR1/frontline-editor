@@ -451,6 +451,9 @@ men_of (ref)
 {
 	list = self ents (ref);
 	out = [];
+	// a tank that blew up: its men who got out
+	if (isdefined (ref) && isdefined (level.fe_v[ref]) && isdefined (level.fe_v[ref].bailu) && isdefined (level.fe_u[level.fe_v[ref].bailu]))
+		out = living (level.fe_u[level.fe_v[ref].bailu], out);
 	for (i = 0; i < list.size; i++)
 	{
 		g = list[i];
@@ -5449,7 +5452,7 @@ till_born (u)
 		for (i = 0; i < level.fe_unitids.size; i++)
 		{
 			q = level.fe_u[level.fe_unitids[i]];
-			if ((level.fe_unitids[i] == u || isdefined (q.tags[u])) && isdefined (q.coming) && q.coming > 0)
+			if ((level.fe_unitids[i] == u || isdefined (q.tags[u]) || level.fe_unitids[i] == u + "_b") && isdefined (q.coming) && q.coming > 0)
 				n++;
 		}
 		if (!n)
@@ -8556,6 +8559,8 @@ veh_spawn (v)
 	wait (0.05);
 	t.health = v.hp + 100000;
 	t thread veh_life (v);
+	if (isdefined (v.comp))
+		t thread veh_compass (v);
 	if (v.sp.size)
 		t load_crew (v);
 	if (isdefined (v.pman))
@@ -9085,20 +9090,57 @@ bail_out (v)
 		org = self gettagorigin (v.hatch);
 		ang = self gettagangles (v.hatch);
 	}
-	way[0] = "tankgetout_right";
-	way[1] = "tankgetout_left";
-	way[2] = "tankgetout_back";
-	from = randomint (3);
+	way[0] = v.bailw1;
+	way[1] = v.bailw2;
+	luck = randomint (v.bailn);
+	u = level.fe_u[v.bailu];
+	if (isdefined (u))
+		u.coming = v.bailn;
+	v.bailed = 0;
+	v.bailing = v.bailn;
 	wait (0.3);
 	for (i = 0; i < v.bailn; i++)
 	{
 		dies = v.bail == "die" || (v.bail == "" && randomint (2));
-		level thread bail_one (v, i, way[(from + i) % 3], org, ang, dies);
+		if (v.bail == "some")
+			dies = (i + luck) % v.bailn > 0;
+		level thread bail_man (v, i, way[i], org, ang, dies);
 		wait (2 + randomfloat (1));
 	}
 }
 
-bail_one (v, i, way, org, ang, dies)
+// one man; the last of them tells the events whether anybody stands on the ground
+bail_man (v, i, way, org, ang, dies)
+{
+	if (dies)
+		level thread bail_one (v, i, way, org, ang, dies);
+	else
+	{
+		s = spawnstruct();
+		s.up = 0;
+		level thread bail_one (v, i, way, org, ang, dies, s);
+		for (k = 0; k < 120 && !s.up && !isdefined (s.out); k++)
+			wait (0.1);
+		if (s.up)
+			v.bailed++;
+	}
+	if (isdefined (level.fe_u[v.bailu]))
+		level.fe_u[v.bailu].coming--;
+	v.bailing--;
+	if (!v.bailing && v.bailed)
+	{
+		println ("FE CREWOUT ", v.id, " ", v.bailed);
+		pulse ("crewout" + v.id);
+	}
+}
+
+bail_gone (g, s)
+{
+	g waittill ("death");
+	s.out = 1;
+}
+
+bail_one (v, i, way, org, ang, dies, s)
 {
 	u = level.fe_u[v.bailu];
 	if (!dies)
@@ -9112,20 +9154,52 @@ bail_one (v, i, way, org, ang, dies)
 		if (isdefined (g) && issentient (g))
 		{
 			g dress (u);
+			u.guys[u.guys.size] = g;
 			g.pacifist = true;
 			g.ignoreme = true;
 			g animscripted ("fe_bail", org, ang, level.fe_anim[way]);
 			g.allowdeath = 1;
 			println ("FE BAIL ", v.id, " ", way, " lives");
+			level thread bail_gone (g, s);
 			g endon ("death");
 			g waittillmatch ("fe_bail", "end");
+			s.up = 1;
 			g.pacifist = false;
 			g.ignoreme = false;
+			// an order that came while he climbed out counts
+			if (isdefined (g.fe_did))
+				return;
+			if (v.bailwp != "")
+			{
+				g did ("go", v.bailwp, "");
+				g thread walk (v.bailwp, "", 0);
+				return;
+			}
+			if (v.baildo == "follow")
+			{
+				g did ("follow", "@player");
+				g thread follow_player();
+				return;
+			}
+			if (v.baildo == "stay")
+			{
+				g did ("at", g.origin, 32);
+				g setgoalpos (g.origin);
+				return;
+			}
+			if (v.baildo == "near" || v.baildo == "" && g.team == "allies")
+			{
+				g did ("near");
+				g thread near_cover();
+				return;
+			}
 			g.goalradius = 600;
 			g thread hunt ("@player");
 			return;
 		}
 	}
+	if (isdefined (s))
+		s.out = 1;
 	d = spawn ("script_model", org - (0, 0, 128));
 	d.angles = ang;
 	d [[level.fe_char[v.bailai]]]();
@@ -9137,6 +9211,30 @@ bail_one (v, i, way, org, ang, dies)
 		wait (0.25);
 	if (isdefined (d))
 		d delete();
+}
+
+// a friendly vehicle on the minimap, as long as it lives and the friends are shown
+veh_compass (v)
+{
+	on = false;
+	while (isdefined (self))
+	{
+		want = !v.lost && !isdefined (v.gone) && !(isdefined (level.fe_compoff) && level.fe_compoff);
+		if (want && !on)
+		{
+			self addvehicletocompass();
+			println ("FE COMPASS ", v.id, " on");
+		}
+		else if (!want && on)
+		{
+			self removevehiclefromcompass();
+			println ("FE COMPASS ", v.id, " off");
+		}
+		on = want;
+		if (v.lost || isdefined (v.gone))
+			return;
+		wait (0.25);
+	}
 }
 
 veh_death (v)
@@ -11284,6 +11382,8 @@ crew_out (t)
 	self endon ("death");
 	self thread out_guard();
 	self waittill ("jumpedout");
+	if (!isdefined (self.fe_out))
+		self rode ("out", t.fe_v.id);
 	self.fe_out = 1;
 	self unlink();
 	self.pacifist = false;
@@ -11884,6 +11984,7 @@ board_man (t, q, want, how, an)
 		return;
 	t take_seat (q, self);
 	self.fe_boards = undefined;
+	self rode ("in", q.id);
 	println ("FE BOARD ", q.id, " seat ", s - 100, " ", w.mo, " ", self.name, " after ", gettime() - t0, " put ", put);
 }
 
@@ -12684,6 +12785,11 @@ veh_copy (v)
 	c.doorsnd = v.doorsnd;
 	c.bail = v.bail;
 	c.bailn = v.bailn;
+	c.bailw1 = v.bailw1;
+	c.bailw2 = v.bailw2;
+	c.bailwp = v.bailwp;
+	c.comp = v.comp;
+	c.baildo = v.baildo;
 	c.bailu = v.bailu;
 	c.bailai = v.bailai;
 	c.bailtree = v.bailtree;
@@ -15318,7 +15424,66 @@ e_leave (ev, u, z)
 	return (n == 0 && isdefined (level.fe_seen[k]) && level.fe_seen[k] == 1);
 }
 
-e_enterveh (ev, v) { return fresh (ev, "entered" + v); }
+e_enterveh (ev, v, u, how)
+{
+	if (!isdefined (u) || u == "" || u == "@player")
+		return fresh (ev, "entered" + v);
+	if (how == "all")
+		return became (ev, level sit_all (v, u));
+	return fresh_of (ev, "in " + v + " ", u);
+}
+
+// does every living man of u sit in the vehicle
+sit_all (v, u)
+{
+	t = level.fe_v[v].ent;
+	l = self men_of (u);
+	n = 0;
+	for (i = 0; i < l.size; i++)
+		if (isdefined (t) && l[i] sits_in (t))
+			n++;
+	return n && n == l.size;
+}
+
+sit_any (v, u)
+{
+	t = level.fe_v[v].ent;
+	l = self men_of (u);
+	for (i = 0; i < l.size; i++)
+		if (isdefined (t) && l[i] sits_in (t))
+			return true;
+	return false;
+}
+
+// true at the moment something becomes so; what is so from the start does not count
+became (ev, now)
+{
+	if (!isdefined (level.fe_wasso))
+		level.fe_wasso = [];
+	old = true;
+	if (isdefined (level.fe_wasso[ev]))
+		old = level.fe_wasso[ev];
+	level.fe_wasso[ev] = now;
+	return now && !old;
+}
+
+sits_in (t)
+{
+	if (isdefined (self.fe_out) || isdefined (self.fe_boards))
+		return false;
+	for (k = 0; k < t.fe_crew.size; k++)
+		if (isdefined (t.fe_crew[k]) && t.fe_crew[k] == self)
+			return true;
+	return false;
+}
+
+// tells the events that this man got in or out
+rode (what, v)
+{
+	if (isdefined (self.fe_unit))
+		pulse (what + " " + v + " " + self.fe_unit.id);
+	println ("FE RODE ", what, " ", v);
+}
 
 e_near (ev, u, p, d)
 {
@@ -15804,7 +15969,15 @@ e_killed (ev, u, n) { return total_born (u) - level count_alive (u) >= n; }
 e_mykill (ev, u) { return fresh_of (ev, "mykill", u); }
 e_fired (ev, o) { return fresh (ev, "shot" + o); }
 e_aimed (ev, v) { return fresh (ev, "aimed" + v); }
-e_exitveh (ev, v) { return fresh (ev, "exited" + v); }
+e_exitveh (ev, v, u, how)
+{
+	if (!isdefined (u) || u == "" || u == "@player")
+		return fresh (ev, "exited" + v);
+	if (how != "all")
+		return fresh_of (ev, "out " + v + " ", u);
+	return became (ev, !(level sit_any (v, u)));
+}
+e_crewout (ev, v) { return fresh (ev, "crewout" + v); }
 
 car_moves (v)
 {
@@ -16241,6 +16414,8 @@ leap (t, tag)
 	if (isdefined (from))
 		off = a - from.origin;
 	self.fe_out = 1;
+	if (isdefined (from) && isdefined (from.fe_v))
+		self rode ("out", from.fe_v.id);
 	self notify ("stop_loop");
 	self notify ("fe_standup");
 	self stopanimscripted();

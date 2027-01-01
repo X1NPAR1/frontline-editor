@@ -6,6 +6,11 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.53.0: patlayan Tiger ve Panzer IV: iki kişi ölür, sağ kalır, biri ölür, kimse atlamaz; üst, sol, arka (oyunda; godmode, noclip, notarget açık) | her biri seçilen yere düştü; sağ kalanlar yerlerine koştu, etiketle verilen emre uydu |
+| 0.53.0: Sovyet tankı mini haritada, patlayınca mini haritadan kalkması, gizli seçilen tank (oyunda, hileler açık) | doğru; Sovyet tankından kimse atlamadı |
+| 0.53.0: bir asker, bir etiketin hepsi ya da bütün Almanlar araca binince ve inince olay (oyunda, hileler açık) | dört biçim de doğru anda çalıştı |
+| 0.53.0: kirişsiz sade delik (oyunda, hileler açık) | çatıda mertek, katta kırık tahta kalmadı |
+| 0.53.0: birim testleri | 1022 geçti, 0 kaldı |
 | 0.52.0: baştan kırık ve sonradan kırılan duvar, çatı, kat arası, tahta dikmeli duvar (oyunda, hileler açık) | kiriş, mertek, moloz ve dikmeler yerinde; kapı tamamen kayboldu |
 | 0.52.0: oyuncu bakarken bekleyen iş (oyunda, hileler açık) | 4 saniye bakarken beklediler, dönünce oldu |
 | 0.52.0: bütün iş, olay, koşul ve ayarların arayüzden bulunması (editörde) | 177 iş, 68 olay, 36 koşul; eksik yok |

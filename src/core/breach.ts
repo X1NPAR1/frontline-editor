@@ -110,7 +110,7 @@ const STUD = 'russia/walls/wood@shackwall1wtorn', CORE = 'global_use/wood@floorc
 export interface Stands { p: V3; r: number }
 /** cuts the outline of `o` (standing at `at`) out of a list of brushes; `ground` tells which floors lie on the earth and stay whole */
 export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): Breach {
-  const tilt = +(o.d.pitch ?? 0), X = new Xf(o.yaw, at, tilt), zn = X.vec([0, 0, 1]), P = o.d.pts as UV[], D = o.d.depth ?? 32, [y0, z0, y1, z1] = outlineBox(P), size = Math.max(26, Math.sqrt((y1 - y0) * (z1 - z0) / 14)), S = slices(P, size), out: Prim[] = [], skins: Skin[] = [], loose = new Map<string, Prim[]>(), votes = new Map<string, number>()
+  const plain = o.d.beams === false, stud = plain ? '' : o.d.stud, tilt = +(o.d.pitch ?? 0), X = new Xf(o.yaw, at, tilt), zn = X.vec([0, 0, 1]), P = o.d.pts as UV[], D = o.d.depth ?? 32, [y0, z0, y1, z1] = outlineBox(P), size = Math.max(26, Math.sqrt((y1 - y0) * (z1 - z0) / 14)), S = slices(P, size), out: Prim[] = [], skins: Skin[] = [], loose = new Map<string, Prim[]>(), votes = new Map<string, number>()
   const pl = (n: V3, d: number): [V3, number] => { const m = X.vec(n); return [m, d + dot(m, at)] }, xn = X.vec([1, 0, 0]), span = (v: V3[], n: V3) => { const s = v.map(p => dot(n, p)); return [Math.min(...s), Math.max(...s)] }
   const local = (p: V3): V3 => { const e: V3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]; return [dot(e, xn), dot(e, X.vec([0, 1, 0])), dot(e, zn)] }, boxOf = (l: V3[]) => [0, 1, 2].map(i => [Math.min(...l.map(p => p[i])), Math.max(...l.map(p => p[i]))])
   // a roof goes back as far as the outline is higher than its slope; the slope behind the ridge only a little
@@ -138,7 +138,7 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
     const rf1 = roofs.get(q), deep = rf1?.D ?? D, out2 = rf1 || !tilt && o.d.out !== false && v.length && B[0][0] > -60 && B[0][0] < 9 && B[0][1] > 8 && B[0][1] < FRONT + 16 && B[2][0] > z0 + 16 ? FRONT + 20 : 8
     if (!v.length || slab || B[0][1] < -deep + .5 || B[0][0] > out2 - .5 || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + .5 || B[2][0] > z1 - .5) { out.push(q); continue }
     const pls = q.planes(), face = q.faces.map((f, i) => ({ f, k: Math.abs(dot(pls[i][0], xn)) })).filter(x => !/^common\//.test(x.f.sh)).sort((a, b) => b.k - a.k)[0], own = face && face.k > .5 ? face.f.sh : wears(B) ?? face?.f.sh, sh = own ?? 'common/caulk'
-    const rim = o.d.stud && !tilt ? CORE : rf1 || tilt ? coreOf(sh === 'common/caulk' ? sh : /metal@/.test(sh) ? sh : 'roof') : coreOf(sh, B[0][1] - B[0][0])
+    const rim = plain && !/^common\//.test(sh) ? sh : stud && !tilt ? CORE : rf1 || tilt ? coreOf(sh === 'common/caulk' ? sh : /metal@/.test(sh) ? sh : 'roof') : coreOf(sh, B[0][1] - B[0][0])
     let rest: Brush | null = q; const cut = (n: V3, d: number) => { if (!rest) return; const [m, e] = pl(n, d), away = clip(rest, [-m[0], -m[1], -m[2]], -e, rim); if (away && away !== rest) { out.push(away); rest = clip(rest, m, e, rim) } else if (away) { out.push(away); rest = null } }
     cut([1, 0, 0], out2); cut([-1, 0, 0], deep); cut([0, -1, 0], -S[0].a); cut([0, 1, 0], S[S.length - 1].b); if (!rest) continue
     let got = false
@@ -158,12 +158,12 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
   }
   if (front < back) { front = 0; back = -Math.min(D, 12) }
   if (loose.size) skinWall()
-  if (loose.size && o.d.stud && !tilt) studs()
+  if (loose.size && stud && !tilt) studs()
   const drop: Breach['pieces'] = [], fallen: Brush[] = []; if (loose.size && floors.length) breakFloors()
   for (const k of skins) if (k.cut) torn.set(k.q, k.T.flatMap(t => sheets(k.sh, t)))
   /** the timbers a thin wall is nailed to: they stay when the plaster is gone, and go on into what is left above and below */
   function studs() {
-    const gap = o.d.stud === 'wide' ? 72 : 34, t = back + (front - back) / 2, d = Math.min(4, Math.max(1.5, (front - back) / 2 - .8)), R = rng(P.length * 53 + Math.round(y1 - y0)), n = Math.floor((y1 - y0 - 12) / gap), y = (y0 + y1) / 2 - (n - 1) / 2 * gap
+    const gap = stud === 'wide' ? 72 : 34, t = back + (front - back) / 2, d = Math.min(4, Math.max(1.5, (front - back) / 2 - .8)), R = rng(P.length * 53 + Math.round(y1 - y0)), n = Math.floor((y1 - y0 - 12) / gap), y = (y0 + y1) / 2 - (n - 1) / 2 * gap
     for (let i = 0; i < Math.max(1, n); i++) { const a = Math.round(y + i * gap + (R() - .5) * 4), C: number[] = []; for (const e of [a - 3.5, a, a + 3.5]) P.forEach((p, k) => { const q = P[(k + 1) % P.length]; if (p[0] !== q[0] && e >= Math.min(p[0], q[0]) && e < Math.max(p[0], q[0])) C.push(p[1] + (q[1] - p[1]) * (e - p[0]) / (q[0] - p[0])) }); if (C.length < 2) continue
       const lo = Math.min(...C), hi = Math.max(...C); if (hi - lo > 14) out.push(box(t - d, a - 3.5, lo - 1, t + d, a + 3.5, hi + 1, STUD).moved(X)) }
   }
@@ -190,7 +190,7 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
     }
   }
   // the timbers of a roof show in the hole: most rafters run through, some are snapped, battens stick out of the edge; until it breaks they lie under the loose part
-  if (loose.size && (tilt || roofHit.length)) {
+  if (!plain && loose.size && (tilt || roofHit.length)) {
     const R = rng(Math.round(Math.abs(at[0] * 5 + at[1] * 3 + at[2])) + P.length * 71), done: number[] = []
     for (const k of tilt ? [null] : roofHit) {
       if (k && (k.nx < .2 || done.some(d => Math.abs(d - Math.atan2(k.nz, k.nx)) < .03))) continue; if (k) done.push(Math.atan2(k.nz, k.nx))
@@ -212,6 +212,7 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
   const pieces: Breach['pieces'] = [...loose.values()].filter(l => l.some(b => b instanceof Patch || b.faces.some(f => !/^common\//.test(f.sh)))).map(prims => { const v = prims.flatMap(b => b instanceof Brush ? b.verts() : []); return { c: [0, 1, 2].map(i => Math.round((Math.min(...v.map(p => p[i])) + Math.max(...v.map(p => p[i]))) / 2)) as V3, prims } })
   /** the floors behind the wall break back in uneven strips, as the ruins of the game do; torn boards and joists stay in the edge */
   function breakFloors() {
+    const FCORE = plain ? JOIST : CORE
     const R = rng(Math.round(Math.abs(at[0] * 3 + at[1] * 7 + at[2])) + P.length * 131), gone = new Map<number, Brush[]>()
     for (const zc of [...new Set(floors.map(f => Math.round((f.lo + f.hi) / 2 / 12)))]) {
       const F = floors.filter(f => Math.round((f.lo + f.hi) / 2 / 12) === zc), top = Math.max(...F.map(f => f.hi)), low = Math.min(...F.map(f => f.lo)), zm = (top + low) / 2, C: number[] = []
@@ -226,7 +227,7 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
         for (const f of F) {
           const next: Brush[] = []; for (const q of gone.get(f.at) ?? [f.q]) {
             let rest: Brush | null = q; const cut = (nn: V3, d: number, sh: string) => { if (!rest) return; const away = clip(rest, [-nn[0], -nn[1], -nn[2]], -d, sh); if (away) next.push(away); rest = away === rest ? null : clip(rest, nn, d, sh) }
-            cut(sa, da, CORE); cut(sb, db, CORE); cut(sf, df, CORE); cut(en, ed, CORE); if (rest) got.push(rest)
+            cut(sa, da, FCORE); cut(sb, db, FCORE); cut(sf, df, FCORE); cut(en, ed, FCORE); if (rest) got.push(rest)
           }
           gone.set(f.at, next)
         }
@@ -237,12 +238,12 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
           let v = t; const mine: PVert[][] = []; for (const p of [[sa, da], [sb, db], [sf, df], [en, ed]] as [V3, number][]) { const away = clipFlat(v, flip(p)); if (away.length) mine.push(away); v = clipFlat(v, p) } if (v.length) { any = true; stay.push(...mine); laid.push(...sheets(k.sh, v)) } else stay.push(t) } if (any) { k.cut = true; k.T = stay } }
         const xe = (y: number) => E[0] + (E[1] - E[0]) * (y - y0) / (y1 - y0), whole = F.filter(f => f.y0 < y0 + 2 && f.y1 > y1 - 2).some(f => f.x0 < Math.min(...E) - 6)
         // boards stick out of the edge; until it breaks they are inside the loose part
-        if (whole && r > 14) for (let y = y0 + 2; y < y1 - 5;) { const bw = 4 + R() * 4, e = Math.min(y1 - 1, y + bw), len = Math.min(r - 3, 4 + R() * R() * 26), x = xe(y), tip = 2 + R() * Math.min(8, len * .5), z = top - .6 - R() * .5; if (len > 5 && e - y > 2.5) stubs.push(prism([[x - 3, y], [x + len - (R() < .5 ? tip : 0), y], [x + len, (y + e) / 2 + (R() - .5) * 2], [x + len - tip, e], [x - 3, e]], z - 1.6, z, BOARD)); y = e + .6 + (R() < .25 ? 6 : 0) }
-        if (whole && r > 18 && top - low > 6) { const y = (y0 + y1) / 2 - 2.5, len = Math.min(r - 4, 9 + R() * 20), x = xe(y); stubs.push(prism([[x - 4, y], [x + len, y], [x + len - 3, y + 5], [x - 4, y + 5]], low + .6, top - 2.8, { side: JOIST, ends: [JOIST, JEND, JOIST, JOIST] })) }
+        if (!plain && whole && r > 14) for (let y = y0 + 2; y < y1 - 5;) { const bw = 4 + R() * 4, e = Math.min(y1 - 1, y + bw), len = Math.min(r - 3, 4 + R() * R() * 26), x = xe(y), tip = 2 + R() * Math.min(8, len * .5), z = top - .6 - R() * .5; if (len > 5 && e - y > 2.5) stubs.push(prism([[x - 3, y], [x + len - (R() < .5 ? tip : 0), y], [x + len, (y + e) / 2 + (R() - .5) * 2], [x + len - tip, e], [x - 3, e]], z - 1.6, z, BOARD)); y = e + .6 + (R() < .25 ? 6 : 0) }
+        if (!plain && whole && r > 18 && top - low > 6) { const y = (y0 + y1) / 2 - 2.5, len = Math.min(r - 4, 9 + R() * 20), x = xe(y); stubs.push(prism([[x - 4, y], [x + len, y], [x + len - 3, y + 5], [x - 4, y + 5]], low + .6, top - 2.8, { side: JOIST, ends: [JOIST, JEND, JOIST, JOIST] })) }
         // a long strip comes down in two parts
-        const half = r > 38 ? pl([1, 0, 0], back - r * .45) : null, two = half ? [got.map(q => clip(q, half[0], half[1], CORE)), got.map(q => clip(q, half[0].map(v => -v) as V3, -half[1], CORE))] : [got]
+        const half = r > 38 ? pl([1, 0, 0], back - r * .45) : null, two = half ? [got.map(q => clip(q, half[0], half[1], FCORE)), got.map(q => clip(q, half[0].map(v => -v) as V3, -half[1], FCORE))] : [got]
         for (const g of two) { const l2 = g.filter((q): q is Brush => !!q); if (!l2.length) continue; const v = l2.flatMap(q => q.verts()), top2 = laid.flatMap(k => { const t = trisOf(k)[0]; const c = half ? clipFlat(t, g === two[0] ? half : flip(half)) : t; return c.length ? sheets(k.sh, c) : [] }); drop.push({ c: [0, 1, 2].map(k => Math.round((Math.min(...v.map(p => p[k])) + Math.max(...v.map(p => p[k]))) / 2)) as V3, prims: [...l2, ...top2], floor: true }) }
-        if (r > 14) fell.push({ y: (y0 + y1) / 2, r })
+        if (!plain && r > 14) fell.push({ y: (y0 + y1) / 2, r })
       })
       out.push(...stubs.map(q => q.moved(X)))
       // what fell lies on the next floor below, or on the ground
@@ -339,7 +340,7 @@ export function cutBatches<T extends { sh: string; texel: boolean; pos: number[]
       return any ? n : b
     })
     // the inside of the wall in the edge of the hole
-    const T = L.find(b => b.sh === sh && b.texel); if (T && back < -1) { const n: T = { ...T, sh: o.d.stud ? CORE : coreOf(sh, -back), pos: [], nrm: [], uv: [], ...(T.col ? { col: [] } : {}) }; let run = 0; p.pts.forEach((a, i) => { const b = p.pts[(i + 1) % p.pts.length], w = Math.hypot(b[0] - a[0], b[1] - a[1]), m = X.vec([0, -(b[1] - a[1]) / (w || 1), (b[0] - a[0]) / (w || 1)]), q = [[0, a[0], a[1], run, 0], [0, b[0], b[1], run + w, 0], [back, b[0], b[1], run + w, back], [back, a[0], a[1], run, back]]
+    const T = L.find(b => b.sh === sh && b.texel); if (T && back < -1) { const n: T = { ...T, sh: o.d.beams === false ? sh : o.d.stud ? CORE : coreOf(sh, -back), pos: [], nrm: [], uv: [], ...(T.col ? { col: [] } : {}) }; let run = 0; p.pts.forEach((a, i) => { const b = p.pts[(i + 1) % p.pts.length], w = Math.hypot(b[0] - a[0], b[1] - a[1]), m = X.vec([0, -(b[1] - a[1]) / (w || 1), (b[0] - a[0]) / (w || 1)]), q = [[0, a[0], a[1], run, 0], [0, b[0], b[1], run + w, 0], [back, b[0], b[1], run + w, back], [back, a[0], a[1], run, back]]
       for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { n.pos.push(...X.pt(q[k].slice(0, 3) as V3)); n.nrm.push(...m); n.uv.push(q[k][3] * 4, q[k][4] * 4); n.col?.push(.8) } run += w }); L = [...L, n] }
   }
   return L

@@ -793,7 +793,7 @@ export function gunsIn(o: Obj, objs: Obj[], g: Ground): V3[] {
 }
 /** the broken places with wooden studs in the walls of a house, in its own coordinates and with half their width: nothing stands before them */
 export function gapsIn(o: Obj, objs: Obj[], g: Ground): number[][] {
-  if (o.t !== 'house' || o.d.noin) return []; const L = objs.filter(q => q.t === 'brk' && !q.hidden && q.d.stud && q.d.host === o.id && q.d.pts?.length > 2); if (!L.length) return []
+  if (o.t !== 'house' || o.d.noin) return []; const L = objs.filter(q => q.t === 'brk' && !q.hidden && q.d.stud && q.d.beams !== false && q.d.host === o.id && q.d.pts?.length > 2); if (!L.length) return []
   const a = worldPos(g, o), r = -o.yaw * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return L.map(q => { const p = worldPos(g, q), x = p[0] - a[0], y = p[1] - a[1]; return [Math.round(x * c - y * s), Math.round(x * s + y * c), Math.round(p[2] - a[2] - 6), Math.max(...q.d.pts.map((v: number[]) => Math.abs(v[0])))] })
 }
 export const withGuns = (o: Obj, objs: Obj[], g: Ground): Obj => { const l = gunsIn(o, objs, g), b = gapsIn(o, objs, g); return l.length || b.length ? { ...o, d: { ...o.d, ...(l.length ? { guns: l } : {}), ...(b.length ? { gaps: b } : {}) } } : o }

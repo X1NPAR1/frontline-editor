@@ -35,9 +35,8 @@ test('the player can be told where to sit', () => {
   const g = make('truck', [['ride', { on: true, pl: 'left' }]]).gsc(); assert.match(g, /v\.pseats\["left"\] = \(/); assert.match(g, /a_ride \("v\d+", 1, "left", "", ""\)/); assert.doesNotMatch(make('truck', [['ride', { on: true }]]).gsc(), /pseats/)
 })
 test('the crew bails out of a tank only when it is wanted and possible', () => {
-  const g = make('tiger', [], { bail: true, bailn: 2, bailhow: 'live' }).gsc(); assert.match(g, /v\.bail = "live";/); assert.match(g, /v\.bailn = 2;/); assert.match(g, /v\.hatch = "tag_hatch";/); assert.match(g, /tree_tankdeadguys/); assert.match(g, /tankgetout_rightdeath/)
-  for (const x of [make('tiger', []), make('tiger', [], { bail: true, god: true }), make('truck', [], { bail: true })]) assert.doesNotMatch(x.gsc(), /v\.bail/)
-  const t = make('t34', [], { bail: true }).gsc(); assert.match(t, /v\.hatch = "";/); assert.match(t, /ally_russian_tankcrew_mosin/)
+  const g = make('tiger', [], { bail: true, bailn: 2, bailhow: 'live' }).gsc(); assert.match(g, /v\.bail = "live";/); assert.match(g, /v\.bailn = 2;/); assert.match(g, /v\.hatch = "tag_hatch";/); assert.match(g, /tree_tankdeadguys/); assert.match(g, /tankgetout_rightdeath/); assert.match(g, /v\.bailw1 = "tankgetout_right";/); assert.match(make('panzer', [], { bailn: 3, bailw2: 'back' }).gsc(), /v\.bailn = 2;[\s\S]*v\.bailw2 = "tankgetout_back";/)
+  for (const x of [make('tiger', [], { bail: false }), make('tiger', [], { bail: true, god: true }), make('truck', [], { bail: true }), make('t34', []), make('t34', [], { bail: true })]) assert.doesNotMatch(x.gsc(), /v\.bail/)
 })
 test('a soldier without a weapon, from the start or by an order', () => {
   assert.match(make('truck', [], {}, { arm: 'none' }).gsc(), /u\.unarmed = 1;/); assert.doesNotMatch(make('truck', []).gsc(), /unarmed/)
@@ -53,3 +52,19 @@ test('no order of the runtime gives an unarmed man his rifle back', () => {
   const s = readFileSync('game/_fe.gsc', 'utf8').replace(/\r/g, ''), n = s.match(/putguninhand \("right"\)/gi)!.length; assert.equal(n, 2) // gun_back and arm_with
 })
 test('the name of a wounded man can stay red', () => { assert.match(readFileSync("game/_fe.gsc", "utf8").replace(/\r/g, ""), /self thread name_color \(u\.namec\)/); assert.match(readFileSync("game/_fe.gsc", "utf8").replace(/\r/g, ""), /if \(n < 100\)\n\t\tself\.maxhealth = 100;/) })
+test('a new tank loses its crew as in Trainyard; survivors have a tag, a task and an event', () => {
+  const g = make('tiger', []).gsc(); assert.match(g, /v\.bail = "die";/); assert.doesNotMatch(g, /maps\\_fe::unit \("v\d+_b"\)/)
+  const q = make('tiger', [], { bailhow: 'live', bailtag: 'tankçılar', baildo: 'follow' }), s = q.gsc(); assert.match(s, /maps\\_fe::unit \("v\d+_b"\)/); assert.match(s, /v\.baildo = "follow";/); assert.match(s, /u\.tags\["tank/); assert.doesNotMatch(s, /v\.tags\["tank/)
+  q.p.events.push({ ...structuredClone(q.p.events[0]), id: 'e2', on: { t: 'crewout', a: { v: q.v.id } }, acts: [{ t: 'go', a: { u: '#tankçılar', w: '' } }] } as any); assert.match(q.gsc(), /e_crewout/)
+})
+test('a friendly tank is on the minimap unless it is hidden; a German one never', () => {
+  assert.match(make('t34', [], {}).gsc(), /v\.comp = 1;/)
+  assert.doesNotMatch(make('t34', [], { comp: false }).gsc(), /v\.comp/); assert.doesNotMatch(make('tiger', [], {}).gsc(), /v\.comp/)
+})
+test('an event can wait for the player, a soldier or all of a tag to get in or out', () => {
+  const q = make('truck', [['board', {}]]), on = (t: string, a: any) => { q.p.events[0].on = { t, a: { v: q.v.id, ...a } }; return new RegExp(`e_${t} \\(.*`).exec(q.gsc())![0] }
+  assert.match(on('enterveh', {}), /"@player", ""\)/); assert.match(on('enterveh', { u: '@axis', how: 'all' }), /"@axis", "all"\)/); assert.match(on('exitveh', { u: '@allies' }), /"@allies", ""\)/)
+})
+test('no function of the runtime is defined twice', () => {
+  const n = [...readFileSync('game/_fe.gsc', 'utf8').replace(/\r/g, '').matchAll(/^([a-z_]\w*) *\([^\n]*\)\s*\{/gm)].map(m => m[1]); assert.ok(n.length > 1000); assert.deepEqual(n.filter((x, i) => n.indexOf(x) !== i), [])
+})

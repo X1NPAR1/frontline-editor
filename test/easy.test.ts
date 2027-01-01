@@ -9,3 +9,4 @@ test('nothing is said about settings nobody touched', () => { for (const k of Ob
 test('a changed setting that is not shown is told', () => { assert.deepEqual(easyFields('soldier', { nades: 3 }).hidden.map(f => f.k), ['nades']); assert.deepEqual(easyFields('vehicle', { speed: 30 }).hidden.map(f => f.k), ['speed']) })
 test('easy lists are short and real', () => { assert.ok(EASYACTS.length <= 50 && EASYEVENTS.length <= 16); for (const a of EASYACTS) assert.ok(ACTS[a], a); for (const a of EASYEVENTS) assert.ok(EVENTS[a], a); for (const a of EASYCONDS) assert.ok(CONDS[a], a) })
 test('labels in both languages', () => { for (const l of Object.values(EASY).flat()) if (l.l) assert.ok(l.l[0] && l.l[1]) })
+test('no question is asked twice', () => { for (const [k, L] of Object.entries(EASY)) { const n = L.map(e => e.k); assert.deepEqual(n.filter((x, i) => n.indexOf(x) !== i), [], k) } })
