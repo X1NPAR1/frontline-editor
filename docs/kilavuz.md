@@ -923,9 +923,15 @@ Hazır bir biçim istersen **Zemin › Harita biçimi** içinden birini seç (ka
 
 ## Kırık yer çizmek
 Bir duvarı baştan kırık göstermek için olay ya da bomba gerekmez.
-1. Üstteki **Çiz › Kırık yer** ya da **Yapı › Kırık yer çiz** seç.
+1. Üstteki **Çiz › Kırık yer** ya da **Yapı › Yıkıntı › Kırık yer çiz** seç.
 2. Evin, duvarın, bloğun ya da çatının üstünde fareyi basılı tut ve çevresini çiz. Bıraktığın an orası kırılır, oyunda da aynen öyle durur.
 3. **Evin içinde:** **Çatıyı aç** ile iç duvara çiz. Ya da **İçinde yürü** ile gezerken **B**’ye bas, duvara çiz, **B** ile bitir.
+
+Kırık yer orijinal haritalardaki gibi durur: taşların kenarı tırtıklıdır, kat arasında kiriş uçları, çatıda kırık mertekler kalır, dibine moloz dökülür. Çizginin içindeki kapı ve panjur da kaybolur.
+
+**Kırık tahtalı duvar:** sıvası dökülmüş, tahta dikmeleri kalmış duvar için **Çiz › Kırık tahtalı duvar** seç ve duvara çiz. Arama kutusuna “dikme” yazınca da çıkar.
+
+**Ne kadar derin:** seçiliyken turuncu bir kutu kırığın nereye kadar indiğini gösterir, yanında **Derinlik** yazar. Çizdiğin yerin üst, ön ve arka yüzü birlikte boyanır; boyanan yer kırılacak yerdir.
 
 **Ev içindeki duvar:** eve gir ya da çatıyı aç, kırık yeri iç duvara çiz. Sonra **Deliğin içinde ahşap dikmeler** için **Sık** (içinden ateş edilir, geçilmez) ya da **Seyrek** (geçilir) seç.
 
@@ -936,16 +942,27 @@ Kırık yere tıklayınca genişliği, yüksekliği, dibinde moloz olup olmayaca
 **Duvarın bir bölümünü ayırmak:** duvarı seç, **Bölümünü ayır**'a bas. Fareyle gösterdiğin bölüm sarı parlar; tıkla ya da duvar boyunca sürükleyip istediğin kadarını seç. Ayrılan bölümün türü, yüksekliği ve toprağı artık yalnız kendisine aittir.
 
 ## Kırılacak yer çizmek
-1. **Yapı › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
-2. Sağda ayarla: **Ne kırsın** (her patlama, yalnız tank ve panzerfaust, mermi de, yalnız senaryo), mermiyle kaç vuruşta kırılacağı, araç geçince kırılması, parçaların nereye savrulacağı, eni ve boyu.
+1. Üstteki **Çiz › Kırılacak yer** ya da **Yapı › Yıkıntı › Kırılacak yer › Kalemle çiz**’i seç. Bir evin, duvarın ya da bloğun üstünde fareyi basılı tutup kırılacak yerin çevresini çiz. **Hazır delik** ve **Düz köşeli delik** tek tıkla konur.
+2. Baştan yalnız bomba, tank ve panzerfaust kırar. Mermi de kırsın istersen **Ne kırsın** için **Mermi de kırsın** seç. Sağda ayarla: **Ne kırsın** (her patlama, yalnız tank ve panzerfaust, mermi de, yalnız senaryo), mermiyle kaç vuruşta kırılacağı, araç geçince kırılması, parçaların nereye savrulacağı, eni ve boyu.
 3. Çizdiğin yerin içindeki panjur ve kapılar da birlikte kırılır. Tutup sürükleyince aynı ya da başka bir duvara taşınır. Binayı taşırsan delik onunla gider, binayı silersen o da silinir.
 
 - **Köşeden kırmak:** kalemle çizerken köşeyi dön, çizgi öbür duvarda sürer. **Hazır delik** de köşeye yakın tıklarsan köşeyi sarar. Vurulunca iki duvar ve aradaki köşe birlikte kırılır.
-- **Zemin:** delik bir üst katın zeminine denk gelirse duvarın arkasındaki döşeme de kopar: kenarda kırık tahta ve kiriş uçları kalır, kopan tahtalar alt kata düşer. Dolap, masa, MG gibi şeylerin altındaki zemin yerinde durur. İstemezsen ayarlardan **Arkadaki üst kat zemini de kırılsın** düğmesini kapat.
+- **Zemin:** delik bir üst katın zeminine denk gelirse duvarın arkasındaki döşeme de kopar: kenarda kırık tahta ve kiriş uçları kalır, kopan tahtalar alt kata düşer. Dolap, masa, MG gibi şeylerin altındaki zemin yerinde durur. İstemezsen ayarlardan **Arkadaki üst kat zemini de** için **Kırılmasın** seç.
 - Kırılınca duvarda gerçekten delik açılır; adam boyundaysa askerler içinden geçer.
 - **Çatıya da çizilir:** eğik ya da düz çatının üstünde aynı kalemle çiz. Parçalar içeri düşer, kenarda kırık kirişler kalır.
 - Senaryoda **Kırılacak yer vurulunca / kırılınca** olayı istediğini başlatır, **Kırılacak yeri kır** eylemi orayı olayla kırar.
-- **Kırılmasın, yalnız olay çalışsın** açıksa duvar durur ama vurulduğunu senaryo bilir.
+- **Kırılmasın, yalnız olay çalışsın** seçersen duvar durur ama vurulduğunu senaryo bilir.
+- **Tahta dikmeler kalsın:** **Kırık tahtalı duvar** kartı burada da var. Kırılınca sıva ve taş dökülür, dikmeler ayakta kalır. Sonradan **Deliğin içinde ahşap dikmeler** ayarından da değiştirirsin.
+- **Ne kadar derine kırılsın:** turuncu kutu derinliği gösterir. Çatıdan zemine kadar boyanan her şey birlikte kırılır.
+
+## Oyuncu bakmıyorken olsun
+Bir asker oyuncunun gözünün önünde kaybolmasın istersen:
+1. Üstten **Senaryo**’ya geç, olayını seç. İşi daha eklemediysen listeden **Yok et**’i ekle. Kolay modda görünmezse **Hepsini göster**’e bas ya da adını ara.
+2. Eklediğin işin satırına, renkli kelimelerin dışından tıkla: ayarları açılır. Aynı ayar öldür, ışınla ve nesneyi gizle gibi işlerde de var.
+3. **Oyuncu o an oraya bakıyorsa** için **Başka yere bakınca olsun** seç.
+4. **En çok beklesin** 0 ise oyuncu başka yere bakana kadar bekler. Saniye yazarsan süre dolunca yine de olur.
+
+Listede bundan sonra gelen işler de bekler.
 
 ## Gel, şu kadar ateş et, bomba at
 - **Şuraya ateş et** eyleminde **Kaç el ateş etsin** yazarsan asker tam o kadar ateş eder. 0 bırakırsan saniyeye göre ateş eder. Hedef bir nokta, asker, araç ya da çizdiğin kırılacak yer olabilir.

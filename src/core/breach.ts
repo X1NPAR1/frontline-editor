@@ -43,6 +43,28 @@ export function ragged(P: UV[], size = 17): UV[] {
   P.forEach((a, i) => { const b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.min(12, Math.round(l / size)), nx = -(b[1] - a[1]) / (l || 1), ny = (b[0] - a[0]) / (l || 1); out.push(a); for (let k = 1; k < n; k++) { const t = (k + (R() - .5) * .5) / n, e = (R() * 2 - 1) * 5.5; out.push([Math.round(a[0] + (b[0] - a[0]) * t + nx * e), Math.round(a[1] + (b[1] - a[1]) * t + ny * e)]) } })
   return out.filter((q, i) => { const p = out[(i + out.length - 1) % out.length]; return q[0] !== p[0] || q[1] !== p[1] })
 }
+/** The edge as the ruins of the game have it: long uneven cracks with a step here and there, never a row of small teeth. The same outline always cracks the same way; the sill a man walks over and square holes stay as they are. */
+export function crack(P: UV[]): UV[] {
+  if (P.length < 6) return P; const [, z0] = outlineBox(P), ring = [...P, P[0]] as UV[], far = P.reduce((b, q, i) => Math.hypot(q[0] - P[0][0], q[1] - P[0][1]) > Math.hypot(P[b][0] - P[0][0], P[b][1] - P[0][1]) ? i : b, 0)
+  const B = [...simplify(ring.slice(0, far + 1), 7).slice(0, -1), ...simplify(ring.slice(far), 7).slice(0, -1)]; if (B.length < 3) return P
+  const len = B.reduce((t, a, i) => { const b = B[(i + 1) % B.length]; return t + Math.hypot(b[0] - a[0], b[1] - a[1]) }, 0), turn = Math.sign(B.reduce((t, a, i) => { const b = B[(i + 1) % B.length]; return t + a[0] * b[1] - a[1] * b[0] }, 0)) || 1, R = rng(Math.round(B.reduce((t, q, i) => t + (q[0] * 3 + q[1] * 7) * (i + 1), 0)) + B.length * 97), mid = Math.max(20, Math.min(54, len / 26)), out: UV[] = []
+  B.forEach((a, i) => {
+    const b = B[(i + 1) % B.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); out.push([Math.round(a[0]), Math.round(a[1])]); if (l < mid * 1.1 || Math.max(a[1], b[1]) < z0 + 12) return
+    // a long piece and a short one take turns; the short ones are the steps where a block fell out
+    const nx = (b[1] - a[1]) / l * turn, ny = -(b[0] - a[0]) / l * turn; let t = mid * (.5 + R() * .7), e = 0
+    while (t < l - mid * .45) { const step = R() < .42 && t + 9 < l - mid * .3, n = Math.max(-2, Math.min(11, e + (R() * 2 - .85) * 9)), at = (d: number, o: number): UV => [Math.round(a[0] + (b[0] - a[0]) * d / l + nx * o), Math.round(a[1] + (b[1] - a[1]) * d / l + ny * o)]; out.push(at(t, step ? e : n)); if (step) { t += 5 + R() * 4; out.push(at(t, n)) } e = n; t += mid * (.45 + R() * 1.1) }
+  })
+  return out.filter((q, i) => { const p = out[(i + out.length - 1) % out.length]; return q[0] !== p[0] || q[1] !== p[1] })
+}
+/** a broken place with the edge it gets */
+export const cracked = (o: Obj): Obj => o.d.pts?.length > 5 ? { ...o, d: { ...o.d, pts: crack(o.d.pts) } } : o
+/** how far a break reaches out of the wall: eaves, sills, gutters and the roof over a door go with it */
+export const FRONT = 48
+/** what the inside of a broken wall is made of */
+export function coreOf(sh: string, thick = 99): string {
+  if (/metal@/.test(sh)) return sh; if (/wood|plank|shack|roof|shingle|tile/.test(sh)) return BOARD; if (/concrete@/.test(sh)) return 'global_use/concrete@wallcore1'
+  if (/brick@/.test(sh) && /red|damagedwall|stalin|rd_/.test(sh)) return 'global_use/brick@brickcore'; if (/paper@|plaster@/.test(sh) && thick < 11) return CORE; return /^(a|common)\//.test(sh) ? sh : 'global_use/rock@stonecore'
+}
 /** upright slices with straight sides; every slice is convex */
 export function slices(P: UV[], step: number): { a: number; b: number; q: [number, number, number, number][] }[] {
   const [x0, , x1] = outlineBox(P), n = Math.max(1, Math.round((x1 - x0) / step)), all = [...new Set([...P.map(q => q[0]), ...Array.from({ length: n + 1 }, (_, i) => Math.round(x0 + (x1 - x0) * i / n))])].sort((a, b) => a - b), X: number[] = []
@@ -83,18 +105,27 @@ const trisOf = (q: Patch): PVert[][] => q.rows.slice(1).flatMap((_, r) => q.rows
 /** The picture of a wall or a floor may lie on it as sheets (oneface.ts): they break with it */
 interface Skin { q: Patch; sh: string; T: PVert[][]; cut: boolean; B: number[][] }
 export interface Breach { prims: Prim[]; pieces: { c: V3; prims: Prim[]; /** part of a floor: it drops */ floor?: boolean }[]; /** broken boards that lie below, unseen until then */ fallen: Brush[]; hit: Brush | null; sh: string }
-const TORN = 'normandy/trim/wood@trim_beam1moldy', CORE = 'global_use/wood@floorcore_dmg', BOARD = 'normandy/floors/wood@barnboard1rd', JOIST = 'normandy/trim/wood@trim_beam1moldy', JEND = 'normandy/trim/wood@wood_end'
+const STUD = 'russia/walls/wood@shackwall1wtorn', CORE = 'global_use/wood@floorcore_dmg', BOARD = 'normandy/floors/wood@barnboard1rd', JOIST = 'normandy/trim/wood@trim_beam1', JEND = 'normandy/trim/wood@wood_end'
 /** what stands on a floor and may not lose it */
 export interface Stands { p: V3; r: number }
 /** cuts the outline of `o` (standing at `at`) out of a list of brushes; `ground` tells which floors lie on the earth and stay whole */
 export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): Breach {
   const tilt = +(o.d.pitch ?? 0), X = new Xf(o.yaw, at, tilt), zn = X.vec([0, 0, 1]), P = o.d.pts as UV[], D = o.d.depth ?? 32, [y0, z0, y1, z1] = outlineBox(P), size = Math.max(26, Math.sqrt((y1 - y0) * (z1 - z0) / 14)), S = slices(P, size), out: Prim[] = [], skins: Skin[] = [], loose = new Map<string, Prim[]>(), votes = new Map<string, number>()
   const pl = (n: V3, d: number): [V3, number] => { const m = X.vec(n); return [m, d + dot(m, at)] }, xn = X.vec([1, 0, 0]), span = (v: V3[], n: V3) => { const s = v.map(p => dot(n, p)); return [Math.min(...s), Math.max(...s)] }
-  const torn = new Map<Patch, Patch[]>(); let front = -1e9, back = 1e9; const floors: { q: Brush; at: number; lo: number; hi: number; x0: number; y0: number; y1: number }[] = [], near: { q: Brush; v: V3[]; B: number[][] }[] = []
   const local = (p: V3): V3 => { const e: V3 = [p[0] - at[0], p[1] - at[1], p[2] - at[2]]; return [dot(e, xn), dot(e, X.vec([0, 1, 0])), dot(e, zn)] }, boxOf = (l: V3[]) => [0, 1, 2].map(i => [Math.min(...l.map(p => p[i])), Math.max(...l.map(p => p[i]))])
-  const skinOf = (q: Patch): Skin | null => { if (/^(sky|sfx|common)\//.test(q.sh)) return null; const B = boxOf(q.rows.flat().map(p => local(v3(p)))); return B[0][1] < -D - 70 || B[0][0] > 8 || B[1][1] < y0 || B[1][0] > y1 || B[2][1] < z0 || B[2][0] > z1 ? null : { q, sh: q.sh, T: trisOf(q), cut: false, B } }
+  // a roof goes back as far as the outline is higher than its slope; the slope behind the ridge only a little
+  const slope = (pls: [V3, number][], B: number[][]): number | null => { if (tilt || B[0][1] - B[0][0] < 40 || B[1][1] - B[1][0] < 40 || B[2][0] < z0 - 400) return null; let best = 0, nx = 0; for (const [n] of pls) { const u = dot(n, zn), x = dot(n, xn); if (u > .25 && u < .96 && u > best) { best = u; nx = x } } return best ? nx : null }
+  const roofs = new Map<Prim, { D: number; nx: number; nz: number; d: number; th: number }>(); let rf = -1e9, rb = 1e9
+  if (!tilt && o.d.roof !== false) {
+    const L = list.flatMap(q => { if (!(q instanceof Brush) || q.faces.some(f => /^(sky|sfx|common)\//.test(f.sh) && f.sh !== 'common/caulk') || q.faces.every(f => /^common\//.test(f.sh))) return []; const v = q.verts(); if (!v.length) return []; const B = boxOf(v.map(local)); if (B[0][1] < -420 || B[0][0] > FRONT || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + 24 || B[2][0] > z1 - .5 || B[0][1] > FRONT + 40) return []; const pls = q.planes() as [V3, number][], nx = slope(pls, B); return nx === null ? [] : [{ q, B, nx, pls }] })
+    const near2 = L.filter(k => k.B[0][1] > -24), have = new Set(near2), touch = (a: number[][], b: number[][]) => [0, 1, 2].every(i => a[i][0] < b[i][1] + 5 && a[i][1] > b[i][0] - 5); for (let i = 0; i < near2.length; i++) for (const k of L) if (!have.has(k) && touch(k.B, near2[i].B)) { have.add(k); near2.push(k) }
+    for (const k of near2) { const top = k.pls.filter(([n]) => dot(n, zn) > .25 && dot(n, zn) < .96).sort((a, b) => dot(b[0], zn) - dot(a[0], zn))[0], back = k.nx < -.15 ? Math.max(D, 44 - k.B[0][1]) : k.nx > .15 ? 420 : Math.max(D, 56); roofs.set(k.q, { D: back, nx: dot(top[0], xn), nz: dot(top[0], zn), d: top[1] - dot(top[0], at), th: top[1] - Math.min(...k.q.verts().map(v => dot(top[0], v))) }); if (back > -k.B[0][1]) { rf = Math.max(rf, Math.min(FRONT, k.B[0][1])); rb = Math.min(rb, Math.max(-back, k.B[0][0])) } }
+  }
+  const torn = new Map<Patch, Patch[]>(); let front = -1e9, back = 1e9; const floors: { q: Brush; at: number; lo: number; hi: number; x0: number; y0: number; y1: number }[] = [], near: { q: Brush; v: V3[]; B: number[][] }[] = []
+  const skinOf = (q: Patch): Skin | null => { if (/^(sky|sfx|common)\//.test(q.sh)) return null; const B = boxOf(q.rows.flat().map(p => local(v3(p)))); return B[0][1] < Math.min(-D - 70, rb) || B[0][0] > Math.max(8, rf) || B[1][1] < y0 || B[1][0] > y1 || B[2][1] < z0 || B[2][0] > z1 ? null : { q, sh: q.sh, T: trisOf(q), cut: false, B } }
   // the picture that lies on the front of a brush without one of its own
   const worn = list.flatMap(q => q instanceof Patch ? skinOf(q) ?? [] : []).filter(k => k.B[0][1] - k.B[0][0] < 3), wears = (B: number[][]) => worn.filter(k => k.B[0][1] > B[0][0] - 1.5 && k.B[0][0] < B[0][1] + 1.5 && k.B[1][1] > B[1][0] + 1 && k.B[1][0] < B[1][1] - 1 && k.B[2][1] > B[2][0] + 1 && k.B[2][0] < B[2][1] - 1).sort((a, b) => Math.round(b.B[0][1] - a.B[0][1]) || (Math.min(b.B[1][1], B[1][1]) - Math.max(b.B[1][0], B[1][0])) * (Math.min(b.B[2][1], B[2][1]) - Math.max(b.B[2][0], B[2][0])) - (Math.min(a.B[1][1], B[1][1]) - Math.max(a.B[1][0], B[1][0])) * (Math.min(a.B[2][1], B[2][1]) - Math.max(a.B[2][0], B[2][0])))[0]?.sh
+  const roofHit: { D: number; nx: number; nz: number; d: number; th: number }[] = []
   for (const q of list) {
     if (q instanceof Patch) { const k = skinOf(q); if (k) skins.push(k); out.push(q); continue }
     if (!(q instanceof Brush) || q.faces.some(f => /^(sky|sfx)\//.test(f.sh) || f.sh === 'common/origin')) { out.push(q); continue }
@@ -103,11 +134,13 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
     const slab = !tilt && B[2][1] - B[2][0] < 24 && B[0][1] - B[0][0] > 72 && B[1][1] - B[1][0] > 40
     if (ground && !tilt && v.length && B[0][1] > -120 && B[0][0] < 8 && B[1][1] > y0 - 20 && B[1][0] < y1 + 20 && !/^common\/(?!caulk)/.test(q.faces[0].sh)) near.push({ q, v, B })
     if (slab && ground && o.d.floor !== false && B[0][0] < 0 && B[0][1] > -D - 8 && B[1][1] > y0 + 4 && B[1][0] < y1 - 4) { const m = (B[2][0] + B[2][1]) / 2, w = v.reduce((a, p) => Math.max(a, ground(p[0], p[1])), -1e9); if (m > z0 + 3 && m < z1 - 3 && at[2] + B[2][0] > w + 40) floors.push({ q, at: out.length, lo: B[2][0], hi: B[2][1], x0: B[0][0], y0: B[1][0], y1: B[1][1] }) }
-    if (!v.length || slab || B[0][1] < -D + .5 || B[0][0] > 7.5 || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + .5 || B[2][0] > z1 - .5) { out.push(q); continue }
+    // what sticks out of the wall goes with it, but not what stands on the ground before it
+    const rf1 = roofs.get(q), deep = rf1?.D ?? D, out2 = rf1 || !tilt && o.d.out !== false && v.length && B[0][0] > -60 && B[0][0] < 9 && B[0][1] > 8 && B[0][1] < FRONT + 16 && B[2][0] > z0 + 16 ? FRONT + 20 : 8
+    if (!v.length || slab || B[0][1] < -deep + .5 || B[0][0] > out2 - .5 || B[1][1] < y0 + .5 || B[1][0] > y1 - .5 || B[2][1] < z0 + .5 || B[2][0] > z1 - .5) { out.push(q); continue }
     const pls = q.planes(), face = q.faces.map((f, i) => ({ f, k: Math.abs(dot(pls[i][0], xn)) })).filter(x => !/^common\//.test(x.f.sh)).sort((a, b) => b.k - a.k)[0], own = face && face.k > .5 ? face.f.sh : wears(B) ?? face?.f.sh, sh = own ?? 'common/caulk'
-    const rim = o.d.stud && !tilt ? TORN : sh
+    const rim = o.d.stud && !tilt ? CORE : rf1 || tilt ? coreOf(sh === 'common/caulk' ? sh : /metal@/.test(sh) ? sh : 'roof') : coreOf(sh, B[0][1] - B[0][0])
     let rest: Brush | null = q; const cut = (n: V3, d: number) => { if (!rest) return; const [m, e] = pl(n, d), away = clip(rest, [-m[0], -m[1], -m[2]], -e, rim); if (away && away !== rest) { out.push(away); rest = clip(rest, m, e, rim) } else if (away) { out.push(away); rest = null } }
-    cut([1, 0, 0], 8); cut([-1, 0, 0], D); cut([0, -1, 0], -S[0].a); cut([0, 1, 0], S[S.length - 1].b); if (!rest) continue
+    cut([1, 0, 0], out2); cut([-1, 0, 0], deep); cut([0, -1, 0], -S[0].a); cut([0, 1, 0], S[S.length - 1].b); if (!rest) continue
     let got = false
     for (const s of S) {
       if (!rest) break; const [m, e] = pl([0, 1, 0], s.b), [m2, e2] = pl([0, -1, 0], -s.b); let col: Brush | null = clip(rest, m, e, rim); rest = clip(rest, m2, e2, rim)
@@ -116,21 +149,23 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
         const [ln, ld] = edge(la, lb, -1), [hn, hd] = edge(ha, hb, 1), under = clip(col, [-ln[0], -ln[1], -ln[2]], -ld, rim); if (under) out.push(under)
         const above: Brush | null = clip(col, [-hn[0], -hn[1], -hn[2]], -hd, rim); let mid = clip(col, ln, ld, rim); mid = mid && clip(mid, hn, hd, rim); col = above
         // the loose part is broken up into rows
-        for (let r = Math.floor((Math.min(la, lb) - z0) / size); mid; r++) { const zz = z0 + (r + 1) * size, [n, d] = pl([0, 0, 1], zz), low: Brush | null = zz > Math.max(ha, hb) - 8 ? mid : clip(mid, n, d, rim); mid = low === mid ? null : clip(mid, [-n[0], -n[1], -n[2]], -d, rim); if (low) { got = true; const k = Math.floor(((s.a + s.b) / 2 - y0) / size) + ' ' + r; (loose.get(k) ?? loose.set(k, []).get(k)!).push(low) } }
+        for (let r = Math.floor((Math.min(la, lb) - z0) / size); mid; r++) { const zz = z0 + (r + 1) * size, [n, d] = pl([0, 0, 1], zz), low: Brush | null = zz > Math.max(ha, hb) - 8 ? mid : clip(mid, n, d, rim); mid = low === mid ? null : clip(mid, [-n[0], -n[1], -n[2]], -d, rim); if (low) { got = true; const k = Math.floor(((s.a + s.b) / 2 - y0) / size) + ' ' + r + (rf1 ? ' 1' : ''); (loose.get(k) ?? loose.set(k, []).get(k)!).push(low) } }
       }
       if (col) out.push(col)
     }
+    if (got && rf1) { roofHit.push(rf1); votes.set(sh, (votes.get(sh) ?? 0) + 1); continue }
     if (got && own) { votes.set(sh, (votes.get(sh) ?? 0) + (B[1][1] - B[1][0]) * (B[2][1] - B[2][0])); front = Math.max(front, Math.min(8, B[0][1])); back = Math.min(back, Math.max(-D, B[0][0])) }
   }
+  if (front < back) { front = 0; back = -Math.min(D, 12) }
   if (loose.size) skinWall()
-  if (loose.size && o.d.pre && o.d.stud && !tilt) studs()
+  if (loose.size && o.d.stud && !tilt) studs()
   const drop: Breach['pieces'] = [], fallen: Brush[] = []; if (loose.size && floors.length) breakFloors()
   for (const k of skins) if (k.cut) torn.set(k.q, k.T.flatMap(t => sheets(k.sh, t)))
   /** the timbers a thin wall is nailed to: they stay when the plaster is gone, and go on into what is left above and below */
   function studs() {
     const gap = o.d.stud === 'wide' ? 72 : 34, t = back + (front - back) / 2, d = Math.min(4, Math.max(1.5, (front - back) / 2 - .8)), R = rng(P.length * 53 + Math.round(y1 - y0)), n = Math.floor((y1 - y0 - 12) / gap), y = (y0 + y1) / 2 - (n - 1) / 2 * gap
     for (let i = 0; i < Math.max(1, n); i++) { const a = Math.round(y + i * gap + (R() - .5) * 4), C: number[] = []; for (const e of [a - 3.5, a, a + 3.5]) P.forEach((p, k) => { const q = P[(k + 1) % P.length]; if (p[0] !== q[0] && e >= Math.min(p[0], q[0]) && e < Math.max(p[0], q[0])) C.push(p[1] + (q[1] - p[1]) * (e - p[0]) / (q[0] - p[0])) }); if (C.length < 2) continue
-      const lo = Math.min(...C), hi = Math.max(...C); if (hi - lo > 14) out.push(box(t - d, a - 3.5, lo - 1, t + d, a + 3.5, hi + 1, TORN).moved(X)) }
+      const lo = Math.min(...C), hi = Math.max(...C); if (hi - lo > 14) out.push(box(t - d, a - 3.5, lo - 1, t + d, a + 3.5, hi + 1, STUD).moved(X)) }
   }
   /** the sheets on the wall: what lies in the outline goes to the loose part under it */
   function skinWall() {
@@ -138,7 +173,7 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
     for (const k of skins) {
       const stay: PVert[][] = []; for (const t of k.T) {
         const L = t.map(p => local(v3(p))), b = boxOf(L), n = cross(sub(L[1], L[0]), sub(L[2], L[0])), up = Math.abs(n[2]) / Math.hypot(...n)
-        if (!tilt && up > .7 || b[0][0] < back - 1.5 || b[0][1] > front + 1.5 || b[1][1] < y0 + .5 || b[1][0] > y1 - .5 || b[2][1] < z0 + .5 || b[2][0] > z1 - .5) { stay.push(t); continue }
+        const lean = !tilt && rb < 1e9 && up > .25 && up < .96; if (!tilt && !lean && up > .7 || (lean ? b[0][1] < rb - 1.5 || b[0][0] > rf + 1.5 : b[0][0] < back - 1.5 || b[0][1] > front + 1.5) || b[1][1] < y0 + .5 || b[1][0] > y1 - .5 || b[2][1] < z0 + .5 || b[2][0] > z1 - .5) { stay.push(t); continue }
         let rest = t, any = false; const mine: PVert[][] = [], split = (v: PVert[], p: [V3, number]) => { const away = clipFlat(v, flip(p)); if (away.length) mine.push(away); return clipFlat(v, p) }
         rest = split(rest, pl([0, -1, 0], -S[0].a)); rest = split(rest, pl([0, 1, 0], S[S.length - 1].b))
         for (const s of S) {
@@ -154,8 +189,26 @@ export function breach(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: num
       k.T = stay
     }
   }
-  // broken rafters stay in the edge of a hole in a roof; until it breaks they lie under the loose part
-  if (tilt && loose.size) { const R = rng(Math.round(Math.abs(at[0] * 5 + at[1] * 3 + at[2])) + P.length * 71); for (const s of S) { if (!s.q.length) continue; const y = (s.a + s.b) / 2, lo = Math.max(s.q[0][0], s.q[0][1]), hi = Math.min(s.q.at(-1)![2], s.q.at(-1)![3]); if (hi - lo < 40) continue; for (const e of [-1, 1]) { const len = 7 + R() * Math.min(22, (hi - lo) * .28), z = e < 0 ? lo : hi, f = R() * 5, x1 = back - .3; out.push(prism([[x1 - 4.5, y - 2.5], [x1, y - 2.5], [x1, y + 2.5], [x1 - 4.5, y + 2.5]], e < 0 ? z - 6 : z - len, e < 0 ? [z + len, z + len, z + len - f, z + len - f] : z + 6, JOIST).moved(X)) } } }
+  // the timbers of a roof show in the hole: most rafters run through, some are snapped, battens stick out of the edge; until it breaks they lie under the loose part
+  if (loose.size && (tilt || roofHit.length)) {
+    const R = rng(Math.round(Math.abs(at[0] * 5 + at[1] * 3 + at[2])) + P.length * 71), done: number[] = []
+    for (const k of tilt ? [null] : roofHit) {
+      if (k && (k.nx < .2 || done.some(d => Math.abs(d - Math.atan2(k.nz, k.nx)) < .03))) continue; if (k) done.push(Math.atan2(k.nz, k.nx))
+      // along the slope: where it starts for a height, and the frame the timbers are laid in
+      const len = k ? Math.hypot(k.nx, k.nz) : 1, nx = k ? k.nx / len : 1, nz = k ? k.nz / len : 0, d = k ? k.d / len : 0, F = k ? new Xf(o.yaw, X.pt([nx * d, 0, nz * d]), -Math.atan2(nz, nx) * 180 / Math.PI) : X, cs = Math.abs(nx), low = k ? -k.th - .2 : back - .2, S1 = (z: number) => k ? (z - nz * d) / cs : z
+      const spans = (y: number) => { const C: number[] = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (p[0] !== q[0] && y >= Math.min(p[0], q[0]) && y < Math.max(p[0], q[0])) C.push(p[1] + (q[1] - p[1]) * (y - p[0]) / (q[0] - p[0])) }); return C.sort((a, b) => a - b) }
+      const under = (y: number, z: number) => { const s1 = S1(z); if (!k) return true; const p = F.pt([-Math.min(3, k.th / 2), y, s1]); return list.some(q => roofs.has(q) && (q as Brush).planes().every(([n, e]) => dot(n, p) < e + .5)) }
+      const beam = (ya: number, yb: number, sa: number, sb: number, x1: number, x0: number, snap: number, f = R() * 7) => out.push(snap ? prism([[x0, ya], [x1, ya], [x1, yb], [x0, yb]], sa, [sb, sb, sb - f, sb - f], JOIST).moved(F) : prism([[x0, ya], [x1, ya], [x1, yb], [x0, yb]], sa, sb, JOIST).moved(F))
+      for (let y = Math.ceil((y0 + 10) / 42) * 42; y < y1 - 8; y += 42) { const C = spans(y + .01); for (let i = 0; i + 1 < C.length; i += 2) {
+        // only as far as there is a roof over it
+        let lo = C[i], hi = C[i + 1]; while (lo < hi - 8 && !under(y, lo + 4)) lo += 6; while (hi > lo + 8 && !under(y, hi - 4)) hi -= 6; if (hi - lo < 16) continue
+        const a = S1(lo), b = S1(hi), m = R(); if (m < .55) beam(y - 2.5, y + 2.5, a - 8, b + 8, low, low - 6, 0); else if (m < .9) beam(y - 2.5, y + 2.5, a - 8, a + (b - a) * (.25 + R() * .4), low, low - 6, 1); else continue
+      } }
+      const zs = (v: number) => k ? v * cs + nz * d : v, lo = S1(z0), hi = S1(z1); let n = 0
+      for (let v = Math.ceil(lo / 26) * 26; v < hi && n < 40; v += 26) { const z = zs(v), C: number[] = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (p[1] !== q[1] && z >= Math.min(p[1], q[1]) && z < Math.max(p[1], q[1])) C.push(p[0] + (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1])) }); C.sort((a, b) => a - b)
+        for (let i = 0; i + 1 < C.length; i += 2) { const w = C[i + 1] - C[i]; if (w < 30) continue; for (const e of [0, 1]) { const l = Math.min(w * .48, 6 + R() * R() * 62), ya = e ? C[i + 1] - l : C[i] - 4, yb = e ? C[i + 1] + 4 : C[i] + l; if (!under(e ? yb - 6 : ya + 6, z) || !under(e ? ya : yb, z)) continue; n++; out.push(box(low - .1, ya, v - 1.5, low + 1.3, yb, v + 1.5, JOIST).moved(F)) } } }
+    }
+  }
   const pieces: Breach['pieces'] = [...loose.values()].filter(l => l.some(b => b instanceof Patch || b.faces.some(f => !/^common\//.test(f.sh)))).map(prims => { const v = prims.flatMap(b => b instanceof Brush ? b.verts() : []); return { c: [0, 1, 2].map(i => Math.round((Math.min(...v.map(p => p[i])) + Math.max(...v.map(p => p[i]))) / 2)) as V3, prims } })
   /** the floors behind the wall break back in uneven strips, as the ruins of the game do; torn boards and joists stay in the edge */
   function breakFloors() {
@@ -219,7 +272,7 @@ export function panels(o: Obj, over = false): Panel[] {
 }
 /** cuts every wall the outline lies on; the largest part comes first */
 export function breachAll(list: Prim[], o: Obj, at: V3, ground?: (x: number, y: number) => number, stands: Stands[] = []): { prims: Prim[]; parts: (Breach & { o: Obj; at: V3 })[] } {
-  let prims = list; const parts = panels(o, true).map(q => { const a: V3 = [at[0] + q.off[0], at[1] + q.off[1], at[2]], me = { ...o, yaw: q.yaw, d: { ...o.d, pts: q.pts } }, r = breach(prims, me, a, ground, stands); prims = r.prims; return { ...r, o: me, at: a } }), size = (q: { o: Obj }) => { const b = outlineBox(q.o.d.pts); return (b[2] - b[0]) * (b[3] - b[1]) }
+  let prims = list; const parts = panels(cracked(o), true).map(q => { const a: V3 = [at[0] + q.off[0], at[1] + q.off[1], at[2]], me = { ...o, yaw: q.yaw, d: { ...o.d, pts: q.pts } }, r = breach(prims, me, a, ground, stands); prims = r.prims; return { ...r, o: me, at: a } }), size = (q: { o: Obj }) => { const b = outlineBox(q.o.d.pts); return (b[2] - b[0]) * (b[3] - b[1]) }
   return { prims, parts: parts.sort((a, b) => size(b) - size(a)) }
 }
 /** the highest thing with a flat top below a place, or null */
@@ -234,31 +287,60 @@ export function stonesAt(o: Obj, at: V3, floor: (x: number, y: number) => number
     const b = prism(Array.from({ length: s }, (_, j) => { const a = a0 + j / s * Math.PI * 2, w = r * (.75 + .25 * Math.cos(j * 2.3 + a0)); return [q[0] + Math.cos(a) * w, q[1] + Math.sin(a) * w] as [number, number] }), z - 2, z + h, sh || 'normandy/walls/brick@redbrick1'); b.detail = true; out.push(b) }
   return out
 }
+/** does the leaf of a door hang in this hole, if only in part (the game takes such a door away as well); `m` is the middle of its foot */
+export function inHole(o: Obj, at: V3, m: V3): boolean {
+  if (+(o.d.pitch ?? 0) || !(o.d.pts?.length > 2)) return false
+  return panels(cracked(o)).some(p => { const a = p.yaw * Math.PI / 180, dx = m[0] - at[0] - p.off[0], dy = m[1] - at[1] - p.off[1], x = dx * Math.cos(a) + dy * Math.sin(a), y = dy * Math.cos(a) - dx * Math.sin(a), z = m[2] - at[2]; if (x > 24 || x < -(o.d.depth ?? 32) - 12) return false
+    return [30, 50, 75].some(h => { let n = false; const P = p.pts, v = z + h; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > v !== P[j][1] > v && y < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) n = !n; return n }) })
+}
+/** how far from the wall a triangle may lie to go with the outline: [behind, before], or null when it stays. `n` points out of its face; both in the space of the outline */
+function reachOf(l: V3[], n: V3, D: number, z0: number, tilt: boolean): [number, number] | null {
+  const a = Math.min(...l.map(v => v[0])), b = Math.max(...l.map(v => v[0])), u = Math.abs(n[2]), nx = n[2] < 0 ? -n[0] : n[0]
+  if (!tilt && u > .25 && u < .96 && Math.max(...l.map(v => v[2])) > z0 + 24) { const k = nx < -.15 ? Math.max(D, 44 - b) : nx > .15 ? 420 : Math.max(D, 56); return b < -k + .5 || a > FRONT + 20 ? null : [k, FRONT + 20] }
+  if (b > 8) return !tilt && a > -60 && a < 9 && b < FRONT + 16 && Math.min(...l.map(v => v[2])) > z0 + 16 ? [D, FRONT + 20] : null
+  return a < -D - .5 ? null : [D, 8]
+}
+/** the part of some triangles that lies in the outline: what will break, to be painted on the screen */
+export function taken(pos: ArrayLike<number>, idx: ArrayLike<number> | null, o: Obj, at: V3, room = 60000): number[] {
+  const out: number[] = [], tilt = !!+(o.d.pitch ?? 0), D = o.d.depth ?? 32, n = idx ? idx.length : pos.length / 3
+  for (const p of panels(cracked(o), true)) {
+    const A: V3 = [at[0] + p.off[0], at[1] + p.off[1], at[2]], X = new Xf(p.yaw, A, +(o.d.pitch ?? 0)), S = slices(p.pts, 1e4), [y0, z0, y1, z1] = outlineBox(p.pts), ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => X.vec(v as V3))
+    for (let i = 0; i + 2 < n && out.length < room; i += 3) {
+      const l = [0, 1, 2].map(k => { const j = (idx ? idx[i + k] : i + k) * 3, e: V3 = [pos[j] - A[0], pos[j + 1] - A[1], pos[j + 2] - A[2]]; return [dot(e, ax[0]), dot(e, ax[1]), dot(e, ax[2])] as V3 })
+      if (l.every(v => v[1] < y0) || l.every(v => v[1] > y1) || l.every(v => v[2] < z0) || l.every(v => v[2] > z1)) continue
+      const m = cross(sub(l[1], l[0]), sub(l[2], l[0])), q = Math.hypot(...m); if (q < .01) continue; const R = reachOf(l, [m[0] / q, m[1] / q, m[2] / q], D, z0, tilt); if (!R) continue
+      const V = clipFlat(clipFlat(l as any as PVert[], [[1, 0, 0], R[1]]), [[-1, 0, 0], R[0]]); if (V.length < 3) continue
+      for (const s of S) { const w = s.b - s.a, col = clipFlat(clipFlat(V, [[0, -1, 0], -s.a]), [[0, 1, 0], s.b]); if (col.length < 3) continue
+        for (const [la, lb, ha, hb] of s.q) { const e = (a: number, b: number, up: number): [V3, number] => { const h = Math.hypot(w, b - a), g: V3 = [0, -(b - a) / h * up, w / h * up]; return [g, g[1] * s.a + g[2] * a] }, t = clipFlat(clipFlat(col, e(la, lb, -1)), e(ha, hb, 1)); for (let k = 1; k + 1 < t.length; k++) for (const v of [t[0], t[k], t[k + 1]]) out.push(...X.pt(v3(v))) } }
+    }
+  }
+  return out
+}
 /** the same hole in a building of the game, of which the editor only has triangles: for the picture on the screen */
 export function cutBatches<T extends { sh: string; texel: boolean; pos: number[]; nrm: number[]; uv: number[]; col?: number[] }>(L: T[], o: Obj, at: V3): T[] {
-  for (const p of panels(o, true)) {
-    const A: V3 = [at[0] + p.off[0], at[1] + p.off[1], at[2]], X = new Xf(p.yaw, A, +(o.d.pitch ?? 0)), D = o.d.depth ?? 32, S = slices(p.pts, 1e4), ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => X.vec(v as V3)), loc = (q: V3): V3 => { const e = sub(q, A); return [dot(e, ax[0]), dot(e, ax[1]), dot(e, ax[2])] }
+  for (const p of panels(cracked(o), true)) {
+    const A: V3 = [at[0] + p.off[0], at[1] + p.off[1], at[2]], X = new Xf(p.yaw, A, +(o.d.pitch ?? 0)), D = o.d.depth ?? 32, S = slices(p.pts, 1e4), low = outlineBox(p.pts)[1], ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => X.vec(v as V3)), loc = (q: V3): V3 => { const e = sub(q, A); return [dot(e, ax[0]), dot(e, ax[1]), dot(e, ax[2])] }
     let back = 0, top = 0, sh = ''; const area = new Map<string, number>()
     L = L.map(b => {
       const n: T = { ...b, pos: [], nrm: [], uv: [], ...(b.col ? { col: [] } : {}) }; let any = false
       for (let i = 0; i < b.pos.length / 9; i++) {
         const w = [0, 1, 2].map(k => [...b.pos.slice(i * 9 + k * 3, i * 9 + k * 3 + 3), b.uv[i * 6 + k * 2], b.uv[i * 6 + k * 2 + 1], b.col?.[i * 3 + k] ?? 1, 0, 0, 0] as PVert), l = w.map(v => loc(v3(v))), whole = () => { n.pos.push(...b.pos.slice(i * 9, i * 9 + 9)); n.nrm.push(...b.nrm.slice(i * 9, i * 9 + 9)); n.uv.push(...b.uv.slice(i * 6, i * 6 + 6)); if (b.col) n.col!.push(...b.col.slice(i * 3, i * 3 + 3)) }
-        if (l.some(v => v[0] > 8 || v[0] < -D - .5)) { whole(); continue }
+        const m0 = cross(sub(l[1], l[0]), sub(l[2], l[0])), q0 = Math.hypot(...m0) || 1, Rc = reachOf(l, [m0[0] / q0, m0[1] / q0, m0[2] / q0], D, low, !!+(o.d.pitch ?? 0)); if (!Rc) { whole(); continue }
         const put = (v: PVert[]) => { for (let k = 1; k + 1 < v.length; k++) for (const q of [v[0], v[k], v[k + 1]]) { n.pos.push(q[0], q[1], q[2]); n.uv.push(q[3], q[4]); n.nrm.push(...b.nrm.slice(i * 9, i * 9 + 3)); if (b.col) n.col!.push(q[5]) } }
         let rest = w as PVert[], hit = false; const keep: PVert[][] = []
         const split = (v: PVert[], m: V3, d: number) => { const g = X.vec(m), e = d + dot(g, A), away = clipFlat(v, [[-g[0], -g[1], -g[2]], -e]); if (away.length) keep.push(away); return clipFlat(v, [g, e]) }
-        rest = split(rest, [0, -1, 0], -S[0].a); if (rest.length) rest = split(rest, [0, 1, 0], S[S.length - 1].b)
+        rest = split(rest, [0, -1, 0], -S[0].a); if (rest.length) rest = split(rest, [-1, 0, 0], Rc[0]); if (rest.length) rest = split(rest, [1, 0, 0], Rc[1]); if (rest.length) rest = split(rest, [0, 1, 0], S[S.length - 1].b)
         for (const s of S) { if (!rest.length) break; const g = X.vec([0, 1, 0]), e = s.b + dot(g, A); let col = clipFlat(rest, [g, e]); rest = clipFlat(rest, [[-g[0], -g[1], -g[2]], -e]); const W = s.b - s.a
           for (const [la, lb, ha, hb] of s.q) { if (!col.length) break; const N = (a: number, c: number, u: number): [V3, number] => { const k = Math.hypot(W, c - a), m: V3 = [0, -(c - a) / k * u, W / k * u]; return [m, m[1] * s.a + m[2] * a] }; col = split(col, ...N(la, lb, -1)); if (!col.length) break; const [m, d] = N(ha, hb, 1), q = X.vec(m), f = d + dot(q, A); if (clipFlat(col, [q, f]).length) hit = true; col = clipFlat(col, [[-q[0], -q[1], -q[2]], -f]) }
           if (col.length) keep.push(col) }
         if (!hit) { whole(); continue } any = true; for (const v of keep) put(v)
-        const c = cross(sub(l[1], l[0]), sub(l[2], l[0])), sz = Math.abs(c[0]); if (sz > 1) { back = Math.min(back, ...l.map(v => v[0])); const t = (area.get(b.sh) ?? 0) + sz; area.set(b.sh, t); if (t > top && b.texel) { top = t; sh = b.sh } }
+        const c = cross(sub(l[1], l[0]), sub(l[2], l[0])), sz = Math.abs(c[0]); if (sz > 1 && Rc[0] === D && Rc[1] === 8) { back = Math.min(back, ...l.map(v => v[0])); const t = (area.get(b.sh) ?? 0) + sz; area.set(b.sh, t); if (t > top && b.texel) { top = t; sh = b.sh } }
       }
       return any ? n : b
     })
     // the inside of the wall in the edge of the hole
-    const T = L.find(b => b.sh === sh && b.texel); if (T && back < -1) { const n: T = { ...T, pos: [...T.pos], nrm: [...T.nrm], uv: [...T.uv], ...(T.col ? { col: [...T.col] } : {}) }; let run = 0; p.pts.forEach((a, i) => { const b = p.pts[(i + 1) % p.pts.length], w = Math.hypot(b[0] - a[0], b[1] - a[1]), m = X.vec([0, -(b[1] - a[1]) / (w || 1), (b[0] - a[0]) / (w || 1)]), q = [[0, a[0], a[1], run, 0], [0, b[0], b[1], run + w, 0], [back, b[0], b[1], run + w, back], [back, a[0], a[1], run, back]]
-      for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { n.pos.push(...X.pt(q[k].slice(0, 3) as V3)); n.nrm.push(...m); n.uv.push(q[k][3] * 4, q[k][4] * 4); n.col?.push(.8) } run += w }); L = L.map(b => b === T ? n : b) }
+    const T = L.find(b => b.sh === sh && b.texel); if (T && back < -1) { const n: T = { ...T, sh: o.d.stud ? CORE : coreOf(sh, -back), pos: [], nrm: [], uv: [], ...(T.col ? { col: [] } : {}) }; let run = 0; p.pts.forEach((a, i) => { const b = p.pts[(i + 1) % p.pts.length], w = Math.hypot(b[0] - a[0], b[1] - a[1]), m = X.vec([0, -(b[1] - a[1]) / (w || 1), (b[0] - a[0]) / (w || 1)]), q = [[0, a[0], a[1], run, 0], [0, b[0], b[1], run + w, 0], [back, b[0], b[1], run + w, back], [back, a[0], a[1], run, back]]
+      for (const k of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { n.pos.push(...X.pt(q[k].slice(0, 3) as V3)); n.nrm.push(...m); n.uv.push(q[k][3] * 4, q[k][4] * 4); n.col?.push(.8) } run += w }); L = [...L, n] }
   }
   return L
 }
@@ -278,4 +360,13 @@ export function carryHoles(a: Obj[], b: Obj[]): Obj[] {
     return { ...o, yaw: r(((o.yaw + h1.yaw - h0.yaw) % 360 + 360) % 360), p: [r(h1.p[0] + x * c - y * s), r(h1.p[1] + x * s + y * c), r(o.p[2] + h1.p[2] - h0.p[2])] as Obj['p'] }
   })
   return any ? out : b
+}
+
+/** What is loose casts no shadow when the light is made: the wall under eaves that can break would stand in the sun and give the place away. This unseen core of the part of `b` that reaches out over the wall (`X`: the drawn face) casts it. What lies behind the face gets none: the rafters laid bare later would be black. */
+export function shade(b: Brush, X: Xf): Brush | null {
+  const seen = b.faces.filter(f => !/^common\//.test(f.sh)); if (!seen.length || seen.some(f => /glass|window|lace|curtain|masked/i.test(f.sh))) return null
+  const F: [V3, V3, V3] = [X.pt([2, 0, 0]), X.pt([2, 64, 0]), X.pt([2, 0, 64])], [n0, d0] = planeOf(F), out = X.vec([1, 0, 0]), face = (p: [V3, V3, V3]): Face => ({ p, sh: 'common/shadow', t: T0() })
+  if (!b.verts().some(p => (dot(n0, p) - d0) * dot(n0, out) > 3)) return null
+  const q = new Brush([...b.faces.map(f => face(f.p)), face(dot(n0, out) < 0 ? F : [F[0], F[2], F[1]])]); q.detail = true
+  return q.verts().length >= 4 ? q : null
 }

@@ -6,6 +6,10 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.52.0: baştan kırık ve sonradan kırılan duvar, çatı, kat arası, tahta dikmeli duvar (oyunda, hileler açık) | kiriş, mertek, moloz ve dikmeler yerinde; kapı tamamen kayboldu |
+| 0.52.0: oyuncu bakarken bekleyen iş (oyunda, hileler açık) | 4 saniye bakarken beklediler, dönünce oldu |
+| 0.52.0: bütün iş, olay, koşul ve ayarların arayüzden bulunması (editörde) | 177 iş, 68 olay, 36 koşul; eksik yok |
+| 0.52.0: birim testleri | 1016 geçti, 0 kaldı |
 | 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
 | 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
 | 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |

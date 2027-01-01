@@ -893,6 +893,12 @@ A wall can be broken from the start. No event and no bomb is needed.
 
 Click the place to set its width and height, whether rubble lies at its foot and how deep it goes. With little depth the wall is only hollowed out. Drag it elsewhere, or delete it and the wall is whole again. Soldiers walk through a hole as tall as a man. It works on what you built yourself, not on the walls of an original map.
 
+A broken place looks like the ones in the original maps: torn stones at the edge, joists between the storeys, broken rafters in the roof and rubble at the foot. A door or shutters inside the outline go too.
+
+**Torn wall with its wooden frame:** choose **Draw › Torn wall with its wooden frame** and draw on a wall. The plaster is gone and the studs stay.
+
+**How deep:** while the place is selected an orange box shows how far it goes in, with the depth written beside it. The top, the front and the back are painted together; what is painted is what breaks.
+
 **Earth behind the wall:** the earth in the opening is taken away by itself. Click the broken place and choose **Opens** or **Stays**, a level way through or a slope up to the top, and how gently the sides come down.
 
 **Taking a part out of a wall:** select the wall and press **Take out a part**. The stretch under the mouse shines yellow; click it, or drag along the wall for as much as you want. That part then has its own type, height and earth.
@@ -900,7 +906,7 @@ Click the place to set its width and height, whether rubble lies at its foot and
 **Walls inside a house:** go into the house or open the roof and draw the broken place on the inner wall. Then set **Wooden studs in the hole** to **Close** (men shoot through but cannot pass) or **Wide** (one can walk through).
 
 ## Drawing a part that breaks
-1. Pick **Build › Draw with the pen**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
+1. Pick **Draw › Breakable part** at the top, or the pen under **Breakable parts** on the **Build** page. At first only bombs, tanks and the Panzerfaust break it; for bullets set **What breaks it** to **Bullets too**. Hold the button on a house, a wall or a block and draw the outline of the part. **Ready hole** and the square one are placed with one click.
 2. Set it on the right: what breaks it (any explosion, only tanks and Panzerfaust, bullets too, only the scenario), how many bullets it takes, whether a vehicle breaks it by driving through, where the pieces fly, its width and height.
 3. Shutters and doors inside the outline break with it. Drag it to another place on the same wall or on another one. It moves with its building and goes away when the building is deleted.
 
@@ -910,6 +916,17 @@ Click the place to set its width and height, whether rubble lies at its foot and
 - **Roofs too:** draw with the same pen on a slanted or a flat roof. The pieces fall in and broken rafters stay in the edge.
 - In the scenario the event **Breakable part is hit / breaks** starts what you like, and the action **Break a part of a wall** breaks it.
 - The switch that keeps it whole leaves the wall standing but still tells the scenario about the hit.
+- **Studs that stay:** the card **Torn wall with its wooden frame** is here as well. The plaster and the stone fall, the studs stay. **Wooden studs in the hole** changes it later.
+- **How deep it breaks:** the orange box shows it. Everything painted, from the roof to the floor, breaks together.
+
+## When the player is not looking
+To keep a soldier from vanishing before the player's eyes:
+1. Open **Scenario** at the top and choose your event. Add the action that removes him if it is not there yet; in Easy mode press **Show all** or search for it.
+2. Click the row of the action, beside the coloured words: its settings open. Killing, teleporting and hiding have the same setting.
+3. Set **If the player is looking at it** to **Waits until he looks away**.
+4. With **Waits at most** at 0 it waits as long as it takes. With a number of seconds it happens in the end even if it is seen.
+
+The actions below it in the list wait as well.
 
 ## Come, fire so many shots, throw a grenade
 - **Shoot at** takes a number of shots: he fires exactly that many. With 0 he fires for the seconds you set. The target can be a point, a man, a vehicle or a part you drew.

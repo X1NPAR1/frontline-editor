@@ -49,7 +49,7 @@ const LIST: Record<string, [string, string, string, string?, string?, string?]> 
   'Çatıyı çevir': ['Çatının yönü', 'Çevrilsin', 'Böyle kalsın', 'Direction of the roof', 'Turned', 'As it is'], 'Dokuyu çevir': ['Dokunun yönü', 'Çevrilsin', 'Böyle kalsın', 'Direction of the texture', 'Turned', 'As it is'],
   'Uçları birleştir': ['İki ucu', 'Birleşsin', 'Açık kalsın', 'The two ends', 'Joined', 'Left open'],
   'Ortası yıkık': ['Ortası', 'Yıkık olsun', 'Sağlam olsun', 'The middle', 'Broken', 'Whole'],
-  'Kırılmasın, yalnız olay çalışsın': ['Vurulunca', 'Kırılmasın, yalnız olay çalışsın', 'Kırılsın', 'When hit', 'Only the event runs', 'Breaks'],
+  'Kırılmasın, yalnız olay çalışsın': ['Kırılacağı an', 'Kırılmasın, yalnız olay çalışsın', 'Kırılsın', 'When it would break', 'Only the event runs', 'Breaks'],
   'Toz ve ses': ['Kırılırken toz ve ses', 'Çıksın', 'Çıkmasın', 'Dust and sound', 'With', 'Without'],
   'Ağaçların arkasında zemin bitsin': ['Ağaçların arkasında zemin', 'Bitsin', 'Devam etsin', 'The ground behind the trees', 'Ends', 'Goes on'],
   'Düz taban: üst kat, kapı ya da pencere içi': ['Alt kenarı', 'Dümdüz olsun', 'Yeri izlesin', 'Its lower edge', 'Level', 'Follows the ground'],

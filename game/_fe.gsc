@@ -1713,6 +1713,64 @@ player_sees (org, range)
 	return t["fraction"] > 0.97;
 }
 
+// is this place on his screen; "near": a wall or a vehicle stops the look this far before its middle
+on_screen (org, near)
+{
+	eye = level.player.origin + (0, 0, 60);
+	if (distance (eye, org) < 24)
+		return true;
+	// only the way he faces counts, not how high he looks
+	if (distance ((eye[0], eye[1], 0), (org[0], org[1], 0)) > 40 && ahead (eye, level.player.angles[1], org) < 0.6)
+		return false;
+	t = bullettrace (eye, org, false, level.player);
+	return distance (t["position"], org) < near;
+}
+// does he see any of them
+eyes_on (ref)
+{
+	if (ref == "" || ref == "@player")
+		return false;
+	list = self ents (ref);
+	for (i = 0; i < list.size; i++)
+	{
+		if (list[i] == level.player)
+			continue;
+		o = list[i].origin;
+		if (issentient (list[i]))
+		{
+			if (on_screen (o + (0, 0, 10), 8) || on_screen (o + (0, 0, 40), 8) || on_screen (o + (0, 0, 66), 8))
+				return true;
+			continue;
+		}
+		if (on_screen (o + (0, 0, 50), 170) || on_screen (o + (90, 0, 50), 60) || on_screen (o - (90, 0, -50), 60) || on_screen (o + (0, 90, 50), 60) || on_screen (o - (0, 90, -50), 60))
+			return true;
+	}
+	if (list.size)
+		return false;
+	if (isdefined (level.fe_gun[ref]))
+		return on_screen (level.fe_gun[ref].org + (0, 0, 40), 60);
+	if (!isdefined (level.fe_org[ref]))
+		return false;
+	o = level.fe_org[ref];
+	return on_screen (o + (0, 0, 20), 90) || on_screen (o + (70, 0, 40), 60) || on_screen (o - (70, 0, -40), 60) || on_screen (o + (0, 70, 40), 60) || on_screen (o - (0, 70, -40), 60);
+}
+// the action behind this line waits for a moment in which the player looks elsewhere
+a_unseen (a, b, late)
+{
+	end = gettime() + late * 1000;
+	quiet = 0;
+	while (quiet < 3)
+	{
+		if (self eyes_on (a) || self eyes_on (b))
+			quiet = 0;
+		else
+			quiet++;
+		if (late > 0 && gettime() > end)
+			return;
+		wait (0.1);
+	}
+}
+
 // 1: straight ahead of this direction, -1: right behind it
 ahead (org, yaw, to)
 {
