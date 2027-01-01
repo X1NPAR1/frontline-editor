@@ -6,6 +6,9 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.53.1: olayla yıkılan tahta köprü (oyunda; godmode, noclip, notarget açık) | patladı, suya çöktü; iki asker çökmeden önce yürüyerek geçti, iki asker çöktükten sonra karşıya geçmedi |
+| 0.53.1: taş ve demir köprü | yalnız birim testinde denendi, oyunda denenmedi |
+| 0.53.1: birim testleri | 1023 geçti, 0 kaldı |
 | 0.53.0: patlayan Tiger ve Panzer IV: iki kişi ölür, sağ kalır, biri ölür, kimse atlamaz; üst, sol, arka (oyunda; godmode, noclip, notarget açık) | her biri seçilen yere düştü; sağ kalanlar yerlerine koştu, etiketle verilen emre uydu |
 | 0.53.0: Sovyet tankı mini haritada, patlayınca mini haritadan kalkması, gizli seçilen tank (oyunda, hileler açık) | doğru; Sovyet tankından kimse atlamadı |
 | 0.53.0: bir asker, bir etiketin hepsi ya da bütün Almanlar araca binince ve inince olay (oyunda, hileler açık) | dört biçim de doğru anda çalıştı |

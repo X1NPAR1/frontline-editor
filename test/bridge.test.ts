@@ -22,3 +22,13 @@ test('every kind is made of sound convex pieces, straight and bent', () => {
   }
 })
 test('a broken bridge has no middle', () => { const p = bridgesFor(land()), b = p.objs.find(o => o.t === 'bridge')!; b.d.broken = true; const g = new Ground(p), d = deckOf(b, g)!; const m = d.P[Math.round(d.P.length / 2) - 1]; assert.equal(deckAt([d], m[0], m[1]), null); assert.ok(deckNodes(d).every(n => Math.abs(n[0]) > 60)) })
+import { build as compile } from '../src/core/compile.ts'
+import type { Assets } from '../src/core/compile.ts'
+const NONE: Assets = { model: () => ({ mins: [-20, -20, 0], maxs: [20, 20, 40], coll: true }), alias: n => [n + ',,x.wav'], building: () => null, size: () => [256, 256], hasAnim: () => true, hull: () => [-30, -30, 30, 30], character: () => 'x' }
+test('a bridge an event brings down is made of pieces that can fall, any other is part of the ground', () => {
+  for (const line of Object.keys(BRIDGES)) for (const how of ['fall', '']) {
+    const p = bridgesFor(land()), b = p.objs.find(o => o.t === 'bridge')!; b.d.line = line; (p.objs as any).push(newObj(p, 'player', [-1200, 0, 0], 0)); if (how) (p.events as any[]).push({ id: 'e900', name: 'k', on: { t: 'called', a: {} }, repeat: false, enabled: true, delay: 0, any: false, conds: [], acts: [{ t: 'collapse', a: { o: b.id, how } }], x: 0, y: 0 })
+    const c = compile(p, NONE), n = c.map.split(`"targetname" "fe_${b.id}"`).length - 1
+    if (!how) { assert.equal(n, 0); continue } assert.ok(n >= 3 && n <= 10, line + ' ' + n); assert.ok(c.gsc.includes(`level.fe_big["${b.id}"]`)); assert.ok(c.gsc.includes('b.span = 1;')); assert.ok(c.gsc.includes(`fe_spanids.size] = "${b.id}"`)); assert.equal(c.map.split('\n}').filter(q => q.includes(`"fe_${b.id}"`)).length, n); assert.ok(c.map.split('"classname"').filter(q => q.includes(`"targetname" "fe_${b.id}"`)).every(q => q.includes('"spawnflags" "1"'))); assert.ok(!c.map.includes(`fe_${b.id}_r"`))
+  }
+})

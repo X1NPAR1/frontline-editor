@@ -17,6 +17,7 @@ tables()
 	level.fe_took = [];
 	level.fe_down = [];
 	level.fe_big = [];
+	level.fe_spanids = [];
 	level.fe_burn = [];
 	level.fe_mg = [];
 	level.fe_mgb = [];
@@ -273,6 +274,8 @@ run_all()
 		if (isdefined (v.enter))
 			thread veh_enter (v);
 	}
+	for (i = 0; i < level.fe_spanids.size; i++)
+		span_open (level.fe_spanids[i]);
 	for (i = 0; i < level.fe_gunids.size; i++)
 		level.fe_gun[level.fe_gunids[i]] thread gun_run();
 	for (i = 0; i < level.fe_reliefids.size; i++)
@@ -15247,6 +15250,17 @@ a_collapse (o, how)
 	}
 	else
 		boom (org + (0, 0, 20), 160, 60);
+	// nobody tries to walk over a bridge that is gone
+	if (isdefined (big) && isdefined (big.span))
+		for (i = 0; i < list.size; i++)
+		{
+			if (list[i].classname != "script_brushmodel")
+				continue;
+			at = list[i].origin;
+			list[i].origin = at + (0, 0, 40);
+			list[i] disconnectpaths();
+			list[i].origin = at;
+		}
 	for (i = 0; i < list.size; i++)
 	{
 		if (list[i].classname == "script_brushmodel")
@@ -15256,6 +15270,15 @@ a_collapse (o, how)
 		else
 			list[i] thread piece_down (how, org, drop, size);
 	}
+}
+
+// a bridge that can fall is made of moving parts, and the game starts with the way over them shut
+span_open (o)
+{
+	list = things_of (o);
+	for (i = 0; i < list.size; i++)
+		if (list[i].classname == "script_brushmodel")
+			list[i] connectpaths();
 }
 
 piece_down (how, org, drop, size)
