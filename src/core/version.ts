@@ -7,3 +7,5 @@ export function readRelease(j: any, home = 'https://github.com/X1NPAR1/frontline
   if (!j || j.draft || j.prerelease || !/^v?\d+\.\d+\.\d+$/.test(j.tag_name ?? '')) return null; const v = j.tag_name.replace(/^v/, ''), a = (j.assets ?? []).find((q: any) => q.name === `FrontlineEditor-Setup-${v}.exe`), sha = /^sha256:([0-9a-f]{64})$/.exec(a?.digest ?? '')?.[1]
   return a && sha && String(a.browser_download_url).startsWith(home) ? { v, url: a.browser_download_url, size: a.size, sha, name: a.name, page: j.html_url } : null
 }
+/** installers in a folder that the running version does not need any more: its own, older ones and broken downloads of them */
+export const oldSetups = (files: string[], now: string) => files.filter(f => { const m = /^FrontlineEditor-Setup-(\d+\.\d+\.\d+)\.exe(\.part)?$/.exec(f); return !!m && !newer(m[1], now) })

@@ -503,7 +503,11 @@ export function roadJoints(o: Obj, roads: Obj[]): (Joint | null)[] {
 }
 const lookOf = (o: Obj) => roadLook(o.d.tex || (LINEMAT[o.d.line] ?? LINEMAT.dirtroad).top, !!o.d.turn)
 /** half the width of one lane */
-export const laneOf = (o: Obj) => o.d.twin ? Math.max(12, (o.d.w - Math.min(o.d.mid ?? 36, o.d.w * .6)) / 4) : o.d.w / 2
+/** the strip between two lanes. 36 was put there by itself up to 0.50 and only looked like a crack: it counts as none */
+export const midOf = (o: Obj): number => o.d.mid === undefined || o.d.mid === 36 ? 0 : o.d.mid
+/** lanes with nothing between them lie over each other by this part, so that their soft sides hide no crack */
+const lapOf = (o: Obj): number => midOf(o) || hardRoad(o) ? 0 : .24
+export const laneOf = (o: Obj) => o.d.twin ? Math.max(12, midOf(o) ? (o.d.w - Math.min(midOf(o), o.d.w * .6)) / 4 : o.d.w * (1 + lapOf(o)) / 4) : o.d.w / 2
 /** a road whose look cannot fade at the sides */
 const hardRoad = (o: Obj) => { const q = lookOf(o); return walkOf(o) > 0 || q.g !== 'soft' && !q.own }
 /** the middle line of a road, whose ends run on to the middle of the road they meet */
@@ -532,7 +536,7 @@ export function roadPatches(o: Obj, g: Ground, objs: Obj[] = []): Patch[] {
   // two lanes: the same picture twice, side by side in the width of the road
   const lane = laneOf(o), sides = o.d.twin ? [-1, 1] : [0], N = P.length, ends = new Set([0, N - 1]), F = frames(P).map((f, i) => ({ ...f, i })).filter(f => ends.has(f.i) || [1, -1].every(c => nearest(f.p[0] + f.nx * c * w, f.p[1] + f.ny * c * w, P).d > w - 1.5)), laid: PVert[][][] = sides.map(sd => F.map(({ i, ...f }) => {
     const p = f.p, k = mouth(p[0], p[1]) * fitW(p[0], p[1]), end = soft && !loop && (i === 0 && !J[0] || i === N - 1 && !J[1]) ? 0 : 1
-    return cols.map((c, j) => { const e = sd ? sd * (1 - lane / w) + c * lane / w : c, x = p[0] + f.nx * e * w * k, y = p[1] + f.ny * e * w * k; let z = held ? low(x, y) : g.bare(x, y); if (!held) for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift, ...(look.fit ? roadUV(look, run.at + run.dir * f.l, run.dir * c, lane * 2, kerb && !sd) : roadUV(look, run.at + run.dir * f.l, run.dir * c * k, lane * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
+    return cols.map((c, j) => { const e = sd ? sd * (1 - lane / w) + c * lane / w : c, x = p[0] + f.nx * e * w * k, y = p[1] + f.ny * e * w * k; let z = held ? low(x, y) : g.bare(x, y); if (!held) for (const q of [-28, 28]) z = Math.max(z, g.bare(x + q, y) - 2, g.bare(x, y + q) - 2); const u = paved.reduce((s, q) => Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w + 26) / 24))), 1) * (soft ? J.reduce((s, q) => q?.side ? Math.min(s, Math.max(0, Math.min(1, (nearest(x, y, q.P).d - q.w * .12) / (q.w * .3)))) : s, 1) : 1); return [x, y, z + lift + (sd > 0 && lapOf(o) ? .3 : 0), ...(look.fit ? roadUV(look, run.at + run.dir * f.l, run.dir * c, lane * 2, kerb && !sd) : roadUV(look, run.at + run.dir * f.l, run.dir * c * k, lane * 2)), 255, 255, 255, Math.round(al[j] * end * u)] as PVert })
   }))
   const top = soft && look.own ? look.own : look.sh, out: Patch[] = []; for (const rows of laid) for (let i = 0; i < rows.length - 1; i += 12) out.push(new Patch(top, rows.slice(i, i + 13), 8).up())
   return keepGround([...out, ...(kerb ? walkPatches(o, g.walks, (x, y) => g.bare(x, y)) : [])], g.decks.length ? (x, y) => g.gone(x, y) || g.deck(x, y, -6) !== null : g.gone)

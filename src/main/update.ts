@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { newer, readRelease } from '../core/version.ts'
+import { newer, oldSetups, readRelease } from '../core/version.ts'
 import type { Release } from '../core/version.ts'
 
 export const RELEASES = 'https://github.com/X1NPAR1/frontline-editor/releases/latest', API = 'https://api.github.com/repos/X1NPAR1/frontline-editor/releases/latest'
@@ -24,6 +24,19 @@ export class Updater {
   }
   /** installers of older updates are not needed any more */
   sweep(keep = '') { try { for (const f of fs.readdirSync(this.dir)) if (/^FrontlineEditor-Setup-[\d.]+\.exe(\.part)?$/.test(f) && f !== keep) fs.rmSync(path.join(this.dir, f), { force: true }) } catch { /* nothing there */ } }
+  /** after an update the installer that did it, and the copy the setup keeps for itself, only take up room; right after the start it may still be running, so it is tried again */
+  clean(waits = [0, 5000, 20000, 60000, 300000]) {
+    if (!this.st.can) return
+    const once = () => {
+      let left = false; const drop = (f: string) => { try { fs.rmSync(f, { force: true }) } catch { left = true } }
+      let files: string[] = []; try { files = fs.readdirSync(this.dir) } catch { /* never updated */ }
+      for (const f of oldSetups(files, this.st.now)) drop(path.join(this.dir, f))
+      const kept = !this.test && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'frontline-editor-updater') : ''
+      if (kept) { drop(path.join(kept, 'installer.exe')); try { fs.rmdirSync(kept) } catch { /* not there, or something else lies in it */ } }
+      return left
+    }
+    const go = (i: number) => { if (i < waits.length) setTimeout(() => { if (once()) go(i + 1) }, waits[i]).unref?.() }; go(0)
+  }
   load() { return this.busy ??= this.load1().finally(() => { this.busy = null }) }
   private async load1() {
     const R = this.rel; if (!R || !this.st.can || this.st.s === 'ready') return this.st; fs.mkdirSync(this.dir, { recursive: true }); this.sweep(R.name); const f = path.join(this.dir, R.name), part = f + '.part', hash = createHash('sha256'); this.put({ s: 'load', frac: 0 })

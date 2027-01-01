@@ -5,7 +5,7 @@ import { breaks, doorBoxes, freeDoor, kindFor, listDoors, opens, putDoor } from 
 import { buildHouse, doorsOf } from '../src/core/house.ts'
 import { toBatches } from '../src/core/tris.ts'
 import { Xf } from '../src/core/mapfile.ts'
-import { newer, readRelease } from '../src/core/version.ts'
+import { newer, oldSetups, readRelease } from '../src/core/version.ts'
 
 const house = (d = {}) => { const p = newProject(), o = newObj(p, 'house', [0, 0, 0], 0, { w: 640, l: 448, fl: 2, rooms: 2, stairs: true, ...d }); p.objs.push(o); return { p, o } }
 test('the two switches and the kinds of a door agree', () => { for (const a of [true, false]) for (const b of [true, false]) { const k = kindFor(a, b); assert.equal(opens(k), a); assert.equal(breaks(k), b) } })
@@ -37,3 +37,4 @@ test('a picture of a double door is parted: its left half on the left leaf, its 
     for (const d of L) { const q = toBatches(d.prims).find(q => !q.texel)!; for (let i = 0; i < q.uv.length / 2; i++) { const r = Math.hypot(q.pos[i * 3] - d.hinge[0], q.pos[i * 3 + 1] - d.hinge[1]), u = q.uv[i * 2]; if (r > 20 && [0, .5, 1].some(v => Math.abs(u - v) < .001)) assert.ok(Math.abs(u - .5) < .001 || Math.abs(q.nrm[i * 3]) + Math.abs(q.nrm[i * 3 + 1]) < .5 || r < 30, `${d.key} ${u}`) } } }
   assert.equal(D(false).filter(d => d.key.startsWith(n)).length, 1)
 })
+test('installers of finished updates are thrown away, a newer one stays', () => { assert.deepEqual(oldSetups(['FrontlineEditor-Setup-0.50.1.exe', 'FrontlineEditor-Setup-0.51.0.exe', 'FrontlineEditor-Setup-0.9.0.exe.part', 'FrontlineEditor-Setup-0.52.0.exe', 'tried.txt', 'map.exe'], '0.51.0'), ['FrontlineEditor-Setup-0.50.1.exe', 'FrontlineEditor-Setup-0.51.0.exe', 'FrontlineEditor-Setup-0.9.0.exe.part']) })

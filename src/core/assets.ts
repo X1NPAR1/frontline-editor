@@ -72,6 +72,8 @@ export class Game implements Assets {
   alias(n: string) { return this.al.get(n.toLowerCase()) ?? null }
   /** how a man moves while an animation plays, every twentieth of a second */
   animWay(n: string): [number, number][] { const b = this.fs.read('xanim/' + n); return b ? wayOf(parseXAnim(b)) : [] }
+  /** how long an animation lasts, in seconds */
+  animSecs(n: string): number { const b = this.fs.read('xanim/' + n); if (!b) return 0; const x = parseXAnim(b); return x.fps ? x.frames / x.fps : 0 }
   /** where an animation puts its man */
   animStart(n: string): Start { const b = this.fs.read('xanim/' + n); return startOf(b ? parseXAnim(b) : null) }
   /** the boxes of the table two men play at, and the crate one of them sits on, seen from the origin of the scene */

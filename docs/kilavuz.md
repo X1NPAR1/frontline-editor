@@ -121,7 +121,7 @@ Uzman görünümde, ya da listede **Hepsini göster** deyince çıkarlar.
   - **Nasıl savunsunlar:** serbest · siper alıp yerlerini tutsunlar · siperden sipere yer değiştirsinler · yarısı yerini tutsun, yarısı yer değiştirsin · dört yana dağılıp her yönü tutsunlar · düşmanın geldiği yanda dizilsinler.
   - **Düşman yaklaşınca:** yerlerini bırakmasınlar · üstüne çıkıp sonra geri dönsünler · adım adım içeri çekilsinler. **Ne kadar yaklaşınca** olacağını da seçersin.
   - Aynı ayarlar askerin **Görevi: Noktayı savun** seçeneğinde ve **işini değiştir** eyleminde de vardır. Siper almaları için orada siper olmalı.
-- **Uçak saldırısı:** **Hedef neresi** kutusuna basıp haritada vurulacak yeri seç, bu kadarı yeter. İstersen şunları da seç: **Nereden gelsinler** (boşsa arkandan), **Sonra nereye gitsinler** (boşsa dümdüz), **Hedefte alçalsınlar mı** (aynı yükseklik, yavaş yavaş alçalma, hedefe dalış) ve **Yerden ne kadar yükseğe insinler**. **Ne yapsınlar** kutusunda **Önce bomba, sonra makineli** ya da tersini seçersen iki yer verirsin: bombalar **Hedef neresi**ne düşer, makineli **Nereyi tarasınlar**ı vurur. Köprü ya da yol gibi uzun bir hedefte **Hedef uzunsa sonu**na bir nokta daha ver.
+- **Uçak saldırısı:** **Hedef neresi** kutusuna basıp haritada vurulacak yeri seç, bu kadarı yeter. İstersen şunları da seç: **Nereden gelsinler** (boşsa arkandan), **Sonra nereye gitsinler** (boşsa dümdüz), **Hedefte alçalsınlar mı** (aynı yükseklik, yavaş yavaş alçalma, hedefe dalış) ve **Yerden ne kadar yükseğe insinler**. **Ne yapsınlar** kutusunda **Önce bomba, sonra makineli** ya da tersini seçersen iki yer verirsin: bombalar **Hedef neresi**ne düşer, makineli **Nereyi tarasınlar**ı vurur. Köprü ya da yol gibi uzun bir hedefte **Hedef uzunsa sonu**na bir nokta daha ver. Birden çok uçak seçersen **Kaç saniye arayla gelsinler** ile aralarındaki süreyi yazarsın.
 - **Yol noktaları:** olay listesinin altındaki bu kategoride noktaların işleri durur. Birini açınca oraya gelenin ne yapacağını yazar ya da **Buraya varınca yeni olay** ile yeni bir olay başlatırsın.
 - **Serbest dolaşsınlar:** asker kendi kararını verir. Bir bölge seçersen orada, boş bırakırsan her yerde gezer. Düşman yokken ne yapacağını (siperden sipere geçsin, açıkta dolaşsın, en yakın siperde beklesin, olduğu yerde dursun, ilk yerine dönsün) ve düşmanı görünce ne yapacağını (ona karşı siper alsın, siperden sipere üstüne gitsin, koşup saldırsın, durup ateş etsin, geri çekilip siper alsın) ayrı ayrı seçersin. Aynı seçenek askerin kendi **Görevi** ayarında da var: **Serbest dolaş, kendin karar ver**.
 - **Yolda düşman görürlerse:** mevzi adımında seçilir. Durmadan giderler, çatışarak ilerlerler, hiç ateş etmeden koşarlar ya da durup çatışma bitince devam ederler. Kapı kırılacaksa hepsi kapının yanında bekler, açılınca kapıyı kıranla birlikte içeri girer.
@@ -311,6 +311,13 @@ Altyazıyı oyunun kendisi çizer: yeri, yazı tipi ve satır bölmesi orijinal 
 - Bir repliği başka birine de söyletebilirsin: konuşma satırındaki **Konuşan** kutusunu değiştir.
 
 ## Araçlar: koltuk, konvoy, takip, kaza
+- **Hangi koltuğa binsin:** **Araca bin** işinde **Nereye otursun** ile şoför koltuğunu, şoförün yanını, arkayı (kasayı) ya da makineli tüfeğin başını seç. Boş bırakırsan boş olan ilk yere oturur. Seçtiğin yer doluysa başka bir yere oturur.
+- **Nasıl binsin:** hazır ayar **Araca uygun olanı**dır. Kamyonda kasaya tırmanır, şoför kapıdan biner, Kübelwagen’e atlar. İstersen üç ayrı tırmanmadan birini, animasyonsuz binişi ya da listeden kendi animasyonunu seç. Asker araca koşar, sırasını bekler, araç herkes binmeden kalkmaz.
+- **Kim insin, nasıl insin:** **Askerleri indir** işinde hepsi, şoför dışındakiler ya da yalnız seçtiğin asker iner. İniş animasyonunu da seçebilirsin.
+- **Oyuncu araca binerken:** yakındaysa aracın arkasına yürür ve kasaya tırmanır. **Oyuncuyu araca bindir** işinde nereye oturacağını seçersin. Eskisi gibi hemen koltukta olsun istersen **Nasıl binsin** ayarından seç.
+- **Tank patlayınca mürettebat atlasın:** Tiger, Panzer IV ya da T-34’ü seç, **Patlayınca mürettebat: Atlayıp çıksın** de. Kapaktan çıkıp kendilerini aşağı atarlar. Kaç kişinin çıkacağını ve kurtulup savaşacaklarını mı yoksa öleceklerini mi seçersin.
+- **Silahsız asker:** askeri seç, **Silahları** için **Silahsız** de. Eli boş olur, dediğin yere gider ama ateş etmez. Görev sırasında **Silah ver ya da silahsız bırak** işiyle silahını alır ya da bırakır.
+- **Adının rengi:** dost askerin adı canı azaldıkça yeşilden kırmızıya döner. Canı 1 olan asker kırmızı görünür. **Adı hangi renk görünsün** ayarıyla hep kırmızı, sarı ya da yeşil yapabilirsin; canı değişmez.
 - **İçindekiler:** her koltuğa ayrı asker seç ya da boş bırak. Foley, Price gibi karakterler **Özel karakterler** sekmesindedir. Haritadaki askeri ya da karakteri bindirmek için onu seç, araca sağ tıkla: **Bu araca binsin**. Boş koltuklara otururlar; kamyon, yarım paletli, Kübelwagen ve motosiklet olur. Tank ve yarım paletlinin makinelisi kendiliğinden gelir, araç patlayınca gider.
 - **İçindekilerin canı:** kartların altındaki **Hepsinin canı** ile zayıf, normal, güçlü, çok güçlü ya da kendi yazdığın sayı. Bir karta tıklarsan yalnız o askerin canını ayarlarsın. Aracın kendi canı ayrıdır. Top mürettebatında da aynıdır.
 - **İnince ne yapsınlar?** Kendiliğinden düşmanla çatışırlar. İstersen seni takip ederler, indikleri yerde kalırlar, **en yakın siperlere** ya da seçtiğin siperlere geçerler. En yakın siper için haritadan bir şey seçmezsin: herkes iner inmez en yakın boş sipere koşar. Vurulursa, düşman arkasına geçerse ya da uzun süre kimseyi görmezse yer değiştirir.
@@ -982,8 +989,8 @@ Pathfinder görevindeki MG’li ev gibi: bomba düşer, duvar kırılır, yerdek
 **Hazırı:** Hazır sahneler › **MG’li ev bombalanır (Pathfinder)**. Paraşütçüler inince MG ateşe başlar, nişancı ölünce ya da 25 saniye sonra bomba düşer.
 
 **Kendi evine yapmak için:**
-1. **Yapı › Yıkıntı** içinden **Yanacak zemin**i seç, evin içinde yere tıkla. Duvar için **Yanacak duvar**ı seç, duvara tıkla. Boyunu sağdan ya da kenarından çekerek ayarla. İstediğin kadar koy.
-   - Kendi biçimini istersen **Çizerek yap**ı seç: yerde ya da duvarda basılı tutup çevresini çiz, bırak. Sonra **Biçimini çiz** ile yeniden çizebilirsin.
+1. **Yapı › Yıkıntı** içinden **Yanacak zemin**i seç, evin içinde yere tıkla. Duvar için **Yanacak duvar**ı seç, duvara tıkla. Tavan için **Yanacak tavan**ı seç, evin içinde yere tıkla: tam üstündeki tavana geçer. Boyunu sağdan ya da kenarından çekerek ayarla. İstediğin kadar koy.
+   - Kendi biçimini istersen **Çizerek yap**ı seç: yerde ya da duvarda basılı tutup çevresini çiz, bırak. Tavan için **Tavana çizerek yap**ı seç ve yine yere çiz. Sonra **Biçimini çiz** ile yeniden çizebilirsin.
 2. **Kırılacak yer** ile duvarda yıkılacak parçayı çiz.
 3. Senaryoda **Şu olunca** kısmını seç, yapılacak iş olarak **Eve bomba düşsün: kırılsın, yansın** ekle.
 4. **Bomba nereye düşsün**: çizdiğin kırılacak yeri seç. **Nereler yanık tahta olsun**: yanacak yerleri seç.
@@ -1059,6 +1066,7 @@ Başlangıç ekranında **Orijinal görevi düzenle** oyunun 27 görevini açar.
 - Kartın üstündeki **Değiştir** bölümü başlatan şeyi değiştirir. **Bu bölümü kapat** bölümün tamamını durdurur. **Özgüne dön** oyundaki hâline getirir.
 - **Senaryo › Şema:** aynı bölümler kutu olarak, neyin neyi başlattığı çizgiyle. Bir kutuyu seçince bütün bağları görünür.
 - **Senaryo › Sinyaller:** betiklerin birbirine verdiği haberler, kim gönderiyor, kim bekliyor.
+- **Senaryo › Benim olaylarım:** kod yazmadan kendi olaylarını eklediğin yer. Listenin üstündeki **Kendi olayını ekle** düğmesi de buraya götürür. Haritaya kendi koyduğun askere, araca ya da bölgeye tıklarsan sağdaki **Olay** bölümünden de ekleyebilirsin.
 - **Konuşma:** replikler, sesleri ve altyazıları. Altyazıyı buradan değiştirirsin.
 - **Görev:** görev yazıları, yıldızların yeri, müzikler.
 - Haritada bir tetiğe ya da askere tıklayınca sağda **Senaryodaki yeri** çıkar; karttaki bölgeye tıklayınca harita oraya gider.

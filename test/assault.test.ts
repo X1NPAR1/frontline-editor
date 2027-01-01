@@ -29,7 +29,7 @@ test('nobody is near a vehicle that has not come', () => {
 })
 test('an air attack needs only its target; one with two places works as before', () => {
   const p = newProject(), a = newObj(p, 'point', [900, 0, 0], 0), b = newObj(p, 'point', [1900, 0, 0], 0), e = newEvent(p); p.objs.push(newObj(p, 'player', [0, -900, 0], 90), a, b); e.acts = [A('airraid', { p: a.id }), A('airraid', { p: a.id, q: b.id, how: 'strafe', n: 2 })]; p.events.push(e)
-  const g = compile(p, NOGAME).gsc; assert.ok(g.includes(`a_airraid ("bomb", "${a.id}", "", "", "", "", "", "low", 600, 400, 3, 1500, 120,`), g.match(/a_airraid.*/)?.[0]); assert.ok(g.includes(`a_airraid ("strafe", "${a.id}", "${b.id}", "", "", "", "", "low", 600, 400, 2,`)); assert.ok(!check(p, NOGAME).some(i => i.lv === 'error' && /Uçak saldırısı/.test(i.m[0])))
+  const g = compile(p, NOGAME).gsc; assert.ok(g.includes(`a_airraid ("bomb", "${a.id}", "", "", "", "", "", "low", 600, 400, 3, 1, 1500, 120,`), g.match(/a_airraid.*/)?.[0]); assert.ok(g.includes(`a_airraid ("strafe", "${a.id}", "${b.id}", "", "", "", "", "low", 600, 400, 2,`)); assert.ok(!check(p, NOGAME).some(i => i.lv === 'error' && /Uçak saldırısı/.test(i.m[0])))
   const say = (a: any) => ACTS.airraid.say!(a) as string[]; assert.match(say({ how: 'bomb' })[0], /hedefini bombalasın/); assert.match(say({ how: 'bomb', q: 'x' })[0], /arasını bombalasın/)
 })
 test('planes can bomb one place and strafe another, on a way of their own', () => {

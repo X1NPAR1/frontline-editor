@@ -6,6 +6,13 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | 0.50.1: yollar bağlanırken iptal edilen derleme (editörde ve oyunda) | sonraki derleme yalnız yolları bağladı, sonra oyun derlemesiz açıldı |
 | 0.50.1: birim testleri | 997 geçti, 0 kaldı |
 | 0.50.0: Oyna düğmesi, haritada değişiklik yokken (editörde ve oyunda) | derleme penceresi açılmadı, oyun 1,1 saniyede başladı; bir şey değişince yine gereken kısım kuruldu |
@@ -159,6 +166,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 214/214 |
 | Öğretici: Türkçe ve İngilizce bütün adımların hepsi | geçti, konsolda hata yok, kullanıcının projesi geri geliyor |
 | Akış şeması: bağla, uç değiştir, kopar, sil, geri al | geçti |
@@ -185,6 +199,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 225/225 |
 | Merdiven yanındaki delikler | giderildi; bütün hazır evler ve 256-1200 genişlik testle tarandı |
 | Asker sokaktan en üst kattaki yan odaya çıkıyor (4 ev, 2 ve 3 katlı) | geçti, 4/4, takılan yok; önceden 1/4 |
@@ -200,6 +221,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 238/238 |
 | Tank silahları: Tiger top ve makineli, Panzer IV yalnız top, T-34 yalnız makineli | geçti, her tank yalnız seçilen silahını kullandı |
 | Tank ekibi: Tiger, Panzer IV, T-34 | geçti: koştular, komutan Thompson ya da MP40 taşıdı, üç tank da patladı |
@@ -217,6 +245,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 264/264 |
 | Caulk fırçası zeminde: boya, sil, geri al, hepsini sil | geçti (arayüzde) |
 | Caulk boyalı zemin oyunda katı mı | geçti: 14 ölçüm noktası doğru yükseklikte, oyuncu üstünde durdu. İlk denemede düşüyordu, düzeltildi |
@@ -235,6 +270,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 ## 0.4.2
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 400/400 |
 | Ev atölyesi: duvar resminde, planda ve 3B'de tek seçim; 3B'de pencere, kapı, eşya, çatı seçme | geçti, arayüzde gerçek fareyle |
 | Kapının açılma açısı 30, 95 ve 150 derece | geçti, oyunda: 30 ve 95 tam açıldı, 150 ayarlı kapı çarpacağı yerin önünde, 134 derecede durdu |
@@ -243,6 +285,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 ## 0.4.1
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 397/397 |
 | Kapalı panjurun arkasından MG (hazır sahne): panjur açılırken MG belirir, nişancı seçilen yerden gelir, ateş eder | geçti, oyunda; görüntü alındı |
 | Aynısı, panjuru asker açar, nişancı görünmeyen yerden kendiliğinden gelir | geçti, oyunda (kayıttan) |
@@ -256,6 +305,13 @@ Son çalıştırma: 26 Aralık 2026, oyun 1.3.
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 395/395 |
 | Ev yap atölyesi, iç döşemeler, hapishane, merdivenin altı | geçti (arayüzde, görüntüyle) |
 | Geri çekilme, “az asker kalınca”, yer değiştirme panelleri | geçti (arayüzde, görüntüyle) |
@@ -276,6 +332,13 @@ Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 361/361 |
 | Evde siper: açık pencereler, iki kat | geçti, oyunda: askerler üst kata çıkıyor, açık pencere değiştiriyor |
 | Düşmanı görüp ateş etmeyen asker | düzeldi. Neden: oyun, nişan alınamayan siperi iptal ediyor ve asker donuyordu. Aynı sürede ölçülen atış 29'dan 53'e çıktı |
@@ -299,6 +362,13 @@ Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3.
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 343/343 |
 | İngiliz ve Sovyet oyuncu | geçti: kollar ve silahlar görüntüde doğru; yanındaki İngiliz, Sovyet ve Amerikan askerler kendi ordularının adlarını aldı. Ölüm ve zafer ekranı ayrıca açılıp bakılmadı |
 | Otomatik kayıt | geçti: oyuncu bölgedeyken ve sinyal gelince kayıt komutu çalıştı, sinyal kaydının dosyası yazıldı. Kayıttan geri yükleme ve yaralıyken bekleme oyunda denenmedi |
@@ -309,6 +379,13 @@ Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 341/341 |
 | Harita başındaki `fe_allnodes.size` hatası | düzeldi: hatayı veren haritada kalktı |
 | Tek top atışı: MG, asker, eşya, yıkıntı, yangın | geçti: MG yok oldu, başındaki asker öldü, yerine yenisi gelmedi; seçilen 12 sandık silindi, yıkıntı ve dört yangın görüntüde |
@@ -328,6 +405,13 @@ Son çalıştırma: 26 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 322/322 |
 | Başında kimse olmayan MG | önce: yerine gelen asker silahı 746 birim uzaktan "kullanıyordu", MG boş başına ateş ediyordu (görüntü alındı). Şimdi: nişancı dört kez öldürüldü, silah her seferinde en geç 0,1 saniyede sustu |
 | MG’yi devralma | geçti: yerine gelen asker kapıyı açıp üst kata çıktı ve ateş etti; bir denemede üç kez arka arkaya. Oyuncu silahın hemen arkasında dururken asker silahı bırakıp onunla dövüşüyor. Çıkışı olmayan yerde doğurulan asker, kimse görmezken başka yere alındı ve yürüdü; o denemede silaha varmadan çatışmada öldü |
@@ -357,6 +441,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 308/308 |
 | Uçakların 24 hareketi | hepsi oyunda uçtu; görüntüye bakıldı. Önce bulunan iki hata düzeltildi: bomba havada patlıyordu, düşen uçak havada asılı kalıyordu |
 | Düşen uçak: duman, yere çakılma, saçılan parçalar, ikinci patlama, yanan enkaz | geçti, görüntü alındı |
@@ -376,6 +467,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 280/280 |
 | Tiger'ın makinelisi, kullanıcının görevinin kopyasında | önce: oyuncu açıkta dururken 48 saniyede hiç ateş yok (gövdedeki makineli tankın kendi gövdesinin içinde kalıyor, kimseyi görmüyor). Şimdi: kule dönüyor, makineli ateş ediyor |
 | Panzer IV ve T-34'ün makinelisi | geçti, oyunda. T-34 yalnız kuleden ateş ederken görüldü |
@@ -391,6 +489,13 @@ Son çalıştırma: 25 Aralık 2026, Call of Duty 1.3, 1280x720 pencere, ayrı o
 
 | Denenen | Sonuç |
 |---|---|
+| 0.51.0: askerler kamyona, motosiklete ve paletli kamyona biner, seçilen koltuğa oturur; oyuncu yürüyüp biner (oyunda; godmode, noclip, notarget açık, oyuncunun binişi noclip kapalı) | sırayla bindiler ve oturdular, ışınlanma yok, şoförün kapısı açılıp kapandı |
+| 0.51.0: Tiger, Panzer IV ve T-34 patlayınca mürettebat (oyunda, hileler açık) | kapaktan çıkıp atladılar |
+| 0.51.0: silahsız asker, sonra silah verme (oyunda, hileler açık) | çalıştı |
+| 0.51.0: canı 1 olan, hep kırmızı, sarı, yeşil ve olağan asker adı (oyunda, hileler açık) | beşi de doğru renkte |
+| 0.51.0: yanan tavan, uçaklar arası 4 saniye, bitişik çift şeritli yol (oyunda, hileler açık) | çalıştı |
+| 0.51.0: araçtan bir kısmının inmesi, kendi seçilen animasyon ve orijinal görevde kendi olayın | birim testiyle; oyunda ayrıca denenmedi |
+| 0.51.0: birim testleri | 1010 geçti, 0 kaldı |
 | Birim testleri | geçti, 272/272 |
 | Savunma: sayıyla kazanma, kaybetme, görevle ve süreyle bitme | geçti, oyunda günlükle doğrulandı |
 | Takip: arkada, önde, kamyonu, oyuncuyu; karışık rütbeler; hileler açık | geçti, oyunda |

@@ -152,6 +152,7 @@ async function doBuild(p: Project, o: { quality: 'fast' | 'full'; play: boolean;
     return { ok: true, put, how, r, did, stats: b.stats, issues: iss, sec: Math.round((Date.now() - t0) / 1000) }
   } catch (e: any) { return { ok: false, step: ac.signal.aborted ? 'cancel' : e instanceof BuildError ? e.step : 'other', log: String(e?.message ?? e), ...(e instanceof BuildError ? { cure: cureOf(e.step, e.message) } : {}) } } finally { cur = null }
 }
+up.clean()
 const auto = () => S.autoUpdate !== false && (up.st.can && (packed || !!up.test))
 /** the installer closes the program: never while a map is built or the game runs */
 const upRun = (again: boolean) => { if (gone || cur || play && play.exitCode === null && !play.killed) return false; saveS(); gone = up.run(again); if (gone && again && !up.test) setTimeout(() => app.exit(0), 300); return gone }

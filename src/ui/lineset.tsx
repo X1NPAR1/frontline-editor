@@ -9,7 +9,7 @@ import { BANKF } from '../core/bankform.ts'
 import type { Obj } from '../core/schema.ts'
 import { OUTLINES, isLoop, lineLen, shapePts, simplify } from '../core/lines.ts'
 import type { Shape } from '../core/lines.ts'
-import { LINEMAT, flows, linePts, roadJoints } from '../core/world.ts'
+import { LINEMAT, flows, linePts, midOf, roadJoints } from '../core/world.ts'
 import { ROADG, ROADS, WALKS } from '../core/roadtex.ts'
 import type { RoadLook } from '../core/roadtex.ts'
 import { walkOf } from '../core/walks.ts'
@@ -92,7 +92,7 @@ export function RoadTex({ v, on, short }: { v: string; on: (v: string) => void; 
 /** ready pavements with their names, those of the original maps first */
 export function WalkLooks({ v, on }: { v: string; on: (sh: string) => void }) { const t = useT(); return <div className="cards c4 walks">{WALKS.map(q => <button key={q.sh} className={'card' + (v === q.sh ? ' on' : '')} title={t(q.l)} onClick={() => on(q.sh)}><div className="thumb"><Tex sh={q.sh} /></div><span>{t(q.l)}</span></button>)}</div> }
 /** one or two roads side by side */
-function Lanes({ o }: { o: Obj }) { const t = useT(), two = !!o.d.twin, put = (v: boolean) => { if (v !== two) { const m = Math.min(o.d.mid ?? 36, 300); setD([o.id], { twin: v, w: Math.max(48, Math.min(1000, Math.round(v ? o.d.w * 2 + m : (o.d.w - m) / 2))) }) } }; return <div className="seg"><button className={two ? '' : 'on'} onClick={() => put(false)}>{t(['Tek şerit', 'One lane'])}</button><button className={two ? 'on' : ''} title={t(['Aynı yol yan yana iki kez', 'The same road twice, side by side'])} onClick={() => put(true)}>{t(['Çift şerit', 'Two lanes'])}</button></div> }
+function Lanes({ o }: { o: Obj }) { const t = useT(), two = !!o.d.twin, put = (v: boolean) => { if (v !== two) { const m = Math.min(midOf(o), 300); setD([o.id], { twin: v, w: Math.max(48, Math.min(1000, Math.round(v ? o.d.w * 2 + m : (o.d.w - m) / 2))) }) } }; return <div className="seg"><button className={two ? '' : 'on'} onClick={() => put(false)}>{t(['Tek şerit', 'One lane'])}</button><button className={two ? 'on' : ''} title={t(['Aynı yol yan yana iki kez', 'The same road twice, side by side'])} onClick={() => put(true)}>{t(['Çift şerit', 'Two lanes'])}</button></div> }
 /** a pavement can be chosen before the road is drawn */
 function WalkQuick({ d, put }: { d: Record<string, any>; put: (c: Record<string, any>) => void }) { const t = useT(), [open, so] = useState(false), w = d.walk ?? (d.line === 'kerbroad' ? 64 : 0), q = WALKS.find(x => x.sh === (d.wtex || WALKS[0].sh)) ?? WALKS[0]; return <><button className={'btn s' + (w ? ' on' : '')} onClick={() => so(true)}>{w ? <i className="tiny"><Tex sh={q.sh} /></i> : null}{t(w ? q.l : ['Kaldırım ekle', 'Add pavements'])}</button>{open && <Pop title={t(['Yolun kaldırımı', 'Pavement of the road'])} close={() => so(false)}>{w > 0 && <button className="btn s" onClick={() => { put({ walk: 0, ...(d.line === 'kerbroad' ? { line: 'stoneroad', tex: d.tex || LINEMAT.kerbroad.top } : {}) }); so(false) }}>{t(['Kaldırım olmasın', 'No pavement'])}</button>}<WalkLooks v={w ? q.sh : ''} on={sh => { put({ walk: w || 64, wtex: sh }); so(false) }} /></Pop>}</> }
 /** pavements beside the road */

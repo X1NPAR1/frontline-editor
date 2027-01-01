@@ -123,7 +123,7 @@ They appear in the Expert view, or after **Show all** in a list.
   - **How they defend:** freely · take cover and hold it · keep changing from cover to cover · half hold their place, half keep changing · spread out and hold every side · line up on the side the enemy comes from.
   - **When the enemy comes close:** they do not leave their place · go at him, then return · fall back step by step. You also choose **How close he comes**.
   - A soldier whose **Task** is **Defend a point** has the same settings, and so has the action that gives another job. They need covers there to take cover.
-- **Air attack:** click **What is the target** and choose the place to be hit; that is all it needs. You can also choose **Where they come from** (empty: from behind you), **Where they go then** (empty: straight on), **Do they come down at the target** (same height, slowly down, a dive) and **How high above the ground they come down**. With **Bombs first, then guns** or the other way round you give two places: the bombs fall on the target, the guns hit **What the guns hit**. For a long target like a bridge or a road give a second place under **End of a long target**.
+- **Air attack:** click **What is the target** and choose the place to be hit; that is all it needs. You can also choose **Where they come from** (empty: from behind you), **Where they go then** (empty: straight on), **Do they come down at the target** (same height, slowly down, a dive) and **How high above the ground they come down**. With **Bombs first, then guns** or the other way round you give two places: the bombs fall on the target, the guns hit **What the guns hit**. For a long target like a bridge or a road give a second place under **End of a long target**. With more than one plane, **Seconds between the planes** sets how far apart they come.
 - **Waypoints:** this category below the events holds what happens at the points of a route. Open one to say what somebody does there, or start a **New event for this point**.
 - **Move freely:** the soldier decides for himself, in an area you choose or anywhere. You choose what he does with no enemy in sight (go from cover to cover, wander in the open, wait in the nearest cover, stand, go back) and what he does when he sees one (take cover against him, close in from cover to cover, run at him, stop and shoot, fall back into cover). The same choice is in the **Task** of a soldier: **Move freely, decide for yourself**.
 - **When they see an enemy on the way:** chosen in the step that sends men to a position. They keep going, fight their way there, run without a shot, or stop and go on when it is over. When a door has to be broken in they all wait beside it and go in together with the man who broke it.
@@ -311,6 +311,13 @@ The game draws the subtitles itself, so their place, font and line breaks are th
 - Anybody can say any line: change **Speaker** in the row of the dialogue.
 
 ## Vehicles: seats, convoys, chases, crashes
+- **Which seat:** in the action **Get in a vehicle** choose **Which seat**: the driver's seat, beside the driver, the back or the machine gun. Left empty he takes the first free one. If the chosen seat is taken he takes another.
+- **How he gets in:** the default is **The one that fits**. He climbs into the back of a truck, a driver uses the door, and he jumps into a Kübelwagen. You can also choose one of three climbs, no animation, or any animation from the list. The man runs to the vehicle and waits for his turn, and the vehicle does not leave before everybody is in.
+- **Who gets out and how:** in **Unload the men** choose all of them, all but the driver, or only one soldier. The animation can be chosen as well.
+- **The player gets in:** when he is near he walks to the tail and climbs into the back. **Put the player in a vehicle** has a setting for the seat. To have him in the seat at once, as before, change **How he gets in**.
+- **The crew bails out of a tank:** select a Tiger, Panzer IV or T-34 and set **The crew when it blows up** to **Bails out**. They climb out of the hatch and throw themselves off. You choose how many, and whether they get away and fight or die.
+- **Unarmed soldiers:** select the soldier and set **Weapons** to **Unarmed**. His hands are empty; he goes where he is told but never fires. The action **Give or take the weapon** changes it during the mission.
+- **Colour of the name:** the name of a friend turns from green to red as his health falls. A man with a health of 1 is red. **Colour of his name** makes it always red, yellow or green; his health stays the same.
 - **Health of the men inside:** under the cards **Health of all** takes weak, normal, strong, very strong or a number of your own. Click a card to set only that man. The vehicle has its own health. The crew of a flak gun works the same way.
 - **The player starts in a vehicle:** click one of the seats in the back and choose **The player starts here**. The player begins the mission in that seat and is free together with the men, at the end of the way or on **Unload the men**.
 - **Who is inside:** pick a soldier for each seat or leave it empty. Foley, Price and the others are under **Heroes**. To put a soldier or hero from the map into a vehicle, select him and right click the vehicle: **Get in this vehicle**. They take the free seats of a truck, halftrack, Kübelwagen or motorcycle. Tanks and halftracks bring their own machine gun; it goes away when the vehicle blows up.
@@ -946,8 +953,8 @@ Like the house with the machine gun in Pathfinder: a bomb falls, the wall breaks
 **Ready made:** Ready scenes › **The house with the gun is bombed (Pathfinder)**. The gun opens fire once the paratroopers are down; the bomb falls when the gunner is dead or after 25 seconds.
 
 **For your own house:**
-1. In **Buildings › Ruins** choose **Floor that burns** and click a floor inside the house. For a wall choose **Wall that burns** and click the wall. Set the size on the right or pull its sides. Put as many as you like.
-   - For a shape of your own choose **Draw it**: hold and draw round it on a floor or a wall, then let go. **Draw its shape** draws it again later.
+1. In **Buildings › Ruins** choose **Floor that burns** and click a floor inside the house. For a wall choose **Wall that burns** and click the wall. For a ceiling choose **Ceiling that burns** and click the floor: it goes to the ceiling right above. Set the size on the right or pull its sides. Put as many as you like.
+   - For a shape of your own choose **Draw it**: hold and draw round it on a floor or a wall, then let go. **Draw it on the ceiling** is drawn on the floor too. **Draw its shape** draws it again later.
 2. Draw the part of the wall that falls with **Breakable part**.
 3. In the scenario choose when it happens and add the action **A bomb hits the house: it breaks and burns**.
 4. **Where the bomb hits:** the breakable part you drew. **What turns into burnt boards:** the places that burn.
@@ -1023,6 +1030,7 @@ With **The whole mission** the pages are filled from the game's own script:
 - **Change** at the top of a card changes what starts the part. **Switch this part off** stops all of it. **Back to the original** restores the part as it is in the game.
 - **Scenario › Chart:** the same parts as boxes, with lines for what starts what. Select a box to see all its links.
 - **Scenario › Signals:** the messages scripts send each other: who sends, who waits.
+- **Scenario › My own events:** here you add events of your own without writing code. The button **Add your own event** above the list leads there too. For a soldier, vehicle or zone you put on the map yourself, you can also add events in the panel on the right.
 - **Speech:** the lines, their sounds and subtitles. Subtitles are changed here.
 - **Mission:** objective texts, places of the stars, music.
 - Click a trigger or soldier on the map and **In the scenario** appears on the right; click an area in a card and the map goes there.

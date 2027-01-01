@@ -50,4 +50,7 @@
     FileWrite $R9 "en"
   ${endif}
   FileClose $R9
+  ; the setup keeps a copy of itself on C for a kind of update this program does not use
+  Delete "$LOCALAPPDATA\${APP_INSTALLER_STORE_FILE}"
+  RMDir "$LOCALAPPDATA\frontline-editor-updater"
 !macroend
