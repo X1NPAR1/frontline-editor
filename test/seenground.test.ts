@@ -10,3 +10,7 @@ test('of a layer exactly the squares with paint stay, unchanged', () => {
   const q = net((i, j) => Math.hypot(i - 2, j - 5) < 2.5 ? 200 : 0), all = cells([q]), want = all.filter(c => c.split('|').some(v => +v.split(',')[8] > 4)), got = cells(seenGround([q])); assert.ok(want.length > 5 && want.length < all.length); assert.deepEqual(got, want)
 })
 test('fainter paint can be left out when a map is too full', () => { const q = net(i => i * 30); assert.ok(cells(seenGround([q], 60)).length < cells(seenGround([q])).length) })
+test('paint that lies under other paint can be left out, the ground itself never', () => {
+  const lift = (q: Patch, z: number) => new Patch(q.sh, q.rows.map(r => r.map(v => { const w = [...v] as PVert; w[2] += z; return w })), q.res), base = net(() => 255), mid = lift(net(() => 120), 1), top = lift(net(i => i < 4 ? 250 : 0), 2), n = (part: number) => seenGround([base, mid, top], 4, part).map(q => cells([q]).length)
+  assert.deepEqual(n(0), [64, 64, 32]); assert.deepEqual(n(.3), [64, 40, 32]); assert.deepEqual(n(.6), [64, 32]); assert.deepEqual(n(1.1), [64])
+})

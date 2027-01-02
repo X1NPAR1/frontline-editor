@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 export const KNOWN: Record<string, string> = { 'q3map.exe': 'b7a3cbb2d003e241e97b87d824aa6c61b29cb9b42481641eaca6aed07bc6226a', 'flare.exe': '3d825c0eb656faff02dbcb6c5773253966238695774eeef6f35fa9620ef3534e' }
 export const MODDB = 'https://www.moddb.com/games/call-of-duty/downloads/call-of-duty-1-mod-tools-no-installer-version'
 export const MODDB_MD5 = 'ab250cf9ee6c7b7300071f07503427f1'
@@ -37,3 +37,5 @@ export function installTools(src: string, game: string): { ok: boolean; found: s
   if (got.size) { fs.mkdirSync(bin, { recursive: true }); for (const [k, b] of [...got, ...extra]) if (!fs.existsSync(path.join(bin, k))) fs.writeFileSync(path.join(bin, k), b) }
   return { ok: !missing.length, found: [...got.keys()], missing, other }
 }
+/** which programs of the game run now */
+export const running = () => new Promise<string[]>(r => { const c = spawn('tasklist', ['/fo', 'csv', '/nh'], { windowsHide: true }); let o = ''; c.stdout.on('data', d => o += d); c.on('close', () => r(['CoDSP.exe', 'q3map.exe', 'flare.exe', 'CoDMP.exe'].filter(n => o.toLowerCase().includes(`"${n.toLowerCase()}"`)))); c.on('error', () => r([])) })

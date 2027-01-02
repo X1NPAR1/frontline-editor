@@ -52,10 +52,19 @@ export function cutGround(P: Patch[], T: Terrain): Patch[] {
     const key = (u: number, v: number) => `${Math.round((x[u] + x[u + 1]) / 2)} ${Math.round((y[v] + y[v + 1]) / 2)}`, fresh = rects(nu, nv, (u, v) => cut(u, v) && !no.has(sqAt(T, (x[u] + x[u + 1]) / 2, (y[v] + y[v + 1]) / 2)) && !laid.has(key(u, v))); for (const r of fresh) { part(CAULK, r); for (let u = r[0]; u < r[2]; u++) for (let v = r[1]; v < r[3]; v++) laid.add(key(u, v)) }
   } return out
 }
+/** Where many paints lie on top of each other, the lower ones hardly show. Names the squares of each layer of which less than `part` is seen; the lowest layer, on which one walks, always stays. */
+function buried(P: Patch[], part: number): Map<Patch, Set<number>> {
+  const at = new Map<string, { q: Patch; i: number; z: number; a: number[] }[]>(), out = new Map<Patch, Set<number>>()
+  for (const q of P) { const R = q.rows, nv = R[0].length - 1; for (let u = 0; u + 1 < R.length; u++) for (let v = 0; v < nv; v++) { const C = [R[u][v], R[u + 1][v], R[u][v + 1], R[u + 1][v + 1]].sort((a, b) => a[0] - b[0] || a[1] - b[1]), k = `${C[0][0]} ${C[0][1]} ${C[3][0]} ${C[3][1]}`, e = { q, i: u * nv + v, z: C[0][2] + C[3][2], a: C.map(c => c[8] / 255) }; const l = at.get(k); if (l) l.push(e); else at.set(k, [e]) } }
+  for (const l of at.values()) { if (l.length < 2) continue; l.sort((a, b) => a.z - b.z); const low = l.shift()!; if (!low.a.every(a => a === 1)) continue
+    for (;;) { const over = [1, 1, 1, 1]; let worst = -1, least = part; for (let i = l.length; i-- > 0;) { const see = Math.max(...l[i].a.map((a, c) => a * over[c])); l[i].a.forEach((a, c) => { over[c] *= 1 - a }); if (see < least) { least = see; worst = i } }
+      if (worst < 0) break; const [e] = l.splice(worst, 1); let s = out.get(e.q); if (!s) out.set(e.q, s = new Set()); s.add(e.i) } }
+  return out
+}
 /** What is painted on the ground lies over it as a layer of its own. Where nothing of a layer can be seen it is left out: on a map with much paint that was a third of all faces, and the map tool can only take so many. `least`: the faintest paint that counts, of 255 */
-export function seenGround(P: Patch[], least = 4): Patch[] {
-  return P.flatMap(q => {
-    const R = q.rows, nu = R.length - 1, nv = R[0].length - 1, on = (u: number, v: number) => Math.max(R[u][v][8], R[u + 1][v][8], R[u][v + 1][8], R[u + 1][v + 1][8]) > least; let n = 0; for (let u = 0; u < nu; u++) for (let v = 0; v < nv; v++) n += +on(u, v)
+export function seenGround(P: Patch[], least = 4, /** leaves out paint of which less than this share shows */ part = 0): Patch[] {
+  const off = part ? buried(P, part) : null; return P.flatMap(q => {
+    const R = q.rows, nu = R.length - 1, nv = R[0].length - 1, gone = off?.get(q), on = (u: number, v: number) => !gone?.has(u * nv + v) && Math.max(R[u][v][8], R[u + 1][v][8], R[u][v + 1][8], R[u + 1][v + 1][8]) > least; let n = 0; for (let u = 0; u < nu; u++) for (let v = 0; v < nv; v++) n += +on(u, v)
     return n === nu * nv ? [q] : n ? rects(nu, nv, on).map(([a, b, c, d]) => new Patch(q.sh, R.slice(a, c + 1).map(r => r.slice(b, d + 1)), q.res)) : []
   })
 }

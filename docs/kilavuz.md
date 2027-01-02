@@ -1182,7 +1182,7 @@ Bunu istemiyorsan **Ayarlar › Kendini otomatik güncellesin** düğmesini kapa
 - **Oyna'nın yanındaki ok › Derlemeden aç:** oyunu kapattıysan haritayı en son kurulan hâliyle hemen açar.
 
 ## Oyna'ya basınca hata çıkarsa
-Program önce kendisi çözmeye çalışır: harita çok doluysa bitkileri o derleme için seyreltip yeniden kurar. Projen değişmez, sonunda ne yaptığını yazar. Kendisi çözemezse pencerede **Neden** ve **Çözüm** yazar. Oyun aracının kendi yazısı en alttaki açılır satırdadır.
+Program önce kendisi çözmeye çalışır: harita çok doluysa bitkileri o derleme için seyreltip yeniden kurar. Zemin boyası oyunun sınırını aşarsa başka boyanın altında kalıp az görünen boyayı da bırakır. Projen değişmez, sonunda ne yaptığını yazar. Bir şey işe yaradıysa sonraki derleme oradan başlar. Derleme sürerken program donmaz, **Durdur** en geç birkaç saniyede durdurur. Kendisi çözemezse pencerede **Neden** ve **Çözüm** yazar. Oyun aracının kendi yazısı en alttaki açılır satırdadır.
 
 ## Kısayollar
 | Tuş | İş |

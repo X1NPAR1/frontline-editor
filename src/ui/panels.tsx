@@ -1,3 +1,4 @@
+import { texPic, texSeen } from './texpic.ts'
 import { LOOKS } from '../core/camp.ts'
 import { GroupBar, useGroup } from './kit.tsx'
 import { LISTS, PANELS, groupOf, inGroup } from './groups.ts'
@@ -219,7 +220,7 @@ function PlantTab() {
     {G.map(([l, m]) => <section key={l[1]}><h3 data-g="one">{t(l)}</h3><div className="cards c2">{m.map(n => <button key={n} className={'card' + (same(tool, 'prop', { model: n }) ? ' on' : '')} onClick={() => pick({ k: 'place', t: 'prop', d: { model: n, solid: !/grass/.test(n) }, name: '' })}><Thumb k={'m:' + n} /><span>{t(SPECIES[n]?.l ?? HEDGES[n])}</span></button>)}</div></section>)}<Rocks /></div>
 }
 function Swatch({ sh }: { sh: string }) { return <div className="thumb"><Tex sh={sh} /></div> }
-export function Tex({ sh }: { sh: string }) { const [u, su] = useState(''); useEffect(() => { let on = true; window.fe.call('tex', sh).then(r => { if (!r || !on) return; if (r.jpg) su(URL.createObjectURL(new Blob([r.jpg]))); else { const c = document.createElement('canvas'); c.width = r.pw; c.height = r.ph; const d = new Uint8ClampedArray(r.data); for (let i = 3; i < d.length; i += 4) d[i] = 255; c.getContext('2d')!.putImageData(new ImageData(d, r.pw, r.ph), 0, 0); su(c.toDataURL()) } }); return () => { on = false } }, [sh]); return u ? <img src={u} alt="" className="cover" /> : null }
+export function Tex({ sh }: { sh: string }) { const [u, su] = useState(() => texSeen(sh)); useEffect(() => { let on = true; texPic(sh).then(x => { if (on) su(x) }); return () => { on = false } }, [sh]); return u ? <img src={u} alt="" className="cover" /> : null }
 
 /** its own part, so that the lids are watched from the moment something is chosen */
 export function Inspector() { return useS(s => s.sel.some(i => s.p.objs.some(o => o.id === i))) ? <InspectorIn /> : null }

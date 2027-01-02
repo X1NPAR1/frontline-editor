@@ -1,3 +1,4 @@
+import { texPic, texSeen } from './texpic.ts'
 import { byNation } from '../core/nations.ts'
 import { word, wordsOf } from '../core/yesno.ts'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
@@ -159,7 +160,7 @@ function Seats({ L, all, on, put: set }: { L: ReactNode; all: any; on: (v: any) 
 
 type L2 = [string, string]
 /** a flat tree before a piece of sky */
-export function CardPic({ sh }: { sh: string }) { const [u, su] = useState(''); useEffect(() => { let on = true; call('tex', sh).then((r: any) => { if (!r?.data || !on) return; const c = document.createElement('canvas'); c.width = r.pw; c.height = r.ph; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(r.data), r.pw, r.ph), 0, 0); su(c.toDataURL()) }); return () => { on = false } }, [sh]); return <div className="thumb skyb">{u && <img src={u} alt="" />}</div> }
+export function CardPic({ sh }: { sh: string }) { const [u, su] = useState(() => texSeen(sh, true)); useEffect(() => { let on = true; texPic(sh, true).then(x => { if (on) su(x) }); return () => { on = false } }, [sh]); return <div className="thumb skyb">{u && <img src={u} alt="" />}</div> }
 export function FieldRow({ f: f0, v, on, all, put }: { f: Field; v: any; on: (v: any, key?: string) => void; all: any; /** other settings of the same thing */ put?: (c: Record<string, any>) => void }) { /* a check of the whole interface listens here */ (window as any).feSeen?.add(f0.k);
   const t = useT(), [open, so] = useState(false), p = useS(s => s.p), f = f0.most ? { ...f0, max: f0.most(all) } : f0; if (f.show && !f.show(all)) return null; const dist = far(f, all ?? {})
   const L = <span className="lb" title={t(f.help) || undefined}>{t(f.l)}{f.help && <i className="q"><Icon n="help" s={13} /></i>}</span>, choose = (txt: ReactNode, icon: string) => <button className={'choose' + (!v && !f.opt ? ' need' : '')} onClick={() => so(true)}><span>{txt || t(['Seç…', 'Choose…'])}</span><Icon n={icon} s={16} /></button>, clear = f.opt && v ? <button className="ib s" onClick={() => on('')} title={t(['Temizle', 'Clear'])}><Icon n="x" s={14} /></button> : null

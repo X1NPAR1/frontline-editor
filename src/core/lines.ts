@@ -33,7 +33,15 @@ export function evenly(P: Pt[], s: number): XY[] {
   const e = P[P.length - 1]; o.push([e[0], e[1]]); return o
 }
 /** the nearest place on a line */
-export function nearest(x: number, y: number, P: Pt[]): { d: number; p: XY; i: number; t: number } { const r = { d: 1e9, p: [0, 0] as XY, i: 0, t: 0 }; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], l = len(a, b), t = l ? Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l)) : 0, p: XY = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], d = Math.hypot(x - p[0], y - p[1]); if (d < r.d) Object.assign(r, { d, p, i, t }) } return r }
+/** the place on the line that is nearest. `far`: only looks for one nearer than this. A piece that cannot be nearer than the best so far is not measured */
+export function nearest(x: number, y: number, P: Pt[], far = 1e9): { d: number; p: XY; i: number; t: number } {
+  let D = far, px = 0, py = 0, I = 0, T = 0
+  for (let i = 0; i + 1 < P.length; i++) {
+    const a = P[i], b = P[i + 1], ax = a[0], ay = a[1], bx = b[0], by = b[1], e = D + 1e-6; if (ax - x > e && bx - x > e || x - ax > e && x - bx > e || ay - y > e && by - y > e || y - ay > e && y - by > e) continue
+    const l = Math.hypot(bx - ax, by - ay), t = l ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l / l)) : 0, qx = ax + (bx - ax) * t, qy = ay + (by - ay) * t, d = Math.hypot(x - qx, y - qy); if (d < D) { D = d; px = qx; py = qy; I = i; T = t }
+  }
+  return { d: D, p: [px, py], i: I, t: T }
+}
 export type Shape = 'line' | 'arc' | 's' | 'corner' | 'ring'
 /** a ready shape of a given length: deg says how far it turns */
 export function shapePts(k: Shape, L: number, deg: number): { pts: Pt[]; bend: number; loop: boolean } {

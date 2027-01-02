@@ -1146,7 +1146,7 @@ To stop this, turn off **Update itself** in **Settings**. Then it only updates w
 - **The arrow beside Play › Open without building:** opens the map as it was built last, right away.
 
 ## When Play ends in an error
-The program first tries to solve it: when the map is too full it thins out the plants for this build and builds again. Your project stays as it is, and the program says what it did. If that is not enough, the window shows **Why** and **What to do**. What the game's own tool wrote is folded away at the bottom.
+The program first tries to solve it: when the map is too full it thins out the plants for this build and builds again. When the paint on the ground goes over the limit of the game, it also leaves out paint that lies under other paint and hardly shows. Your project stays as it is, and the program says what it did. The next build starts with what helped. The program stays usable during a build, and **Stop** takes a few seconds at most. If that is not enough, the window shows **Why** and **What to do**. What the game's own tool wrote is folded away at the bottom.
 
 ## Shortcuts
 | Key | Action |

@@ -6,6 +6,13 @@ Son çalıştırma: 1 Ocak 2027, Call of Duty 1.3, Windows 10. Oyun denemeleri a
 
 | Denenen | Sonuç |
 |---|---|
+| 0.55.0: 866 nesneli, 44 evli, çok boyalı haritada pencerenin en uzun durması (ana süreç) | derleme, denetim ve seçimde en çok 75 ms; 0.54.0’da aynı işlerde 15 saniyeden uzun “yanıt vermiyor” görüldü |
+| 0.55.0: aynı haritada derlemeye hazırlık | 62 sn’den 10 sn’ye (ilk kez 34 sn); çıkan harita dosyası birebir aynı |
+| 0.55.0: derlemeyi 4. saniyede durdurma | 1,5 saniyede durdu |
+| 0.55.0: evi kaydırdıktan sonra zeminin yenilenmesi | 1,5 sn’den 0,7 sn’ye; zemin ve kaldırım birebir aynı |
+| 0.55.0: haritayı açarken arayüz | 2–3 saniye durabiliyor, çözülmedi |
+| 0.55.0: MAX_WINDINGS_PER_CELL veren harita | harita kendiliğinden sadeleşti ve tam derlendi: yüzey, görüş, ışık ve yollar tamam, kopuk yol noktası yok; kopya oyunda, 7 dakika (testlerle aynı anda). Haritanın içinde oynanmadı |
+| 0.55.0: birim testleri | 1037 geçti, 0 kaldı |
 | 0.54.0: çukurun yanına konan ev ve hazır bina (oyunda; godmode, noclip, notarget açık) | çukur kaldı, duvarın altında taş temel var, evin içi düz; “Dolsun, düzleşsin” seçili ev çukuru eskisi gibi doldurdu |
 | 0.54.0: editörde evi fareyle çukurun kenarına sürükleme | çukurun ortası sürüklemeden önce de sonra da 150 birim derin; evin dibini kazınca ayar “Çukur kalsın” oldu |
 | 0.54.0: temelin üstünde yürüyen asker, çukura bakan kapı | oyunda denenmedi |

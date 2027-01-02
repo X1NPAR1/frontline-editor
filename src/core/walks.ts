@@ -23,7 +23,7 @@ export function frames(P: XY[]) {
 }
 /** beside the line and not past its ends */
 const beside = (x: number, y: number, P: XY[], w: number, loop: boolean) => {
-  const n = nearest(x, y, P); if (n.d > w) return false; if (loop) return true
+  const n = nearest(x, y, P, w + 1); if (n.d > w) return false; if (loop) return true
   for (const [e, q] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]) if (Math.hypot(n.p[0] - e[0], n.p[1] - e[1]) < .5 && (x - e[0]) * (e[0] - q[0]) + (y - e[1]) * (e[1] - q[1]) > 1) return false
   return true
 }

@@ -90,7 +90,7 @@ export function houseRects(o: Obj): [number, number, number, number][] {
 }
 export function distToLine(x: number, y: number, P: [number, number][]) {
   let best = 1e9, bi = 0, bt = 0
-  for (let i = 0; i + 1 < P.length; i++) { const [a, b] = [P[i], P[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < best) { best = d; bi = i; bt = t } }
+  for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], e = best + 1e-6; if (a[0] - x > e && b[0] - x > e || x - a[0] > e && x - b[0] > e || a[1] - y > e && b[1] - y > e || y - a[1] > e && y - b[1] > e) continue; const dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy); if (d < best) { best = d; bi = i; bt = t } }
   return [best, bi, bt] as const
 }
 /** where the outer doors of a house are, around its origin: filled in by house.ts, which itself builds on this file */
